@@ -50,7 +50,7 @@
     jig:location <midifilter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "midifilter" ;
-    jig:integrity "sha384-D8MSMCYwMNe3we/lBZIiImm5f82Mwk+KBHfxa0nrjWpchvGrtpKwwLWNsLTxCvo2" .
+    jig:integrity "sha384-7hbxzfkTNyvVBFy05fTHzBv3cg3qZe8o7QCc+6Dv9d1/sdMvaJVtI9tuJr+STphR" .
 
 <#in_channel>
     a lv2:InputPort , lv2:ControlPort ;

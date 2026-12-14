@@ -111,7 +111,7 @@ asset rather than the whole node.
 |---|---|---|
 | `ready` | `{ latencyFrames, tailFrames? }` | The plugin is instantiated and every buffer exists |
 | `error` | `{ phase, message, fatal }` | `phase` is one of `instantiate`, `process`, `state`, `asset` |
-| `events` | `{ events: [{ frame, bytes }] }` | Outgoing MIDI |
+| `events` | `{ count, rows }` | Outgoing MIDI, packed: `rows` is a `Float64Array`, two numbers an event. Section 1.4 |
 | `state` | `{ token, state }` | In reply to `stateRequest` |
 | `latency` | `{ latencyFrames, fromFrame }` | Latency changed. See [latency.md](latency.md) |
 | `dropped` | `{ count, since }` | Events discarded on queue overflow |
@@ -126,9 +126,39 @@ section 10.2.
 
 ### 1.4 Events
 
-Events are batched into an array rather than posted one at a time, because each
-`postMessage` costs a structured clone and a task, and a dense MIDI passage produces
-hundreds of events per second.
+Events are batched rather than posted one at a time, because each `postMessage` costs a
+structured clone and a task, and a dense MIDI passage produces hundreds of events per second.
+
+**The two directions have different shapes, because only one of them is written on the audio
+thread.** The host builds its `events` message on the message thread, where an array of
+`{ frame, bytes }` objects costs nothing that matters. A processor builds its own inside
+`process()`, which MUST NOT create an array or an object (contract section 4.1), so an
+outgoing `events` message is packed:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `count` | integer | How many rows are filled, from the start |
+| `rows` | `Float64Array` | Two numbers per event: the absolute `frame`, then the message's bytes packed as `size * 2^24 + status * 2^16 + data1 * 2^8 + data2` |
+
+`size` is the message's length, 1 to 3. Bytes past `size` MUST be zero, so a row has exactly
+one reading. A `Float64Array` holds both numbers exactly: a frame to 2^53, the packed bytes
+below 2^26.
+
+A processor SHOULD allocate the message object and its `rows` once, before it reports
+ready, and post the same object each quantum it has events, setting `count` each time. The
+structured clone copies it, so reusing it is safe and nothing is created on the audio thread.
+When `rows` is full the processor MUST drop the event and report it in a `dropped` message,
+also preallocated, and MUST NOT grow `rows`.
+
+A host MUST treat the rows as untrusted. It reads at most `count` rows and no more than
+`rows` holds, and discards a row whose frame is negative or not finite, whose size is not 1
+to 3, whose first byte is not a status byte, whose data bytes have the top bit set, or whose
+bytes past `size` are not zero. It counts what it discards with the processor's own
+overflow. `src/engine/OutgoingEvents.js` is the reference decoder. A host MUST NOT accept the
+earlier `{ events: [{ frame, bytes }] }` form from a processor: it can be built only by
+allocating in `process()`.
+
+Outgoing system exclusive is not carried, as it is not carried by the module ABI either.
 
 A processor MUST maintain a bounded, preallocated event queue. On overflow it MUST discard
 events and report the count in a `dropped` message on its next outgoing send. It MUST NOT

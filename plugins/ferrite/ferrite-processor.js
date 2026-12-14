@@ -42,6 +42,12 @@ const ASSETS = Object.freeze({
   }
 })
 
+// Read once at load rather than in process(): Object.entries() returns a new
+// array of new pairs on every call, and process() runs every render quantum.
+// Contract section 4.1: process() creates no array, object, closure or string.
+const PARAM_NAMES = Object.freeze(Object.keys(PARAM_INDEX))
+const PARAM_INDICES = Object.freeze(PARAM_NAMES.map(name => PARAM_INDEX[name]))
+
 class FerriteProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -264,7 +270,9 @@ class FerriteProcessor extends AudioWorkletProcessor {
       }
     }
 
-    for (const [name, index] of Object.entries(PARAM_INDEX)) {
+    for (let paramSlot = 0; paramSlot < PARAM_NAMES.length; paramSlot++) {
+      const name = PARAM_NAMES[paramSlot]
+      const index = PARAM_INDICES[paramSlot]
       const values = parameters[name]
       if (!values) continue
       // Length 1 when the value is constant across the quantum, 128 when it

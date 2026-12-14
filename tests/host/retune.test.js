@@ -14,6 +14,7 @@ import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { encodeState, decodeState } from '../../src/host/StateCodec.js'
 import { OfflineContext, OfflineWorkletNode, sitePlugins } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const ORIGIN = 'https://strandz.it/jigdaw/'
@@ -46,7 +47,7 @@ async function send (node, messages) {
   node.render()
   node.render()
   await settle()
-  return node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => m.events.map(e => Array.from(e.bytes)))
+  return node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events.map(e => Array.from(e.bytes)))
 }
 
 const errorsFrom = (node, from = 0) => node.processor.port.posted.slice(from).filter(m => m.type === 'error')

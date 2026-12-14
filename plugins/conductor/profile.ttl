@@ -51,7 +51,7 @@
     jig:location <conductor-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "conductor" ;
-    jig:integrity "sha384-Fm9LwT3HxxD6LAp2XBsxJ/kBlIPtA7LFnibI1fEU1quRAjf0ydbnAOrGEN55XMdt" .
+    jig:integrity "sha384-6A/3TGvn/b9jseykAtxpgs/vBrNq6p6xR6GiOudQsfjqv2Axsa32yW5TMc8Gn0a3" .
 
 <#ui>
     a jig:UserInterface ;

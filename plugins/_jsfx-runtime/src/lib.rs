@@ -393,6 +393,10 @@ pub extern "C" fn jig_load_script(len: u32) {
     for m in s.mem.iter_mut() { *m = 0.0; }
     s.sp = 0;
     s.slider_dirty = true;
+    // srate and num_ch are valid in @init in REAPER, and a script routinely
+    // derives coefficients from srate there. Zeroed above, they would read 0.
+    s.vars[REG_SRATE] = s.sample_rate as f64;
+    s.vars[REG_NUM_CH] = CHANNELS as f64;
 
     let mut budget = STEP_BUDGET;
     s.run(s.init_off, s.init_len, &mut budget);
@@ -415,14 +419,18 @@ pub extern "C" fn jig_process(frames: u32) {
     let frames = (frames as usize).min(MAX_FRAMES);
     let mut budget = STEP_BUDGET;
 
+    // Before @slider, not after it: a slider section that reads srate (a
+    // filter coefficient, a delay length) ran against 0 on the first block,
+    // and @slider does not run again until a slider moves, so the wrong value
+    // stuck. The one-pole filter fixture was silent until its cutoff was moved.
+    s.vars[REG_SRATE] = s.sample_rate as f64;
+    s.vars[REG_NUM_CH] = CHANNELS as f64;
+    s.vars[REG_SAMPLESBLOCK] = frames as f64;
+
     if s.slider_dirty {
         s.slider_dirty = false;
         s.run(s.slider_off, s.slider_len, &mut budget);
     }
-
-    s.vars[REG_SRATE] = s.sample_rate as f64;
-    s.vars[REG_NUM_CH] = CHANNELS as f64;
-    s.vars[REG_SAMPLESBLOCK] = frames as f64;
 
     s.run(s.block_off, s.block_len, &mut budget);
 

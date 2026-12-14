@@ -64,7 +64,7 @@
     jig:location <mop-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "mop" ;
-    jig:integrity "sha384-av/7Yu+ScObVjsU1h2JjOo6fUFD+zazIpRaROGYxIiUJ7JS1Nrh5MwkmEP3Jggcz" .
+    jig:integrity "sha384-HF9mM6i3lwKeydroWf+5+Wkyw0b4V+vubUZc1IButPTloSs2EwqbIFb4ZXq3B45H" .
 
 <#program>
     a lv2:InputPort , lv2:ControlPort ;

@@ -50,14 +50,14 @@
     a jig:Module ;
     jig:location <jsfx-runtime.wasm> ;
     jig:mediaType "application/wasm" ;
-    jig:integrity "sha384-OX2K0xZqFceN33ml2UkEJnB1OW0v49hlorYMY8qMLCi7jhRO7c5o4Zr3TEFqTWxz" .
+    jig:integrity "sha384-cI7n6HTszayH+w8EqO+0V8yMTgE9I92DDVbnURsDkb7Xr3OPwrY+R0UR5fZS9Shk" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jsfx-one-pole-filter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jsfx-one-pole-filter" ;
-    jig:integrity "sha384-0bmGxSgHE1MQeF8Ytb0WgiU8TzXnMNsOvSzIFXXScx4vWVHZd5nYZOM8lpJiX6X6" .
+    jig:integrity "sha384-EmPEbqlRZUHsWnP/oYf+y5E71P69IYnKe9xkbiReFyZLNQKtS4RwcbN9SYvjwdxf" .
 
 <#script>
     a jig:Resource ;

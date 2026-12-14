@@ -32,6 +32,8 @@ class LookaheadProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    // Reused: a latency change is announced from process(), which must not allocate.
+    this.latencyMessage = { type: 'latency', latencyFrames: 0, fromFrame: 0 }
     this.ready = false
     this.sampleRate = sampleRate
     // One ring buffer per channel, the worst case, allocated before ready.
@@ -72,7 +74,9 @@ class LookaheadProcessor extends AudioWorkletProcessor {
     // block and not a block index (contract 6.2's two silent bugs).
     if (wanted !== this.delay) {
       this.delay = wanted
-      this.port.postMessage({ type: 'latency', latencyFrames: wanted, fromFrame: currentFrame })
+      this.latencyMessage.latencyFrames = wanted
+      this.latencyMessage.fromFrame = currentFrame
+      this.port.postMessage(this.latencyMessage)
     }
 
     for (let i = 0; i < frames; i++) {

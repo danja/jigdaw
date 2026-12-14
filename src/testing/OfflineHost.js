@@ -81,14 +81,18 @@ class OfflinePort {
   constructor () {
     this.onmessage = null
     this.peer = null
-    // Recorded so a test can assert what did NOT travel as a message, which is
-    // how messaging.md 1.5 is checked: a parameter must reach the processor as
-    // an AudioParam and never as a post.
+    // What travelled, as the receiver got it: a copy taken at the moment of
+    // posting. Recorded so a test can assert what did NOT travel as a message,
+    // which is how messaging.md 1.5 is checked: a parameter must reach the
+    // processor as an AudioParam and never as a post.
     this.posted = []
+    // The objects as the sender passed them, for a test that a sender reuses
+    // one preallocated message rather than building one per quantum.
+    this.sent = []
   }
 
   postMessage (message, transfer = []) {
-    this.posted.push(message)
+    this.sent.push(message)
 
     // A real AudioWorklet port silently drops a message carrying a
     // WebAssembly.Module: it is serializable only within an agent cluster and
@@ -98,13 +102,20 @@ class OfflinePort {
     // 2026-09-17.
     if (message && typeof message === 'object') {
       for (const value of Object.values(message)) {
-        if (value instanceof WebAssembly.Module) return
+        if (value instanceof WebAssembly.Module) { this.posted.push(message); return }
       }
     }
     void transfer
+    // Copied now, as a real port's structured clone is, not read later by
+    // reference. The fake used to hand over the sender's own object a
+    // microtask later, so a processor that reuses its message (messaging.md
+    // section 1.4) had it reset before the receiver looked, and a sender that
+    // mutated a message after posting it passed here and not in a browser.
+    const copy = structuredClone(message)
+    this.posted.push(copy)
     // Delivered asynchronously, as a real MessagePort would, so nothing can
     // accidentally depend on synchronous delivery.
-    queueMicrotask(() => this.peer?.onmessage?.({ data: message }))
+    queueMicrotask(() => this.peer?.onmessage?.({ data: copy }))
   }
 }
 

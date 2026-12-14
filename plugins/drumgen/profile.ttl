@@ -63,7 +63,7 @@
     jig:location <drumgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "drumgen" ;
-    jig:integrity "sha384-pJc9mcfCvemwpvMnHdiQGrJBzkCnMZvvjJfayycs9KNsfrBZmabrjlpsWcjZkxR1" .
+    jig:integrity "sha384-4ISFkFfPHBvPwSfGpNf0AiKO0rLfN9gy3INIkgENpe20wlERaS7DcodhHz1Fbhuq" .
 
 <#feel>
     a jig:ControlPad ;

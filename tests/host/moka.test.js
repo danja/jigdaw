@@ -13,6 +13,7 @@ import { parseText } from '../../src/rdf/parse.js'
 import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { OfflineContext, OfflineWorkletNode, sitePlugins } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const ORIGIN = 'https://strandz.it/jigdaw/'
@@ -247,7 +248,7 @@ describe('moka, a modal MIDI synth', () => {
     const before = retune.node.processor.port.posted.length
     retune.node.render()
     await settle()
-    const events = retune.node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => m.events)
+    const events = retune.node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events)
     expect(events).toHaveLength(2) // the bend, then the note
 
     moka.node.port.postMessage({ type: 'events', events: events.map(e => ({ frame: e.frame, bytes: e.bytes })) })

@@ -12,6 +12,7 @@ import { parseText } from '../../src/rdf/parse.js'
 import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { OfflineContext, OfflineWorkletNode, directoryFetch } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const pluginDir = resolve(root, 'plugins/midifilter')
@@ -42,7 +43,7 @@ async function through (node, messages) {
   await settle()
   return node.processor.port.posted.slice(before)
     .filter(m => m.type === 'events')
-    .flatMap(m => m.events)
+    .flatMap(m => decodeOutgoing(m).events)
     .map(e => [...e.bytes])
 }
 
@@ -154,7 +155,7 @@ describe('midifilter, a MIDI channel filter, remap, transpose and range gate', (
     await settle()
     node.render()
     await settle()
-    const events = node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => m.events)
+    const events = node.processor.port.posted.slice(before).filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events)
     expect(events.map(e => e.frame)).toEqual([node.frame - 128 + 5])
     // It has no audio output, and a real node hands its processor an empty `outputs`: rendering
     // must neither throw nor produce audio.

@@ -22,6 +22,8 @@
 // What cannot be translated is stated rather than papered over: see the notes
 // on automation and on latency below.
 
+import { encodeOutgoing } from '../engine/OutgoingEvents.js'
+
 /**
  * An AudioParam-shaped view of one WAM parameter.
  *
@@ -94,7 +96,7 @@ class ForeignPort {
     this.#node.addEventListener?.('wam-midi', event => {
       const bytes = event?.detail?.data?.bytes ?? event?.data?.bytes
       if (!bytes) return
-      this.#deliver({ type: 'events', events: [{ frame: 0, bytes: Uint8Array.from(bytes) }] })
+      this.#deliver(encodeOutgoing([{ frame: 0, bytes: Uint8Array.from(bytes) }]))
     })
   }
 

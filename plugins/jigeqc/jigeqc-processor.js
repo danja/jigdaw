@@ -4,6 +4,8 @@
 // family. The host only swaps the interface component.
 const PARAM_INDEX = Object.freeze({ enabled: 0, low_gain: 1, mid_gain: 2, high_gain: 3 })
 const DB_TO_GAIN = value => 10 ** (value / 20)
+// The profile declares two channels; this bounds the per-channel state.
+const MAX_CHANNELS = 2
 
 class JigeqcProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
@@ -17,8 +19,10 @@ class JigeqcProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
-    this.lowState = 0
-    this.highState = 0
+    // One filter state per channel. A single shared pair carried the left
+    // channel's state into the right on every sample, leaking one into the other.
+    this.lowState = new Float64Array(MAX_CHANNELS)
+    this.highState = new Float64Array(MAX_CHANNELS)
     this.port.onmessage = event => {
       if (event.data?.type === 'ready') return
       if (event.data?.type === 'dispose') return
@@ -35,19 +39,32 @@ class JigeqcProcessor extends AudioWorkletProcessor {
     const midGain = this.readValue(parameters.mid_gain)
     const highGain = this.readValue(parameters.high_gain)
 
-    for (let channel = 0; channel < output.length; channel++) {
-      const source = input?.[channel] ?? input?.[0] ?? new Float32Array(frames)
+    // Once per quantum, not three pow() calls per sample.
+    const lowLevel = DB_TO_GAIN(lowGain)
+    const midLevel = DB_TO_GAIN(midGain)
+    const highLevel = DB_TO_GAIN(highGain)
+    const channels = Math.min(output.length, MAX_CHANNELS)
+
+    for (let channel = 0; channel < channels; channel++) {
+      // A disconnected input is an empty array: read it as silence without
+      // allocating a buffer of zeros every quantum (contract sections 4.1, 4.2).
+      const source = input?.[channel] ?? input?.[0] ?? null
+      const target = output[channel]
+      let lowState = this.lowState[channel]
+      let highState = this.highState[channel]
       for (let i = 0; i < frames; i++) {
-        const sample = source[i] ?? 0
-        const low = this.lowState = this.lowState * 0.85 + sample * 0.15
-        const high = this.highState = sample - this.lowState * 0.85 + this.highState * 0.15
+        const sample = source ? (source[i] ?? 0) : 0
+        const low = lowState = lowState * 0.85 + sample * 0.15
+        const high = highState = sample - lowState * 0.85 + highState * 0.15
         const mid = sample - low - high
-        const wet = enabled > 0
-          ? (low * DB_TO_GAIN(lowGain)) + (mid * DB_TO_GAIN(midGain)) + (high * DB_TO_GAIN(highGain))
+        target[i] = enabled > 0
+          ? (low * lowLevel) + (mid * midLevel) + (high * highLevel)
           : sample
-        output[channel][i] = wet
       }
+      this.lowState[channel] = lowState
+      this.highState[channel] = highState
     }
+    for (let channel = channels; channel < output.length; channel++) output[channel].fill(0)
     return true
   }
 

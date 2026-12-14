@@ -52,7 +52,7 @@
     jig:location <jigeqb-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeqb" ;
-    jig:integrity "sha384-KHHBY2oN80Zg4kt4/j46r3Asyv847pVn1Cw8DZTJEr4OttSPdSDH+bhkOJXrrp/f" .
+    jig:integrity "sha384-nn3GEI2JOWsrz6aTUI4I4TiPVtObM7a4Lvehu+yA/44QHADBruGrQ8LevP33uDB4" .
 
 <#skin>
     a jig:Skin ;

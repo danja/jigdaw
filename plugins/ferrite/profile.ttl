@@ -64,7 +64,7 @@
     jig:location <ferrite-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "ferrite" ;
-    jig:integrity "sha384-3iIa5Geuq66ksXxR8vOZFsUpAXDcKN+aFp4DBkr1VaNtUW7k2D6q4frwbmwznO3I" .
+    jig:integrity "sha384-NrkAMt55vfUhNe4Q9yYBtPJy8FCHdm8tUJHbZPLbPvJIsug6N2gWcaJp8lq7Djci" .
 
 <#nam>
     a jig:Resource ;

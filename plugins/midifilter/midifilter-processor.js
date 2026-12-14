@@ -19,6 +19,49 @@ const RENDER_QUANTUM = 128
 const NOTE_ON = 0x90
 const NOTE_OFF = 0x80
 
+// Outgoing MIDI, docs/messaging.md section 1.4. One message, made once and
+// posted again on each quantum that has events: rows of [frame, packed bytes],
+// packed = size * 2^24 + status * 2^16 + data1 * 2^8 + data2. Filling it
+// creates nothing, so it is safe in process(); posting copies the rows. A full
+// outbox drops the event and reports the count in a dropped message; it never
+// grows. src/engine/OutgoingEvents.js is the host's side of this layout.
+const OUTBOX_CAPACITY = 256
+
+class Outbox {
+  constructor (port) {
+    this.port = port
+    this.message = { type: 'events', count: 0, rows: new Float64Array(OUTBOX_CAPACITY * 2) }
+    this.dropped = { type: 'dropped', count: 0, since: 0 }
+  }
+
+  push (frame, size, status, data1 = 0, data2 = 0) {
+    // Bytes past the message's length are zero, so a row has one reading.
+    if (size < 3) data2 = 0
+    if (size < 2) data1 = 0
+    const message = this.message
+    if (message.count >= OUTBOX_CAPACITY) {
+      if (this.dropped.count === 0) this.dropped.since = frame
+      this.dropped.count++
+      return
+    }
+    const row = message.count * 2
+    message.rows[row] = frame
+    message.rows[row + 1] = size * 16777216 + status * 65536 + data1 * 256 + data2
+    message.count++
+  }
+
+  flush () {
+    if (this.message.count > 0) {
+      this.port.postMessage(this.message)
+      this.message.count = 0
+    }
+    if (this.dropped.count > 0) {
+      this.port.postMessage(this.dropped)
+      this.dropped.count = 0
+    }
+  }
+}
+
 class MidiFilterProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -32,6 +75,8 @@ class MidiFilterProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.outbox = new Outbox(this.port)
+    this.settings = { keep: 0, send: 0, transpose: 0, low: 0, high: 127 }
     this.ready = false
     this.queueFrames = new Float64Array(QUEUE_CAPACITY)
     this.queueBytes = new Uint8Array(QUEUE_CAPACITY * 3)
@@ -75,37 +120,37 @@ class MidiFilterProcessor extends AudioWorkletProcessor {
   }
 
   /**
-   * Turn one incoming message into the one to send, or null. `p` holds the
-   * settings for this block. Returns a fresh Uint8Array of the same length.
+   * Turn one incoming message into the one to send, if any, and put it in
+   * `out` at `frame`. `p` holds the settings for this block.
    */
-  route (status, data1, data2, length, p) {
+  route (status, data1, data2, length, p, frame, out) {
     // System messages carry no channel and always pass.
-    if (status >= 0xf0) return Uint8Array.from([status, data1, data2].slice(0, length))
+    if (status >= 0xf0) return out.push(frame, length, status, length > 1 ? data1 : 0, length > 2 ? data2 : 0)
     const kind = status & 0xf0
     const channel = status & 0x0f
     const isOn = kind === NOTE_ON && data2 > 0
     const isOff = kind === NOTE_OFF || (kind === NOTE_ON && data2 === 0)
     if (isOn) {
-      if (p.keep !== 0 && channel !== p.keep - 1) return null
-      if (data1 < p.low || data1 > p.high) return null
+      if (p.keep !== 0 && channel !== p.keep - 1) return
+      if (data1 < p.low || data1 > p.high) return
       const pitch = data1 + p.transpose
-      if (pitch < 0 || pitch > 127) return null
+      if (pitch < 0 || pitch > 127) return
       const outChannel = p.send === 0 ? channel : p.send - 1
       this.sounding[channel * 128 + data1] = outChannel * 128 + pitch + 1
-      return Uint8Array.from([NOTE_ON | outChannel, pitch, data2])
+      return out.push(frame, 3, NOTE_ON | outChannel, pitch, data2)
     }
     if (isOff) {
       // Found by the note-on it answers, whatever the channel setting says now.
       const held = this.sounding[channel * 128 + data1]
-      if (held === 0) return null
+      if (held === 0) return
       this.sounding[channel * 128 + data1] = 0
       const outChannel = Math.floor((held - 1) / 128)
-      return Uint8Array.from([NOTE_OFF | outChannel, (held - 1) % 128, data2])
+      return out.push(frame, 3, NOTE_OFF | outChannel, (held - 1) % 128, data2)
     }
     // Everything else on a channel follows the channel settings.
-    if (p.keep !== 0 && channel !== p.keep - 1) return null
+    if (p.keep !== 0 && channel !== p.keep - 1) return
     const outChannel = p.send === 0 ? channel : p.send - 1
-    return Uint8Array.from([kind | outChannel, data1, data2].slice(0, length))
+    return out.push(frame, length, kind | outChannel, length > 1 ? data1 : 0, length > 2 ? data2 : 0)
   }
 
   process (inputs, outputs, parameters) {
@@ -113,21 +158,20 @@ class MidiFilterProcessor extends AudioWorkletProcessor {
     // returned early on a missing output would never run. The block is a render quantum.
     if (!this.ready) return true
 
-    const p = {
-      keep: Math.round(parameters.in_channel[0]),
-      send: Math.round(parameters.out_channel[0]),
-      transpose: Math.round(parameters.transpose[0]),
-      low: Math.round(parameters.low_note[0]),
-      high: Math.round(parameters.high_note[0])
-    }
+    // Filled in place: a fresh settings object every quantum is an allocation.
+    const p = this.settings
+    p.keep = Math.round(parameters.in_channel[0])
+    p.send = Math.round(parameters.out_channel[0])
+    p.transpose = Math.round(parameters.transpose[0])
+    p.low = Math.round(parameters.low_note[0])
+    p.high = Math.round(parameters.high_note[0])
     const blockEnd = currentFrame + RENDER_QUANTUM
-    const out = []
+    const out = this.outbox
     let kept = 0
     for (let i = 0; i < this.queueCount; i++) {
       if (this.queueFrames[i] < blockEnd) {
-        const routed = this.route(this.queueBytes[i * 3], this.queueBytes[i * 3 + 1], this.queueBytes[i * 3 + 2], this.queueLengths[i], p)
         // Nothing here delays a message, so it keeps its frame.
-        if (routed) out.push({ frame: this.queueFrames[i], bytes: routed })
+        this.route(this.queueBytes[i * 3], this.queueBytes[i * 3 + 1], this.queueBytes[i * 3 + 2], this.queueLengths[i], p, this.queueFrames[i], out)
         continue
       }
       this.queueFrames[kept] = this.queueFrames[i]
@@ -138,7 +182,7 @@ class MidiFilterProcessor extends AudioWorkletProcessor {
       kept += 1
     }
     this.queueCount = kept
-    if (out.length > 0) this.port.postMessage({ type: 'events', events: out })
+    out.flush()
     return true
   }
 }

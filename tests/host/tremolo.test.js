@@ -208,7 +208,7 @@ describe('tremolo reports its level to its own interface', () => {
     const entry = await engine.addPlugin(CANONICAL)
     const tone = new Float32Array(128).fill(0.5)
     for (let b = 0; b < 64; b++) entry.node.render([tone, tone])
-    const snapshots = entry.node.processor.port.posted.filter(m => m.type === 'plugin')
+    const snapshots = entry.node.processor.port.sent.filter(m => m.type === 'plugin')
     expect(snapshots.length).toBeGreaterThan(1)
     for (const snapshot of snapshots) expect(snapshot).toBe(snapshots[0])
   })

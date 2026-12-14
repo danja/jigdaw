@@ -61,7 +61,7 @@
     jig:location <8b8-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "eightbit8asterd" ;
-    jig:integrity "sha384-Njz2wUtAifBGzN0lpD7WdKLFGGUZeFpHcFtSKFa4BM5s30VJOnxk6ITmwLYakgH4" .
+    jig:integrity "sha384-5qUhK0S/um4Nh7XTbcJo6m8CFc7TL8Op99oZPMYeZktxy8PcH5YusjqU/VHA5Zrc" .
 
 <#buzz_enable>
     a lv2:InputPort , lv2:ControlPort ;

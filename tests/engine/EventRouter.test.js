@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest'
 import { EventRouter, isMidi, carriesNotes } from '../../src/engine/EventRouter.js'
 import { vocabulary } from '../../src/rdf/Vocabulary.js'
+import { encodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const T = 'http://purl.org/stuff/transmissions/'
 
@@ -44,7 +45,7 @@ describe('routing', () => {
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
 
-    engine.emit('a', { type: 'events', events: [note(128)] })
+    engine.emit('a', encodeOutgoing([note(128)]))
 
     expect(engine.posts).toHaveLength(1)
     expect(engine.posts[0].id).toBe('b')
@@ -55,7 +56,7 @@ describe('routing', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }, { from: 'a', to: 'c' }])
-    engine.emit('a', { type: 'events', events: [note(0)] })
+    engine.emit('a', encodeOutgoing([note(0)]))
     expect(engine.posts.map(p => p.id).sort()).toEqual(['b', 'c'])
   })
 
@@ -63,7 +64,7 @@ describe('routing', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
-    engine.emit('a', { type: 'events', events: [note(0)] })
+    engine.emit('a', encodeOutgoing([note(0)]))
     expect(engine.posts.every(p => p.id !== 'a')).toBe(true)
   })
 
@@ -73,7 +74,7 @@ describe('routing', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
-    engine.emit('a', { type: 'events', events: [note(512), note(0), note(256)] })
+    engine.emit('a', encodeOutgoing([note(512), note(0), note(256)]))
     expect(engine.posts[0].message.events.map(e => e.frame)).toEqual([0, 256, 512])
   })
 
@@ -81,7 +82,7 @@ describe('routing', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
-    engine.emit('a', { type: 'events', events: [] })
+    engine.emit('a', encodeOutgoing([]))
     expect(engine.posts).toEqual([])
   })
 
@@ -92,7 +93,7 @@ describe('routing', () => {
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
     router.setRoutes([{ from: 'a', to: 'c' }])
-    engine.emit('a', { type: 'events', events: [note(0)] })
+    engine.emit('a', encodeOutgoing([note(0)]))
     expect(engine.posts.map(p => p.id)).toEqual(['c'])
   })
 
@@ -150,7 +151,7 @@ describe('dispose', () => {
     const router = new EventRouter({ engine })
     router.setRoutes([{ from: 'a', to: 'b' }])
     router.dispose()
-    engine.emit('a', { type: 'events', events: [note(0)] })
+    engine.emit('a', encodeOutgoing([note(0)]))
     expect(engine.posts).toEqual([])
     expect(engine.listenerCount('a')).toBe(0)
   })
@@ -177,7 +178,7 @@ describe('observing a node that has no routes', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.observe('a')
-    engine.emit('a', { type: 'events', events: [note(0)] })
+    engine.emit('a', encodeOutgoing([note(0)]))
     expect(engine.posts).toEqual([])
   })
 })
@@ -203,7 +204,7 @@ describe('a route with a note range', () => {
     const engine = fakeEngine()
     const router = new EventRouter({ engine })
     router.setRoutes(pairs)
-    return { engine, router, say: events => engine.emit('a', { type: 'events', events }) }
+    return { engine, router, say: events => engine.emit('a', encodeOutgoing(events)) }
   }
 
   it('passes the notes from the lowest to the highest and drops the rest, with their note-offs', () => {

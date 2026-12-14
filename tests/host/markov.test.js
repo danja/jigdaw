@@ -13,6 +13,7 @@ import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { encodeState, decodeState } from '../../src/host/StateCodec.js'
 import { OfflineContext, OfflineWorkletNode, sitePlugins } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const ORIGIN = 'https://strandz.it/jigdaw/'
@@ -54,7 +55,7 @@ async function render (node, blocks) {
   await settle()
   return node.processor.port.posted.slice(before)
     .filter(m => m.type === 'events')
-    .flatMap(m => m.events.map(e => [e.frame, ...Array.from(e.bytes)]))
+    .flatMap(m => decodeOutgoing(m).events.map(e => [e.frame, ...Array.from(e.bytes)]))
 }
 
 const blocksFor = quarters => Math.ceil((quarters * QUARTER) / 128) + 1

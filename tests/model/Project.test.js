@@ -461,7 +461,7 @@ describe('tracks', () => {
     const { results } = project.apply([{ op: 'addTrack', label: 'Bass' }])
     expect(results[0]).toMatch(/^track-\d+$/)
     expect(project.track(results[0])).toEqual({
-      id: results[0], label: 'Bass', channel: { gain: 1, pan: 0, muted: false, soloed: false }, midiInput: null, audioInput: null, output: null
+      id: results[0], label: 'Bass', channel: { gain: 1, pan: 0, muted: false, soloed: false }, midiInput: null, audioInput: null, output: null, armed: false, recordSource: null
     })
   })
 

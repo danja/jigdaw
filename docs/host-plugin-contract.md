@@ -361,8 +361,10 @@ silently goes nowhere.
 
 ### 6.2 Events are located by stream position
 
-Every event MUST carry an absolute stream position in frames, as a `frame` field, and a
-processor MUST apply an event in the quantum that contains it, comparing by range:
+Every event MUST carry an absolute stream position in frames: a `frame` field on an event
+the host sends, the first number of a row on one a processor sends
+([messaging.md](messaging.md) section 1.4). A processor MUST apply an event in the quantum
+that contains it, comparing by range:
 
 ```
 if (event.frame >= blockStart && event.frame < blockStart + quantum)
@@ -382,6 +384,15 @@ present as "the timing is slightly off" rather than as an error.
 The host MUST deliver events in non-decreasing `frame` order. The processor's event queue
 MUST be bounded and preallocated, and on overflow the processor MUST drop events and report
 the count on its next outgoing message. It MUST NOT grow the queue.
+
+### 6.4 Outgoing events are packed
+
+A processor that produces events writes them on the audio thread, so it MUST NOT send them
+as an array of objects, which it could build only by allocating in `process()` (section
+4.1). It sends a preallocated message holding a count and a `Float64Array` of rows, two
+numbers to an event, as [messaging.md](messaging.md) section 1.4 specifies, and a host
+decodes and validates the rows on the message thread. The two directions differ in shape
+for this reason alone: the host's side is built where allocating is allowed.
 
 ---
 

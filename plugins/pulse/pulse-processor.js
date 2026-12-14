@@ -25,6 +25,12 @@ const NOTE_ON = 0x90
 const CONTROL_CHANGE = 0xb0
 const ALL_NOTES_OFF = 123
 
+// Read once at load rather than in process(): Object.entries() returns a new
+// array of new pairs on every call, and process() runs every render quantum.
+// Contract section 4.1: process() creates no array, object, closure or string.
+const PARAM_NAMES = Object.freeze(Object.keys(PARAM_INDEX))
+const PARAM_INDICES = Object.freeze(PARAM_NAMES.map(name => PARAM_INDEX[name]))
+
 class PulseProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -177,7 +183,9 @@ class PulseProcessor extends AudioWorkletProcessor {
     const frames = Math.min(output[0].length, this.maxFrames)
     this.applyDue(currentFrame + frames)
 
-    for (const [name, index] of Object.entries(PARAM_INDEX)) {
+    for (let paramSlot = 0; paramSlot < PARAM_NAMES.length; paramSlot++) {
+      const name = PARAM_NAMES[paramSlot]
+      const index = PARAM_INDICES[paramSlot]
       const values = parameters[name]
       if (!values) continue
       const value = values.length === 1 ? values[0] : values[values.length - 1]

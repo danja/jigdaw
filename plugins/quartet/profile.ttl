@@ -63,7 +63,7 @@
     jig:location <quartet-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "quartet" ;
-    jig:integrity "sha384-Ot6G+khz/VEbG+uGCEt7u4ScNRXqQ/j5pHobkxvGZMHCOrjPVBr4CVLNz2bKGCyV" .
+    jig:integrity "sha384-XSQFHRKaulHN/jvDTlAlkI2gBIv0cwBgDkzbvo6XUq2B7zv3C2MQfu4EPv0CluHi" .
 
 <#skin>
     a jig:Skin ;

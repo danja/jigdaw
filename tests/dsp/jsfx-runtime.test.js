@@ -95,6 +95,21 @@ describeBuilt('jsfx-runtime wasm', () => {
     })
   })
 
+  it('gives @init and the first @slider the sample rate, not 0', async () => {
+    // A slider set before the first block, as every host does with defaults,
+    // used to run @slider before srate was written: the one-pole filter's
+    // coefficient came out 0 and it was silent until the cutoff was moved.
+    const { e, frames, output } = await load({
+      init: 'fromInit = srate;',
+      slider: 'fromSlider = srate;',
+      sample: 'spl0 = fromInit; spl1 = fromSlider;'
+    })
+    e.jig_set_param(0, 1000)
+    e.jig_process(frames)
+    expect(output[0][0]).toBe(48000)
+    expect(output[1][0]).toBe(48000)
+  })
+
   it('carries a variable\'s value across process() calls, not just across samples', async () => {
     // The one-pole filter fixture's whole premise: state a script assigns in
     // one @sample must still be there the next time jig_process runs.

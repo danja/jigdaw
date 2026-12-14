@@ -80,6 +80,12 @@ const QUEUE_CAPACITY = 512
 const EVENT_BYTES = 8          // docs/module-abi.md fixes the record at 8 bytes
 const SPECTRUM_BINS = 64
 
+// Read once at load rather than in process(): Object.entries() returns a new
+// array of new pairs on every call, and process() runs every render quantum.
+// Contract section 4.1: process() creates no array, object, closure or string.
+const PARAM_NAMES = Object.freeze(Object.keys(PARAM_INDEX))
+const PARAM_INDICES = Object.freeze(PARAM_NAMES.map(name => PARAM_INDEX[name]))
+
 class OctetProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -141,6 +147,7 @@ class OctetProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.droppedMessage = { type: 'dropped', count: 0, since: 0 }
     this.ready = false
     this.exports = null
     this.inputViews = []
@@ -266,7 +273,10 @@ class OctetProcessor extends AudioWorkletProcessor {
     this.queueCount = kept
     this.exports.jig_midi_in(written)
     if (overflow > 0) {
-      this.port.postMessage({ type: 'dropped', count: overflow, since: currentFrame })
+      // Preallocated: reporting overflow must not itself allocate (messaging.md 1.4).
+      this.droppedMessage.count = overflow
+      this.droppedMessage.since = currentFrame
+      this.port.postMessage(this.droppedMessage)
     }
   }
 
@@ -293,7 +303,9 @@ class OctetProcessor extends AudioWorkletProcessor {
       else view.fill(0, 0, frames)
     }
 
-    for (const [name, index] of Object.entries(PARAM_INDEX)) {
+    for (let paramSlot = 0; paramSlot < PARAM_NAMES.length; paramSlot++) {
+      const name = PARAM_NAMES[paramSlot]
+      const index = PARAM_INDICES[paramSlot]
       const values = parameters[name]
       if (!values) continue
       // Length 1 when the value is constant across the quantum, 128 when it is not. Both must be handled. Contract

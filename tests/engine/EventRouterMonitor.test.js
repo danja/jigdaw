@@ -3,6 +3,7 @@
 // The monitor's history: bounded, per route, and gone with the route.
 import { describe, it, expect } from 'vitest'
 import { EventRouter, MONITOR_EVENTS } from '../../src/engine/EventRouter.js'
+import { encodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 function setup () {
   const listeners = new Map()
@@ -13,7 +14,7 @@ function setup () {
     nodes: () => []
   }
   const router = new EventRouter({ engine })
-  const emit = (id, events) => listeners.get(id)({ type: 'events', events })
+  const emit = (id, events) => listeners.get(id)(encodeOutgoing(events))
   return { router, emit, posted }
 }
 const on = (frame, pitch) => ({ frame, bytes: Uint8Array.from([0x90, pitch, 100]) })

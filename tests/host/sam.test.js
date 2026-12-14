@@ -115,7 +115,8 @@ describe('sam, a speech synthesiser', () => {
     entry.node.port.postMessage({ type: 'stateRequest', token: 7 })
     await settle()
     const reply = entry.node.processor.port.posted.find(m => m.type === 'state' && m.token === 7)
-    expect(reply.state.text).toBe(bytes)
+    // The bytes it loaded, as a copy: a port clones what it carries.
+    expect(new Uint8Array(reply.state.text)).toEqual(new Uint8Array(bytes))
     const out = await play(entry.node, [[0x90, 60, 100]], 120)
     expect(peak(out)).toBeGreaterThan(0.02)
   })

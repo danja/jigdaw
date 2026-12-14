@@ -20,6 +20,7 @@ import { readProject } from '../../src/rdf/ProjectReader.js'
 import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { OfflineContext, OfflineWorkletNode, directoryFetch } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const SITE = 'https://site.test/jigdaw/'
@@ -104,7 +105,7 @@ async function drive (node, blocks, every = 10) {
   await settle()
   return node.processor.port.posted
     .filter(m => m.type === 'events')
-    .flatMap(m => m.events)
+    .flatMap(m => decodeOutgoing(m).events)
 }
 
 const onsets = events => events.filter(e => (e.bytes[0] & 0xf0) === 0x90 && e.bytes[2] > 0)

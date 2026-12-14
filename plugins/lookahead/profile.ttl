@@ -50,7 +50,7 @@
     jig:location <lookahead-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "lookahead" ;
-    jig:integrity "sha384-Ck0ZO3CuMgQmWyZKsnjZh7JNUj94ZG638qLnsrifMjZi0eDdpnZAD9Qqjtwna0tG" .
+    jig:integrity "sha384-s9YUzpmHjG1euasSA30O5ohKPZsTnEDshpgh6r8hjlTVDubkF2+gyOZ1knWtbTur" .
 
 <#position>
     a lv2:InputPort , lv2:ControlPort ;

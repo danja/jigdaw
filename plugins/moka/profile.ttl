@@ -51,7 +51,7 @@
     jig:location <moka-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "moka" ;
-    jig:integrity "sha384-AbKWZi80e54DLMR2zGP0DvbQ0e5/H9ISXDU8luy8/+6n59z1J6kIv4u1EAKL+v0/" .
+    jig:integrity "sha384-IBsxUBVI8nKKsSCOC2+/+PNB4upLdcBaYt+g29yVbaMYvoYAfJlMh+WE5+2C0wmc" .
 
 <#instrument>
     a lv2:InputPort , lv2:ControlPort ;

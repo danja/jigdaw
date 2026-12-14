@@ -51,7 +51,7 @@
     jig:location <retune-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "retune" ;
-    jig:integrity "sha384-ICCAFIa8XaTu/WJM1w4EIkWXW5dQEJ0ss0gwLJoLXAP/e1cDTTi7c37uPGSOV7oC" .
+    jig:integrity "sha384-LU15z1z9rknzqVinlP/u6VMmPPEUC/16uQTK8gfK6Zir6LL3e+/dd0AFdk92B5q4" .
 
 <#scl>
     a jig:Resource ;

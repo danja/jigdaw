@@ -60,7 +60,7 @@
     jig:location <cascade-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "cascade" ;
-    jig:integrity "sha384-TYHnDqjNPQdg8XkEuESH8ZPjNejrz28TxHxYbNv8uhUkqO1HvQYYQqVduCBaEeA6" .
+    jig:integrity "sha384-eAatMw/5HWDucRzdb2CFsH20h5RWx2/6UM8SuxAbw1EKvLXA7vAQ3iE0zYyIiIPX" .
 
 <#skin>
     a jig:Skin ;

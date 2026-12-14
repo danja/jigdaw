@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 const result = await build({
-  // The studio page, the simple page and the Reel page: three front ends over the same modules.
+  // The studio page, the simple page, the Reel page and the JigEQ A/B/C comparison: four front ends over the same modules.
   entryPoints: {
     'app.bundle': resolve(root, 'web/app.js'),
     'simple.bundle': resolve(root, 'web/simple.js'),

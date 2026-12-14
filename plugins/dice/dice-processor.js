@@ -25,6 +25,62 @@ const RENDER_QUANTUM = 128
 const NOTE_ON = 0x90
 const NOTE_OFF = 0x80
 
+/**
+ * The length of a MIDI message from its status byte. The queue keeps three
+ * bytes for every message, and a program change sent on as three bytes is not
+ * a program change.
+ */
+function midiLength (status) {
+  const kind = status & 0xf0
+  if (kind === 0xc0 || kind === 0xd0) return 2
+  if (status === 0xf1 || status === 0xf3) return 2
+  if (status >= 0xf4) return 1
+  return 3
+}
+
+// Outgoing MIDI, docs/messaging.md section 1.4. One message, made once and
+// posted again on each quantum that has events: rows of [frame, packed bytes],
+// packed = size * 2^24 + status * 2^16 + data1 * 2^8 + data2. Filling it
+// creates nothing, so it is safe in process(); posting copies the rows. A full
+// outbox drops the event and reports the count in a dropped message; it never
+// grows. src/engine/OutgoingEvents.js is the host's side of this layout.
+const OUTBOX_CAPACITY = 256
+
+class Outbox {
+  constructor (port) {
+    this.port = port
+    this.message = { type: 'events', count: 0, rows: new Float64Array(OUTBOX_CAPACITY * 2) }
+    this.dropped = { type: 'dropped', count: 0, since: 0 }
+  }
+
+  push (frame, size, status, data1 = 0, data2 = 0) {
+    // Bytes past the message's length are zero, so a row has one reading.
+    if (size < 3) data2 = 0
+    if (size < 2) data1 = 0
+    const message = this.message
+    if (message.count >= OUTBOX_CAPACITY) {
+      if (this.dropped.count === 0) this.dropped.since = frame
+      this.dropped.count++
+      return
+    }
+    const row = message.count * 2
+    message.rows[row] = frame
+    message.rows[row + 1] = size * 16777216 + status * 65536 + data1 * 256 + data2
+    message.count++
+  }
+
+  flush () {
+    if (this.message.count > 0) {
+      this.port.postMessage(this.message)
+      this.message.count = 0
+    }
+    if (this.dropped.count > 0) {
+      this.port.postMessage(this.dropped)
+      this.dropped.count = 0
+    }
+  }
+}
+
 class DiceProcessor extends AudioWorkletProcessor {
   /** The shipped seed default, read from the descriptor that declares it
    * rather than repeated here: a second copy is how a default drifts. */
@@ -44,6 +100,7 @@ class DiceProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.outbox = new Outbox(this.port)
     this.ready = false
     // Seeded from the shipped default up front, so there is no observable
     // unseeded state: the first stateRequest already reports the generator
@@ -158,7 +215,7 @@ class DiceProcessor extends AudioWorkletProcessor {
     this.probability = Math.min(1, Math.max(0, probability))
 
     const blockEnd = currentFrame + RENDER_QUANTUM
-    const out = []
+    const out = this.outbox
     let kept = 0
     for (let i = 0; i < this.queueCount; i++) {
       if (this.queueFrames[i] < blockEnd) {
@@ -166,10 +223,7 @@ class DiceProcessor extends AudioWorkletProcessor {
         const data1 = this.queueBytes[i * 3 + 1]
         const data2 = this.queueBytes[i * 3 + 2]
         if (this.gate(status, data1, data2)) {
-          out.push({
-            frame: this.queueFrames[i],
-            bytes: Uint8Array.from([status, data1, data2])
-          })
+          out.push(this.queueFrames[i], midiLength(status), status, data1, data2)
         }
         continue
       }
@@ -181,7 +235,7 @@ class DiceProcessor extends AudioWorkletProcessor {
     }
     this.queueCount = kept
     // The gate delays nothing, so passed events keep their frame.
-    if (out.length > 0) this.port.postMessage({ type: 'events', events: out })
+    out.flush()
 
     return true
   }

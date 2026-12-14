@@ -75,6 +75,49 @@ function parseScl (text) {
   return cents
 }
 
+// Outgoing MIDI, docs/messaging.md section 1.4. One message, made once and
+// posted again on each quantum that has events: rows of [frame, packed bytes],
+// packed = size * 2^24 + status * 2^16 + data1 * 2^8 + data2. Filling it
+// creates nothing, so it is safe in process(); posting copies the rows. A full
+// outbox drops the event and reports the count in a dropped message; it never
+// grows. src/engine/OutgoingEvents.js is the host's side of this layout.
+const OUTBOX_CAPACITY = 256
+
+class Outbox {
+  constructor (port) {
+    this.port = port
+    this.message = { type: 'events', count: 0, rows: new Float64Array(OUTBOX_CAPACITY * 2) }
+    this.dropped = { type: 'dropped', count: 0, since: 0 }
+  }
+
+  push (frame, size, status, data1 = 0, data2 = 0) {
+    // Bytes past the message's length are zero, so a row has one reading.
+    if (size < 3) data2 = 0
+    if (size < 2) data1 = 0
+    const message = this.message
+    if (message.count >= OUTBOX_CAPACITY) {
+      if (this.dropped.count === 0) this.dropped.since = frame
+      this.dropped.count++
+      return
+    }
+    const row = message.count * 2
+    message.rows[row] = frame
+    message.rows[row + 1] = size * 16777216 + status * 65536 + data1 * 256 + data2
+    message.count++
+  }
+
+  flush () {
+    if (this.message.count > 0) {
+      this.port.postMessage(this.message)
+      this.message.count = 0
+    }
+    if (this.dropped.count > 0) {
+      this.port.postMessage(this.dropped)
+      this.dropped.count = 0
+    }
+  }
+}
+
 class RetuneProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -85,6 +128,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.outbox = new Outbox(this.port)
     this.ready = false
     this.queueFrames = new Float64Array(QUEUE_CAPACITY)
     this.queueBytes = new Uint8Array(QUEUE_CAPACITY * 3)
@@ -205,7 +249,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
     if (best >= 0) return best
     best = POOL_FIRST
     for (let ch = POOL_FIRST; ch <= POOL_LAST; ch++) if (this.slotOrder[ch] < this.slotOrder[best]) best = ch
-    out.push({ frame, bytes: Uint8Array.of(0x80 | best, this.slotCarrier[best], 0) })
+    out.push(frame, 3, 0x80 | best, this.slotCarrier[best], 0)
     this.slotActive[best] = 0
     return best
   }
@@ -213,7 +257,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
   noteOff (inChannel, note, frame, out) {
     for (let ch = POOL_FIRST; ch <= POOL_LAST; ch++) {
       if (this.slotActive[ch] === 1 && this.slotInChannel[ch] === inChannel && this.slotInNote[ch] === note) {
-        out.push({ frame, bytes: Uint8Array.of(0x80 | ch, this.slotCarrier[ch], 0) })
+        out.push(frame, 3, 0x80 | ch, this.slotCarrier[ch], 0)
         this.slotActive[ch] = 0
         this.slotOrder[ch] = ++this.clock
         return
@@ -224,7 +268,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
   allNotesOff (frame, out) {
     for (let ch = 0; ch < 16; ch++) {
       if (this.slotActive[ch] === 0) continue
-      out.push({ frame, bytes: Uint8Array.of(0x80 | ch, this.slotCarrier[ch], 0) })
+      out.push(frame, 3, 0x80 | ch, this.slotCarrier[ch], 0)
       this.slotActive[ch] = 0
       this.slotOrder[ch] = ++this.clock
     }
@@ -241,8 +285,8 @@ class RetuneProcessor extends AudioWorkletProcessor {
     this.slotInNote[ch] = note
     this.slotCarrier[ch] = tuning.carrier
     this.slotOrder[ch] = ++this.clock
-    out.push({ frame, bytes: Uint8Array.of(0xe0 | ch, tuning.bend & 0x7f, (tuning.bend >> 7) & 0x7f) })
-    out.push({ frame, bytes: Uint8Array.of(0x90 | ch, tuning.carrier, Math.min(127, Math.max(1, velocity))) })
+    out.push(frame, 3, 0xe0 | ch, tuning.bend & 0x7f, (tuning.bend >> 7) & 0x7f)
+    out.push(frame, 3, 0x90 | ch, tuning.carrier, Math.min(127, Math.max(1, velocity)))
   }
 
   /** CC and program change reach every pool channel; poly aftertouch follows its note. */
@@ -252,12 +296,12 @@ class RetuneProcessor extends AudioWorkletProcessor {
     if (type === 0xb && (data1 === 120 || data1 === 123)) return this.allNotesOff(frame, out)
     if (type === 0xb || type === 0xc) {
       for (let ch = POOL_FIRST; ch <= POOL_LAST; ch++) {
-        out.push({ frame, bytes: length === 2 ? Uint8Array.of((type << 4) | ch, data1 & 0x7f) : Uint8Array.of((type << 4) | ch, data1 & 0x7f, data2 & 0x7f) })
+        out.push(frame, length === 2 ? 2 : 3, (type << 4) | ch, data1 & 0x7f, length === 2 ? 0 : data2 & 0x7f)
       }
     } else if (type === 0xa) {
       for (let ch = POOL_FIRST; ch <= POOL_LAST; ch++) {
         if (this.slotActive[ch] === 1 && this.slotInChannel[ch] === inChannel && this.slotInNote[ch] === data1) {
-          out.push({ frame, bytes: Uint8Array.of(0xa0 | ch, this.slotCarrier[ch], data2 & 0x7f) })
+          out.push(frame, 3, 0xa0 | ch, this.slotCarrier[ch], data2 & 0x7f)
           return
         }
       }
@@ -272,7 +316,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
     this.bendRange = Math.max(1, parameters.bend_range[0])
 
     const blockEnd = currentFrame + RENDER_QUANTUM
-    const out = []
+    const out = this.outbox
     let kept = 0
     for (let i = 0; i < this.queueCount; i++) {
       if (this.queueFrames[i] < blockEnd) {
@@ -295,7 +339,7 @@ class RetuneProcessor extends AudioWorkletProcessor {
       kept += 1
     }
     this.queueCount = kept
-    if (out.length > 0) this.port.postMessage({ type: 'events', events: out })
+    out.flush()
     return true
   }
 }

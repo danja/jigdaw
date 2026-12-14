@@ -12,6 +12,7 @@
 // only way to assert that a specific WAM call was made.
 import { describe, it, expect, beforeEach } from 'vitest'
 import { adoptWamNode, foreignProfile } from '../../src/wam/WamAdapter.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const INFO = {
   time: { label: 'Time', type: 'float', defaultValue: 375, minValue: 10, maxValue: 2000, choices: [] },
@@ -135,7 +136,7 @@ describe('the port the engine posts to', () => {
     stub.emit('wam-midi', { type: 'wam-midi', data: { bytes: [0x90, 64, 90] } })
     expect(seen).toHaveLength(1)
     expect(seen[0].type).toBe('events')
-    expect([...seen[0].events[0].bytes]).toEqual([0x90, 64, 90])
+    expect([...decodeOutgoing(seen[0]).events[0].bytes]).toEqual([0x90, 64, 90])
   })
 })
 

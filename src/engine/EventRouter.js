@@ -15,6 +15,7 @@
 // halves of that are written twice in valis's MISTAKES.md.
 
 import { vocabulary } from '../rdf/Vocabulary.js'
+import { decodeOutgoing } from './OutgoingEvents.js'
 
 const MIDI_SIGNALS = new Set([
   'http://purl.org/stuff/transmissions/Midi',
@@ -106,7 +107,13 @@ export class EventRouter {
   observe (engineId) {
     if (this.#detach.has(engineId)) return
     const off = this.#engine.onMessage(engineId, message => {
-      if (message?.type === 'events') this.#forward(engineId, message.events)
+      if (message?.type === 'events') {
+        const { events, invalid } = decodeOutgoing(message)
+        // A row that is not one MIDI message is discarded here, and counted
+        // with the processor's own overflow: either way an event was lost.
+        if (invalid > 0) this.#noteDropped(engineId, { count: invalid })
+        this.#forward(engineId, events)
+      }
       else if (message?.type === 'dropped') this.#noteDropped(engineId, message)
     })
     this.#detach.set(engineId, off)

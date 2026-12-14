@@ -377,7 +377,12 @@ class MokaProcessor extends AudioWorkletProcessor {
       }
     }
     let target = null
-    if (this.activeVoiceCount() < this.values.voices) target = this.voices.find(voice => !voice.active) ?? null
+    if (this.activeVoiceCount() < this.values.voices) {
+      // A loop, not find() with a callback: a closure per note-on allocates.
+      for (const voice of this.voices) {
+        if (!voice.active) { target = voice; break }
+      }
+    }
     if (!target) {
       // Steal a releasing voice first, oldest first, then the oldest sounding one.
       for (const voice of this.voices) {

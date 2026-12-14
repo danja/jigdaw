@@ -52,7 +52,7 @@
     jig:location <sprout-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "sprout" ;
-    jig:integrity "sha384-XNKS29b8Prw41IfmDBe2re9FbEKr6QI9ch6/j940NhRRbXpzsIW2kHDhukN7M8qm" .
+    jig:integrity "sha384-ZOvpdJwMYajPlBIPTus4B7d+oQ7OQ+Raphg4fEnp9sCfMTczA7XwM5ANykHmLxoO" .
 
 <#preset>
     a lv2:InputPort , lv2:ControlPort ;

@@ -179,6 +179,11 @@ registerProcessor('cascade', CascadeProcessor)
 - Derive musical timing from the beat position the host sends, never by counting `process()`
   calls. Counting desynchronises the moment the transport is repositioned or looped.
 - `performance` does not exist in an `AudioWorkletGlobalScope`.
+- Outgoing MIDI is not an array of `{ frame, bytes }` objects, which `process()` could build
+  only by allocating. Post one preallocated message of a count and a `Float64Array` of rows,
+  two numbers an event ([messaging.md](messaging.md) section 1.4). The `Outbox` class at the
+  top of [plugins/dice/dice-processor.js](../plugins/dice/dice-processor.js) is the whole of
+  it, about thirty lines to copy.
 
 ## 3. The WebAssembly
 

@@ -90,7 +90,10 @@ const profile = {
     audioOutputs: 1,
     outputChannels: header.outChannels,
     renderQuantum: 128,
-    latencyFrames: 0
+    latencyFrames: 0,
+    // src/jsfx/ProcessorTemplate.js never answers stateRequest: a converted
+    // plugin holds nothing beyond its sliders, so a host need not ask it.
+    stateless: true
   },
   resources: {
     module: 'jsfx-runtime.wasm',

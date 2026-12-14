@@ -33,6 +33,55 @@ const VALID_BBT = 4
 const VALID_METER = 8
 const VALID_SECONDS = 16
 
+// Read once at load rather than in process(): Object.entries() returns a new
+// array of new pairs on every call, and process() runs every render quantum.
+// Contract section 4.1: process() creates no array, object, closure or string.
+const PARAM_NAMES = Object.freeze(Object.keys(PARAM_INDEX))
+const PARAM_INDICES = Object.freeze(PARAM_NAMES.map(name => PARAM_INDEX[name]))
+
+// Outgoing MIDI, docs/messaging.md section 1.4. One message, made once and
+// posted again on each quantum that has events: rows of [frame, packed bytes],
+// packed = size * 2^24 + status * 2^16 + data1 * 2^8 + data2. Filling it
+// creates nothing, so it is safe in process(); posting copies the rows. A full
+// outbox drops the event and reports the count in a dropped message; it never
+// grows. src/engine/OutgoingEvents.js is the host's side of this layout.
+const OUTBOX_CAPACITY = 256
+
+class Outbox {
+  constructor (port) {
+    this.port = port
+    this.message = { type: 'events', count: 0, rows: new Float64Array(OUTBOX_CAPACITY * 2) }
+    this.dropped = { type: 'dropped', count: 0, since: 0 }
+  }
+
+  push (frame, size, status, data1 = 0, data2 = 0) {
+    // Bytes past the message's length are zero, so a row has one reading.
+    if (size < 3) data2 = 0
+    if (size < 2) data1 = 0
+    const message = this.message
+    if (message.count >= OUTBOX_CAPACITY) {
+      if (this.dropped.count === 0) this.dropped.since = frame
+      this.dropped.count++
+      return
+    }
+    const row = message.count * 2
+    message.rows[row] = frame
+    message.rows[row + 1] = size * 16777216 + status * 65536 + data1 * 256 + data2
+    message.count++
+  }
+
+  flush () {
+    if (this.message.count > 0) {
+      this.port.postMessage(this.message)
+      this.message.count = 0
+    }
+    if (this.dropped.count > 0) {
+      this.port.postMessage(this.dropped)
+      this.dropped.count = 0
+    }
+  }
+}
+
 class DrumgenProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -62,6 +111,7 @@ class DrumgenProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.outbox = new Outbox(this.port)
     this.ready = false
     this.exports = null
     this.lastValues = new Float32Array(Object.keys(PARAM_INDEX).length).fill(NaN)
@@ -221,16 +271,15 @@ class DrumgenProcessor extends AudioWorkletProcessor {
   collect (blockStart) {
     const produced = Math.min(this.exports.jig_midi_out_count(), this.outCapacity)
     if (produced === 0) return
-    const events = []
+    const out = this.outbox
     for (let i = 0; i < produced; i++) {
       const base = i * EVENT_BYTES
       const size = this.midiOut.getUint8(base + 4)
       if (size < 1 || size > 3) continue   // the ABI says ignore
-      const bytes = new Uint8Array(size)
-      for (let b = 0; b < size; b++) bytes[b] = this.midiOut.getUint8(base + 5 + b)
-      events.push({ frame: blockStart + this.midiOut.getUint32(base, true), bytes })
+      out.push(blockStart + this.midiOut.getUint32(base, true), size,
+        this.midiOut.getUint8(base + 5), this.midiOut.getUint8(base + 6), this.midiOut.getUint8(base + 7))
     }
-    if (events.length > 0) this.port.postMessage({ type: 'events', events })
+    out.flush()
   }
 
   process (inputs, outputs, parameters) {
@@ -244,7 +293,9 @@ class DrumgenProcessor extends AudioWorkletProcessor {
 
     this.deliverDue(blockStart, blockStart + frames)
 
-    for (const [name, index] of Object.entries(PARAM_INDEX)) {
+    for (let paramSlot = 0; paramSlot < PARAM_NAMES.length; paramSlot++) {
+      const name = PARAM_NAMES[paramSlot]
+      const index = PARAM_INDICES[paramSlot]
       const values = parameters[name]
       if (!values) continue
       const value = values.length === 1 ? values[0] : values[values.length - 1]

@@ -50,14 +50,14 @@
     a jig:Module ;
     jig:location <jsfx-runtime.wasm> ;
     jig:mediaType "application/wasm" ;
-    jig:integrity "sha384-OX2K0xZqFceN33ml2UkEJnB1OW0v49hlorYMY8qMLCi7jhRO7c5o4Zr3TEFqTWxz" .
+    jig:integrity "sha384-cI7n6HTszayH+w8EqO+0V8yMTgE9I92DDVbnURsDkb7Xr3OPwrY+R0UR5fZS9Shk" .
 
 <#processor>
     a jig:Processor ;
     jig:location <jsfx-soft-clipper-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jsfx-soft-clipper" ;
-    jig:integrity "sha384-OOH8lAgOrkW+9yXrgpDSeqP3Cu59QEeRc8IiNfnK5XdZksFyJlCRaxaxJFJvVxFz" .
+    jig:integrity "sha384-DYxOjPXwCQsUY452oQY+K6hxotscgsxsSEYLokyPSbq1mjtEQc9PYQ+Fd4byNUtb" .
 
 <#script>
     a jig:Resource ;

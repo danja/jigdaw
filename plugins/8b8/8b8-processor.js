@@ -75,6 +75,12 @@ const PARAM_COUNT = Object.keys(PARAM_INDEX).length
 const QUEUE_CAPACITY = 512
 const EVENT_BYTES = 8          // docs/module-abi.md fixes the record at 8 bytes
 
+// Read once at load rather than in process(): Object.entries() returns a new
+// array of new pairs on every call, and process() runs every render quantum.
+// Contract section 4.1: process() creates no array, object, closure or string.
+const PARAM_NAMES = Object.freeze(Object.keys(PARAM_INDEX))
+const PARAM_INDICES = Object.freeze(PARAM_NAMES.map(name => PARAM_INDEX[name]))
+
 class EightBit8asterdProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return [
@@ -125,6 +131,7 @@ class EightBit8asterdProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.droppedMessage = { type: 'dropped', count: 0, since: 0 }
     this.ready = false
     this.exports = null
     this.outputViews = []
@@ -253,7 +260,10 @@ class EightBit8asterdProcessor extends AudioWorkletProcessor {
     this.queueCount = kept
     this.exports.jig_midi_in(written)
     if (overflow > 0) {
-      this.port.postMessage({ type: 'dropped', count: overflow, since: currentFrame })
+      // Preallocated: reporting overflow must not itself allocate (messaging.md 1.4).
+      this.droppedMessage.count = overflow
+      this.droppedMessage.since = currentFrame
+      this.port.postMessage(this.droppedMessage)
     }
   }
 
@@ -270,7 +280,9 @@ class EightBit8asterdProcessor extends AudioWorkletProcessor {
     const blockStart = currentFrame
     this.deliverDue(blockStart, blockStart + frames)
 
-    for (const [name, index] of Object.entries(PARAM_INDEX)) {
+    for (let paramSlot = 0; paramSlot < PARAM_NAMES.length; paramSlot++) {
+      const name = PARAM_NAMES[paramSlot]
+      const index = PARAM_INDICES[paramSlot]
       const values = parameters[name]
       if (!values) continue
       const value = values.length === 1 ? values[0] : values[values.length - 1]

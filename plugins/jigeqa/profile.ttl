@@ -50,7 +50,7 @@
     jig:location <jigeqa-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jigeqa" ;
-    jig:integrity "sha384-gBZDNlqTyUVziIxSXNQB0kBX4m5o7de9ooUWiyG+qmtsv9AVav3pBtbO13/VazWY" .
+    jig:integrity "sha384-grn7C8WvnjE+gRGVMKtjA3VIByrthaXxpjQxY7h4IeLZZu9iRSCj85IzapyfeGnK" .
 
 <#enabled>
     a lv2:InputPort , lv2:ControlPort ;

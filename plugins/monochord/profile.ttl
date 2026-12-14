@@ -62,7 +62,7 @@
     jig:location <monochord-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "monochord" ;
-    jig:integrity "sha384-8eq3/7qzGNHk2HvxkGpHcIRzCPmzdAgxSwxbaSXWQAs1q/ygioG5gbbNd3rWhtfB" .
+    jig:integrity "sha384-Uhd0akSPQRCbxK1T4q0ZuwgIqCjFEQsbtZNenlI6dt4DV4nr9s/3lwjQN8ltuOS5" .
 
 <#exciter>
     a lv2:InputPort , lv2:ControlPort ;

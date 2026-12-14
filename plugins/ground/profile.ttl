@@ -61,7 +61,7 @@
     jig:location <ground-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "ground" ;
-    jig:integrity "sha384-jiKxKbqMN2Oy4WcO42JiAZ7MxdUZf2E9ELezMIjUD3VyCWvipuz+VsJUM4VCZgVK" .
+    jig:integrity "sha384-4p1gL2X/WxovYgoxMf1ulsy+ARFGqdQkYfYa3vvVlb5Gtlc9r81ET7C0G9DhgXzF" .
 
 <#root_note>
     a lv2:InputPort , lv2:ControlPort ;

@@ -26,6 +26,7 @@
 import { instantiate } from '../host/Instantiate.js'
 import { verifyIntegrity } from '../host/Integrity.js'
 import { LoadError, STEPS } from '../host/LoadError.js'
+import { decodeOutgoing } from '../engine/OutgoingEvents.js'
 
 /** Seconds on the WebAudio clock to absolute frames, which is what JigDAW uses. */
 const framesOf = (time, sampleRate, currentTime) =>
@@ -160,7 +161,7 @@ function asWamNode (node, module, data) {
       pending.delete(message.token)
     }
     if (message?.type === 'events') {
-      for (const e of message.events ?? []) {
+      for (const e of decodeOutgoing(message).events) {
         events.dispatch(customEvent('wam-midi', { type: 'wam-midi', data: { bytes: [...e.bytes] } }))
       }
     }

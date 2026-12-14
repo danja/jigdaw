@@ -63,7 +63,7 @@
     jig:location <canticle-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "canticle" ;
-    jig:integrity "sha384-I3yNZWkZ9Y3Zpar4ttNDu+X8QBP989tfc09CasDWiMVeVonizHOnuFWxZoOiK4fm" .
+    jig:integrity "sha384-oWry5Y2E683ZNl0lZ+3rUu1bicMCN2KpzGDoHJShhP4EHMPPbnNxZnvJaB6WGJ0D" .
 
 <#skin>
     a jig:Skin ;

@@ -195,6 +195,49 @@ function buildTables () {
   })
 }
 
+// Outgoing MIDI, docs/messaging.md section 1.4. One message, made once and
+// posted again on each quantum that has events: rows of [frame, packed bytes],
+// packed = size * 2^24 + status * 2^16 + data1 * 2^8 + data2. Filling it
+// creates nothing, so it is safe in process(); posting copies the rows. A full
+// outbox drops the event and reports the count in a dropped message; it never
+// grows. src/engine/OutgoingEvents.js is the host's side of this layout.
+const OUTBOX_CAPACITY = 256
+
+class Outbox {
+  constructor (port) {
+    this.port = port
+    this.message = { type: 'events', count: 0, rows: new Float64Array(OUTBOX_CAPACITY * 2) }
+    this.dropped = { type: 'dropped', count: 0, since: 0 }
+  }
+
+  push (frame, size, status, data1 = 0, data2 = 0) {
+    // Bytes past the message's length are zero, so a row has one reading.
+    if (size < 3) data2 = 0
+    if (size < 2) data1 = 0
+    const message = this.message
+    if (message.count >= OUTBOX_CAPACITY) {
+      if (this.dropped.count === 0) this.dropped.since = frame
+      this.dropped.count++
+      return
+    }
+    const row = message.count * 2
+    message.rows[row] = frame
+    message.rows[row + 1] = size * 16777216 + status * 65536 + data1 * 256 + data2
+    message.count++
+  }
+
+  flush () {
+    if (this.message.count > 0) {
+      this.port.postMessage(this.message)
+      this.message.count = 0
+    }
+    if (this.dropped.count > 0) {
+      this.port.postMessage(this.dropped)
+      this.dropped.count = 0
+    }
+  }
+}
+
 class SproutProcessor extends AudioWorkletProcessor {
   static get parameterDescriptors () {
     return PARAMS.map(p => ({ name: p.name, defaultValue: p.def, minValue: p.min, maxValue: p.max, automationRate: 'k-rate' }))
@@ -202,6 +245,8 @@ class SproutProcessor extends AudioWorkletProcessor {
 
   constructor (options) {
     super(options)
+    this.outbox = new Outbox(this.port)
+    this.clock = { start: 0, qpf: 0, barQ: 0 }
     this.ready = false
     this.tables = buildTables()
     this.queueFrames = new Float64Array(QUEUE_CAPACITY)
@@ -390,7 +435,7 @@ class SproutProcessor extends AudioWorkletProcessor {
 
   release (frame, out) {
     if (this.activeNote < 0) return
-    out.push({ frame, bytes: Uint8Array.of(0x80 | (this.activeChannel - 1), this.activeNote, 0) })
+    out.push(frame, 3, 0x80 | (this.activeChannel - 1), this.activeNote, 0)
     this.activeNote = -1
   }
 
@@ -407,11 +452,13 @@ class SproutProcessor extends AudioWorkletProcessor {
     const beatsPerFrame = typeof t.beatsPerFrame === 'number' ? t.beatsPerFrame : t.tempo / (60 * sampleRate)
     if (!(beatsPerFrame > 0)) return null
     const beat = t.beat + (blockStart - (t.frame ?? blockStart)) * beatsPerFrame
-    return {
-      start: beat * quartersPerBeat,
-      qpf: beatsPerFrame * quartersPerBeat,
-      barQ: Math.max(0.25, perBar * quartersPerBeat)
-    }
+    // Filled in place and read within this block only: a new object every
+    // quantum would be an allocation in process().
+    const clock = this.clock
+    clock.start = beat * quartersPerBeat
+    clock.qpf = beatsPerFrame * quartersPerBeat
+    clock.barQ = Math.max(0.25, perBar * quartersPerBeat)
+    return clock
   }
 
   frameAt (quarter, start, qpf) {
@@ -427,7 +474,7 @@ class SproutProcessor extends AudioWorkletProcessor {
     this.readParameters(parameters)
     this.handleMidi(blockEnd)
 
-    const out = []
+    const out = this.outbox
     const clock = this.blockClock(blockStart)
     if (!clock) {
       this.release(blockStart, out)
@@ -436,11 +483,11 @@ class SproutProcessor extends AudioWorkletProcessor {
       this.lastBar = -1
       this.restartPending = false
       this.restartStep = 0
-      if (out.length > 0) this.port.postMessage({ type: 'events', events: out })
+      out.flush()
       return true
     }
     this.playBlock(clock, blockStart, out)
-    if (out.length > 0) this.port.postMessage({ type: 'events', events: out })
+    out.flush()
     return true
   }
 
@@ -512,7 +559,7 @@ class SproutProcessor extends AudioWorkletProcessor {
           const note = heldPitch ? this.heldDegreeToNote(degree) : degreeToNote(v[P.scale], v[P.root], degree)
           if (note >= 0) { // held-notes mode with nothing held is a rest
             const velocity = Math.min(127, Math.max(1, baseVelocity - seq.depth[pos] * 10 + (pos === 0 ? 10 : 0)))
-            out.push({ frame: blockStart + frame, bytes: Uint8Array.of(0x90 | (channel - 1), note, velocity) })
+            out.push(blockStart + frame, 3, 0x90 | (channel - 1), note, velocity)
             this.activeNote = note
             this.activeChannel = channel
             this.offQuarter = boundary + grid * gate

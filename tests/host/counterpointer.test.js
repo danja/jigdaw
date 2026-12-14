@@ -20,6 +20,7 @@ import { parseText } from '../../src/rdf/parse.js'
 import { detectCapabilities } from '../../src/host/Capabilities.js'
 import { Engine } from '../../src/engine/Engine.js'
 import { OfflineContext, OfflineWorkletNode, directoryFetch } from '../../src/testing/OfflineHost.js'
+import { decodeOutgoing } from '../../src/engine/OutgoingEvents.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const pluginDir = resolve(root, 'plugins/counterpointer')
@@ -73,7 +74,7 @@ async function drive (node, blocks, every = 1) {
   await settle()
   return node.processor.port.posted
     .filter(m => m.type === 'events')
-    .flatMap(m => m.events)
+    .flatMap(m => decodeOutgoing(m).events)
 }
 
 // A walking line rather than a held chord: counterpoint answers a melody,
@@ -163,7 +164,7 @@ describe('counterpointer, a learned counter-melody processor', () => {
     await open.node.render()
     await settle()
     const forwarded = onsets(open.node.processor.port.posted
-      .filter(m => m.type === 'events').flatMap(m => m.events))
+      .filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events))
     expect(forwarded.length).toBeGreaterThan(0)
 
     const closed = await makeEntry(validator)
@@ -176,7 +177,7 @@ describe('counterpointer, a learned counter-melody processor', () => {
     await closed.node.render()
     await settle()
     const blocked = onsets(closed.node.processor.port.posted
-      .filter(m => m.type === 'events').flatMap(m => m.events))
+      .filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events))
     expect(blocked).toEqual([])
   })
 
@@ -197,7 +198,7 @@ describe('counterpointer, a learned counter-melody processor', () => {
     const mark = node.processor.port.posted.length
     await drive(node, 750)
     const after = onsets(node.processor.port.posted.slice(mark)
-      .filter(m => m.type === 'events').flatMap(m => m.events))
+      .filter(m => m.type === 'events').flatMap(m => decodeOutgoing(m).events))
     expect(after).toEqual([])
   })
 
