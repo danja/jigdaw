@@ -137,6 +137,7 @@ describes a native-only plugin stays valid.
 rapper -i turtle -c examples/reference-profile.ttl   # syntax, needs raptor
 npm run validate -- examples/reference-profile.ttl   # shapes, exits non-zero on violation
 npm run check-plugin -- <IRI>                        # renders it headless: does it make sound
+npm run check-realtime -- plugins/<name>             # does process() allocate, by pattern
 ```
 
 `vocabs/shapes.ttl` is SHACL Core and deliberately contains no `sh:sparql`, because
