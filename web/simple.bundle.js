@@ -17367,6 +17367,60 @@ var require_rdf_literal = __commonJS({
   }
 });
 
+// src/engine/OutgoingEvents.js
+function packMidi(bytes) {
+  const size = bytes.length;
+  return size * SIZE_SHIFT + (bytes[0] ?? 0) * STATUS_SHIFT + (bytes[1] ?? 0) * DATA1_SHIFT + (bytes[2] ?? 0);
+}
+function unpackMidi(packed) {
+  if (!Number.isInteger(packed) || packed < 0) return null;
+  const size = Math.floor(packed / SIZE_SHIFT);
+  if (size < 1 || size > 3) return null;
+  const status = Math.floor(packed / STATUS_SHIFT) % 256;
+  const data1 = Math.floor(packed / DATA1_SHIFT) % 256;
+  const data2 = packed % 256;
+  if (status < 128) return null;
+  if (data1 > 127 || data2 > 127) return null;
+  if (size < 2 && data1 !== 0 || size < 3 && data2 !== 0) return null;
+  return Uint8Array.from([status, data1, data2].slice(0, size));
+}
+function decodeOutgoing(message) {
+  const rows = message?.rows;
+  if (!(rows instanceof Float64Array)) return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 };
+  const capacity = Math.floor(rows.length / ROW_WIDTH);
+  const declared = Number.isInteger(message.count) && message.count >= 0 ? message.count : 0;
+  const count = Math.min(declared, capacity);
+  let invalid = declared - count;
+  const events = [];
+  for (let i2 = 0; i2 < count; i2++) {
+    const frame = rows[i2 * ROW_WIDTH];
+    const bytes = unpackMidi(rows[i2 * ROW_WIDTH + 1]);
+    if (!bytes || !Number.isFinite(frame) || frame < 0) {
+      invalid++;
+      continue;
+    }
+    events.push({ frame, bytes });
+  }
+  return { events, invalid };
+}
+function encodeOutgoing(events) {
+  const rows = new Float64Array(Math.max(1, events.length) * ROW_WIDTH);
+  events.forEach((event, i2) => {
+    rows[i2 * ROW_WIDTH] = event.frame;
+    rows[i2 * ROW_WIDTH + 1] = packMidi(event.bytes);
+  });
+  return { type: "events", count: events.length, rows };
+}
+var ROW_WIDTH, SIZE_SHIFT, STATUS_SHIFT, DATA1_SHIFT;
+var init_OutgoingEvents = __esm({
+  "src/engine/OutgoingEvents.js"() {
+    ROW_WIDTH = 2;
+    SIZE_SHIFT = 2 ** 24;
+    STATUS_SHIFT = 2 ** 16;
+    DATA1_SHIFT = 2 ** 8;
+  }
+});
+
 // src/host/ForeignTrust.js
 var keyFor, ConsentRequired, ForeignTrust;
 var init_ForeignTrust = __esm({
@@ -17771,6 +17825,7 @@ async function foreignProfile(declared, wam) {
 var ForeignParam, ForeignPort;
 var init_WamAdapter = __esm({
   "src/wam/WamAdapter.js"() {
+    init_OutgoingEvents();
     ForeignParam = class {
       #node;
       #id;
@@ -17819,7 +17874,7 @@ var init_WamAdapter = __esm({
         this.#node.addEventListener?.("wam-midi", (event) => {
           const bytes = event?.detail?.data?.bytes ?? event?.data?.bytes;
           if (!bytes) return;
-          this.#deliver({ type: "events", events: [{ frame: 0, bytes: Uint8Array.from(bytes) }] });
+          this.#deliver(encodeOutgoing([{ frame: 0, bytes: Uint8Array.from(bytes) }]));
         });
       }
       get onmessage() {
@@ -24707,6 +24762,7 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
 
 // src/engine/EventRouter.js
 init_Vocabulary();
+init_OutgoingEvents();
 var MIDI_SIGNALS = /* @__PURE__ */ new Set([
   "http://purl.org/stuff/transmissions/Midi",
   "http://purl.org/stuff/transmissions/BassMidi",
@@ -24785,8 +24841,11 @@ var EventRouter = class {
   observe(engineId) {
     if (this.#detach.has(engineId)) return;
     const off = this.#engine.onMessage(engineId, (message) => {
-      if (message?.type === "events") this.#forward(engineId, message.events);
-      else if (message?.type === "dropped") this.#noteDropped(engineId, message);
+      if (message?.type === "events") {
+        const { events, invalid } = decodeOutgoing(message);
+        if (invalid > 0) this.#noteDropped(engineId, { count: invalid });
+        this.#forward(engineId, events);
+      } else if (message?.type === "dropped") this.#noteDropped(engineId, message);
     });
     this.#detach.set(engineId, off);
   }
@@ -31355,12 +31414,15 @@ function createSessions(ctx2) {
         onCleared: () => {
           ctx2.rack.reset();
           ctx2.editors.closeAll();
+          ctx2.editors.beginOpening();
           ctx2.arrangement.reset();
         }
       });
     } catch (error2) {
       progress.finished({ loaded: /* @__PURE__ */ new Set(), total: 0, errors: [error2.message] });
       throw error2;
+    } finally {
+      ctx2.editors.endOpening(d.project.nodes.map((n2) => n2.id));
     }
     for (const message of opened.errors) log2(message, "error");
     progress.finished(opened);

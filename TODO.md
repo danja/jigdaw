@@ -401,8 +401,11 @@ the page, it is research, not committed.
 - [ ] **Razor areas, ripple modes, time selection ops.** Razor selection that cuts across tracks, ripple that closes or
       preserves the gap, time selection cut, copy, delete and insert-silence. One Op each, over the same changeset path as clip
       ops.
-- [ ] **Markers, regions, region manager.** Named positions and ranges with a list view, jump by keys, loop a region, drawn
-      on the ruler beside a signature lane. The terms and the file format exist; the view does not.
+- [ ] **Markers, regions, region manager.** Drawn since 2026-12-19 (`src/ui/MarkerRow.js`): a lane of markers and one of
+      regions above the ruler, each a button that goes there, F2 or a double click renames in place, Delete removes, the
+      menu offers the three, and Marker and Region in the toolbar add one at the playhead or over the loop range. Still to
+      do: a list view, keys that jump to the next or previous marker, loop a region, dragging one along the timeline, and
+      the signature and tempo shown beside them. The terms and the file format existed already.
 - [ ] **The scheduler and piano roll reading signature changes.**
 - [ ] **Reverse and normalize** as offline render ops on take bytes. Time stretch and pitch shift stay out until a DSP design
       exists (see Keyframe).

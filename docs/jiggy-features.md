@@ -33,6 +33,12 @@ starts on the simple page.
 - **Tracks.** Rename, colour, lane sizes (set by plus and minus, the lane menu or Expand, or drag the bottom edge of a lane to any height; Escape cancels the drag), Level and Pan as small knobs in the row with Mute and Solo, an FX button after Solo that shows that lane's plugins under it (there only for a lane that has some), reorder (Alt with Up or Down on a name), select several
   and edit them together, delete with their plugins in one undoable step. A track says its own latency
   and how much it was delayed to line up with the others.
+- **Markers and regions.** A lane of named markers and one of named regions above the ruler, as a DAW shows the sections
+  of a piece. Each is a button: Enter or a click moves the playhead there, F2 or a double click renames it in place,
+  Delete removes it, and the menu offers the same. Marker adds one at the playhead and Region one over the loop range
+  (offered only while there is a loop range). A lane is left out while it has nothing in it. Seen in Chrome on
+  2026-12-19 with real keys and a real click, on Glass Hours, whose six markers and six regions were saved and read
+  before this but never drawn.
 - **Timeline.** A ruler with zoom, a snap grid (bar, beat, halves, quarters, eighths, off), a loop row with
   a draggable brace, and a playhead that follows and stops following when you scroll.
 - **Dock.** A panel under the lanes that follows the selection: a MIDI clip opens the piano roll, an audio
@@ -58,6 +64,10 @@ starts on the simple page.
 - **Generated panels.** Every plugin's controls are drawn from its declared ports, so there is no
   per-plugin interface code: knobs, selectors and switches with units spoken out, named and reachable by
   keyboard.
+- **A plugin's own editor** opens by itself once, when a person adds the plugin, and never for the plugins of a session
+  or preset being opened, which opens with its editors shut, as a DAW opens a project with its plugin windows closed.
+  On a screen 1200px wide or more the editors sit beside the arrangement and stay in view as the page scrolls; below
+  that they follow the tabs, and a new one is scrolled into view. Seen in Chrome on 2026-12-19 at 1920px and 900px.
 - **Chain strip.** Under each track, its plugins in signal order with what each takes and gives. Bypass a
   plugin (it keeps its state, passes the signal on, and is put back instantly). Move one earlier or later
   (Alt with Left or Right, or the buttons), which rewires the joins as one edit.

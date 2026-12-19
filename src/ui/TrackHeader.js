@@ -247,7 +247,8 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
       expand.setAttribute('aria-label', `Expand ${label}`)
       grip.setAttribute('aria-label', `Drag to move ${label}, or press Alt with Up or Down on its name`)
       grip.title = 'Drag to move this track'
-      name.title = `Alt with Up or Down moves this track${onDuplicateTrack ? ', D duplicates it' : ''}${onSizeStep ? ', plus and minus change the lane size' : ''}`
+      // Led by the name, which a small lane may cut short with an ellipsis.
+      name.title = `${label}. Alt with Up or Down moves this track${onDuplicateTrack ? ', D duplicates it' : ''}${onSizeStep ? ', plus and minus change the lane size' : ''}`
       element.setAttribute('role', 'group')
       kindLabel.hidden = kind === null
       kindLabel.textContent = kind === null ? '' : TRACK_KIND_LABELS[kind]

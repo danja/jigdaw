@@ -16213,6 +16213,60 @@ var init_parse = __esm({
   }
 });
 
+// src/engine/OutgoingEvents.js
+function packMidi(bytes) {
+  const size = bytes.length;
+  return size * SIZE_SHIFT + (bytes[0] ?? 0) * STATUS_SHIFT + (bytes[1] ?? 0) * DATA1_SHIFT + (bytes[2] ?? 0);
+}
+function unpackMidi(packed) {
+  if (!Number.isInteger(packed) || packed < 0) return null;
+  const size = Math.floor(packed / SIZE_SHIFT);
+  if (size < 1 || size > 3) return null;
+  const status = Math.floor(packed / STATUS_SHIFT) % 256;
+  const data1 = Math.floor(packed / DATA1_SHIFT) % 256;
+  const data2 = packed % 256;
+  if (status < 128) return null;
+  if (data1 > 127 || data2 > 127) return null;
+  if (size < 2 && data1 !== 0 || size < 3 && data2 !== 0) return null;
+  return Uint8Array.from([status, data1, data2].slice(0, size));
+}
+function decodeOutgoing(message) {
+  const rows = message?.rows;
+  if (!(rows instanceof Float64Array)) return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 };
+  const capacity = Math.floor(rows.length / ROW_WIDTH);
+  const declared = Number.isInteger(message.count) && message.count >= 0 ? message.count : 0;
+  const count = Math.min(declared, capacity);
+  let invalid = declared - count;
+  const events = [];
+  for (let i2 = 0; i2 < count; i2++) {
+    const frame = rows[i2 * ROW_WIDTH];
+    const bytes = unpackMidi(rows[i2 * ROW_WIDTH + 1]);
+    if (!bytes || !Number.isFinite(frame) || frame < 0) {
+      invalid++;
+      continue;
+    }
+    events.push({ frame, bytes });
+  }
+  return { events, invalid };
+}
+function encodeOutgoing(events) {
+  const rows = new Float64Array(Math.max(1, events.length) * ROW_WIDTH);
+  events.forEach((event, i2) => {
+    rows[i2 * ROW_WIDTH] = event.frame;
+    rows[i2 * ROW_WIDTH + 1] = packMidi(event.bytes);
+  });
+  return { type: "events", count: events.length, rows };
+}
+var ROW_WIDTH, SIZE_SHIFT, STATUS_SHIFT, DATA1_SHIFT;
+var init_OutgoingEvents = __esm({
+  "src/engine/OutgoingEvents.js"() {
+    ROW_WIDTH = 2;
+    SIZE_SHIFT = 2 ** 24;
+    STATUS_SHIFT = 2 ** 16;
+    DATA1_SHIFT = 2 ** 8;
+  }
+});
+
 // node_modules/ms/index.js
 var require_ms = __commonJS({
   "node_modules/ms/index.js"(exports, module) {
@@ -17771,6 +17825,7 @@ async function foreignProfile(declared, wam) {
 var ForeignParam, ForeignPort;
 var init_WamAdapter = __esm({
   "src/wam/WamAdapter.js"() {
+    init_OutgoingEvents();
     ForeignParam = class {
       #node;
       #id;
@@ -17819,7 +17874,7 @@ var init_WamAdapter = __esm({
         this.#node.addEventListener?.("wam-midi", (event) => {
           const bytes = event?.detail?.data?.bytes ?? event?.data?.bytes;
           if (!bytes) return;
-          this.#deliver({ type: "events", events: [{ frame: 0, bytes: Uint8Array.from(bytes) }] });
+          this.#deliver(encodeOutgoing([{ frame: 0, bytes: Uint8Array.from(bytes) }]));
         });
       }
       get onmessage() {
@@ -22271,6 +22326,7 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
 
 // src/engine/EventRouter.js
 init_Vocabulary();
+init_OutgoingEvents();
 var MIDI_SIGNALS = /* @__PURE__ */ new Set([
   "http://purl.org/stuff/transmissions/Midi",
   "http://purl.org/stuff/transmissions/BassMidi",
@@ -22349,8 +22405,11 @@ var EventRouter = class {
   observe(engineId) {
     if (this.#detach.has(engineId)) return;
     const off = this.#engine.onMessage(engineId, (message) => {
-      if (message?.type === "events") this.#forward(engineId, message.events);
-      else if (message?.type === "dropped") this.#noteDropped(engineId, message);
+      if (message?.type === "events") {
+        const { events, invalid } = decodeOutgoing(message);
+        if (invalid > 0) this.#noteDropped(engineId, { count: invalid });
+        this.#forward(engineId, events);
+      } else if (message?.type === "dropped") this.#noteDropped(engineId, message);
     });
     this.#detach.set(engineId, off);
   }
@@ -35169,6 +35228,7 @@ function createEditors(ctx2) {
   const { document: document2, window: window2, $: $2, log: log2 } = ctx2;
   const open = /* @__PURE__ */ new Map();
   const offered = /* @__PURE__ */ new Set();
+  let opening = false;
   function openEditor(nodeId, profile, label) {
     const { dispatcher } = ctx2;
     let frame;
@@ -35217,6 +35277,7 @@ function createEditors(ctx2) {
     open.set(nodeId, { wrapper, frame, stopRelay });
     $2("editors").append(wrapper);
     $2("editors").hidden = false;
+    window2.requestAnimationFrame?.(() => wrapper.scrollIntoView({ block: "nearest" }));
   }
   function closeEditor(nodeId) {
     const editor = open.get(nodeId);
@@ -35240,11 +35301,20 @@ function createEditors(ctx2) {
       for (const id of [...open.keys()]) closeEditor(id);
       offered.clear();
     },
-    /** True the first time it is asked for a node, so the rack opens an editor by default once. */
+    /** A session is opening: its plugins are not offered an editor. */
+    beginOpening() {
+      opening = true;
+    },
+    /** The session has opened: its plugins count as offered, so the next redraw opens nothing. */
+    endOpening(nodeIds) {
+      for (const id of nodeIds) offered.add(id);
+      opening = false;
+    },
+    /** True the first time it is asked for a node, so the rack opens an editor by default once, for a plugin a person added. */
     firstOffer(nodeId) {
       if (offered.has(nodeId)) return false;
       offered.add(nodeId);
-      return true;
+      return !opening;
     },
     /** Tell an open editor what a parameter now is. */
     parameter(nodeId, symbol, value2) {
@@ -36207,7 +36277,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
       expand2.setAttribute("aria-label", `Expand ${label}`);
       grip.setAttribute("aria-label", `Drag to move ${label}, or press Alt with Up or Down on its name`);
       grip.title = "Drag to move this track";
-      name2.title = `Alt with Up or Down moves this track${onDuplicateTrack ? ", D duplicates it" : ""}${onSizeStep ? ", plus and minus change the lane size" : ""}`;
+      name2.title = `${label}. Alt with Up or Down moves this track${onDuplicateTrack ? ", D duplicates it" : ""}${onSizeStep ? ", plus and minus change the lane size" : ""}`;
       element.setAttribute("role", "group");
       kindLabel.hidden = kind === null;
       kindLabel.textContent = kind === null ? "" : TRACK_KIND_LABELS[kind];
@@ -37227,6 +37297,126 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
   return { element: loopRow, draw: drawLoop };
 }
 
+// src/ui/MarkerRow.js
+var LANE_PX = 28;
+function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, menu = null }) {
+  for (const [name2, fn] of Object.entries({ onSeek, onRename, onRemove, bpb })) {
+    if (typeof fn !== "function") throw new Error(`createMarkerRow needs ${name2}`);
+  }
+  const ppb = () => view.pixelsPerBeat;
+  const element = document2.createElement("div");
+  element.className = "timeline-markers";
+  element.setAttribute("role", "group");
+  element.setAttribute("aria-label", "Markers and regions");
+  element.hidden = true;
+  const lane = (kind) => {
+    const div = document2.createElement("div");
+    div.className = `${kind}-lane`;
+    return div;
+  };
+  const markerLane = lane("marker");
+  const regionLane = lane("region");
+  element.append(markerLane, regionLane);
+  let editing = null;
+  const nameOf = (item, kind, index) => item.label || `${kind === "region" ? "Region" : "Marker"} ${index + 1}`;
+  function rename(button, kind, item, name2) {
+    const field = document2.createElement("input");
+    field.type = "text";
+    field.className = "marker-rename";
+    field.value = item.label ?? "";
+    field.placeholder = name2;
+    field.setAttribute("aria-label", `Name of ${kind} ${name2}. Enter keeps it, Escape cancels.`);
+    field.style.left = button.style.left;
+    field.style.top = `${button.parentElement?.offsetTop ?? 0}px`;
+    field.style.width = `${Math.max(120, button.offsetWidth || 0)}px`;
+    editing = { kind, id: item.id };
+    let done = false;
+    const finish = (keep) => {
+      if (done) return;
+      done = true;
+      editing = null;
+      const label = field.value.trim();
+      field.remove();
+      button.hidden = false;
+      button.focus();
+      if (keep && label !== (item.label ?? "")) onRename(kind, item.id, label === "" ? null : label);
+    };
+    field.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        finish(true);
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      }
+    });
+    field.addEventListener("blur", () => finish(true));
+    button.hidden = true;
+    element.append(field);
+    field.focus();
+    field.select();
+  }
+  function remove(button, kind, item) {
+    const near = button.nextElementSibling ?? button.previousElementSibling;
+    const nearId = near?.id ?? null;
+    onRemove(kind, item.id);
+    const target2 = nearId && document2.getElementById(nearId) || element.closest(".timeline-scroll");
+    if (target2 && typeof target2.focus === "function") target2.focus();
+  }
+  function itemButton(kind, item, index) {
+    const start = kind === "region" ? item.startBeat : item.atBeat;
+    const name2 = nameOf(item, kind, index);
+    const button = document2.createElement("button");
+    button.type = "button";
+    button.className = kind;
+    button.id = `${kind}-${item.id}`;
+    button.style.left = `${start * ppb()}px`;
+    if (kind === "region") button.style.width = `${Math.max(1, item.lengthBeats * ppb())}px`;
+    button.textContent = name2;
+    const where2 = kind === "region" ? `${barBeat(start, bpb())} to ${barBeat(start + item.lengthBeats, bpb())}` : barBeat(start, bpb());
+    button.setAttribute("aria-label", `${kind === "region" ? "Region" : "Marker"} ${name2}, ${where2}`);
+    button.title = `${name2}, ${where2}. Enter goes there, F2 renames, Delete removes.`;
+    button.addEventListener("click", () => onSeek(start));
+    button.addEventListener("dblclick", () => rename(button, kind, item, name2));
+    button.addEventListener("keydown", (event) => {
+      if (event.key === "F2") {
+        event.preventDefault();
+        rename(button, kind, item, name2);
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        remove(button, kind, item);
+      }
+    });
+    if (menu) {
+      attachMenu(button, menu, () => [
+        { label: "Go to", run: () => onSeek(start) },
+        { label: "Rename", run: () => rename(button, kind, item, name2) },
+        "-",
+        { label: "Remove", danger: true, run: () => remove(button, kind, item) }
+      ]);
+    }
+    return button;
+  }
+  return {
+    element,
+    /** The height of what is drawn, in CSS pixels, so the rows stuck under it know where to sit. */
+    height: () => (markerLane.hidden ? 0 : LANE_PX) + (regionLane.hidden ? 0 : LANE_PX),
+    /** Draw `markers` ({ id, atBeat, label }) and `regions` ({ id, startBeat, lengthBeats, label }) across `width` pixels. */
+    draw({ markers, regions, width }) {
+      element.hidden = markers.length === 0 && regions.length === 0;
+      markerLane.hidden = markers.length === 0;
+      regionLane.hidden = regions.length === 0;
+      element.style.width = `${width}px`;
+      if (editing) return;
+      const byStart = (a2, b) => a2[1] - b[1] || String(a2[0].id).localeCompare(String(b[0].id));
+      const ordered = (kind) => (kind === "region" ? regions : markers).map((item) => [item, kind === "region" ? item.startBeat : item.atBeat]).sort(byStart).map(([item]) => item);
+      markerLane.replaceChildren(...ordered("marker").map((m, i2) => itemButton("marker", m, i2)));
+      regionLane.replaceChildren(...ordered("region").map((r, i2) => itemButton("region", r, i2)));
+    }
+  };
+}
+
 // src/ui/Ruler.js
 function createRuler(document2, { ppb, onSeek = null, snapBeat }) {
   const element = document2.createElement("div");
@@ -37351,7 +37541,7 @@ function finite(n2, what) {
 
 // src/ui/TimelineTools.js
 var GRID_LABELS = { off: "Off", bar: "Bar", beat: "Beat" };
-function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onRouting }) {
+function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRouting }) {
   const element = document2.createElement("div");
   element.className = "timeline-tools";
   element.setAttribute("role", "group");
@@ -37417,12 +37607,21 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
     onSeek((bar - 1) * bpb());
   });
   seekLabel.append(seekInput);
+  const markerButton = onAddMarker && tool("Marker", () => onAddMarker());
+  if (markerButton) markerButton.title = "Add a marker at the playhead";
+  const regionButton = onAddRegion && tool("Region", () => onAddRegion());
+  if (regionButton) {
+    regionButton.title = "Add a region over the loop range";
+    regionButton.hidden = true;
+  }
   element.append(
     iconTool("zoomOut", "Zoom out", () => zoom(1 / 1.5)),
     iconTool("zoomIn", "Zoom in", () => zoom(1.5)),
     tool("Fit", () => fit()),
     ...onAddTrack ? [tool("Add track", () => onAddTrack())] : [],
     ...onLoops ? [tool("Loops", () => onLoops())] : [],
+    ...markerButton ? [markerButton] : [],
+    ...regionButton ? [regionButton] : [],
     followButton,
     routingButton,
     zoomStatus,
@@ -37434,6 +37633,10 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
     element,
     following: () => follow,
     setFollow,
+    /** Offer Region only while there is a loop range for it to cover. */
+    loopSet(set) {
+      if (regionButton) regionButton.hidden = !set;
+    },
     /** Show the view's grid and zoom in the controls, after either has changed. */
     sync() {
       showGrid();
@@ -37778,7 +37981,7 @@ function createLaneResize(document2, { lane, onCommit, onReset }) {
 }
 
 // src/ui/Timeline.js
-function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name2, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTimeline needs ${name2}`);
   }
@@ -37789,6 +37992,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
   scroller.tabIndex = 0;
   scroller.setAttribute("role", "region");
   scroller.setAttribute("aria-label", "Arrangement, scrolls sideways");
+  const marking = Boolean(onSeek && onAddMarker && onAddRegion && onRenameMarker && onRemoveMarker);
   const tools = createTimelineTools(document2, {
     view,
     onSeek,
@@ -37797,6 +38001,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     bpb: () => bpb(),
     zoom: (factor2) => zoom(factor2),
     fit: () => fit(),
+    ...marking ? { onAddMarker, onAddRegion } : {},
     onRouting: (on) => {
       element.dataset.routing = on ? "on" : "off";
     }
@@ -37826,6 +38031,8 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
   const bpb = () => lastArgs?.beatsPerBar ?? 4;
   const snapBeat = (beat, e) => view.snap(beat, bpb(), { bypass: e?.altKey });
   const loopRow = createLoopRow(document2, { view, bpb, onSetLoop, snapBeat });
+  const markerRow = marking ? createMarkerRow(document2, { view, bpb, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, menu }) : null;
+  const tops = markerRow ? [markerRow.element] : [];
   const headPx = () => scroller.querySelector(".timeline-head")?.offsetWidth ?? 0;
   function zoom(factor2, anchorX = 0) {
     const beat = (scroller.scrollLeft + anchorX) / ppb();
@@ -37906,12 +38113,17 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       canArm = () => false,
       armed = () => false,
       routingFor = () => null,
+      markers = [],
+      regions = [],
       empty: emptyState = { text: "No tracks yet. Load a plugin and its track appears here.", actions: [], groups: [] }
     } = args;
-    const lastBeat = Math.max(0, ...clips.map((c3) => c3.startBeat + c3.lengthBeats));
+    const lastBeat = Math.max(0, ...clips.map((c3) => c3.startBeat + c3.lengthBeats), ...markers.map((m) => m.atBeat), ...regions.map((r) => r.startBeat + r.lengthBeats));
     const bars = Math.ceil(lastBeat / beatsPerBar) + 4;
     const width = bars * beatsPerBar * ppb();
     ruler.draw({ bars, beatsPerBar, width });
+    markerRow?.draw({ markers, regions, width });
+    scroller.style.setProperty("--marks", `${markerRow?.height() ?? 0}px`);
+    tools.loopSet(Boolean(loop && loop.end > loop.start));
     if (tracks.length === 0) {
       rows.clear();
       const empty = document2.createElement("div");
@@ -37945,7 +38157,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         empty.append(button);
       }
       loopRow.draw(loop, width);
-      scroller.replaceChildren(head, ruler.element, loopRow.element, empty);
+      scroller.replaceChildren(head, ...tops, ruler.element, loopRow.element, empty);
       return;
     }
     for (const id of [...rows.keys()]) if (!tracks.some((t) => t.id === id)) rows.delete(id);
@@ -38055,7 +38267,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     const current = [...scroller.children];
     loopRow.draw(loop, width);
     masterRow.update(masterFor(), { beatsPerBar, width });
-    const expected = [head, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element];
+    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element];
     const same2 = current.length === expected.length && current.every((child, k) => child === expected[k]);
     if (!same2) scroller.replaceChildren(...expected);
     head.style.height = `${scroller.scrollHeight}px`;
@@ -39531,6 +39743,19 @@ function createArrangement(ctx2) {
     onOpen: (id) => openClip(id),
     onSetLoop: (range) => ctx2.transport.setLoopRange(range),
     onSeek: (beat) => ctx2.transport.seek(beat),
+    // Markers and regions: one op each, so one undo takes back each. A region covers the loop range, as a DAW makes one
+    // from the time selection; the button is offered only while there is one.
+    onAddMarker: async () => {
+      await ctx2.runtime.ensureRunning();
+      edit([{ op: "addMarker", atBeat: playheadBeat() }]);
+    },
+    onAddRegion: async () => {
+      await ctx2.runtime.ensureRunning();
+      const { loopStart, loopEnd } = ctx2.dispatcher.project.transport;
+      edit([{ op: "addRegion", startBeat: loopStart, lengthBeats: loopEnd - loopStart }]);
+    },
+    onRenameMarker: (kind, id, label) => edit([{ op: kind === "region" ? "setRegion" : "setMarker", id, label }]),
+    onRemoveMarker: (kind, id) => edit([{ op: kind === "region" ? "removeRegion" : "removeMarker", id }]),
     onArm: (trackId, on) => {
       const source = ctx2.dispatcher.project.track(trackId)?.recordSource ?? "midi";
       if (source === "audio") ctx2.micIn.arm(trackId, on);
@@ -39891,6 +40116,8 @@ function createArrangement(ctx2) {
         const found = latencies.get(track2.id);
         return found === void 0 ? null : { frames: found.frames, alignFrames: found.alignFrames, rate: sampleRate };
       },
+      markers: project?.markers ?? [],
+      regions: project?.regions ?? [],
       loop: project ? { start: project.transport.loopStart, end: project.transport.loopEnd, enabled: project.transport.loopEnabled } : null,
       labelFor: labelOfTrack,
       playsIntoNothing: (track2) => !track2.midiInput,
@@ -43389,12 +43616,15 @@ function createSessions(ctx2) {
         onCleared: () => {
           ctx2.rack.reset();
           ctx2.editors.closeAll();
+          ctx2.editors.beginOpening();
           ctx2.arrangement.reset();
         }
       });
     } catch (error2) {
       progress.finished({ loaded: /* @__PURE__ */ new Set(), total: 0, errors: [error2.message] });
       throw error2;
+    } finally {
+      ctx2.editors.endOpening(d.project.nodes.map((n2) => n2.id));
     }
     for (const message of opened.errors) log2(message, "error");
     progress.finished(opened);
@@ -44066,6 +44296,7 @@ var KEY_SCOPES = Object.freeze({
   track: "With a track name focused",
   chain: "With a plugin focused in the chain strip",
   point: "With an envelope point focused",
+  marker: "With a marker or region focused",
   script: "In the script box",
   text: "In a plugin's text box",
   browser: "In the Browser",
@@ -44089,6 +44320,8 @@ var KEY_ROWS = Object.freeze([
   { scope: "clip", keys: "[ and ]", does: "Trim the start or the end to the playhead", press: [plain("["), plain("]")] },
   { scope: "clip", keys: "Ctrl or Cmd + C, X, V", does: "Copy, cut, paste", press: [{ key: "c", ctrlKey: true }, { key: "x", ctrlKey: true }, { key: "v", ctrlKey: true }] },
   { scope: "clip", keys: "Delete or Backspace", does: "Delete", press: [plain("Delete"), plain("Backspace")] },
+  { scope: "marker", keys: "F2", does: "Rename it in place; Enter keeps the name, Escape cancels. Enter on the marker moves the playhead there", press: [plain("F2")] },
+  { scope: "marker", keys: "Delete or Backspace", does: "Remove it", press: [plain("Delete"), plain("Backspace")] },
   { scope: "track", keys: "Alt + Up or Down", does: "Move the track earlier or later in the order", press: [{ key: "ArrowUp", altKey: true }, { key: "ArrowDown", altKey: true }] },
   { scope: "track", keys: "+ and -", does: "Make the lane one size taller or shorter", press: [plain("+"), plain("-")] },
   { scope: "track", keys: "Shift + Up or Down", does: "Extend the selection to the track above or below", press: [{ key: "ArrowUp", shiftKey: true }, { key: "ArrowDown", shiftKey: true }] },
@@ -44108,6 +44341,7 @@ var KEY_ROWS = Object.freeze([
 ]);
 var UNLISTED_KEY_FILES = Object.freeze({
   "src/ui/Tabs.js": "the tabs pattern: arrows, Home and End, as in the WAI-ARIA authoring practices",
+  "web/jigeq-abc.js": "the tabs pattern on the JigEQ A/B/C comparison page: arrows, Home and End",
   "src/ui/LaneResize.js": "Escape cancels a lane drag; no other key is read",
   "web/app/Help.js": "Escape puts a help tip away; no other key is read",
   "src/ui/RoutingMatrix.js": "the grid pattern: arrows, Home and End",

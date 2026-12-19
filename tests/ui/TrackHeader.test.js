@@ -23,6 +23,11 @@ function build ({ withFx = false } = {}) {
 }
 
 describe('a track header', () => {
+  it('leads the name\'s tooltip with the whole name, which a small lane may cut short', () => {
+    const { $ } = build()
+    expect($('show-track-t1').title).toMatch(/^Bass\. Alt with Up or Down moves this track/)
+  })
+
   it('says the kind of track in words, and leaves it out when the ports say nothing', () => {
     const { header, state, $ } = build()
     const shown = () => $('show-track-t1').closest('.timeline-head').querySelector('.head-kind')

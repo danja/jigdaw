@@ -13,6 +13,7 @@ export const KEY_SCOPES = Object.freeze({
   track: 'With a track name focused',
   chain: 'With a plugin focused in the chain strip',
   point: 'With an envelope point focused',
+  marker: 'With a marker or region focused',
   script: 'In the script box',
   text: 'In a plugin\'s text box',
   browser: 'In the Browser',
@@ -39,6 +40,9 @@ export const KEY_ROWS = Object.freeze([
   { scope: 'clip', keys: '[ and ]', does: 'Trim the start or the end to the playhead', press: [plain('['), plain(']')] },
   { scope: 'clip', keys: 'Ctrl or Cmd + C, X, V', does: 'Copy, cut, paste', press: [{ key: 'c', ctrlKey: true }, { key: 'x', ctrlKey: true }, { key: 'v', ctrlKey: true }] },
   { scope: 'clip', keys: 'Delete or Backspace', does: 'Delete', press: [plain('Delete'), plain('Backspace')] },
+
+  { scope: 'marker', keys: 'F2', does: 'Rename it in place; Enter keeps the name, Escape cancels. Enter on the marker moves the playhead there', press: [plain('F2')] },
+  { scope: 'marker', keys: 'Delete or Backspace', does: 'Remove it', press: [plain('Delete'), plain('Backspace')] },
 
   { scope: 'track', keys: 'Alt + Up or Down', does: 'Move the track earlier or later in the order', press: [{ key: 'ArrowUp', altKey: true }, { key: 'ArrowDown', altKey: true }] },
   { scope: 'track', keys: '+ and -', does: 'Make the lane one size taller or shorter', press: [plain('+'), plain('-')] },

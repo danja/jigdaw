@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest'
 import { parseHTML } from 'linkedom'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { createMarkerRow } from '../../src/ui/MarkerRow.js'
 import { KEY_ROWS, KEY_SCOPES, UNLISTED_KEY_FILES } from '../../src/ui/KeyTable.js'
 import { createKeysOverlay } from '../../src/ui/KeysOverlay.js'
 import { createContextMenu } from '../../src/ui/ContextMenu.js'
@@ -88,6 +89,19 @@ const BINDERS = {
       lane.element.querySelector('.envelope-body').getBoundingClientRect = () => ({ left: 0, top: 0, width: 480, height: LANE_HEIGHT })
       document.querySelectorAll('.envelope-point')[1].dispatchEvent(keydown(window, init))
       return changes.length + removed.length
+    }
+  },
+  marker () {
+    return init => {
+      const { document, window } = page()
+      window.HTMLInputElement.prototype.select = function () {}
+      const calls = []
+      const row = createMarkerRow(document, { view: new TimeView(), bpb: () => 4, onSeek: b => calls.push(['seek', b]), onRename: (...a) => calls.push(['rename', ...a]), onRemove: (...a) => calls.push(['remove', ...a]) })
+      document.body.append(row.element)
+      row.draw({ markers: [{ id: 'm1', atBeat: 4, label: 'Drop' }], regions: [], width: 480 })
+      document.getElementById('marker-m1').dispatchEvent(keydown(window, init))
+      // F2 opens a field to type the name in, and asks for nothing until it is kept.
+      return calls.length + document.querySelectorAll('.marker-rename').length
     }
   },
   script () {
@@ -207,7 +221,7 @@ describe('the list of shortcuts', () => {
   // By the key alone: a handler that also answers Shift+S is lax, not unlisted. A key no row names at all is what this is for.
   const same = (a, b) => String(a.key).toLowerCase() === String(b.key).toLowerCase()
 
-  for (const scope of ['clip', 'track', 'chain', 'point']) {
+  for (const scope of ['clip', 'track', 'chain', 'point', 'marker']) {
     it(`${scope}: no key reacts that the table does not list`, async () => {
       const listed = KEY_ROWS.filter(r => r.scope === scope).flatMap(r => r.press)
       const unlisted = []
@@ -230,7 +244,8 @@ describe('the list of shortcuts', () => {
 
 describe('every handler of keydown', () => {
   const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js',
-    'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js']
+    'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
+    'src/ui/MarkerRow.js']
   const walk = dir => readdirSync(dir).flatMap(name => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)

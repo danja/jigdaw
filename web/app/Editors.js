@@ -15,6 +15,9 @@ export function createEditors (ctx) {
   const open = new Map()
   // Nodes whose editor has been opened for them once, so a person who closes it is not given it back on the next redraw.
   const offered = new Set()
+  // While a session is opening its plugins are not offered: a DAW opens a project with its plugin windows shut, and an
+  // editor opened for every plugin in a piece buried the arrangement under the first of them.
+  let opening = false
 
   /**
    * Open a plugin's own interface. A frame that cannot be opened, such as one
@@ -68,6 +71,9 @@ export function createEditors (ctx) {
     open.set(nodeId, { wrapper, frame, stopRelay })
     $('editors').append(wrapper)
     $('editors').hidden = false
+    // The editors follow the tabs, so on a narrow screen a new one is below the fold. After the frame, because an editor
+    // opened by default opens part way through the rack's redraw, and what is drawn after it pushes it down again.
+    window.requestAnimationFrame?.(() => wrapper.scrollIntoView({ block: 'nearest' }))
   }
 
   function closeEditor (nodeId) {
@@ -91,11 +97,18 @@ export function createEditors (ctx) {
       for (const id of [...offered]) if (!nodeIds.has(id)) offered.delete(id)
     },
     closeAll () { for (const id of [...open.keys()]) closeEditor(id); offered.clear() },
-    /** True the first time it is asked for a node, so the rack opens an editor by default once. */
+    /** A session is opening: its plugins are not offered an editor. */
+    beginOpening () { opening = true },
+    /** The session has opened: its plugins count as offered, so the next redraw opens nothing. */
+    endOpening (nodeIds) {
+      for (const id of nodeIds) offered.add(id)
+      opening = false
+    },
+    /** True the first time it is asked for a node, so the rack opens an editor by default once, for a plugin a person added. */
     firstOffer (nodeId) {
       if (offered.has(nodeId)) return false
       offered.add(nodeId)
-      return true
+      return !opening
     },
     /** Tell an open editor what a parameter now is. */
     parameter (nodeId, symbol, value) { open.get(nodeId)?.frame.parameter(symbol, value) }

@@ -191,3 +191,6 @@ plugins/*/target/
 web/foreign/*.wam
 web/foreign/wam-host.js
 web/wam-demo/
+
+# Screenshots from bin/screenshot.js, for comparing Jiggy with a reference DAW by eye.
+.screenshots/

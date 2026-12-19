@@ -41,6 +41,7 @@ import { createEnvelopeLanes } from './EnvelopeLanes.js'
 import { createMasterRow } from './MasterRow.js'
 import { createReorder } from './TimelineReorder.js'
 import { createLoopRow } from './LoopRow.js'
+import { createMarkerRow } from './MarkerRow.js'
 import { createRuler } from './Ruler.js'
 import { createTimelineTools } from './TimelineTools.js'
 import { Selection } from '../model/Selection.js'
@@ -89,8 +90,11 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * - `onAddTrack()`: add an empty track. Optional: without it the toolbar has no Add track.
  * - `onDuplicateTrack(trackId)`: copy a track with its plugins. Optional: without it a track has no Duplicate button.
  * - `onSetLoop({ start, end })`: a new loop range in beats, which the page also turns on.
+ * - `onAddMarker()` and `onAddRegion()`: a marker at the playhead and a region over the loop range, from the toolbar.
+ *   `onRenameMarker(kind, id, label)` and `onRemoveMarker(kind, id)` change one, where `kind` is 'marker' or 'region'.
+ *   Optional, all four together, and only with `onSeek`: without them there is no row of markers and regions.
  */
-export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== 'function') throw new Error(`createTimeline needs ${name}`)
   }
@@ -102,8 +106,10 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   scroller.tabIndex = 0
   scroller.setAttribute('role', 'region')
   scroller.setAttribute('aria-label', 'Arrangement, scrolls sideways')
+  const marking = Boolean(onSeek && onAddMarker && onAddRegion && onRenameMarker && onRemoveMarker)
   const tools = createTimelineTools(document, {
     view, onSeek, onAddTrack, onLoops, bpb: () => bpb(), zoom: factor => zoom(factor), fit: () => fit(),
+    ...(marking ? { onAddMarker, onAddRegion } : {}),
     onRouting: on => { element.dataset.routing = on ? 'on' : 'off' }
   })
   element.append(tools.element, scroller)
@@ -144,6 +150,8 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   const bpb = () => lastArgs?.beatsPerBar ?? 4
   const snapBeat = (beat, e) => view.snap(beat, bpb(), { bypass: e?.altKey })
   const loopRow = createLoopRow(document, { view, bpb, onSetLoop, snapBeat })
+  const markerRow = marking ? createMarkerRow(document, { view, bpb, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, menu }) : null
+  const tops = markerRow ? [markerRow.element] : []
   const headPx = () => scroller.querySelector('.timeline-head')?.offsetWidth ?? 0
 
   /** Zoom by `factor`, keeping the beat under `anchorX` (from the lanes' left edge) where it is. */
@@ -216,14 +224,20 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
       latencyFor = () => null,
       chainFor = () => ({ nodes: [] }),
       kindFor = () => null, canArm = () => false, armed = () => false, routingFor = () => null,
+      markers = [], regions = [],
       empty: emptyState = { text: 'No tracks yet. Load a plugin and its track appears here.', actions: [], groups: [] }
     } = args
-    const lastBeat = Math.max(0, ...clips.map(c => c.startBeat + c.lengthBeats))
+    // The last clip, marker or region: a marker may lie past the music.
+    const lastBeat = Math.max(0, ...clips.map(c => c.startBeat + c.lengthBeats), ...markers.map(m => m.atBeat), ...regions.map(r => r.startBeat + r.lengthBeats))
     // Room for a few bars past the last clip, so there is always somewhere to put the next.
     const bars = Math.ceil(lastBeat / beatsPerBar) + 4
     const width = bars * beatsPerBar * ppb()
 
     ruler.draw({ bars, beatsPerBar, width })
+    markerRow?.draw({ markers, regions, width })
+    // The ruler and the loop stick under the markers, at a height that depends on which of their lanes are drawn.
+    scroller.style.setProperty('--marks', `${markerRow?.height() ?? 0}px`)
+    tools.loopSet(Boolean(loop && loop.end > loop.start))
 
     if (tracks.length === 0) {
       rows.clear()
@@ -260,7 +274,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
         empty.append(button)
       }
       loopRow.draw(loop, width)
-      scroller.replaceChildren(head, ruler.element, loopRow.element, empty)
+      scroller.replaceChildren(head, ...tops, ruler.element, loopRow.element, empty)
       return
     }
 
@@ -345,7 +359,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
     const current = [...scroller.children]
     loopRow.draw(loop, width)
     masterRow.update(masterFor(), { beatsPerBar, width })
-    const expected = [head, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element]
+    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element]
     const same = current.length === expected.length && current.every((child, k) => child === expected[k])
     if (!same) scroller.replaceChildren(...expected)
     // The playhead is as tall as everything that scrolls, not as the box it is seen through: the box is shorter than the

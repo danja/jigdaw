@@ -4,13 +4,13 @@ import { parseHTML } from 'linkedom'
 import { createTimelineTools } from '../../src/ui/TimelineTools.js'
 import { TimeView } from '../../src/ui/TimeView.js'
 
-const setup = ({ onSeek = null, onAddTrack = null } = {}) => {
+const setup = ({ onSeek = null, onAddTrack = null, onAddMarker = null, onAddRegion = null } = {}) => {
   const { document, window } = parseHTML('<html><body></body></html>')
   const view = new TimeView()
   const calls = []
   const routing = []
   const tools = createTimelineTools(document, {
-    view, bpb: () => 4, zoom: f => calls.push(['zoom', f]), fit: () => calls.push(['fit']), onSeek, onAddTrack, onRouting: on => routing.push(on)
+    view, bpb: () => 4, zoom: f => calls.push(['zoom', f]), fit: () => calls.push(['fit']), onSeek, onAddTrack, onAddMarker, onAddRegion, onRouting: on => routing.push(on)
   })
   document.body.append(tools.element)
   const button = name => [...tools.element.querySelectorAll('button')].find(b => b.textContent === name || b.getAttribute('aria-label') === name)
@@ -19,6 +19,25 @@ const setup = ({ onSeek = null, onAddTrack = null } = {}) => {
 }
 
 describe('TimelineTools', () => {
+  it('adds a marker, and offers Region only while a loop range is set for it to cover', () => {
+    const asked = []
+    const { tools, button } = setup({ onAddMarker: () => asked.push('marker'), onAddRegion: () => asked.push('region') })
+    expect(button('Region').hidden).toBe(true)
+    tools.loopSet(true)
+    expect(button('Region').hidden).toBe(false)
+    button('Marker').click()
+    button('Region').click()
+    expect(asked).toEqual(['marker', 'region'])
+    tools.loopSet(false)
+    expect(button('Region').hidden).toBe(true)
+  })
+
+  it('has no Marker or Region without a way to add them', () => {
+    const { button } = setup()
+    expect(button('Marker')).toBe(undefined)
+    expect(button('Region')).toBe(undefined)
+  })
+
   it('asks for a zoom by a factor and for a fit, and names every control', () => {
     const { calls, button } = setup()
     button('Zoom in').click()

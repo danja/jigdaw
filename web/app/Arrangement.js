@@ -65,6 +65,19 @@ export function createArrangement (ctx) {
     onOpen: id => openClip(id),
     onSetLoop: range => ctx.transport.setLoopRange(range),
     onSeek: beat => ctx.transport.seek(beat),
+    // Markers and regions: one op each, so one undo takes back each. A region covers the loop range, as a DAW makes one
+    // from the time selection; the button is offered only while there is one.
+    onAddMarker: async () => {
+      await ctx.runtime.ensureRunning()
+      edit([{ op: 'addMarker', atBeat: playheadBeat() }])
+    },
+    onAddRegion: async () => {
+      await ctx.runtime.ensureRunning()
+      const { loopStart, loopEnd } = ctx.dispatcher.project.transport
+      edit([{ op: 'addRegion', startBeat: loopStart, lengthBeats: loopEnd - loopStart }])
+    },
+    onRenameMarker: (kind, id, label) => edit([{ op: kind === 'region' ? 'setRegion' : 'setMarker', id, label }]),
+    onRemoveMarker: (kind, id) => edit([{ op: kind === 'region' ? 'removeRegion' : 'removeMarker', id }]),
     onArm: (trackId, on) => {
       const source = ctx.dispatcher.project.track(trackId)?.recordSource ?? 'midi'
       if (source === 'audio') ctx.micIn.arm(trackId, on); else ctx.midiIn.arm(trackId, on)
@@ -411,6 +424,8 @@ export function createArrangement (ctx) {
         const found = latencies.get(track.id)
         return found === undefined ? null : { frames: found.frames, alignFrames: found.alignFrames, rate: sampleRate }
       },
+      markers: project?.markers ?? [],
+      regions: project?.regions ?? [],
       loop: project ? { start: project.transport.loopStart, end: project.transport.loopEnd, enabled: project.transport.loopEnabled } : null,
       labelFor: labelOfTrack,
       playsIntoNothing: track => !track.midiInput,

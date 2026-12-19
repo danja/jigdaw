@@ -249,6 +249,15 @@
   #close-browser:hover { color:var(--fg); border-color:var(--accent); }
   .transport button[aria-expanded=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .stage { padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .stage-main { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  /* An open editor goes beside the arrangement, held in view while the page
+     scrolls, rather than above it pushing the lanes off the screen. */
+  @media (min-width:1200px) {
+    .stage { flex-direction:row; align-items:flex-start; }
+    .stage-main { flex:1 1 0; }
+    .stage > .editors { flex:0 1 40%; min-width:360px; position:sticky; top:14px;
+      max-height:calc(100vh - 28px); overflow:auto; }
+  }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 10px; }
 
   /* Tabs. src/ui/Tabs.js builds the buttons; this only draws them. The
@@ -481,6 +490,18 @@
   .align { margin:0 0 10px; }
   .align label { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:14px; }
   .align input { width:24px; height:24px; }
+  /* Markers and regions above the ruler, a lane of each (src/ui/MarkerRow.js LANE_PX high), with the ruler and the loop
+     stuck under them at --marks, which the timeline sets to their height. */
+  .timeline-markers { position:sticky; top:0; z-index:3; margin-left:var(--head); background:var(--lane); }
+  .marker-lane, .region-lane { position:relative; height:28px; border-bottom:1px solid var(--line); box-sizing:border-box; }
+  .timeline-markers .region, .timeline-markers .marker { position:absolute; top:2px; height:24px; min-width:24px; padding:0 6px;
+    font-size:12px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; color:var(--fg); }
+  .timeline-markers .region { background:var(--control); border:1px solid var(--accent); border-radius:3px; box-sizing:border-box; }
+  .timeline-markers .marker { max-width:12rem; background:var(--lane); border:0; border-left:2px solid var(--accent); }
+  .timeline-markers button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; z-index:1; }
+  .timeline-markers .marker-rename { position:absolute; height:28px; font-size:16px; box-sizing:border-box; z-index:2; }
+  .timeline-scroll .timeline-ruler { top:var(--marks, 0px); }
+  .timeline-scroll .timeline-loop { top:calc(var(--marks, 0px) + 22px); }
   .timeline-loop { position:sticky; top:22px; z-index:2; background:var(--lane); height:44px; margin-left:var(--head); cursor:crosshair; touch-action:none; }
   .loop-brace { position:absolute; top:6px; height:32px; box-sizing:border-box; border:1px dashed var(--dim);
     border-radius:4px; background:rgba(127,179,255,.08); pointer-events:none; }
@@ -620,8 +641,12 @@
   .timeline-head[data-size="small"] .head-mix { flex-wrap:nowrap; }
   /* A small track is one row: the name takes what the Mute and Solo buttons leave. */
   .timeline-head[data-size="small"] { align-items:center; align-content:center; flex-wrap:nowrap; }
-  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; }
-  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:0; }
+  /* One row: the name keeps room for a few letters and ends in an ellipsis,
+     rather than being the one thing that shrinks and wrapping a letter a line. */
+  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:6rem; }
+  /* What Arm records, without the Arm button, which a small lane leaves out. */
+  .timeline-head[data-size="small"] .head-arm-source-row { display:none; }
   .timeline-head[data-size="small"] > .head-title > .head-grip { min-width:28px; min-height:28px; padding:0 4px; }
   .timeline-head[data-size="small"] .head-mix { flex:0 0 auto; }
   .timeline-head[data-size="small"] .head-mix .strip-toggle { flex:0 0 auto; }
@@ -985,11 +1010,8 @@
   </section>
 
   <section class="stage" aria-label="Tracks and mixer">
+    <div class="stage-main">
     <p id="update-notice" class="note" role="status" hidden></p>
-    <!-- Plugin editors, a plugin's own interface in a sandboxed frame. Outside
-         the tabs and never rebuilt, because moving a frame in the document
-         reloads it, and the rack is rebuilt on every edit. -->
-    <section class="editors" id="editors" aria-label="Plugin editors" hidden></section>
     <p id="show-note" class="note" role="status" hidden>
       <span id="show-note-text"></span>
       <button type="button" id="show-note-raise"></button>
@@ -1098,6 +1120,13 @@
   <p class="note" id="bridge-status" role="status">Not connected.</p>
 </details>
     </div>
+    </div>
+    <!-- Plugin editors, a plugin's own interface in a sandboxed frame. Outside
+         the tabs and never rebuilt, because moving a frame in the document
+         reloads it, and the rack is rebuilt on every edit. After the tabs, so
+         the arrangement keeps the top of the page: beside it on a wide screen,
+         as a DAW floats a plugin window, and under it on a narrow one. -->
+    <section class="editors" id="editors" aria-label="Plugin editors" hidden></section>
   </section>
 </main>
 
