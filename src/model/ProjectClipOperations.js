@@ -4,7 +4,7 @@
 // spreads this in; split out because clips are the largest group. A lock protects a clip from the edits it names, a scene is a clip launcher row
 // with one clip to a track (docs/clip-launcher.md), and a launcher clip has no place on the timeline.
 import { checkLoopBeats } from './ClipLoop.js'
-import { noteExplicitId, checkScene, checkNotes, checkControllers, checkFade, checkMuted, checkFlag, refuseIfLocked, checkPlacement } from './ProjectRules.js'
+import { noteExplicitId, checkScene, checkNotes, checkControllers, checkFade, checkMuted, checkFlag, refuseIfLocked, checkPlacement, checkClipLabel } from './ProjectRules.js'
 
 export const CLIP_OPERATIONS = {
   addClip (state, change, counters) {
@@ -15,6 +15,9 @@ export const CLIP_OPERATIONS = {
     if (state.clips.has(id)) throw new Error(`clip already exists: ${id}`)
     noteExplicitId(counters, 'clip', 'clip', id)
     const clip = { id, track: change.track, kind: change.kind, startBeat: change.startBeat, lengthBeats: change.lengthBeats, muted: checkMuted(change.muted ?? false), locked: checkFlag('locked', change.locked ?? false) }
+    // Kept only when there is one, as loopBeats is, so a clip that was never named is the same object it always was.
+    const label = checkClipLabel(change.label ?? null)
+    if (label !== null) clip.label = label
     if (change.scene !== undefined && change.scene !== null) {
       if (change.kind !== 'midi') throw new Error('only a MIDI clip can be in the clip launcher')
       if (change.startBeat !== 0) throw new Error('a launcher clip has no place on the timeline, so its start is 0')
@@ -59,6 +62,12 @@ export const CLIP_OPERATIONS = {
       clip.offsetSeconds = change.offsetSeconds
     }
     if (change.muted !== undefined) clip.muted = checkMuted(change.muted)
+    // A name is not the music, so a locked clip can still be renamed.
+    if (change.label !== undefined) {
+      const label = checkClipLabel(change.label)
+      if (label === null) delete clip.label
+      else clip.label = label
+    }
     for (const key of ['fadeInBeats', 'fadeOutBeats']) {
       if (change[key] === undefined) continue
       if (clip.kind !== 'audio') throw new Error('only an audio clip has fades')

@@ -14,6 +14,9 @@ import { OfflineContext, OfflineWorkletNode, sitePlugins } from '../../src/testi
 import { pinnedRack, servingAt, RACK_IRI } from '../../src/testing/CompositeFixtures.js'
 import { createTools } from '../../src/mcp/tools.js'
 
+// A member's parameter is read as what is scheduled on it (valueAt(Infinity)): like a real AudioParam, the offline one's
+// getter changes only when a quantum reads the value, and these ask whether the value was sent, not whether it was heard.
+
 const root = resolve(import.meta.dirname, '../..')
 const ORIGIN = 'https://strandz.it/jigdaw/'
 const BOOST = `${ORIGIN}plugins/boost/`
@@ -85,8 +88,8 @@ describe('unpacking a composite plugin', () => {
     expect(setting(TREMOLO, 'rate')).toBe(4.5)
     expect(setting(CASCADE, 'mix')).toBe(0.3)
     // And in the engine, not only in the model.
-    expect(dispatcher.engineNode(byPlugin(dispatcher, BOOST).id).node.parameters.get('gain').value).toBe(0.7)
-    expect(dispatcher.engineNode(byPlugin(dispatcher, TREMOLO).id).node.parameters.get('rate').value).toBe(4.5)
+    expect(dispatcher.engineNode(byPlugin(dispatcher, BOOST).id).node.parameters.get('gain').valueAt(Infinity)).toBe(0.7)
+    expect(dispatcher.engineNode(byPlugin(dispatcher, TREMOLO).id).node.parameters.get('rate').valueAt(Infinity)).toBe(4.5)
   })
 
   it('sounds the same as the rack did', async () => {

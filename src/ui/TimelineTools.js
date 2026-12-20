@@ -53,7 +53,7 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
   snapSelect.addEventListener('change', () => view.setGrid(snapSelect.value))
   snapLabel.append(snapSelect)
   let follow = true
-  const followButton = tool('Follow', () => setFollow(!follow))
+  const followButton = iconTool('follow', 'Follow', () => setFollow(!follow))
   const setFollow = on => {
     follow = on
     followButton.setAttribute('aria-pressed', String(on))
@@ -61,7 +61,7 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
   setFollow(true)
   // Whether each track's chain of plugins is drawn under its lane.
   let routing = true
-  const routingButton = tool('Routing', () => setRouting(!routing))
+  const routingButton = iconTool('routing', 'Routing', () => setRouting(!routing))
   const setRouting = on => {
     routing = on
     routingButton.setAttribute('aria-pressed', String(on))
@@ -81,19 +81,19 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
     onSeek((bar - 1) * bpb())
   })
   seekLabel.append(seekInput)
-  const markerButton = onAddMarker && tool('Marker', () => onAddMarker())
-  if (markerButton) markerButton.title = 'Add a marker at the playhead'
-  const regionButton = onAddRegion && tool('Region', () => onAddRegion())
+  const markerButton = onAddMarker && iconTool('marker', 'Marker', () => onAddMarker())
+  if (markerButton) markerButton.title = 'Add a marker at the playhead (M)'
+  const regionButton = onAddRegion && iconTool('region', 'Region', () => onAddRegion())
   if (regionButton) {
-    regionButton.title = 'Add a region over the loop range'
+    regionButton.title = 'Add a region over the loop range (Shift + R)'
     regionButton.hidden = true
   }
   element.append(
     iconTool('zoomOut', 'Zoom out', () => zoom(1 / 1.5)),
     iconTool('zoomIn', 'Zoom in', () => zoom(1.5)),
-    tool('Fit', () => fit()),
-    ...(onAddTrack ? [tool('Add track', () => onAddTrack())] : []),
-    ...(onLoops ? [tool('Loops', () => onLoops())] : []),
+    iconTool('fit', 'Fit', () => fit()),
+    ...(onAddTrack ? [iconTool('addTrack', 'Add track', () => onAddTrack())] : []),
+    ...(onLoops ? [iconTool('loops', 'Loops', () => onLoops())] : []),
     ...(markerButton ? [markerButton] : []), ...(regionButton ? [regionButton] : []),
     followButton, routingButton, zoomStatus, snapLabel, ...(onSeek ? [seekLabel] : []))
   setRouting(true)

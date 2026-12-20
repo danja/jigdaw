@@ -121,7 +121,20 @@ jig:WebPluginShape a sh:NodeShape ;
     sh:property [ sh:path jig:outputChannels; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
     sh:property [ sh:path jig:renderQuantum ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ;
     sh:property [ sh:path jig:latencyFrames ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path jig:latencySeconds ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ;
+        sh:message "jig:latencySeconds is one decimal number of seconds, zero or more." ] ;
     sh:property [ sh:path jig:tailFrames    ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .
+
+# A latency in frames and one in seconds agree at one sample rate at most, so a plugin declaring both has said two
+# things and one of them is wrong at every other rate. A shape of its own, so its message is its own.
+jig:LatencyDeclarationShape a sh:NodeShape ;
+    sh:targetClass jig:WebPlugin ;
+    rdfs:label "Latency declaration shape" ;
+    sh:or (
+        [ sh:property [ sh:path jig:latencyFrames ; sh:maxCount 0 ] ]
+        [ sh:property [ sh:path jig:latencySeconds ; sh:maxCount 0 ] ]
+    ) ;
+    sh:message "A plugin declares its latency once: jig:latencyFrames for a delay that is a number of frames at every rate, or jig:latencySeconds for one that is a length of time, never both." .
 
 ## -- Skins -------------------------------------------------------------------
 ##
@@ -356,6 +369,18 @@ jig:PortShape a sh:NodeShape ;
     ) ;
     sh:message "A port marked pprops:logarithmic needs an lv2:minimum above zero, since a logarithmic scale has no zero." .
 
+# A trigger (contract section 5.6) is pressed by holding its maximum for one render quantum and then its default, so a
+# trigger whose default is its maximum is a button that does nothing. A shape of its own, because a node shape has one
+# sh:message and PortShape's is the logarithmic one. Core sh:or, for the reason given above.
+jig:TriggerPortShape a sh:NodeShape ;
+    sh:targetObjectsOf lv2:port ;
+    rdfs:label "Trigger port shape" ;
+    sh:or (
+        [ sh:not [ sh:property [ sh:path lv2:portProperty ; sh:hasValue pprops:trigger ] ] ]
+        [ sh:property [ sh:path lv2:default ; sh:lessThan lv2:maximum ] ]
+    ) ;
+    sh:message "A port marked pprops:trigger needs an lv2:default below its lv2:maximum: a press holds the maximum for one render quantum, and a press to the value it already holds is not heard." .
+
 jig:ControlPadShape a sh:NodeShape ;
     sh:targetClass jig:ControlPad ;
     rdfs:label "Control pad shape" ;
@@ -539,6 +564,11 @@ jig:ClipShape a sh:NodeShape ;
         sh:path jig:locked ;
         sh:maxCount 1 ; sh:datatype xsd:boolean ;
         sh:message "A clip is locked or it is not: jig:locked is one true or false."
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 200 ;
+        sh:message "A clip has at most one name, a string of 1 to 200 characters (CLIP_LABEL_MAX in src/model/ProjectRules.js)."
     ] .
 
 jig:MidiClipShape a sh:NodeShape ;
@@ -1152,6 +1182,7 @@ jig:CompositePluginShape a sh:NodeShape ;
     sh:property [ sh:path jig:ui ; sh:maxCount 0 ; sh:message "A composite has the generated panel. It has no interface of its own in this version." ] ;
     sh:property [ sh:path jig:skin ; sh:maxCount 0 ; sh:message "A composite has the generated panel. It has no skin of its own in this version." ] ;
     sh:property [ sh:path jig:latencyFrames ; sh:maxCount 0 ; sh:message "A composite MUST NOT declare latency. It is derived from its members, which can change it." ] ;
+    sh:property [ sh:path jig:latencySeconds ; sh:maxCount 0 ; sh:message "A composite MUST NOT declare latency. It is derived from its members, which can change it." ] ;
     sh:property [ sh:path jig:tailFrames ; sh:maxCount 0 ; sh:message "A composite MUST NOT declare a tail. It is derived from its members." ] ;
     sh:property [
         sh:path lv2:port ;

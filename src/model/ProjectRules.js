@@ -209,6 +209,19 @@ export function checkFade (name, value) {
 /** A clip is muted or it is not. */
 export function checkMuted (value) { return checkFlag('muted', value) }
 
+/** The longest clip name taken: a name is for reading on a lane, and the file keeps whatever is accepted. */
+export const CLIP_LABEL_MAX = 200
+
+/** A clip's name: a string, trimmed, or null for none. An empty string is no name rather than an invisible one. */
+export function checkClipLabel (value) {
+  if (value === null) return null
+  if (typeof value !== 'string') throw new Error(`a clip name is text: ${JSON.stringify(value)}`)
+  const label = value.trim()
+  if (label === '') return null
+  if (label.length > CLIP_LABEL_MAX) throw new Error(`a clip name is at most ${CLIP_LABEL_MAX} characters`)
+  return label
+}
+
 export function checkFlag (name, value) {
   if (typeof value !== 'boolean') throw new Error(`${name} must be true or false`)
   return value
@@ -241,4 +254,14 @@ export function releaseInputs (state, nodeId) {
 /** A node is on a track, or on the master: the two places its sound can go. */
 export function checkPlace (state, track) {
   if (track !== MASTER_TRACK && !state.tracks.has(track)) throw new Error(`no such track: ${track}`)
+}
+
+/**
+ * The tempo points a project plays at. A tempo envelope, when there is one with points, is the tempo map: its curves say
+ * how the tempo moves between points (docs/project-format.md). Without one, the transport's own points hold. The engine's
+ * Transport and the tempo lane drawn over the timeline both read it here, so they cannot disagree.
+ */
+export function tempoMap (project) {
+  const envelope = (project.envelopes ?? []).find(e => e.target.kind === 'tempo' && e.points.length > 0)
+  return envelope ? envelope.points.map(p => ({ atBeat: p.atBeat, bpm: p.value, curve: p.curve })) : project.transport.tempoPoints
 }

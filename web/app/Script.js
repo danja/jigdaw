@@ -66,7 +66,7 @@ export function createScript (ctx) {
   }
 
   /** The transport started: beat zero is heard at `at`, on the audio clock. */
-  function clockStart (at) { startedAt = at; clock?.start(at) }
+  function clockStart (at, { from = 0 } = {}) { startedAt = at; clock?.start(at, { from }) }
   function clockTick () { clock?.tick() }
   function clockStop () { startedAt = null; clock?.stop() }
 

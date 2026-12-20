@@ -17,7 +17,7 @@ function build () {
   const calls = []
   const panel = createAudioClipPanel(document, { onSet: (...a) => calls.push(['set', ...a]), onRemove: (...a) => calls.push(['remove', ...a]) })
   document.body.append(panel.element)
-  panel.show(clip, { beatsPerBar: 4, label: 'Loop' })
+  panel.show(clip, { bars: 4, label: 'Loop' })
   return { panel, calls, $: id => document.getElementById(id) }
 }
 
@@ -53,7 +53,7 @@ describe('the audio clip panel', () => {
   it('shows and sets both fades, refusing a negative one', () => {
     const { $, calls, panel } = build()
     expect([$('audio-fadeInBeats').value, $('audio-fadeOutBeats').value]).toEqual(['0', '0'])
-    panel.show({ ...clip, fadeInBeats: 1, fadeOutBeats: 0.5 }, { beatsPerBar: 4, label: 'Loop' })
+    panel.show({ ...clip, fadeInBeats: 1, fadeOutBeats: 0.5 }, { bars: 4, label: 'Loop' })
     expect([$('audio-fadeInBeats').value, $('audio-fadeOutBeats').value]).toEqual(['1', '0.5'])
     $('audio-fadeOutBeats').value = '2'
     $('audio-fadeOutBeats').dispatchEvent(event('change'))
@@ -71,7 +71,7 @@ describe('the audio clip panel', () => {
 
   it('says when the file cannot play', () => {
     const { panel } = build()
-    panel.show(clip, { beatsPerBar: 4, label: 'Loop', unplayable: '404 for loop.wav' })
+    panel.show(clip, { bars: 4, label: 'Loop', unplayable: '404 for loop.wav' })
     expect(document.querySelector('.audio-problem').textContent).toBe('Cannot play: 404 for loop.wav')
   })
 

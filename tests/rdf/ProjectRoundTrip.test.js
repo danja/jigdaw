@@ -160,6 +160,18 @@ async function reopen (turtle, baseIRI = IRI) {
 }
 
 describe('a project survives being written and read back', () => {
+  it('keeps a clip\'s name, quotes and all, and writes none for a clip with no name', async () => {
+    const original = builtProject()
+    const clip = original.clips.find(c => c.kind === 'midi')
+    expect(writeProject(original, { iri: IRI })).not.toMatch(new RegExp(`<#${clip.id}>[^.]*rdfs:label`))
+    original.apply([{ op: 'setClip', id: clip.id, label: 'Drop "Johnny" Todd' }])
+    const turtle = writeProject(original, { iri: IRI })
+    const { project } = await reopen(turtle)
+    expect(project.clip(clip.id).label).toBe('Drop "Johnny" Todd')
+    const report = await (await shapeValidatorFromFile(resolve(root, 'vocabs/shapes.ttl'))).validate(await parseText(turtle, IRI))
+    expect(report.violations).toEqual([])
+  })
+
   it('keeps a clip\'s loop length, and writes nothing for a clip that does not loop', async () => {
     const original = builtProject()
     const clip = original.clips.find(c => c.kind === 'midi')

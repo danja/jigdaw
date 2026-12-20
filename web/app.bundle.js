@@ -7931,24 +7931,24 @@ var require_operators = __commonJS({
         }
       }.call(this);
     }
-    function toIntegerOrInfinity(number6) {
-      number6 = Number2(number6);
-      if (NumberIsNaN(number6)) {
+    function toIntegerOrInfinity(number7) {
+      number7 = Number2(number7);
+      if (NumberIsNaN(number7)) {
         return 0;
       }
-      if (number6 < 0) {
-        throw new ERR_OUT_OF_RANGE("number", ">= 0", number6);
+      if (number7 < 0) {
+        throw new ERR_OUT_OF_RANGE("number", ">= 0", number7);
       }
-      return number6;
+      return number7;
     }
-    function drop(number6, options = void 0) {
+    function drop(number7, options = void 0) {
       if (options != null) {
         validateObject(options, "options");
       }
       if ((options === null || options === void 0 ? void 0 : options.signal) != null) {
         validateAbortSignal(options.signal, "options.signal");
       }
-      number6 = toIntegerOrInfinity(number6);
+      number7 = toIntegerOrInfinity(number7);
       return async function* drop2() {
         var _options$signal5;
         if (options !== null && options !== void 0 && (_options$signal5 = options.signal) !== null && _options$signal5 !== void 0 && _options$signal5.aborted) {
@@ -7959,20 +7959,20 @@ var require_operators = __commonJS({
           if (options !== null && options !== void 0 && (_options$signal6 = options.signal) !== null && _options$signal6 !== void 0 && _options$signal6.aborted) {
             throw new AbortError();
           }
-          if (number6-- <= 0) {
+          if (number7-- <= 0) {
             yield val;
           }
         }
       }.call(this);
     }
-    function take2(number6, options = void 0) {
+    function take2(number7, options = void 0) {
       if (options != null) {
         validateObject(options, "options");
       }
       if ((options === null || options === void 0 ? void 0 : options.signal) != null) {
         validateAbortSignal(options.signal, "options.signal");
       }
-      number6 = toIntegerOrInfinity(number6);
+      number7 = toIntegerOrInfinity(number7);
       return async function* take3() {
         var _options$signal7;
         if (options !== null && options !== void 0 && (_options$signal7 = options.signal) !== null && _options$signal7 !== void 0 && _options$signal7.aborted) {
@@ -7983,10 +7983,10 @@ var require_operators = __commonJS({
           if (options !== null && options !== void 0 && (_options$signal8 = options.signal) !== null && _options$signal8 !== void 0 && _options$signal8.aborted) {
             throw new AbortError();
           }
-          if (number6-- > 0) {
+          if (number7-- > 0) {
             yield val;
           }
-          if (number6 <= 0) {
+          if (number7 <= 0) {
             return;
           }
         }
@@ -13309,6 +13309,7 @@ var init_Vocabulary = __esm({
         outputChannels: `${JIG}outputChannels`,
         renderQuantum: `${JIG}renderQuantum`,
         latencyFrames: `${JIG}latencyFrames`,
+        latencySeconds: `${JIG}latencySeconds`,
         tailFrames: `${JIG}tailFrames`,
         // Parameters
         automationRate: `${JIG}automationRate`,
@@ -13495,7 +13496,10 @@ var init_Vocabulary = __esm({
       pprops: Object.freeze({
         displayPriority: `${PPROPS}displayPriority`,
         // A port whose range is better read as ratios than as steps, such as a frequency: a panel places it on a log scale.
-        logarithmic: `${PPROPS}logarithmic`
+        logarithmic: `${PPROPS}logarithmic`,
+        // A port that is an action rather than a state, such as a meter's Reset: a press holds its maximum for one render
+        // quantum and then its default again (contract section 5.6). Drawn as a button, never saved, never automated.
+        trigger: `${PPROPS}trigger`
       })
     });
   }
@@ -13563,6 +13567,7 @@ function readController(dataset2, port) {
   return asNumber(one(dataset2, binding, midi.controllerNumber));
 }
 function widgetFor(port) {
+  if (port.trigger) return "button";
   const twoScalePoints = port.scalePoints.length === 2;
   if (port.toggled || port.enumeration && twoScalePoints) return "switch";
   if (port.enumeration && port.scalePoints.length > 2) return "selector";
@@ -13627,6 +13632,8 @@ function readPort(dataset2, term5) {
     maximum: asNumber(one(dataset2, term5, lv2.maximum)),
     unit: asString(one(dataset2, term5, units.unit)),
     toggled: properties.includes(lv2.toggled),
+    // An action such as Reset rather than a state: pressed, never set, saved or automated (contract section 5.6).
+    trigger: properties.includes(pprops.trigger),
     // A frequency or a time is heard in ratios, so a panel places it on a log scale. Needs a minimum above zero (readLogarithmic).
     logarithmic: readLogarithmic(properties, dataset2, term5),
     enumeration: properties.includes(lv2.enumeration),
@@ -13745,6 +13752,8 @@ function readProfile(dataset2, { baseIRI } = {}) {
     outputChannels: asNumber(one(dataset2, subject, jig.outputChannels)) ?? 2,
     renderQuantum: asNumber(one(dataset2, subject, jig.renderQuantum)),
     latencyFrames: asNumber(one(dataset2, subject, jig.latencyFrames)) ?? 0,
+    // A delay that is a length of time, such as a lookahead, or null. Turned into frames by declaredLatencyFrames.
+    latencySeconds: asNumber(one(dataset2, subject, jig.latencySeconds)),
     tailFrames: asNumber(one(dataset2, subject, jig.tailFrames)),
     module: readResource(dataset2, one(dataset2, subject, jig.module), base, subject.value),
     processor: readResource(dataset2, one(dataset2, subject, jig.processor), base, subject.value),
@@ -19717,6 +19726,7 @@ var Mixing = class {
 // src/engine/Engine.js
 var counter = 0;
 var nextId = () => `node-${++counter}`;
+var RENDER_QUANTUM = 128;
 var Engine = class {
   #context;
   #loader;
@@ -20106,6 +20116,28 @@ var Engine = class {
     return clamped;
   }
   /**
+   * Press a trigger port: its maximum for one render quantum from now, then its default (contract section 5.6).
+   *
+   * Scheduled on the AudioParam by audio time, so the press is located by stream position: a k-rate value is read once
+   * at the start of each quantum, and a span one quantum long contains exactly one such start wherever it falls. Two
+   * messages, max then default, would both arrive before the next process() and the press would never be seen.
+   *
+   * Both times are a whole frame count over the sample rate. `now + 128 / sampleRate` was measured in Chrome to land a
+   * rounding error past the next quantum's start when now was on one, and the press was then seen in two quanta.
+   */
+  pulseParameter(id, symbol) {
+    const entry = this.get(id);
+    const port = entry.profile.ports?.find((p) => p.symbol === symbol);
+    if (!port) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`);
+    if (!port.trigger) throw new Error(`${entry.profile.label}'s "${symbol}" is a setting, not a trigger, so it is set rather than pressed`);
+    const param = entry.node.parameters.get(symbol);
+    if (!param) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`);
+    const { currentTime, sampleRate } = this.#context;
+    const frame = Math.round(currentTime * sampleRate);
+    param.setValueAtTime(port.maximum, frame / sampleRate);
+    param.setValueAtTime(port.defaultValue, (frame + RENDER_QUANTUM) / sampleRate);
+  }
+  /**
    * Mute and disconnect a node that failed, leaving the rest of the graph
    * running. Contract section 10.2: a host whose failure mode is silence for
    * the whole project is one nobody will load an unfamiliar plugin into.
@@ -20365,9 +20397,9 @@ function clipControllers(project) {
 function clipAudio(project) {
   return project.arrangementClips.filter((c3) => c3.kind === "audio" && !c3.muted).map((c3) => ({ id: c3.id, track: c3.track, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, on: c3.startBeat, off: c3.startBeat + c3.lengthBeats }));
 }
-function* segments(transport2, start, end) {
+function* segments(transport2, start, end, { playedFrom = 0 } = {}) {
   const loop = transport2.loop;
-  if (!loop.enabled) {
+  if (!transport2.loopsFrom(playedFrom)) {
     yield { from: 0, to: Infinity, lo: 0, hi: Infinity, shift: 0 };
     return;
   }
@@ -20382,10 +20414,28 @@ function* segments(transport2, start, end) {
     yield { from, to: from + length, lo: loStart, hi: loEnd, shift: from - loStart };
   }
 }
-function notesBetween(transport2, notes, start, end) {
+function audioBetween(transport2, clips, passes, start, end) {
+  const found = [];
+  for (const clip of clips) {
+    const onS = transport2.secondsAtBeat(clip.on);
+    const offS = transport2.secondsAtBeat(clip.off);
+    const fadeIn = clip.fadeInBeats > 0 ? transport2.secondsAtBeat(clip.on + clip.fadeInBeats) - onS : 0;
+    const fadeOut = clip.fadeOutBeats > 0 ? offS - transport2.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0;
+    for (const pass of passes) {
+      const lo = Math.max(onS, pass.lo);
+      const hi = Math.min(offS, pass.hi);
+      if (hi <= lo) continue;
+      const heard = lo + pass.shift;
+      if (heard < start || heard >= end) continue;
+      found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds, duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } });
+    }
+  }
+  return found;
+}
+function notesBetween(transport2, notes, start, end, { playedFrom = 0 } = {}) {
   const found = [];
   const timed = notes.map((n2) => ({ ...n2, onS: transport2.secondsAtBeat(n2.on), offS: transport2.secondsAtBeat(n2.off) }));
-  for (const seg of segments(transport2, start, end)) {
+  for (const seg of segments(transport2, start, end, { playedFrom })) {
     for (const note of timed) {
       if (note.onS < seg.lo || note.onS >= seg.hi) continue;
       const on = note.onS + seg.shift;
@@ -20452,6 +20502,8 @@ var Scheduler = class {
   #automation;
   #launcher;
   #origin = null;
+  // Where in the song, in seconds, this play began. Kept for the whole play, unlike the seed, which the first tick uses up.
+  #playedFrom = 0;
   #until = 0;
   // Started and not yet ended: { nodeId, pitch, off (elapsed), onFrame }.
   #sounding = [];
@@ -20465,7 +20517,7 @@ var Scheduler = class {
    *   edit is heard at the next one.
    * - `transport()`: the Transport as it is now.
    * - `send(nodeId, events)`: deliver events, `{ frame, bytes }`.
-   * - `audio()`, `playAudio(clip, { when, offset, duration })` and
+   * - `audio()`, `playAudio(clip, { when, offset, duration, fadeIn, fadeOut, part })` (audioBetween, `when` on the audio clock) and
    *   `stopAudio()`: the audio clips, from clipAudio, and how to start and
    *   stop them. All three or none; a host that plays no audio clips gives none.
    * - `automation`: `{ envelopes(), apply(envelope, instruction), stop() }`, or nothing for a host that
@@ -20521,6 +20573,7 @@ var Scheduler = class {
     this.#origin = atTime;
     this.#until = from;
     this.#seed = from > 0 ? from : null;
+    this.#playedFrom = from;
     this.#sounding = [];
   }
   /** Schedule everything up to the lookahead. Call often; a tick with nothing new sends nothing. */
@@ -20535,7 +20588,8 @@ var Scheduler = class {
       if (!outgoing.has(nodeId)) outgoing.set(nodeId, []);
       outgoing.get(nodeId).push({ frame, bytes, order });
     };
-    const normal = [...segments(transport2, start, end)];
+    const playedFrom = this.#playedFrom;
+    const normal = [...segments(transport2, start, end, { playedFrom })];
     const passes = this.#seed === null ? normal : [{ from: this.#seed, to: normal[0]?.to ?? Infinity, lo: this.#seed, hi: normal[0]?.hi ?? Infinity, shift: 0 }, ...normal.filter((p) => p.from > 0)];
     const plays = this.#launcher ? this.#launcher() : [];
     const launched = launcherBetween(transport2, plays, start, end);
@@ -20543,7 +20597,7 @@ var Scheduler = class {
     const playing = (nodeId, notes) => plays.some((p) => p.nodeId === nodeId) ? notes.filter((n2) => !covered(nodeId, n2.on)) : notes;
     for (const [nodeId, listed] of this.#notes()) {
       const notes = playing(nodeId, listed);
-      for (const note of notesBetween(transport2, notes, start, end)) {
+      for (const note of notesBetween(transport2, notes, start, end, { playedFrom })) {
         if (!sounds(note.chance, `${nodeId}|${note.pitch}|${note.on.toFixed(6)}`)) continue;
         const onFrame = this.#frame(note.on);
         add(nodeId, onFrame, Uint8Array.from([NOTE_ON, note.pitch, note.velocity]), 1);
@@ -20567,7 +20621,7 @@ var Scheduler = class {
     if (this.#controllers) {
       for (const [nodeId, listed] of this.#controllers()) {
         const events = playing(nodeId, listed);
-        for (const event of notesBetween(transport2, events, start, end)) {
+        for (const event of notesBetween(transport2, events, start, end, { playedFrom })) {
           add(nodeId, this.#frame(event.on), event.bytes, 0.5);
           if (event.bend) this.#bent.add(nodeId);
         }
@@ -20584,8 +20638,8 @@ var Scheduler = class {
       }
     }
     if (this.#audio) {
-      for (const clip of notesBetween(transport2, this.#audio(), start, end)) {
-        this.#playAudio(clip, { when: this.#origin + clip.on, offset: clip.offsetSeconds, duration: clip.off - clip.on });
+      for (const { clip, when, ...rest } of audioBetween(transport2, this.#audio(), passes, start, end)) {
+        this.#playAudio(clip, { when: this.#origin + when, ...rest });
       }
     }
     if (this.#automation) {
@@ -20712,9 +20766,12 @@ var ClipPlayer = class {
   /**
    * Start a source at `when` (context seconds), `offset` seconds into the
    * file, for `duration` seconds, into `destination`. Returns false, and
-   * starts nothing, when the source is not loaded.
+   * starts nothing, when the source is not loaded. `part`, `{ from, to }` in
+   * seconds of the clip, plays only that stretch, with the fades still drawn
+   * along the whole clip.
    */
-  start({ iri: iri5, when, offset, duration: duration2, destination, fadeIn = 0, fadeOut = 0 }) {
+  start({ iri: iri5, when, offset, duration: duration2, destination, fadeIn = 0, fadeOut = 0, part = { from: 0, to: duration2 } }) {
+    if (!(part.from >= 0 && part.to <= duration2 && part.from < part.to)) throw new Error(`a part of a clip is inside it: ${part.from} to ${part.to} of ${duration2}`);
     const buffer = this.buffer(iri5);
     if (!buffer) return false;
     const source = this.#context.createBufferSource();
@@ -20736,8 +20793,8 @@ var ClipPlayer = class {
       tail = shape;
     }
     tail.connect(destination);
-    const late = Math.max(0, this.#context.currentTime - when);
-    source.start(when + late, offset + late, Math.max(0, duration2 - late));
+    const begin = Math.max(part.from, this.#context.currentTime - when);
+    source.start(when + begin, offset + begin, Math.max(0, part.to - begin));
     this.#playing.add(source);
     source.onended = () => {
       this.#playing.delete(source);
@@ -20768,7 +20825,7 @@ function createAutomationHost(ctx2) {
   const { log: log2 } = ctx2;
   const touched = /* @__PURE__ */ new Map();
   const warned = /* @__PURE__ */ new Set();
-  const keyOf4 = ({ node, symbol, kind }) => kind !== void 0 ? `master:${kind}` : `${node}:${symbol}`;
+  const keyOf5 = ({ node, symbol, kind }) => kind !== void 0 ? `master:${kind}` : `${node}:${symbol}`;
   const MASTER = { masterGain: "gain", masterPan: "pan" };
   const paramsOf = (target2) => target2.kind !== void 0 ? [MASTER[target2.kind] ? ctx2.engine.masterParam(MASTER[target2.kind]) : null].filter(Boolean) : ctx2.dispatcher.audioParams(target2.node, target2.symbol);
   const hold = (target2, on) => {
@@ -20825,7 +20882,7 @@ function createAutomationHost(ctx2) {
     edited(nodeId, symbol, value2) {
       const target2 = { node: nodeId, symbol };
       for (const [param, state] of touched) {
-        if (keyOf4(state.target) !== keyOf4(target2) || state.suspended) continue;
+        if (keyOf5(state.target) !== keyOf5(target2) || state.suspended) continue;
         const now = ctx2.engine.context.currentTime;
         param.cancelScheduledValues(now);
         param.setValueAtTime(value2, now);
@@ -21241,6 +21298,15 @@ function checkFade(name2, value2) {
 function checkMuted(value2) {
   return checkFlag("muted", value2);
 }
+var CLIP_LABEL_MAX = 200;
+function checkClipLabel(value2) {
+  if (value2 === null) return null;
+  if (typeof value2 !== "string") throw new Error(`a clip name is text: ${JSON.stringify(value2)}`);
+  const label = value2.trim();
+  if (label === "") return null;
+  if (label.length > CLIP_LABEL_MAX) throw new Error(`a clip name is at most ${CLIP_LABEL_MAX} characters`);
+  return label;
+}
 function checkFlag(name2, value2) {
   if (typeof value2 !== "boolean") throw new Error(`${name2} must be true or false`);
   return value2;
@@ -21261,6 +21327,10 @@ function releaseInputs(state, nodeId) {
 }
 function checkPlace(state, track2) {
   if (track2 !== MASTER_TRACK && !state.tracks.has(track2)) throw new Error(`no such track: ${track2}`);
+}
+function tempoMap(project) {
+  const envelope = (project.envelopes ?? []).find((e) => e.target.kind === "tempo" && e.points.length > 0);
+  return envelope ? envelope.points.map((p) => ({ atBeat: p.atBeat, bpm: p.value, curve: p.curve })) : project.transport.tempoPoints;
 }
 
 // src/model/LauncherState.js
@@ -21387,6 +21457,7 @@ function inputsOf(profile) {
     found.push({ kind: MIDI_SIGNAL, portIndex: 0, name: "MIDI in" });
   }
   for (const port of profile?.ports ?? []) {
+    if (port.trigger) continue;
     found.push({
       kind: AUDIO_SIGNAL,
       portSymbol: port.symbol,
@@ -21422,6 +21493,8 @@ var CLIP_OPERATIONS = {
     if (state.clips.has(id)) throw new Error(`clip already exists: ${id}`);
     noteExplicitId(counters, "clip", "clip", id);
     const clip = { id, track: change.track, kind: change.kind, startBeat: change.startBeat, lengthBeats: change.lengthBeats, muted: checkMuted(change.muted ?? false), locked: checkFlag("locked", change.locked ?? false) };
+    const label = checkClipLabel(change.label ?? null);
+    if (label !== null) clip.label = label;
     if (change.scene !== void 0 && change.scene !== null) {
       if (change.kind !== "midi") throw new Error("only a MIDI clip can be in the clip launcher");
       if (change.startBeat !== 0) throw new Error("a launcher clip has no place on the timeline, so its start is 0");
@@ -21463,6 +21536,11 @@ var CLIP_OPERATIONS = {
       clip.offsetSeconds = change.offsetSeconds;
     }
     if (change.muted !== void 0) clip.muted = checkMuted(change.muted);
+    if (change.label !== void 0) {
+      const label = checkClipLabel(change.label);
+      if (label === null) delete clip.label;
+      else clip.label = label;
+    }
     for (const key of ["fadeInBeats", "fadeOutBeats"]) {
       if (change[key] === void 0) continue;
       if (clip.kind !== "audio") throw new Error("only an audio clip has fades");
@@ -21905,7 +21983,7 @@ var ChangeError = class extends Error {
   }
 };
 function clipChange(c3) {
-  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
+  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
 }
 function changesFor(snapshot) {
   return [
@@ -22801,6 +22879,10 @@ var ParameterOps = class {
    * which clamps it again to its own. Throws, before anything has changed, for a parameter that is not there.
    */
   prepareParameter(nodeId, symbol, value2) {
+    const profile = this.#host.engineNode(nodeId)?.profile;
+    if (profile?.ports?.find((p) => p.symbol === symbol)?.trigger) {
+      throw new Error(`${profile.label}'s "${symbol}" is a trigger: press it (parameter_trigger) rather than set it`);
+    }
     const composite = this.#host.composites.get(nodeId);
     if (composite) {
       const port = composite.entry.profile.ports.find((p) => p.symbol === symbol);
@@ -22819,6 +22901,33 @@ var ParameterOps = class {
     return { applied, push: () => {
       if (engineId && this.#host.engine) this.#host.engine.setParameter(engineId, symbol, applied);
     } };
+  }
+  /**
+   * Press a trigger port, such as a meter's Reset (contract section 5.6). An action and not an edit: the model, the
+   * revision and the undo history are untouched, as for a note played on the keys. Refused for a port that is a setting.
+   * A composite's exposed trigger presses every real parameter it drives.
+   */
+  triggerParameter(nodeId, symbol) {
+    try {
+      const engine = this.#host.engine;
+      if (!engine) throw new Error("nothing is running to press it in");
+      const composite = this.#host.composites.get(nodeId);
+      if (composite) {
+        const port = composite.entry.profile.ports.find((p) => p.symbol === symbol);
+        if (!port) throw new Error(`${composite.entry.profile.label} has no parameter "${symbol}"`);
+        if (!port.trigger) throw new Error(`${composite.entry.profile.label}'s "${symbol}" is a setting, not a trigger, so it is set rather than pressed`);
+        for (const target2 of parameterTargets(composite.entry.tree, symbol)) {
+          engine.pulseParameter(this.#host.memberIds.get(flatIdOf(nodeId, target2.path)), target2.symbol);
+        }
+        return { ok: true };
+      }
+      const engineId = this.#host.nodeIds.get(nodeId);
+      if (!engineId) throw new Error(`no node "${nodeId}" is loaded`);
+      engine.pulseParameter(engineId, symbol);
+      return { ok: true };
+    } catch (error2) {
+      return { ok: false, kind: "change", message: error2.message };
+    }
   }
   /**
    * Put a parameter back to its plugin's default and forget its setting, so
@@ -23830,6 +23939,62 @@ var LatencyOps = class {
   }
 };
 
+// src/model/Bars.js
+var EPSILON2 = 1e-9;
+function createBars({ beatsPerBar, beatUnit, signaturePoints }) {
+  if (!Number.isInteger(beatsPerBar) || beatsPerBar < 1) throw new Error(`a bar has at least one beat: ${beatsPerBar}`);
+  if (!Number.isInteger(beatUnit) || beatUnit < 1) throw new Error(`a beat unit is a note value: ${beatUnit}`);
+  const points = checkSignaturePoints(beatsPerBar, signaturePoints);
+  const spans = [{ start: 0, bar: 0, beatsPerBar, beatUnit }];
+  for (const p of points) {
+    const last = spans[spans.length - 1];
+    spans.push({ start: p.atBeat, bar: last.bar + Math.round((p.atBeat - last.start) / last.beatsPerBar), beatsPerBar: p.beatsPerBar, beatUnit: p.beatUnit });
+  }
+  const spanAtBeat = (beat) => {
+    let found = spans[0];
+    for (const s of spans) if (s.start <= beat + EPSILON2) found = s;
+    return found;
+  };
+  const spanOfBar = (bar) => {
+    let found = spans[0];
+    for (const s of spans) if (s.bar <= bar) found = s;
+    return found;
+  };
+  const startOf = (bar) => {
+    const s = spanOfBar(bar);
+    return s.start + (bar - s.bar) * s.beatsPerBar;
+  };
+  return Object.freeze({
+    uniform: spans.length === 1,
+    at(beat) {
+      const s = spanAtBeat(beat);
+      const bar = s.bar + Math.floor((beat - s.start) / s.beatsPerBar + EPSILON2);
+      const start = startOf(bar);
+      return { bar, beatInBar: Math.max(0, beat - start), beatsPerBar: s.beatsPerBar, beatUnit: s.beatUnit, start };
+    },
+    startOf,
+    barLine(beat) {
+      const at = this.at(beat);
+      return at.beatInBar < EPSILON2 ? at.start : startOf(at.bar + 1);
+    },
+    until(beat) {
+      const bars = [];
+      for (let bar = 0; startOf(bar) < beat - EPSILON2; bar++) {
+        const s = spanOfBar(bar);
+        bars.push({ bar, start: startOf(bar), beatsPerBar: s.beatsPerBar, beatUnit: s.beatUnit });
+      }
+      return bars;
+    }
+  });
+}
+function uniformBars(beatsPerBar) {
+  const bars = createBars({ beatsPerBar, beatUnit: 1, signaturePoints: [] });
+  return Object.freeze({ ...bars, at: (beat) => ({ ...bars.at(beat), beatUnit: null }), until: (beat) => bars.until(beat).map((b) => ({ ...b, beatUnit: null })) });
+}
+function barsOf(transport2) {
+  return createBars({ beatsPerBar: transport2.beatsPerBar, beatUnit: transport2.beatUnit, signaturePoints: transport2.signaturePoints });
+}
+
 // src/engine/Transport.js
 var MINUTE = 60;
 var SMOOTH_LEGS = 16;
@@ -23858,12 +24023,14 @@ var Transport = class _Transport {
   #sampleRate;
   #beatsPerBar;
   #beatUnit;
+  #bars;
   #loop;
   constructor({
     tempoPoints = [{ atBeat: 0, bpm: 120 }],
     sampleRate = 48e3,
     beatsPerBar = 4,
     beatUnit = 4,
+    signaturePoints = [],
     loopStart = 0,
     loopEnd = 0,
     loopEnabled = false
@@ -23872,6 +24039,7 @@ var Transport = class _Transport {
     this.#sampleRate = sampleRate;
     this.#beatsPerBar = beatsPerBar;
     this.#beatUnit = beatUnit;
+    this.#bars = createBars({ beatsPerBar, beatUnit, signaturePoints });
     this.#loop = { start: loopStart, end: loopEnd, enabled: loopEnabled && loopEnd > loopStart };
   }
   get tempoPoints() {
@@ -23888,6 +24056,10 @@ var Transport = class _Transport {
   }
   get beatUnit() {
     return this.#beatUnit;
+  }
+  /** Where the bars are, through every signature change (src/model/Bars.js). */
+  get bars() {
+    return this.#bars;
   }
   /** The leg a beat falls in: its start point, and the tempo it ends on (null when it holds). */
   #leg(index) {
@@ -23956,30 +24128,45 @@ var Transport = class _Transport {
    * context did. The two differ after a stop and restart, and using the wrong
    * one is the class of bug contract section 7 exists to prevent.
    */
-  positionAtElapsed(elapsedFrames, { startBeat = 0 } = {}) {
+  positionAtElapsed(elapsedFrames, { startBeat = 0, playedFrom } = {}) {
     const startSeconds = this.secondsAtBeat(startBeat);
     let absolute = startSeconds + elapsedFrames / this.#sampleRate;
-    if (this.#loop.enabled) {
+    let pass = 0;
+    if (this.loopsFrom(playedFrom ?? startSeconds)) {
       const loopStartSeconds = this.secondsAtBeat(this.#loop.start);
       const loopEndSeconds = this.secondsAtBeat(this.#loop.end);
       const length = loopEndSeconds - loopStartSeconds;
-      if (length > 0 && absolute >= loopEndSeconds) {
+      if (absolute >= loopEndSeconds) {
+        pass = Math.floor((absolute - loopStartSeconds) / length);
         absolute = loopStartSeconds + (absolute - loopStartSeconds) % length;
       }
     }
     const beat = this.beatAtSeconds(absolute);
+    const at = this.#bars.at(beat);
     return {
       beat,
+      pass,
       seconds: absolute,
       tempo: this.tempoAtBeat(beat),
       beatsPerFrame: this.beatsPerFrame(beat),
-      bar: Math.floor(beat / this.#beatsPerBar),
-      beatInBar: beat % this.#beatsPerBar
+      bar: at.bar,
+      beatInBar: at.beatInBar,
+      timeSignature: { beatsPerBar: at.beatsPerBar, beatUnit: at.beatUnit }
     };
   }
+  /**
+   * Whether a play that begins at song `seconds` comes round the loop. Only one that begins before the loop end does, as in
+   * Reaper: started at or after it, playing goes on through the song. The one rule for the scheduler, the click, a script's
+   * clock and the position read-out, so what is heard and what is shown cannot disagree.
+   */
+  loopsFrom(seconds) {
+    if (!this.#loop.enabled) return false;
+    const loopEndSeconds = this.secondsAtBeat(this.#loop.end);
+    return loopEndSeconds > this.secondsAtBeat(this.#loop.start) && seconds < loopEndSeconds;
+  }
   /** The message a processor receives each quantum. messaging.md section 1.2. */
-  messageAt(elapsedFrames, { frame, playing = true, startBeat = 0 } = {}) {
-    const position2 = this.positionAtElapsed(elapsedFrames, { startBeat });
+  messageAt(elapsedFrames, { frame, playing = true, startBeat = 0, playedFrom } = {}) {
+    const position2 = this.positionAtElapsed(elapsedFrames, { startBeat, playedFrom });
     return {
       type: "transport",
       playing,
@@ -23987,20 +24174,21 @@ var Transport = class _Transport {
       beat: position2.beat,
       beatsPerFrame: position2.beatsPerFrame,
       tempo: position2.tempo,
-      timeSignature: { beatsPerBar: this.#beatsPerBar, beatUnit: this.#beatUnit },
+      // The signature in force where the quantum starts.
+      timeSignature: position2.timeSignature,
       loop: this.#loop.enabled ? { start: this.#loop.start, end: this.#loop.end } : null
     };
   }
   /** Build one from a project's transport, so the two cannot disagree. */
   static fromProject(project, sampleRate) {
     const t = project.transport;
-    const envelope = (project.envelopes ?? []).find((e) => e.target.kind === "tempo" && e.points.length > 0);
-    const tempoPoints = envelope ? envelope.points.map((p) => ({ atBeat: p.atBeat, bpm: p.value, curve: p.curve })) : t.tempoPoints;
+    const tempoPoints = tempoMap(project);
     return new _Transport({
       tempoPoints,
       sampleRate,
       beatsPerBar: t.beatsPerBar,
       beatUnit: t.beatUnit,
+      signaturePoints: t.signaturePoints,
       loopStart: t.loopStart,
       loopEnd: t.loopEnd,
       loopEnabled: t.loopEnabled
@@ -24476,9 +24664,9 @@ var OpDispatcher = class {
    * counting process() calls, so the host has to supply it rather than leave a
    * plugin to infer it.
    */
-  sendTransport(elapsedFrames, { frame, playing = true, startBeat = 0 } = {}) {
+  sendTransport(elapsedFrames, { frame, playing = true, startBeat = 0, playedFrom } = {}) {
     if (!this.#router) return null;
-    const message = this.transport().messageAt(elapsedFrames, { frame, playing, startBeat });
+    const message = this.transport().messageAt(elapsedFrames, { frame, playing, startBeat, playedFrom });
     this.#router.broadcastTransport(message);
     return message;
   }
@@ -24770,6 +24958,9 @@ var OpDispatcher = class {
   resetParameter(nodeId, symbol) {
     return this.#parameters.resetParameter(nodeId, symbol);
   }
+  triggerParameter(nodeId, symbol) {
+    return this.#parameters.triggerParameter(nodeId, symbol);
+  }
   getNodeState(nodeId) {
     return this.#parameters.getNodeState(nodeId);
   }
@@ -24918,15 +25109,12 @@ async function bounce({
   const sources = [...new Set(clipAudio(dispatcher.project).map((c3) => c3.source))];
   await Promise.all(sources.map((iri5) => clipPlayer.load(iri5)));
   const errors = [...opened.errors, ...sources.filter((iri5) => clipPlayer.failure(iri5)).map((iri5) => `audio ${iri5}: ${clipPlayer.failure(iri5).message}`)];
-  const playAudioClip = (clip, { when, offset, duration: duration2 }) => {
+  const playAudioClip = (clip, { when, offset, duration: duration2, fadeIn, fadeOut, part }) => {
     const track2 = dispatcher.project.track(clip.track);
     if (!track2) return;
     const destination = track2.audioInput ? dispatcher.engineNode(track2.audioInput)?.node : engine.trackInput(track2.id);
     if (!destination) return;
-    const timing = dispatcher.transport();
-    const fadeIn = clip.fadeInBeats > 0 ? timing.secondsAtBeat(clip.on + clip.fadeInBeats) - timing.secondsAtBeat(clip.on) : 0;
-    const fadeOut = clip.fadeOutBeats > 0 ? timing.secondsAtBeat(clip.off) - timing.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0;
-    clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut });
+    clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
   };
   const automation = createAutomationHost({ dispatcher, engine, log: (message) => errors.push(message) });
   const scheduler = new Scheduler({
@@ -26086,30 +26274,63 @@ function readTake(messages, { endBeat }) {
   notes.sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch);
   return { notes, controllers };
 }
-function describeMidiTake(project, captured, { startBeat, endBeat }) {
+function foldIntoLoop({ notes, controllers }, loop) {
+  const length = loop.end - loop.start;
+  if (!(length > 0)) throw new Error("a loop to fold into ends after it starts");
+  const fold = (beat) => beat < loop.end ? beat : loop.start + (beat - loop.start) % length;
+  return {
+    notes: notes.map((n2) => {
+      const startBeat = fold(n2.startBeat);
+      return { ...n2, startBeat, lengthBeats: Math.max(MIN_NOTE_BEATS, Math.min(n2.lengthBeats, loop.end - startBeat)) };
+    }).sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch),
+    controllers: controllers.map((e) => ({ ...e, atBeat: fold(e.atBeat) })).sort((x, y) => x.atBeat - y.atBeat)
+  };
+}
+function describeMidiTake(project, captured, { startBeat, endBeat, loop = null, overdub = false }) {
   const bar = project.transport.beatsPerBar;
   const changes = [];
   let notes = 0;
   let controllers = 0;
+  let merged = 0;
+  const tracks = /* @__PURE__ */ new Set();
   for (const [track2, messages] of captured) {
     if (!project.track(track2)) continue;
-    const heard = readTake(messages, { endBeat });
+    const read = readTake(messages, { endBeat });
+    const heard = loop ? foldIntoLoop(read, loop) : read;
     if (heard.notes.length === 0 && heard.controllers.length === 0) continue;
-    const end = Math.max(endBeat, ...heard.notes.map((n2) => n2.startBeat + n2.lengthBeats)) - startBeat;
-    changes.push({
-      op: "addClip",
-      track: track2,
-      kind: "midi",
-      startBeat,
-      lengthBeats: Math.max(1, Math.ceil(end / bar)) * bar,
-      notes: heard.notes.map((n2) => ({ ...n2, startBeat: Math.max(0, n2.startBeat - startBeat) })),
-      controllers: heard.controllers.map((e) => ({ ...e, atBeat: Math.max(0, e.atBeat - startBeat) }))
-    });
+    const from = loop ? Math.min(startBeat, loop.start) : startBeat;
+    const lengthBeats = loop ? loop.end - from : Math.max(1, Math.ceil((Math.max(endBeat, ...heard.notes.map((n2) => n2.startBeat + n2.lengthBeats)) - startBeat) / bar)) * bar;
+    const take2 = {
+      notes: heard.notes.map((n2) => ({ ...n2, startBeat: Math.max(0, n2.startBeat - from) })),
+      controllers: heard.controllers.map((e) => ({ ...e, atBeat: Math.max(0, e.atBeat - from) }))
+    };
+    const into = overdub ? project.clips.filter((c3) => c3.track === track2 && c3.kind === "midi" && !c3.locked && c3.startBeat < from + lengthBeats && c3.startBeat + c3.lengthBeats > from).sort((a2, b) => a2.startBeat - b.startBeat)[0] : void 0;
+    if (into) {
+      changes.push(...mergeInto(into, take2, { from, lengthBeats }));
+      merged++;
+    } else {
+      changes.push({ op: "addClip", track: track2, kind: "midi", startBeat: from, lengthBeats, ...take2 });
+    }
+    tracks.add(track2);
     notes += heard.notes.length;
     controllers += heard.controllers.length;
   }
   if (changes.length === 0) throw new Error("nothing was played");
-  return { changes, tracks: changes.length, notes, controllers };
+  return { changes, tracks: tracks.size, notes, controllers, merged };
+}
+function mergeInto(clip, take2, { from, lengthBeats }) {
+  const start = Math.min(clip.startBeat, from);
+  const end = Math.max(clip.startBeat + clip.lengthBeats, from + lengthBeats);
+  const own = playedContent(clip);
+  const shiftOwn = clip.startBeat - start;
+  const shiftTake = from - start;
+  const notes = [...own.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftOwn })), ...take2.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftTake }))].sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch);
+  const controllers = [...own.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftOwn })), ...take2.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftTake }))].sort((x, y) => x.atBeat - y.atBeat);
+  return [
+    { op: "setClip", id: clip.id, startBeat: start, lengthBeats: end - start, ...clip.loopBeats ? { loopBeats: null } : {} },
+    { op: "setClipNotes", id: clip.id, notes },
+    ...controllers.length ? [{ op: "setClipControllers", id: clip.id, controllers }] : []
+  ];
 }
 
 // src/ui/Icons.js
@@ -26153,6 +26374,18 @@ var ICONS = Object.freeze({
   midiExport: "M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z",
   midiImport: "M14 10H2v2h12v-2zm0-4H2v2h12V6zm4 8v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zM2 16h8v-2H2v2z",
   recordMidi: "M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0-5C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z",
+  fit: "M3 5h2v14H3zm16 0h2v14h-2zM7 12l3-3v2h4V9l3 3-3 3v-2h-4v2z",
+  addTrack: "M2 7h12v10H2zm16 1h2v3h3v2h-3v3h-2v-3h-3v-2h3z",
+  loops: "M20 2H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 5h-3v5.5a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1 2.5-2.5c.57 0 1.08.19 1.5.51V5h4v2zM4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6z",
+  marker: "M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z",
+  region: "M2 5h20v5H2zm0 0h2v14H2zm18 0h2v14h-2z",
+  follow: "M11 3h2v18h-2zm4 5l5 4-5 4zM3 11h6v2H3z",
+  routing: "M17 16l-4-4V8.82C14.16 8.4 15 7.3 15 6c0-1.66-1.34-3-3-3S9 4.34 9 6c0 1.3.84 2.4 2 2.82V12l-4 4H3v5h5v-3.05l4-4.2 4 4.2V21h5v-5h-4z",
+  addLane: "M3 17l5-6 4 4 5-7 1.6 1.2-6.4 8.8-4-4-3.7 4.4zM19 2h2v3h3v2h-3v3h-2V7h-3V5h3z",
+  semitoneUp: "M7.41 15.41L12 10.83l4.59 4.58L18 14l-6-6-6 6z",
+  semitoneDown: "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z",
+  octaveUp: "M7.41 18.41L12 13.83l4.59 4.58L18 17l-6-6-6 6zm0-6L12 7.83l4.59 4.58L18 11l-6-6-6 6z",
+  octaveDown: "M7.41 5.59L12 10.17l4.59-4.58L18 7l-6 6-6-6zm0 6L12 16.17l4.59-4.58L18 13l-6 6-6-6z",
   delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
 });
 function iconElement(document2, name2) {
@@ -26196,6 +26429,15 @@ function applyIcons(root) {
 function createMidiRecord(ctx2) {
   const { $: $2, log: log2 } = ctx2;
   let take2 = null;
+  let overdub = false;
+  const unwrapped = (loop) => {
+    const { beat, pass } = ctx2.transport.position();
+    return { beat: beat + (loop ? pass * (loop.end - loop.start) : 0), pass };
+  };
+  function toggleOverdub() {
+    overdub = !overdub;
+    $2("record-overdub").setAttribute("aria-pressed", String(overdub));
+  }
   const show = (active) => {
     const button = $2("record-midi");
     button.setAttribute("aria-pressed", String(active));
@@ -26205,7 +26447,8 @@ function createMidiRecord(ctx2) {
     if (!take2) return;
     const project = ctx2.dispatcher?.project;
     if (!project) return;
-    const beat = ctx2.transport.position().beat;
+    const { beat, pass } = unwrapped(take2.loop);
+    take2.passes = Math.max(take2.passes, pass);
     for (const track2 of project.tracks) {
       if (track2.midiInput !== nodeId) continue;
       if (!take2.messages.has(track2.id)) take2.messages.set(track2.id, []);
@@ -26219,26 +26462,30 @@ function createMidiRecord(ctx2) {
     }
     await ctx2.runtime.ensureRunning();
     const project = ctx2.dispatcher.project;
-    if (!project.tracks.some((t) => t.midiInput)) {
+    if (!project.tracks.some((t2) => t2.midiInput)) {
       log2("nothing to record into: no track has an instrument to play. Add one, then try again", "error");
       return;
     }
     const started = ctx2.transport.playing();
     if (!started) await ctx2.transport.play();
     if (!started) await ctx2.transport.untilStart();
-    take2 = { startBeat: ctx2.transport.position().beat, messages: /* @__PURE__ */ new Map() };
+    const t = project.transport;
+    const loop = t.loopEnabled && t.loopEnd > t.loopStart ? { start: t.loopStart, end: t.loopEnd } : null;
+    take2 = { startBeat: ctx2.transport.position().beat, messages: /* @__PURE__ */ new Map(), loop, passes: 0 };
     show(true);
     log2(`recording MIDI from beat ${take2.startBeat.toFixed(2)}: play the keys of an armed track, or of the selected one`);
   }
   async function finishTake() {
     if (!take2) return;
-    const { startBeat, messages } = take2;
+    const end = unwrapped(take2.loop);
+    const { startBeat, messages, loop } = take2;
+    const passes = Math.max(take2.passes, end.pass);
     take2 = null;
     show(false);
-    const endBeat = ctx2.transport.position().beat;
+    const endBeat = end.beat;
     let described;
     try {
-      described = describeMidiTake(ctx2.dispatcher.project, messages, { startBeat, endBeat });
+      described = describeMidiTake(ctx2.dispatcher.project, messages, { startBeat, endBeat, loop: passes > 0 ? loop : null, overdub });
     } catch (error2) {
       log2(error2.message === "nothing was played" ? "no MIDI was played, so no clip was kept" : error2.message, error2.message === "nothing was played" ? "info" : "error");
       return;
@@ -26248,9 +26495,11 @@ function createMidiRecord(ctx2) {
       log2(`the take could not be placed: ${result.message}`, "error");
       return;
     }
-    log2(`kept ${described.notes} note${described.notes === 1 ? "" : "s"} and ${described.controllers} controller event${described.controllers === 1 ? "" : "s"} on ${described.tracks} track${described.tracks === 1 ? "" : "s"} from beat ${startBeat.toFixed(2)}`, "ok");
+    const into = described.merged ? `, into ${described.merged === 1 ? "the clip it met" : `${described.merged} clips it met`}` : "";
+    const round3 = passes > 0 ? `, ${passes + 1} passes round the loop in one clip` : "";
+    log2(`kept ${described.notes} note${described.notes === 1 ? "" : "s"} and ${described.controllers} controller event${described.controllers === 1 ? "" : "s"} on ${described.tracks} track${described.tracks === 1 ? "" : "s"} from beat ${startBeat.toFixed(2)}${round3}${into}`, "ok");
   }
-  return { toggle, finishTake, capture, isRecording: () => take2 !== null };
+  return { toggle, toggleOverdub, finishTake, capture, isRecording: () => take2 !== null, overdub: () => overdub };
 }
 
 // src/model/TapTempo.js
@@ -30064,7 +30313,8 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }) {
             name: p.name,
             min: p.minimum,
             max: p.maximum,
-            default: p.defaultValue
+            default: p.defaultValue,
+            ...p.trigger ? { trigger: true } : {}
           })),
           latencyFrames: result.entry.ready.latencyFrames,
           revision: result.revision
@@ -30552,14 +30802,14 @@ function splitClip(project, id, atBeat, { transport: transport2 = null, newId = 
       { op: "setClip", id, lengthBeats: first4, ...clip.loopBeats ? { loopBeats: null } : {} },
       { op: "setClipNotes", id, notes: left },
       ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: events.left }] : [],
-      { op: "addClip", id: newId, track: clip.track, kind: "midi", startBeat: atBeat, lengthBeats: second, muted: clip.muted, notes: right, controllers: events.right }
+      { op: "addClip", id: newId, track: clip.track, kind: "midi", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: right, controllers: events.right }
     ];
   }
   if (!transport2) throw new Error("splitting an audio clip needs the transport, to turn beats into seconds");
   const offsetSeconds = clip.offsetSeconds + (transport2.secondsAtBeat(atBeat) - transport2.secondsAtBeat(clip.startBeat));
   return [
     { op: "setClip", id, lengthBeats: first4, fadeOutBeats: 0 },
-    { op: "addClip", id: newId, track: clip.track, kind: "audio", startBeat: atBeat, lengthBeats: second, muted: clip.muted, source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
+    { op: "addClip", id: newId, track: clip.track, kind: "audio", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
   ];
 }
 function duplicateClip(project, id, { track: track2, startBeat } = {}) {
@@ -30567,7 +30817,16 @@ function duplicateClip(project, id, { track: track2, startBeat } = {}) {
   if (!clip) throw new Error(`no such clip: ${id}`);
   const at = startBeat ?? clip.startBeat + clip.lengthBeats;
   const where2 = track2 ?? clip.track;
-  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }];
+  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }];
+}
+function drawCopy(project, id, { track: track2, startBeat, lengthBeats }) {
+  const clip = project.clip(id);
+  if (!clip) throw new Error(`no such clip: ${id}`);
+  if (!(lengthBeats > 0)) throw new Error("a drawn copy needs a length");
+  const [add] = duplicateClip(project, id, { track: track2, startBeat });
+  if (clip.kind === "audio") return [{ ...add, lengthBeats: Math.min(lengthBeats, clip.lengthBeats), ...lengthBeats < clip.lengthBeats ? { fadeOutBeats: 0 } : {} }];
+  const loop = lengthBeats > clip.lengthBeats && !clip.loopBeats ? { loopBeats: clip.lengthBeats } : {};
+  return [{ ...add, lengthBeats, ...loop }];
 }
 function trimClip(project, id, { from, to } = {}, { transport: transport2 = null } = {}) {
   const clip = project.clip(id);
@@ -30595,6 +30854,20 @@ function trimClip(project, id, { from, to } = {}, { transport: transport2 = null
   if (clip.loopBeats) change.loopBeats = null;
   return [change, { op: "setClipNotes", id, notes: right }, ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: partitionControllers(played.controllers, cut).right }] : []];
 }
+function moveClips(project, ids, byBeats) {
+  if (!Number.isFinite(byBeats)) throw new Error(`a move is a number of beats: ${byBeats}`);
+  const clips = [...new Set(ids)].map((id) => {
+    const clip = project.clip(id);
+    if (!clip) throw new Error(`no such clip: ${id}`);
+    return clip;
+  });
+  if (clips.length === 0) throw new Error("nothing to move");
+  const locked = clips.find((c3) => c3.locked);
+  if (locked) throw new Error(`${locked.label ?? "a clip"} is locked, so the group was not moved`);
+  const by = Math.max(byBeats, -Math.min(...clips.map((c3) => c3.startBeat)));
+  if (by === 0) return [];
+  return clips.map((c3) => ({ op: "setClip", id: c3.id, startBeat: c3.startBeat + by }));
+}
 function copyClips(project, ids) {
   const clips = ids.map((id) => {
     const clip = project.clip(id);
@@ -30609,6 +30882,7 @@ function copyClips(project, ids) {
     offset: c3.startBeat - first4,
     lengthBeats: c3.lengthBeats,
     muted: c3.muted,
+    ...c3.label ? { label: c3.label } : {},
     ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats }
   }));
 }
@@ -30617,7 +30891,7 @@ function pasteClips(project, copied, { startBeat, track: track2 = null } = {}) {
   return copied.map((c3) => {
     const where2 = track2 ?? c3.track;
     if (!project.track(where2)) throw new Error(`the track this was copied from is gone: ${where2}`);
-    const common = { op: "addClip", track: where2, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted };
+    const common = { op: "addClip", track: where2, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted, ...c3.label ? { label: c3.label } : {} };
     return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
   });
 }
@@ -31027,7 +31301,7 @@ function clipTools({ dispatcher }) {
     },
     {
       name: "clip_set",
-      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played). scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo.",
+      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played). scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty string takes the name away); a locked clip can still be renamed.",
       inputSchema: {
         type: "object",
         properties: {
@@ -31040,17 +31314,18 @@ function clipTools({ dispatcher }) {
           scene: { type: ["integer", "null"], minimum: 0 },
           startBeat: { type: "number", minimum: 0, description: "With scene null: where the clip lands on the timeline." },
           color: { type: ["string", "null"] },
+          label: { type: ["string", "null"], maxLength: CLIP_LABEL_MAX },
           expectedRevision: { type: "integer" }
         },
         required: ["clipId"]
       },
-      async handler({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, expectedRevision } = {}) {
+      async handler({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, label, expectedRevision } = {}) {
         const change = { op: "setClip", id: clipId };
-        for (const [key, value2] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat })) {
+        for (const [key, value2] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, label })) {
           if (value2 !== void 0) change[key] = value2;
         }
         const edited = Object.keys(change).length > 2;
-        if (!edited && color === void 0) return failed("nothing to change: give muted, locked, a fade, loopBeats, scene or a color", { kind: "change" });
+        if (!edited && color === void 0) return failed("nothing to change: give muted, locked, a fade, loopBeats, scene, a label or a color", { kind: "change" });
         try {
           let revision = dispatcher.project.revision;
           if (edited) {
@@ -31477,6 +31752,19 @@ function graphTools({ dispatcher }) {
       }
     },
     {
+      name: "parameter_trigger",
+      description: "Press a trigger parameter, an action such as a meter's Reset (pprops:trigger): it holds its maximum for one render quantum and returns to its default. Changes nothing in the session, so there is no revision and no undo. Refused for a parameter that is a setting; parameter_set is refused for a trigger.",
+      inputSchema: {
+        type: "object",
+        properties: { nodeId: { type: "string" }, symbol: { type: "string" } },
+        required: ["nodeId", "symbol"]
+      },
+      async handler({ nodeId, symbol } = {}) {
+        const result = dispatcher.triggerParameter(nodeId, symbol);
+        return result.ok ? ok({ pressed: symbol }) : failed(result.message, { kind: result.kind });
+      }
+    },
+    {
       name: "parameter_reset",
       description: "Put a parameter back to its plugin default and forget its setting, so the project says what a node that was never touched says. Returns the default the plugin now holds.",
       inputSchema: {
@@ -31879,10 +32167,10 @@ function launcherPlays(project, state) {
 }
 
 // src/engine/Metronome.js
-function clicksBetween(transport2, start, end) {
+function clicksBetween(transport2, start, end, { playedFrom = 0 } = {}) {
   const found = [];
-  const bar = transport2.beatsPerBar;
-  for (const seg of segments(transport2, start, end)) {
+  const bars = transport2.bars;
+  for (const seg of segments(transport2, start, end, { playedFrom })) {
     const lo = Math.max(seg.lo, start - seg.shift);
     const hi = Math.min(seg.hi, end - seg.shift);
     if (hi <= lo) continue;
@@ -31890,7 +32178,7 @@ function clicksBetween(transport2, start, end) {
       const song = transport2.secondsAtBeat(beat);
       if (song >= hi) break;
       if (song < lo - 1e-9) continue;
-      found.push({ at: song + seg.shift, accent: beat % bar === 0 });
+      found.push({ at: song + seg.shift, accent: bars.at(beat).beatInBar < 1e-9 });
     }
   }
   return found;
@@ -31911,6 +32199,7 @@ var Metronome = class {
   #enabled;
   #origin = null;
   #until = 0;
+  #from = 0;
   /**
    * - `now()`: the audio clock in seconds.
    * - `lookahead`: seconds ahead of the clock to schedule to, from configuration, never defaulted here.
@@ -31930,10 +32219,11 @@ var Metronome = class {
   get running() {
     return this.#origin !== null;
   }
-  /** Start at the clock time beat zero is heard. */
-  start(atTime) {
+  /** Start at the clock time beat zero is heard; `from` is where in the song, in seconds, playing began. */
+  start(atTime, { from = 0 } = {}) {
     this.#origin = atTime;
     this.#until = 0;
+    this.#from = from;
   }
   /** Schedule every click up to the lookahead. */
   tick() {
@@ -31943,7 +32233,7 @@ var Metronome = class {
     const start = Math.max(this.#until, elapsed);
     if (end <= start) return;
     if (this.#enabled()) {
-      for (const { at, accent } of clicksBetween(this.#transport(), start, end)) this.#click(this.#origin + at, accent);
+      for (const { at, accent } of clicksBetween(this.#transport(), start, end, { playedFrom: this.#from })) this.#click(this.#origin + at, accent);
     }
     this.#until = end;
   }
@@ -32054,21 +32344,19 @@ function createTransport(ctx2) {
   let schedulerTimer = null;
   let playheadFrame = null;
   let cue = null;
+  let playedFrom = 0;
   function followPlayhead() {
     if (!playing) return;
     const position2 = ctx2.dispatcher.transport().positionAtElapsed(elapsedFrames());
     ctx2.arrangement.playhead(position2.beat);
     playheadFrame = requestAnimationFrame(followPlayhead);
   }
-  function playAudioClip(clip, { when, offset, duration: duration2 }) {
+  function playAudioClip(clip, { when, offset, duration: duration2, fadeIn, fadeOut, part }) {
     const track2 = ctx2.dispatcher.project.track(clip.track);
     if (!track2) return;
     const destination = track2.audioInput ? ctx2.dispatcher.engineNode(track2.audioInput)?.node : ctx2.engine.trackInput(track2.id);
     if (!destination) return;
-    const transport2 = ctx2.dispatcher.transport();
-    const fadeIn = clip.fadeInBeats > 0 ? transport2.secondsAtBeat(clip.on + clip.fadeInBeats) - transport2.secondsAtBeat(clip.on) : 0;
-    const fadeOut = clip.fadeOutBeats > 0 ? transport2.secondsAtBeat(clip.off) - transport2.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0;
-    ctx2.clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut });
+    ctx2.clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
   }
   async function play({ fromBeat = null } = {}) {
     const d = await ctx2.runtime.ensureRunning();
@@ -32080,6 +32368,7 @@ function createTransport(ctx2) {
     const timing = d.transport();
     const startBeat = fromBeat ?? cue ?? (timing.loop.enabled ? timing.loop.start : 0);
     const from = timing.secondsAtBeat(startBeat);
+    playedFrom = from;
     const pre = countInBars > 0 ? countIn(timing, countInBars) : { clicks: [], duration: 0 };
     const heardAt = engine.context.currentTime + (pre.duration > 0 ? CLICK_LEAD + pre.duration : 0);
     startedAt = heardAt - from;
@@ -32126,9 +32415,9 @@ function createTransport(ctx2) {
       click: createClickVoice(engine.context),
       enabled: () => clickOn
     });
-    metronome.start(startedAt);
+    metronome.start(startedAt, { from });
     metronome.tick();
-    ctx2.script?.clockStart(startedAt);
+    ctx2.script?.clockStart(startedAt, { from });
     ctx2.script?.clockTick();
     schedulerTimer = setInterval(() => {
       scheduler.tick();
@@ -32150,11 +32439,12 @@ function createTransport(ctx2) {
     scheduler.stop();
     for (const entry of engine.nodes()) engine.post(entry.id, { type: "events", events: [{ frame: 0, bytes: Uint8Array.from([176, 123, 0]) }] });
     const from = timing.secondsAtBeat(beat);
+    playedFrom = from;
     startedAt = engine.context.currentTime - from;
     scheduler.start(startedAt, { from });
     scheduler.tick();
-    metronome?.start(startedAt);
-    ctx2.script?.clockStart(startedAt);
+    metronome?.start(startedAt, { from });
+    ctx2.script?.clockStart(startedAt, { from });
     sendTransport();
   }
   function stop() {
@@ -32200,18 +32490,22 @@ function createTransport(ctx2) {
     if (!engine || !playing) return 0;
     return Math.max(0, Math.round((engine.context.currentTime - startedAt) * engine.context.sampleRate));
   }
+  function here() {
+    return ctx2.dispatcher.transport().positionAtElapsed(elapsedFrames(), playing ? { startBeat: 0, playedFrom } : { startBeat: cue ?? 0 });
+  }
   function sendTransport() {
     const { dispatcher, engine } = ctx2;
     if (!dispatcher) return;
     dispatcher.sendTransport(elapsedFrames(), {
       frame: Math.round((engine?.context.currentTime ?? 0) * (engine?.context.sampleRate ?? 48e3)),
-      playing
+      playing,
+      playedFrom
     });
   }
   function positionLoop() {
     const tick = () => {
       if (ctx2.dispatcher) {
-        const position2 = ctx2.dispatcher.transport().positionAtElapsed(elapsedFrames());
+        const position2 = here();
         const bar = Math.floor(position2.bar) + 1;
         const beat = Math.floor(position2.beatInBar) + 1;
         $2("position").textContent = `${bar} . ${beat}`;
@@ -32304,7 +32598,7 @@ function createTransport(ctx2) {
     const { engine } = ctx2;
     while (playing && engine && engine.context.currentTime < startedAt) await new Promise((resolve) => setTimeout(resolve, 20));
   }
-  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, position: () => ctx2.dispatcher.transport().positionAtElapsed(elapsedFrames()) };
+  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, position: here };
 }
 
 // src/engine/TrackRecorder.js
@@ -32844,9 +33138,9 @@ function createMeter(document2, { label, bars = 12 } = {}) {
   strip.setAttribute("aria-hidden", "true");
   const cells = Array.from({ length: bars }, () => document2.createElement("i"));
   strip.append(...cells);
-  const number6 = document2.createElement("span");
-  number6.className = "meter-readout";
-  number6.textContent = readout(0);
+  const number7 = document2.createElement("span");
+  number7.className = "meter-readout";
+  number7.textContent = readout(0);
   const clipHold = createClipHold();
   const clip = document2.createElement("button");
   clip.type = "button";
@@ -32858,10 +33152,10 @@ function createMeter(document2, { label, bars = 12 } = {}) {
     clipHold.clear();
     clip.hidden = true;
   });
-  element.append(strip, number6, clip);
+  element.append(strip, number7, clip);
   const hold = createPeakHold();
   let lit = -1;
-  let shown = number6.textContent;
+  let shown = number7.textContent;
   return {
     element,
     set(peak, nowMs) {
@@ -32876,7 +33170,7 @@ function createMeter(document2, { label, bars = 12 } = {}) {
       const text = readout(hold.update(peak, nowMs));
       if (text !== shown) {
         shown = text;
-        number6.textContent = text;
+        number7.textContent = text;
       }
     }
   };
@@ -33071,6 +33365,7 @@ function createMixer(document2, { onChange, onAddPlugin, onRemovePlugin, fxActio
       }
       channel.track = track2;
       channel.heading.textContent = label;
+      channel.heading.title = label;
       channel.meter.element.setAttribute("aria-label", `Level of ${label}`);
       channel.strip.update(track2.channel, { silent: silent.get(track2.id) === true, label });
       channel.fx.update({ label, plugins: pluginsOf2(track2.id) });
@@ -33447,7 +33742,7 @@ var HOST_SHEET = [
   ".visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
 ].join("");
 var clamp2 = (n2, low, high) => Math.min(high, Math.max(low, n2));
-function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
+function createHtmlSkinPanel(document2, skin, ports, onChange, { scope, onTrigger = null }) {
   const host = document2.createElement("div");
   host.className = "skin html-skin-host";
   host.id = `${scope}#skin-host`.replace(/[^\w-]/g, "_");
@@ -33480,6 +33775,10 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
   const labelFor = new Map([...skin.root.querySelectorAll("label[for]")].map((l) => [l.getAttribute("for"), l]));
   const namedByHost = new Set(skin.names.map((n2) => n2.element));
   for (const { element, port, kind } of skin.controls) {
+    if (kind === "button" && !onTrigger) {
+      element.remove();
+      continue;
+    }
     bound.add(port.symbol);
     const id = element.getAttribute("id");
     const label = id ? labelFor.get(id) : null;
@@ -33488,7 +33787,10 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
     }
     element.setAttribute("aria-label", port.name ?? port.symbol);
     if (!id) element.setAttribute("id", `${scope}#skin-${port.symbol}`.replace(/[^\w-]/g, "_"));
-    if (kind === "select") {
+    if (kind === "button") {
+      if (!element.textContent.trim()) element.textContent = port.name ?? port.symbol;
+      element.addEventListener("click", () => onTrigger(port.symbol));
+    } else if (kind === "select") {
       element.replaceChildren(...port.scalePoints.map((sp) => Object.assign(document2.createElement("option"), { value: String(sp.value), textContent: sp.label })));
       element.addEventListener("change", () => onChange(port.symbol, Number(element.value)));
       onValue(port.symbol, (value2) => {
@@ -33672,7 +33974,7 @@ function createPad(document2, { pad, ports, onSet, id }) {
 }
 
 // src/ui/Panel.js
-function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {} } = {}) {
+function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {}, onTrigger = null } = {}) {
   const root = document2.createElement("section");
   root.className = "panel";
   const heading = document2.createElement("h3");
@@ -33724,7 +34026,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     if (!setters.has(symbol)) setters.set(symbol, []);
     setters.get(symbol).push(fn);
   };
-  const skinPanel = !skin ? null : skin.kind === "html" ? createHtmlSkinPanel(document2, skin, profile.ports, onChange, { scope }) : createSkinPanel(document2, { ...skin, ports: profile.ports }, onChange, { scope, ...skinLayout });
+  const skinPanel = !skin ? null : skin.kind === "html" ? createHtmlSkinPanel(document2, skin, profile.ports, onChange, { scope, onTrigger }) : createSkinPanel(document2, { ...skin, ports: profile.ports }, onChange, { scope, ...skinLayout });
   if (skinPanel) {
     root.append(skinPanel.element);
     root.classList.add("has-skin");
@@ -33759,8 +34061,28 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     padHandles.push({ pad, handle });
   });
   function addControl(grid, port, tag) {
+    if (port.widget === "button" && !onTrigger) return;
     const row = document2.createElement("div");
     row.className = `control control-${port.widget}`;
+    if (port.widget === "button") {
+      const press = document2.createElement("button");
+      press.type = "button";
+      press.id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, "_");
+      press.textContent = port.name ?? port.symbol;
+      press.addEventListener("click", () => onTrigger(port.symbol));
+      row.append(press);
+      if (port.comment) {
+        const words2 = document2.createElement("span");
+        words2.className = "visually-hidden";
+        words2.id = `${press.id}-help`;
+        words2.textContent = port.comment;
+        press.setAttribute("aria-describedby", words2.id);
+        press.title = port.comment;
+        row.append(words2);
+      }
+      grid.append(row);
+      return;
+    }
     const label = document2.createElement("label");
     const id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, "_");
     label.setAttribute("for", id);
@@ -34064,6 +34386,7 @@ function createPluginFrame(document2, {
   onParameter,
   onGesture = () => {
   },
+  onTrigger = null,
   onRelay = () => {
   },
   onRefused = () => {
@@ -34115,6 +34438,15 @@ function createPluginFrame(document2, {
         if (!initialised) return;
         if (typeof message.symbol !== "string" || message.phase !== "begin" && message.phase !== "end") return;
         onGesture(message.symbol, message.phase);
+        return;
+      case "trigger":
+        if (!initialised || !onTrigger) return;
+        if (typeof message.symbol !== "string") return;
+        if (!inbound.take()) {
+          refuse("from the interface");
+          return;
+        }
+        onTrigger(message.symbol);
         return;
       case "resize": {
         if (!Number.isFinite(message.height)) return;
@@ -34491,7 +34823,14 @@ function createSlots(ctx2, { panels, keyboards, redraw: slots_redraw, forgetNode
         if (!result.ok) log2(`${node.id}.${key}: ${result.message}`, "error");
         else showAssetText(panel, profile, dispatcher, node.id);
         return result;
-      }, { scope, skin });
+      }, {
+        scope,
+        skin,
+        onTrigger: (symbol) => {
+          const pressed = dispatcher.triggerParameter(node.id, symbol);
+          if (!pressed.ok) log2(`${node.id}.${symbol}: ${pressed.message}`, "error");
+        }
+      });
       cache.set(node.id, panel);
       showAssetText(panel, profile, dispatcher, node.id);
     }
@@ -35217,7 +35556,7 @@ function profileAsJsonLd(profile) {
       default: p.defaultValue,
       comment: p.comment ?? void 0,
       unit: p.unit ?? void 0,
-      portProperty: [p.toggled && vocabulary.lv2.toggled, p.enumeration && vocabulary.lv2.enumeration].filter(Boolean),
+      portProperty: [p.toggled && vocabulary.lv2.toggled, p.enumeration && vocabulary.lv2.enumeration, p.trigger && vocabulary.pprops.trigger].filter(Boolean),
       scalePoint: p.scalePoints.map((sp) => ({ label: sp.label, value: sp.value }))
     }))
   };
@@ -35248,6 +35587,11 @@ function createEditors(ctx2) {
         // comes back to the frame as the value actually applied.
         onParameter: (symbol, value2) => {
           const result = dispatcher.setParameter(nodeId, symbol, value2);
+          if (!result.ok) log2(`${label}: ${result.message}`, "error");
+        },
+        // A press, for a trigger port: never a setting, so never saved or undone (contract section 5.6).
+        onTrigger: (symbol) => {
+          const result = dispatcher.triggerParameter(nodeId, symbol);
           if (!result.ok) log2(`${label}: ${result.message}`, "error");
         },
         onRelay: (payload) => dispatcher.relayToPlugin(nodeId, payload),
@@ -35551,7 +35895,7 @@ var PROPERTY = new RegExp("^(" + [
   "text-transform",
   "white-space"
 ].join("|") + ")$");
-var ELEMENTS2 = /* @__PURE__ */ new Set(["section", "div", "span", "header", "footer", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "fieldset", "legend", "label", "output", "input", "select"]);
+var ELEMENTS2 = /* @__PURE__ */ new Set(["section", "div", "span", "header", "footer", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "fieldset", "legend", "label", "output", "input", "select", "button"]);
 var DISPLAY = /* @__PURE__ */ new Set(["block", "inline", "inline-block", "flex", "grid", "contents"]);
 var POSITION = /* @__PURE__ */ new Set(["static", "relative", "absolute"]);
 var FAMILIES = /* @__PURE__ */ new Set(["sans-serif", "serif", "monospace", "system-ui", "ui-monospace", "ui-sans-serif", "ui-serif"]);
@@ -35741,9 +36085,9 @@ function parseHtml(text, DOMParserClass = globalThis.DOMParser) {
   return new DOMParserClass().parseFromString(text, "text/html");
 }
 var ATTRIBUTES2 = /* @__PURE__ */ new Set(["class", "id", "lang", "title", "aria-hidden", "data-param", "data-param-name", "data-param-text", "data-param-help"]);
-var PER_ELEMENT = { input: ["type"], label: ["for"] };
+var PER_ELEMENT = { input: ["type"], label: ["for"], button: ["type"] };
 var BOUND = ["data-param", "data-param-name", "data-param-text"];
-var KIND = { range: "dial", checkbox: "switch", select: "selector" };
+var KIND = { range: "dial", checkbox: "switch", select: "selector", button: "button" };
 function where(el) {
   const path = [];
   for (let node = el; node && node.tagName && node.tagName !== "BODY" && node.tagName !== "HTML"; node = node.parentElement) {
@@ -35755,6 +36099,7 @@ function where(el) {
 function kindOf4(el) {
   const tag = el.tagName.toLowerCase();
   if (tag === "select") return "select";
+  if (tag === "button") return "button";
   if (tag === "input") return el.getAttribute("type");
   return null;
 }
@@ -35790,7 +36135,7 @@ function checkHtmlSkin(doc, ports, { prefix = "" } = {}) {
       const type = el.getAttribute("type");
       if (type !== "range" && type !== "checkbox") problems.push(`${at}: <input type=${type}> is not allowed`);
     }
-    if ((tag === "input" || tag === "select") && !el.hasAttribute("data-param")) problems.push(`${at}: <${tag}> without data-param is not allowed`);
+    if ((tag === "input" || tag === "select" || tag === "button") && !el.hasAttribute("data-param")) problems.push(`${at}: <${tag}> without data-param is not allowed`);
     if (tag === "select" && el.querySelector("option")) problems.push(`${at}: <select> has option children, which the host makes`);
     for (const attribute of BOUND) {
       const symbol = el.getAttribute(attribute);
@@ -35844,6 +36189,7 @@ function buildHtmlSkin(doc, profile, { document: document2, prefix, size = 0 }) 
       if (dropped.has(at) && child.hasAttribute("data-param")) continue;
       const made = document2.createElement(tag);
       copyAttributes(child, made, prefix);
+      if (tag === "button") made.setAttribute("type", "button");
       if (dropped.has(at)) for (const a2 of BOUND) made.removeAttribute(a2);
       into.append(made);
       const symbol = child.getAttribute("data-param");
@@ -36028,10 +36374,10 @@ function createSkins(ctx2) {
   const loads = /* @__PURE__ */ new Map();
   let redraw = () => {
   };
-  const keyOf4 = (profile) => `${profile.skin.location}|${profile.skin.integrity}`;
+  const keyOf5 = (profile) => `${profile.skin.location}|${profile.skin.integrity}`;
   function start(profile) {
     const entry = { state: "loading", loaded: null };
-    loads.set(keyOf4(profile), entry);
+    loads.set(keyOf5(profile), entry);
     loadSkin(profile, {
       fetchVerified: (resource, options) => ctx2.loader.fetchVerified(resource, options),
       parseTurtle: parseText,
@@ -36055,12 +36401,12 @@ function createSkins(ctx2) {
     /** Whether this profile's skin can be drawn now. Starts the fetch the first time it is asked. */
     ready(profile) {
       if (!profile?.skin || !ctx2.loader) return false;
-      const entry = loads.get(keyOf4(profile)) ?? start(profile);
+      const entry = loads.get(keyOf5(profile)) ?? start(profile);
       return entry.state === "ready";
     },
     /** Artwork nodes of this panel's own, or null (reported) when the artwork breaks the allowlist. */
     prepare(profile, scope) {
-      const entry = loads.get(keyOf4(profile));
+      const entry = loads.get(keyOf5(profile));
       try {
         const prepared = prepareSkin(entry.loaded, profile, { document: document2, prefix: `skin-${scope.replace(/[^\w-]/g, "_")}-` });
         for (const o2 of prepared.omitted) log2(`${profile.label ?? profile.iri} skin: left out ${o2.control}, because ${o2.reason}`, "error");
@@ -36109,8 +36455,8 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
     onExtend(id, event.key === "ArrowUp" ? -1 : 1);
   });
   name2.addEventListener("keydown", (event) => {
-    if (!onSizeStep || event.altKey || event.ctrlKey || event.metaKey) return;
-    const by = event.key === "+" || event.key === "=" ? 1 : event.key === "-" || event.key === "_" ? -1 : 0;
+    if (!onSizeStep || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const by = event.key === "PageUp" ? 1 : event.key === "PageDown" ? -1 : 0;
     if (by === 0) return;
     event.preventDefault();
     onSizeStep(id, by);
@@ -36130,7 +36476,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
   expand2.textContent = "Expand";
   expand2.addEventListener("click", () => onExpand(id));
   name2.addEventListener("keydown", (event) => {
-    if (!onDuplicateTrack || event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== "d") return;
+    if (!onDuplicateTrack || event.altKey || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== "d") return;
     event.preventDefault();
     onDuplicateTrack(id);
   });
@@ -36153,9 +36499,9 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
         "-",
         ...now.first ? [] : [{ label: "Move up", hint: "Alt+Up", run: () => onMove(id, -1) }],
         ...now.last ? [] : [{ label: "Move down", hint: "Alt+Down", run: () => onMove(id, 1) }],
-        ...onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: "Taller lane", hint: "+", run: () => onSizeStep(id, 1) }] : [],
-        ...onSizeStep && sizeAt > 0 ? [{ label: "Shorter lane", hint: "-", run: () => onSizeStep(id, -1) }] : [],
-        ...onDuplicateTrack ? ["-", { label: "Duplicate track", hint: "D", run: () => onDuplicateTrack(id) }] : [],
+        ...onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: "Taller lane", hint: "Page Up", run: () => onSizeStep(id, 1) }] : [],
+        ...onSizeStep && sizeAt > 0 ? [{ label: "Shorter lane", hint: "Page Down", run: () => onSizeStep(id, -1) }] : [],
+        ...onDuplicateTrack ? ["-", { label: "Duplicate track", hint: "Ctrl+D", run: () => onDuplicateTrack(id) }] : [],
         ...onDeleteTrack ? [{ label: "Delete track", danger: true, run: () => onDeleteTrack(id) }] : []
       ];
     });
@@ -36277,7 +36623,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
       expand2.setAttribute("aria-label", `Expand ${label}`);
       grip.setAttribute("aria-label", `Drag to move ${label}, or press Alt with Up or Down on its name`);
       grip.title = "Drag to move this track";
-      name2.title = `${label}. Alt with Up or Down moves this track${onDuplicateTrack ? ", D duplicates it" : ""}${onSizeStep ? ", plus and minus change the lane size" : ""}`;
+      name2.title = `${label}. Alt with Up or Down moves this track${onDuplicateTrack ? ", Ctrl+D duplicates it" : ""}${onSizeStep ? ", Page Up and Page Down change the lane size" : ""}`;
       element.setAttribute("role", "group");
       kindLabel.hidden = kind === null;
       kindLabel.textContent = kind === null ? "" : TRACK_KIND_LABELS[kind];
@@ -36672,7 +37018,7 @@ function createMasterRow(document2, { onChange, onRemove, onAutomate, view }) {
   label.append(select);
   const go = document2.createElement("button");
   go.type = "submit";
-  go.textContent = "Add lane";
+  setIcon(document2, go, "addLane", "Add lane");
   head.append(title, label, go);
   const lanes = createEnvelopeLanes(document2, { onChange, onRemove, view });
   element.append(head, lanes.element);
@@ -37173,20 +37519,20 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
 }
 
 // src/ui/ClipText.js
-function barBeat(beat, beatsPerBar) {
-  const bar = Math.floor(beat / beatsPerBar) + 1;
-  const within = beat - (bar - 1) * beatsPerBar + 1;
-  return `bar ${bar} beat ${Number.isInteger(within) ? within : within.toFixed(2).replace(/0+$/, "")}`;
+function barBeat(beat, bars) {
+  const at = typeof bars === "number" ? { bar: Math.floor(beat / bars), start: Math.floor(beat / bars) * bars } : bars.at(beat);
+  const within = beat - at.start + 1;
+  return `bar ${at.bar + 1} beat ${Number.isInteger(within) ? within : within.toFixed(2).replace(/0+$/, "")}`;
 }
 var plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
-function describeClip(clip, { beatsPerBar, playsIntoNothing = false, color = null }) {
+function describeClip(clip, { bars, playsIntoNothing = false, color = null }) {
   const what = clip.kind === "midi" ? `MIDI clip, ${plural(clip.notes.length, "note")}${clip.loopBeats ? `, looping every ${plural(clip.loopBeats, "beat")}` : ""}` : "Audio clip";
-  const where2 = `${barBeat(clip.startBeat, beatsPerBar)}, ${plural(clip.lengthBeats, "beat")}`;
-  return `${what}${clip.muted ? ", muted" : ""}${clip.locked ? ", locked" : ""}${color ? `, coloured ${colorName(color)}` : ""}, ${where2}${playsIntoNothing ? ", plays into nothing: this track has no MIDI input" : ""}`;
+  const where2 = `${barBeat(clip.startBeat, bars)}, ${plural(clip.lengthBeats, "beat")}`;
+  return `${clip.label ? `${clip.label}, ` : ""}${what}${clip.muted ? ", muted" : ""}${clip.locked ? ", locked" : ""}${color ? `, coloured ${colorName(color)}` : ""}, ${where2}${playsIntoNothing ? ", plays into nothing: this track has no MIDI input" : ""}`;
 }
 
 // src/ui/LoopRow.js
-function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
+function createLoopRow(document2, { view, bpb, bars = () => uniformBars(bpb()), onSetLoop, snapBeat }) {
   const ppb = () => view.pixelsPerBeat;
   const loopRow = document2.createElement("div");
   loopRow.className = "timeline-loop";
@@ -37227,8 +37573,8 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
     braceText.textContent = loopNow.enabled ? "Loop on" : "Loop off";
     startHandle.style.left = `${loopNow.start * ppb() - 22}px`;
     endHandle.style.left = `${loopNow.end * ppb() - 22}px`;
-    startHandle.setAttribute("aria-label", `Loop start, ${barBeat(loopNow.start, bpb())}. Left and Right move it.`);
-    endHandle.setAttribute("aria-label", `Loop end, ${barBeat(loopNow.end, bpb())}. Left and Right move it.`);
+    startHandle.setAttribute("aria-label", `Loop start, ${barBeat(loopNow.start, bars())}. Left and Right move it, with Alt the whole loop.`);
+    endHandle.setAttribute("aria-label", `Loop end, ${barBeat(loopNow.end, bars())}. Left and Right move it, with Alt the whole loop.`);
   }
   function sendLoop(start, end) {
     const lo = Math.max(0, Math.min(start, end));
@@ -37237,6 +37583,36 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
     if (lo === loopNow.start && hi === loopNow.end) return;
     onSetLoop({ start: lo, end: hi });
   }
+  function shift(beats2) {
+    const length = loopNow.end - loopNow.start;
+    const start = Math.max(0, loopNow.start + beats2);
+    sendLoop(start, start + length);
+  }
+  function moveFrom(event) {
+    if (!(loopNow.end > loopNow.start)) return;
+    event.preventDefault();
+    const length = loopNow.end - loopNow.start;
+    const from = loopNow.start;
+    const originX = event.clientX;
+    const startAt = (e) => Math.max(0, snapBeat(from + (e.clientX - originX) / ppb(), e));
+    const move = (e) => {
+      brace.style.left = `${startAt(e) * ppb()}px`;
+    };
+    const up = (e) => {
+      document2.removeEventListener("pointermove", move);
+      document2.removeEventListener("pointerup", up);
+      const start = startAt(e);
+      sendLoop(start, start + length);
+      drawLoop(loopNow, parseFloat(loopRow.style.width));
+    };
+    document2.addEventListener("pointermove", move);
+    document2.addEventListener("pointerup", up);
+  }
+  brace.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    moveFrom(event);
+  });
   for (const [edge, button] of [["start", startHandle], ["end", endHandle]]) {
     const other = () => edge === "start" ? loopNow.end : loopNow.start;
     const put = (beat) => edge === "start" ? sendLoop(beat, other()) : sendLoop(other(), beat);
@@ -37245,6 +37621,10 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
       if (direction === 0) return;
       event.preventDefault();
       const step = event.shiftKey ? bpb() : view.step(bpb()) ?? 1;
+      if (event.altKey) {
+        shift(direction * step);
+        return;
+      }
       put(Math.max(0, (edge === "start" ? loopNow.start : loopNow.end) + direction * step));
     });
     button.addEventListener("pointerdown", (event) => {
@@ -37274,12 +37654,11 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
       document2.addEventListener("pointerup", up);
     });
   }
-  loopRow.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || event.target !== loopRow) return;
+  function drawFrom(event, beatAt = (e) => snapBeat(x(e) / ppb(), e)) {
     event.preventDefault();
-    const from = snapBeat(x(event) / ppb(), event);
+    const from = beatAt(event);
     const move = (e) => {
-      const to = snapBeat(x(e) / ppb(), e);
+      const to = beatAt(e);
       brace.hidden = false;
       brace.classList.remove("on");
       brace.style.left = `${Math.min(from, to) * ppb()}px`;
@@ -37288,19 +37667,64 @@ function createLoopRow(document2, { view, bpb, onSetLoop, snapBeat }) {
     const up = (e) => {
       document2.removeEventListener("pointermove", move);
       document2.removeEventListener("pointerup", up);
-      sendLoop(from, snapBeat(x(e) / ppb(), e));
+      sendLoop(from, beatAt(e));
       drawLoop(loopNow, parseFloat(loopRow.style.width));
     };
     document2.addEventListener("pointermove", move);
     document2.addEventListener("pointerup", up);
+  }
+  loopRow.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.target !== loopRow) return;
+    drawFrom(event);
   });
-  return { element: loopRow, draw: drawLoop };
+  return { element: loopRow, draw: drawLoop, drawFrom, moveFrom };
+}
+
+// src/ui/RenameField.js
+function renameInPlace(document2, { target: target2, current, placeholder, name: name2, onDone, onClose = () => {
+} }) {
+  const field = document2.createElement("input");
+  field.type = "text";
+  field.className = "rename-field";
+  field.value = current ?? "";
+  field.placeholder = placeholder;
+  field.setAttribute("aria-label", `Name of ${name2}. Enter keeps it, Escape cancels.`);
+  field.style.left = target2.style.left;
+  field.style.top = `${target2.offsetTop || 0}px`;
+  field.style.width = `${Math.max(120, target2.offsetWidth || 0)}px`;
+  let done = false;
+  const finish = (keep) => {
+    if (done) return;
+    done = true;
+    const label = field.value.trim();
+    field.remove();
+    target2.hidden = false;
+    target2.focus();
+    onClose();
+    if (keep && label !== (current ?? "")) onDone(label === "" ? null : label);
+  };
+  field.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      finish(true);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finish(false);
+    }
+  });
+  field.addEventListener("blur", () => finish(true));
+  target2.hidden = true;
+  target2.after(field);
+  field.focus();
+  field.select();
+  return field;
 }
 
 // src/ui/MarkerRow.js
 var LANE_PX = 28;
-function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, menu = null }) {
-  for (const [name2, fn] of Object.entries({ onSeek, onRename, onRemove, bpb })) {
+function createMarkerRow(document2, { view, bpb, bars = () => uniformBars(bpb()), onSeek, onRename, onRemove, onLoop, menu = null }) {
+  for (const [name2, fn] of Object.entries({ onSeek, onRename, onRemove, onLoop, bpb })) {
     if (typeof fn !== "function") throw new Error(`createMarkerRow needs ${name2}`);
   }
   const ppb = () => view.pixelsPerBeat;
@@ -37320,42 +37744,17 @@ function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, men
   let editing = null;
   const nameOf = (item, kind, index) => item.label || `${kind === "region" ? "Region" : "Marker"} ${index + 1}`;
   function rename(button, kind, item, name2) {
-    const field = document2.createElement("input");
-    field.type = "text";
-    field.className = "marker-rename";
-    field.value = item.label ?? "";
-    field.placeholder = name2;
-    field.setAttribute("aria-label", `Name of ${kind} ${name2}. Enter keeps it, Escape cancels.`);
-    field.style.left = button.style.left;
-    field.style.top = `${button.parentElement?.offsetTop ?? 0}px`;
-    field.style.width = `${Math.max(120, button.offsetWidth || 0)}px`;
     editing = { kind, id: item.id };
-    let done = false;
-    const finish = (keep) => {
-      if (done) return;
-      done = true;
-      editing = null;
-      const label = field.value.trim();
-      field.remove();
-      button.hidden = false;
-      button.focus();
-      if (keep && label !== (item.label ?? "")) onRename(kind, item.id, label === "" ? null : label);
-    };
-    field.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") {
-        event.preventDefault();
-        finish(true);
-      } else if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        finish(false);
-      }
+    renameInPlace(document2, {
+      target: button,
+      current: item.label,
+      placeholder: name2,
+      name: `${kind} ${name2}`,
+      onClose: () => {
+        editing = null;
+      },
+      onDone: (label) => onRename(kind, item.id, label)
     });
-    field.addEventListener("blur", () => finish(true));
-    button.hidden = true;
-    element.append(field);
-    field.focus();
-    field.select();
   }
   function remove(button, kind, item) {
     const near = button.nextElementSibling ?? button.previousElementSibling;
@@ -37364,8 +37763,9 @@ function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, men
     const target2 = nearId && document2.getElementById(nearId) || element.closest(".timeline-scroll");
     if (target2 && typeof target2.focus === "function") target2.focus();
   }
-  function itemButton(kind, item, index) {
+  function itemButton(kind, item, index, end) {
     const start = kind === "region" ? item.startBeat : item.atBeat;
+    const loop = end === null ? null : () => onLoop({ start, end });
     const name2 = nameOf(item, kind, index);
     const button = document2.createElement("button");
     button.type = "button";
@@ -37374,9 +37774,10 @@ function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, men
     button.style.left = `${start * ppb()}px`;
     if (kind === "region") button.style.width = `${Math.max(1, item.lengthBeats * ppb())}px`;
     button.textContent = name2;
-    const where2 = kind === "region" ? `${barBeat(start, bpb())} to ${barBeat(start + item.lengthBeats, bpb())}` : barBeat(start, bpb());
-    button.setAttribute("aria-label", `${kind === "region" ? "Region" : "Marker"} ${name2}, ${where2}`);
-    button.title = `${name2}, ${where2}. Enter goes there, F2 renames, Delete removes.`;
+    const where2 = kind === "region" ? `${barBeat(start, bars())} to ${barBeat(start + item.lengthBeats, bars())}` : barBeat(start, bars());
+    const called = item.label ? `${kind === "region" ? "Region" : "Marker"} ${name2}` : name2;
+    button.setAttribute("aria-label", `${called}, ${where2}`);
+    button.title = `${name2}, ${where2}. Enter goes there, F2 renames, Delete removes${loop ? ", L loops it" : ""}.`;
     button.addEventListener("click", () => onSeek(start));
     button.addEventListener("dblclick", () => rename(button, kind, item, name2));
     button.addEventListener("keydown", (event) => {
@@ -37386,11 +37787,15 @@ function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, men
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
         remove(button, kind, item);
+      } else if (loop && (event.key === "l" || event.key === "L") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        loop();
       }
     });
     if (menu) {
       attachMenu(button, menu, () => [
         { label: "Go to", run: () => onSeek(start) },
+        ...loop ? [{ label: kind === "region" ? "Loop this region" : "Loop to the next marker", run: loop }] : [],
         { label: "Rename", run: () => rename(button, kind, item, name2) },
         "-",
         { label: "Remove", danger: true, run: () => remove(button, kind, item) }
@@ -37411,8 +37816,62 @@ function createMarkerRow(document2, { view, bpb, onSeek, onRename, onRemove, men
       if (editing) return;
       const byStart = (a2, b) => a2[1] - b[1] || String(a2[0].id).localeCompare(String(b[0].id));
       const ordered = (kind) => (kind === "region" ? regions : markers).map((item) => [item, kind === "region" ? item.startBeat : item.atBeat]).sort(byStart).map(([item]) => item);
-      markerLane.replaceChildren(...ordered("marker").map((m, i2) => itemButton("marker", m, i2)));
-      regionLane.replaceChildren(...ordered("region").map((r, i2) => itemButton("region", r, i2)));
+      const inOrder = ordered("marker");
+      const nextAfter = (m) => inOrder.find((o2) => o2.atBeat > m.atBeat)?.atBeat ?? null;
+      markerLane.replaceChildren(...inOrder.map((m, i2) => itemButton("marker", m, i2, nextAfter(m))));
+      regionLane.replaceChildren(...ordered("region").map((r, i2) => itemButton("region", r, i2, r.startBeat + r.lengthBeats)));
+    }
+  };
+}
+
+// src/ui/TempoRow.js
+var TEMPO_PX = 22;
+var number4 = (n2) => String(Math.round(n2 * 100) / 100);
+function tempoMarks({ tempoPoints, beatsPerBar, beatUnit, signaturePoints }) {
+  const at = /* @__PURE__ */ new Map();
+  const entry = (beat) => {
+    if (!at.has(beat)) at.set(beat, { atBeat: beat, tempo: null, ramp: false, signature: null });
+    return at.get(beat);
+  };
+  const tempos = [...tempoPoints].sort((a2, b) => a2.atBeat - b.atBeat);
+  tempos.forEach((p, i2) => {
+    const e = entry(p.atBeat);
+    e.tempo = p.bpm;
+    const before = tempos[i2 - 1];
+    e.ramp = Boolean(before && before.curve && before.curve !== "step" && before.bpm !== p.bpm);
+  });
+  entry(0).signature = { beatsPerBar, beatUnit };
+  for (const p of signaturePoints) entry(p.atBeat).signature = { beatsPerBar: p.beatsPerBar, beatUnit: p.beatUnit };
+  return [...at.values()].sort((a2, b) => a2.atBeat - b.atBeat).map((e) => {
+    const parts = [];
+    const said = [];
+    if (e.tempo !== null) {
+      parts.push(`${e.ramp ? "\u2197 " : ""}${number4(e.tempo)}`);
+      said.push(`${e.ramp ? "rising or falling to " : ""}${number4(e.tempo)} beats per minute`);
+    }
+    if (e.signature) {
+      parts.push(`${e.signature.beatsPerBar}/${e.signature.beatUnit}`);
+      said.push(`${e.signature.beatsPerBar} ${e.signature.beatUnit} time`);
+    }
+    return { atBeat: e.atBeat, text: parts.join(" "), spoken: said.join(", ") };
+  });
+}
+function createTempoRow(document2, { view, bpb, bars = () => uniformBars(bpb()) }) {
+  const element = document2.createElement("ul");
+  element.className = "tempo-lane";
+  element.setAttribute("aria-label", "Tempo and time signature");
+  return {
+    element,
+    /** Draw `marks` from tempoMarks across `width` pixels. */
+    draw({ marks, width }) {
+      element.style.width = `${width}px`;
+      element.replaceChildren(...marks.map((mark) => {
+        const item = document2.createElement("li");
+        item.style.left = `${mark.atBeat * view.pixelsPerBeat}px`;
+        item.textContent = mark.text;
+        item.setAttribute("aria-label", `${barBeat(mark.atBeat, bars())}: ${mark.spoken}`);
+        return item;
+      }));
     }
   };
 }
@@ -37428,22 +37887,26 @@ function createRuler(document2, { ppb, onSeek = null, snapBeat }) {
   });
   return {
     element,
-    draw({ bars, beatsPerBar, width }) {
+    /** `bars` is `[{ bar, start, beatsPerBar }]` (Bars.js `until`), so bars of different lengths are drawn where they fall. */
+    draw({ bars, width }) {
       element.replaceChildren();
       element.style.width = `${width}px`;
-      const every = Math.max(1, Math.ceil(40 / (beatsPerBar * ppb())));
-      for (let bar = 0; bar < bars; bar += every) {
+      const shortest = Math.min(...bars.map((b) => b.beatsPerBar));
+      const every = Math.max(1, Math.ceil(40 / (shortest * ppb())));
+      for (const b of bars) {
+        if (b.bar % every !== 0) continue;
         const mark = document2.createElement("span");
-        mark.style.left = `${bar * beatsPerBar * ppb()}px`;
-        mark.textContent = String(bar + 1);
+        mark.style.left = `${b.start * ppb()}px`;
+        mark.textContent = String(b.bar + 1);
         element.append(mark);
       }
       if (ppb() >= 12) {
-        for (let beat = 0; beat < bars * beatsPerBar; beat++) {
-          if (beat % beatsPerBar === 0) continue;
-          const tick = document2.createElement("i");
-          tick.style.left = `${beat * ppb()}px`;
-          element.append(tick);
+        for (const b of bars) {
+          for (let beat = 1; beat < b.beatsPerBar; beat++) {
+            const tick = document2.createElement("i");
+            tick.style.left = `${(b.start + beat) * ppb()}px`;
+            element.append(tick);
+          }
         }
       }
     }
@@ -37451,14 +37914,15 @@ function createRuler(document2, { ppb, onSeek = null, snapBeat }) {
 }
 
 // src/ui/TimeView.js
-var MIN_PIXELS_PER_BEAT = 2;
+var MIN_PIXELS_PER_BEAT = 0.1;
 var MAX_PIXELS_PER_BEAT = 240;
 var DEFAULT_PIXELS_PER_BEAT = 24;
 var GRIDS = Object.freeze(["bar", "beat", "1/2", "1/4", "1/8", "off"]);
+var DEFAULT_GRID = "beat";
 var TimeView = class {
   #pixelsPerBeat = DEFAULT_PIXELS_PER_BEAT;
   #scrollBeat = 0;
-  #grid = "beat";
+  #grid = DEFAULT_GRID;
   #listeners = /* @__PURE__ */ new Set();
   get pixelsPerBeat() {
     return this.#pixelsPerBeat;
@@ -37516,9 +37980,17 @@ var TimeView = class {
         return null;
     }
   }
-  /** Nearest grid line, never before zero. `bypass` is the modifier key held. */
-  snap(beat, beatsPerBar, { bypass = false } = {}) {
-    const step = bypass ? null : this.step(beatsPerBar);
+  /**
+   * Nearest grid line, never before zero. `bypass` is the modifier key held. `bars` is a number of beats in every bar, or
+   * the project's bar map (src/model/Bars.js), so the bar grid lands on bar lines through a signature change.
+   */
+  snap(beat, bars, { bypass = false } = {}) {
+    if (!bypass && this.#grid === "bar" && typeof bars !== "number") {
+      const at = bars.at(Math.max(0, beat));
+      const next = bars.startOf(at.bar + 1);
+      return Math.max(0, beat - at.start <= next - beat ? at.start : next);
+    }
+    const step = bypass ? null : this.step(typeof bars === "number" ? bars : bars.at(Math.max(0, beat)).beatsPerBar);
     const snapped = step === null ? beat : Math.round(beat / step) * step;
     return Math.max(0, snapped);
   }
@@ -37578,14 +38050,14 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
   snapSelect.addEventListener("change", () => view.setGrid(snapSelect.value));
   snapLabel.append(snapSelect);
   let follow = true;
-  const followButton = tool("Follow", () => setFollow(!follow));
+  const followButton = iconTool("follow", "Follow", () => setFollow(!follow));
   const setFollow = (on) => {
     follow = on;
     followButton.setAttribute("aria-pressed", String(on));
   };
   setFollow(true);
   let routing = true;
-  const routingButton = tool("Routing", () => setRouting(!routing));
+  const routingButton = iconTool("routing", "Routing", () => setRouting(!routing));
   const setRouting = (on) => {
     routing = on;
     routingButton.setAttribute("aria-pressed", String(on));
@@ -37607,19 +38079,19 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
     onSeek((bar - 1) * bpb());
   });
   seekLabel.append(seekInput);
-  const markerButton = onAddMarker && tool("Marker", () => onAddMarker());
-  if (markerButton) markerButton.title = "Add a marker at the playhead";
-  const regionButton = onAddRegion && tool("Region", () => onAddRegion());
+  const markerButton = onAddMarker && iconTool("marker", "Marker", () => onAddMarker());
+  if (markerButton) markerButton.title = "Add a marker at the playhead (M)";
+  const regionButton = onAddRegion && iconTool("region", "Region", () => onAddRegion());
   if (regionButton) {
-    regionButton.title = "Add a region over the loop range";
+    regionButton.title = "Add a region over the loop range (Shift + R)";
     regionButton.hidden = true;
   }
   element.append(
     iconTool("zoomOut", "Zoom out", () => zoom(1 / 1.5)),
     iconTool("zoomIn", "Zoom in", () => zoom(1.5)),
-    tool("Fit", () => fit()),
-    ...onAddTrack ? [tool("Add track", () => onAddTrack())] : [],
-    ...onLoops ? [tool("Loops", () => onLoops())] : [],
+    iconTool("fit", "Fit", () => fit()),
+    ...onAddTrack ? [iconTool("addTrack", "Add track", () => onAddTrack())] : [],
+    ...onLoops ? [iconTool("loops", "Loops", () => onLoops())] : [],
     ...markerButton ? [markerButton] : [],
     ...regionButton ? [regionButton] : [],
     followButton,
@@ -37710,25 +38182,31 @@ var Selection = class {
 };
 
 // src/ui/ClipButton.js
-function createClipButton(document2, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat = null, onStopRepeat = null, menu = null }) {
-  function clipButton(clip, { beatsPerBar, playsIntoNothing, peaks, problem, color = null }) {
+function createClipButton(document2, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat = null, onStopRepeat = null, onRename = null, menu = null }) {
+  function clipButton(clip, { beatsPerBar, bars = beatsPerBar, playsIntoNothing, peaks, problem, color = null }) {
     const button = document2.createElement("button");
     button.type = "button";
     button.id = `clip-${clip.id}`;
     button.className = `clip clip-${clip.kind}${playsIntoNothing ? " clip-orphan" : ""}${clip.muted ? " clip-muted" : ""}${clip.locked ? " clip-locked" : ""}`;
     button.style.left = `${clip.startBeat * ppb()}px`;
     button.style.width = `${clip.lengthBeats * ppb()}px`;
-    const description = describeClip(clip, { beatsPerBar, playsIntoNothing, color }) + (problem ? `, cannot play: ${problem}` : "");
+    button.dataset.startBeat = String(clip.startBeat);
+    const description = describeClip(clip, { bars, playsIntoNothing, color }) + (problem ? `, cannot play: ${problem}` : "");
     button.setAttribute("aria-label", description);
     button.title = description;
-    button.textContent = clip.kind === "midi" ? `${clip.notes.length}\u266A${playsIntoNothing ? " !" : ""}` : `\u223F${problem ? " !" : ""}`;
+    const content = clip.kind === "midi" ? `${clip.notes.length}\u266A${playsIntoNothing ? " !" : ""}` : `\u223F${problem ? " !" : ""}`;
+    let text = clip.label ? `${clip.label} ${content}` : content;
     if (problem) button.classList.add("clip-orphan");
     if (color) {
       button.classList.add("clip-colored");
       button.style.setProperty("--clip-color", color);
     }
-    if (clip.muted) button.textContent = `\u2298 ${button.textContent}`;
-    if (clip.locked) button.textContent = `\u25A3 ${button.textContent}`;
+    if (clip.muted) text = `\u2298 ${text}`;
+    if (clip.locked) text = `\u25A3 ${text}`;
+    const words2 = document2.createElement("span");
+    words2.className = "clip-text";
+    words2.textContent = text;
+    button.append(words2);
     if (clip.kind === "midi" && clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
       const every = clip.loopBeats * ppb();
       button.classList.add("clip-looped");
@@ -37736,7 +38214,19 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     }
     if (peaks) button.append(waveform(peaks));
     else if (clip.kind === "midi" && clip.notes.length > 0) button.append(noteGlyph(clip));
+    const rename = () => renameInPlace(document2, {
+      target: button,
+      current: clip.label,
+      placeholder: "Clip name",
+      name: `clip ${clip.label ?? "with no name"}`,
+      onDone: (label) => onRename(clip.id, label)
+    });
     button.addEventListener("keydown", (event) => {
+      if (onRename && event.key === "F2" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        event.preventDefault();
+        rename();
+        return;
+      }
       const direction = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
       if (direction !== 0) {
         event.preventDefault();
@@ -37748,7 +38238,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
           const start = clip.startBeat + step;
           if (start >= 0) onMove(clip.id, start);
         }
-      } else if (event.key === " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      } else if (event.key === " " && (event.ctrlKey || event.metaKey) && !event.altKey) {
         event.preventDefault();
         selection.toggle("clip", clip.id);
       } else if (event.key === "Delete" || event.key === "Backspace") {
@@ -37757,10 +38247,10 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "s") {
         event.preventDefault();
         onSplit(clip.id);
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "d") {
+      } else if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "d") {
         event.preventDefault();
         onDuplicate(clip.id);
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "m") {
+      } else if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "m") {
         event.preventDefault();
         onMute(clip.id, !clip.muted);
       } else if ((event.ctrlKey || event.metaKey) && !event.altKey && ["c", "x", "v"].includes(event.key.toLowerCase())) {
@@ -37769,7 +38259,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
         if (which === "c") onCopy(clip.id);
         else if (which === "x") onCut(clip.id);
         else onPaste(clip.id);
-      } else if (onRepeat && clip.kind === "midi" && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "r") {
+      } else if (onRepeat && clip.kind === "midi" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
         onRepeat(clip.id, oneMoreRepeat(clip));
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "l") {
@@ -37795,20 +38285,21 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
         const editable = !clip.locked;
         return [
           { label: clip.kind === "midi" ? "Open in the piano roll" : "Select", run: () => onOpen(clip.id) },
+          ...onRename ? [{ label: "Rename", hint: "F2", run: rename }] : [],
           "-",
           ...editable ? [{ label: "Split at the playhead", hint: "S", run: () => onSplit(clip.id) }] : [],
-          { label: "Duplicate", hint: "D", run: () => onDuplicate(clip.id) },
+          { label: "Duplicate", hint: "Ctrl+D", run: () => onDuplicate(clip.id) },
           "-",
           { label: "Copy", hint: "Ctrl+C", run: () => onCopy(clip.id) },
           ...editable ? [{ label: "Cut", hint: "Ctrl+X", run: () => onCut(clip.id) }] : [],
           { label: "Paste at the playhead", hint: "Ctrl+V", run: () => onPaste(clip.id) },
           "-",
           ...onRepeat && clip.kind === "midi" && editable ? [
-            { label: "Repeat once more", hint: "R", run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
+            { label: "Repeat once more", hint: "Ctrl+L", run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
             ...onStopRepeat && clip.loopBeats ? [{ label: "Stop repeating", run: () => onStopRepeat(clip.id) }] : [],
             "-"
           ] : [],
-          { label: "Mute", hint: "M", checked: Boolean(clip.muted), run: () => onMute(clip.id, !clip.muted) },
+          { label: "Mute", hint: "Alt+M", checked: Boolean(clip.muted), run: () => onMute(clip.id, !clip.muted) },
           { label: "Lock", hint: "L", checked: Boolean(clip.locked), run: () => onLock(clip.id, !clip.locked) },
           ...editable ? [
             "-",
@@ -37827,6 +38318,10 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     handle.className = "clip-resize";
     handle.setAttribute("aria-hidden", "true");
     button.append(handle);
+    const trimHandle = document2.createElement("span");
+    trimHandle.className = "clip-trim";
+    trimHandle.setAttribute("aria-hidden", "true");
+    button.append(trimHandle);
     let loopHandle = null;
     if (onRepeat && clip.kind === "midi" && !clip.locked) {
       loopHandle = document2.createElement("span");
@@ -37840,20 +38335,34 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
       if (event.button !== 0) return;
       const repeating = loopHandle !== null && event.target === loopHandle;
       const resizing = event.target === handle || repeating;
+      const trimming = event.target === trimHandle;
       const originX = event.clientX;
+      const group = !resizing && !trimming && selection.kind === "clip" && selection.has("clip", clip.id) ? selection.ids.filter((id) => id !== clip.id).map((id) => document2.getElementById(`clip-${id}`)).filter(Boolean) : [];
+      const earliest = Math.min(clip.startBeat, ...group.map((b) => Number(b.dataset.startBeat)));
       dragged = false;
       const step = view.step(beatsPerBar);
       const min = step ?? 0.25;
+      const end = clip.startBeat + clip.lengthBeats;
       const target2 = (e) => {
-        const at = (resizing ? clip.startBeat + clip.lengthBeats : clip.startBeat) + (e.clientX - originX) / ppb();
-        return view.snap(at, beatsPerBar, { bypass: e.altKey });
+        const at = (resizing ? end : clip.startBeat) + (e.clientX - originX) / ppb();
+        return view.snap(at, bars, { bypass: e.altKey });
       };
-      const place = (e) => resizing ? { length: Math.max(min, target2(e) - clip.startBeat) } : { start: Math.max(0, target2(e)) };
+      const place = (e) => {
+        if (resizing) return { length: Math.max(min, target2(e) - clip.startBeat) };
+        if (trimming) return { start: Math.min(end - min, Math.max(clip.startBeat, target2(e))) };
+        return { start: clip.startBeat + Math.max(target2(e) - clip.startBeat, -earliest) };
+      };
       const move = (e) => {
         const to = place(e);
         if (resizing ? to.length !== clip.lengthBeats : to.start !== clip.startBeat) dragged = true;
         if (resizing) button.style.width = `${to.length * ppb()}px`;
-        else button.style.left = `${to.start * ppb()}px`;
+        else if (trimming) {
+          button.style.left = `${to.start * ppb()}px`;
+          button.style.width = `${(end - to.start) * ppb()}px`;
+        } else {
+          button.style.left = `${to.start * ppb()}px`;
+          for (const other of group) other.style.left = `${(Number(other.dataset.startBeat) + to.start - clip.startBeat) * ppb()}px`;
+        }
       };
       const up = (e) => {
         const to = place(e);
@@ -37861,6 +38370,8 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
           if (to.length !== clip.lengthBeats) onRepeat(clip.id, to.length);
         } else if (resizing) {
           if (to.length !== clip.lengthBeats) onResize(clip.id, to.length);
+        } else if (trimming) {
+          if (to.start !== clip.startBeat) onTrim(clip.id, "start", to.start);
         } else if (to.start !== clip.startBeat) onMove(clip.id, to.start);
       };
       const stop = () => {
@@ -37879,6 +38390,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
         dragged = true;
         button.style.left = `${clip.startBeat * ppb()}px`;
         button.style.width = `${clip.lengthBeats * ppb()}px`;
+        for (const other of group) other.style.left = `${Number(other.dataset.startBeat) * ppb()}px`;
       }
       document2.addEventListener("pointermove", move);
       document2.addEventListener("pointerup", release);
@@ -37927,6 +38439,77 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     return svg;
   }
   return clipButton;
+}
+
+// src/ui/Marquee.js
+var MIN_DRAG_PX = 4;
+function attachMarquee(space, { document: document2, container, selection, clips, say: say2 }) {
+  space.setAttribute("aria-hidden", "true");
+  space.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.target !== space) return;
+    event.preventDefault();
+    const adding = event.shiftKey;
+    const before = { kind: selection.kind, ids: selection.ids };
+    const origin = { x: event.clientX, y: event.clientY };
+    let box = null;
+    let moved = false;
+    const rectOf = (e) => ({
+      left: Math.min(origin.x, e.clientX),
+      right: Math.max(origin.x, e.clientX),
+      top: Math.min(origin.y, e.clientY),
+      bottom: Math.max(origin.y, e.clientY)
+    });
+    const touched = (r) => clips().filter((button) => {
+      const c3 = button.getBoundingClientRect();
+      return c3.right >= r.left && c3.left <= r.right && c3.bottom >= r.top && c3.top <= r.bottom;
+    }).map((button) => button.id.replace(/^clip-/, ""));
+    const choose = (ids) => {
+      if (adding && before.kind === "clip") selection.set("clip", [.../* @__PURE__ */ new Set([...before.ids, ...ids])]);
+      else selection.set("clip", ids);
+    };
+    const move = (e) => {
+      if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < MIN_DRAG_PX) return;
+      moved = true;
+      const r = rectOf(e);
+      if (!box) {
+        box = document2.createElement("div");
+        box.className = "marquee";
+        box.setAttribute("aria-hidden", "true");
+        container.append(box);
+      }
+      const at = container.getBoundingClientRect();
+      box.style.left = `${r.left - at.left + container.scrollLeft}px`;
+      box.style.top = `${r.top - at.top + container.scrollTop}px`;
+      box.style.width = `${r.right - r.left}px`;
+      box.style.height = `${r.bottom - r.top}px`;
+      choose(touched(r));
+    };
+    const stop = () => {
+      document2.removeEventListener("pointermove", move);
+      document2.removeEventListener("pointerup", up);
+      document2.removeEventListener("keydown", cancel);
+      box?.remove();
+    };
+    function up(e) {
+      if (moved) {
+        move(e);
+        const n2 = touched(rectOf(e)).length;
+        say2(`${n2} clip${n2 === 1 ? "" : "s"} in the box, ${selection.kind === "clip" ? selection.size : 0} chosen`);
+      }
+      stop();
+    }
+    function cancel(e) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      stop();
+      if (before.kind === null) selection.clear();
+      else selection.set(before.kind, before.ids);
+      say2("Box cancelled");
+    }
+    document2.addEventListener("pointermove", move);
+    document2.addEventListener("pointerup", up);
+    document2.addEventListener("keydown", cancel);
+  });
 }
 
 // src/ui/LaneResize.js
@@ -37981,7 +38564,8 @@ function createLaneResize(document2, { lane, onCommit, onReset }) {
 }
 
 // src/ui/Timeline.js
-function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+var MIN_BAR_LINE_GAP_PX = 8;
+function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onRenameClip = null, onDrawCopy = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name2, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTimeline needs ${name2}`);
   }
@@ -38029,10 +38613,15 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
   const masterRow = createMasterRow(document2, { onChange: onEnvelope, onRemove: onRemoveEnvelope, onAutomate: onAutomateMaster, view });
   const ppb = () => view.pixelsPerBeat;
   const bpb = () => lastArgs?.beatsPerBar ?? 4;
-  const snapBeat = (beat, e) => view.snap(beat, bpb(), { bypass: e?.altKey });
-  const loopRow = createLoopRow(document2, { view, bpb, onSetLoop, snapBeat });
-  const markerRow = marking ? createMarkerRow(document2, { view, bpb, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, menu }) : null;
-  const tops = markerRow ? [markerRow.element] : [];
+  const barMap = () => lastArgs?.bars ?? uniformBars(bpb());
+  const snapBeat = (beat, e) => view.snap(beat, barMap(), { bypass: e?.altKey });
+  const loopRow = createLoopRow(document2, { view, bpb, bars: barMap, onSetLoop, snapBeat });
+  const markerRow = marking ? createMarkerRow(document2, { view, bpb, bars: barMap, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, onLoop: (range) => onSetLoop(range), menu }) : null;
+  const tempoRow = createTempoRow(document2, { view, bpb, bars: barMap });
+  const marksBlock = document2.createElement("div");
+  marksBlock.className = "timeline-marks";
+  marksBlock.append(...markerRow ? [markerRow.element] : [], tempoRow.element);
+  const tops = [marksBlock];
   const headPx = () => scroller.querySelector(".timeline-head")?.offsetWidth ?? 0;
   function zoom(factor2, anchorX = 0) {
     const beat = (scroller.scrollLeft + anchorX) / ppb();
@@ -38084,7 +38673,55 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     const rect = scroller.getBoundingClientRect();
     zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - rect.left - headPx());
   }, { passive: false });
-  const clipButton = createClipButton(document2, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat, onStopRepeat, menu });
+  const clipButton = createClipButton(document2, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat, onStopRepeat, onRename: onRenameClip, menu });
+  function drawCopyFrom(event, trackId, lane, beatAt) {
+    if (!onDrawCopy) return;
+    event.preventDefault();
+    if (selection.kind !== "clip" || selection.size !== 1) {
+      said.textContent = "Choose one clip, then Ctrl and drag on a lane to draw a copy of it";
+      return;
+    }
+    const [clipId] = selection.ids;
+    const from = beatAt(event);
+    const ghost = document2.createElement("div");
+    ghost.className = "clip-ghost";
+    ghost.setAttribute("aria-hidden", "true");
+    lane.append(ghost);
+    const span = (e) => {
+      const to = beatAt(e);
+      return [Math.min(from, to), Math.max(from, to)];
+    };
+    const move = (e) => {
+      const [lo, hi] = span(e);
+      ghost.style.left = `${lo * ppb()}px`;
+      ghost.style.width = `${(hi - lo) * ppb()}px`;
+    };
+    const stop = () => {
+      document2.removeEventListener("pointermove", move);
+      document2.removeEventListener("pointerup", up);
+      document2.removeEventListener("keydown", cancel);
+      ghost.remove();
+    };
+    function up(e) {
+      stop();
+      const [lo, hi] = span(e);
+      if (hi > lo) onDrawCopy(clipId, trackId, lo, hi);
+    }
+    function cancel(e) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        stop();
+      }
+    }
+    document2.addEventListener("pointermove", move);
+    document2.addEventListener("pointerup", up);
+    document2.addEventListener("keydown", cancel);
+  }
+  const space = document2.createElement("div");
+  space.className = "timeline-space";
+  attachMarquee(space, { document: document2, container: scroller, selection, clips: () => [...scroller.querySelectorAll(".clip")], say: (text) => {
+    said.textContent = text;
+  } });
   const reorder = createReorder(document2, { rows, current: () => lastArgs, scroller, selection, say: (text) => {
     said.textContent = text;
   }, onMoveTrack, onFolderCollapse });
@@ -38115,14 +38752,27 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       routingFor = () => null,
       markers = [],
       regions = [],
+      tempo = null,
       empty: emptyState = { text: "No tracks yet. Load a plugin and its track appears here.", actions: [], groups: [] }
     } = args;
     const lastBeat = Math.max(0, ...clips.map((c3) => c3.startBeat + c3.lengthBeats), ...markers.map((m) => m.atBeat), ...regions.map((r) => r.startBeat + r.lengthBeats));
-    const bars = Math.ceil(lastBeat / beatsPerBar) + 4;
-    const width = bars * beatsPerBar * ppb();
-    ruler.draw({ bars, beatsPerBar, width });
+    const bars = barMap();
+    const endBeat = bars.startOf(bars.at(bars.barLine(lastBeat)).bar + 4);
+    const width = endBeat * ppb();
+    const drawn = bars.until(endBeat);
+    const lineEvery = Math.max(1, Math.ceil(MIN_BAR_LINE_GAP_PX / (Math.min(...drawn.map((b) => b.beatsPerBar)) * ppb())));
+    const lined = drawn.filter((b) => b.bar % lineEvery === 0);
+    const barLines = bars.uniform ? { backgroundImage: "", backgroundSize: `${lineEvery * beatsPerBar * ppb()}px 100%`, backgroundPosition: "", backgroundRepeat: "" } : {
+      backgroundImage: lined.map(() => "linear-gradient(var(--line), var(--line))").join(", "),
+      backgroundSize: lined.map(() => "1px 100%").join(", "),
+      backgroundPosition: lined.map((b) => `${b.start * ppb()}px 0`).join(", "),
+      backgroundRepeat: "no-repeat"
+    };
+    ruler.draw({ bars: drawn, width });
     markerRow?.draw({ markers, regions, width });
-    scroller.style.setProperty("--marks", `${markerRow?.height() ?? 0}px`);
+    tempoRow.element.hidden = tempo === null;
+    tempoRow.draw({ marks: tempo === null ? [] : tempoMarks(tempo), width });
+    scroller.style.setProperty("--marks", `${(markerRow?.height() ?? 0) + (tempo === null ? 0 : TEMPO_PX)}px`);
     tools.loopSet(Boolean(loop && loop.end > loop.start));
     if (tracks.length === 0) {
       rows.clear();
@@ -38204,6 +38854,12 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         lane.addEventListener("dblclick", (event) => {
           if (event.target === lane) onAdd(track2.id, beatAt(event));
         });
+        lane.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0 || event.target !== lane) return;
+          if (event.ctrlKey || event.metaKey) drawCopyFrom(event, track2.id, lane, beatAt);
+          else if (event.shiftKey) loopRow.moveFrom(event);
+          else loopRow.drawFrom(event, beatAt);
+        });
         if (menu) {
           attachMenu(lane, menu, (event) => {
             if (event.target !== lane) return null;
@@ -38220,7 +38876,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       }
       const own = clips.filter((c3) => c3.track === track2.id);
       const end = Math.max(0, ...own.map((c3) => c3.startBeat + c3.lengthBeats));
-      const at = Math.ceil(end / beatsPerBar) * beatsPerBar;
+      const at = bars.barLine(end);
       entry.row.setAttribute("aria-label", `Track ${label}`);
       const layout = layoutFor(track2);
       entry.row.dataset.size = layout.laneSize;
@@ -38236,7 +38892,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         mixable: mixable2(track2),
         silent: silent(track2),
         at,
-        where: barBeat(at, beatsPerBar),
+        where: barBeat(at, bars),
         selected: selection.has("track", track2.id),
         color: layout.color,
         size: layout.laneSize,
@@ -38253,9 +38909,10 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       entry.strip.update(chain, { label, selected: selection.kind === "node" ? selection.ids[0] : null });
       entry.automation.update(lanesFor(track2), { beatsPerBar, width });
       entry.lane.style.width = `${width}px`;
-      entry.lane.style.backgroundSize = `${beatsPerBar * ppb()}px 100%`;
+      Object.assign(entry.lane.style, barLines);
       entry.lane.replaceChildren(...own.map((clip) => clipButton(clip, {
         beatsPerBar,
+        bars,
         playsIntoNothing: clip.kind === "midi" && playsIntoNothing(track2),
         color: colorFor(clip),
         peaks: clip.kind === "audio" ? peaksFor(clip, Math.max(1, Math.round(clip.lengthBeats * ppb() / 3))) : null,
@@ -38267,7 +38924,8 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     const current = [...scroller.children];
     loopRow.draw(loop, width);
     masterRow.update(masterFor(), { beatsPerBar, width });
-    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element];
+    space.style.width = `calc(var(--head) + ${width}px)`;
+    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), space, masterRow.element];
     const same2 = current.length === expected.length && current.every((child, k) => child === expected[k]);
     if (!same2) scroller.replaceChildren(...expected);
     head.style.height = `${scroller.scrollHeight}px`;
@@ -38288,7 +38946,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     if (tools.following() && !head.hidden && (programmatic === null || Math.abs(scroller.scrollLeft - programmatic) > 1)) tools.setFollow(false);
     programmatic = null;
   });
-  return { element, draw: draw2, playhead, view };
+  return { element, draw: draw2, playhead, view, zoom, following: () => tools.following() };
 }
 
 // src/ui/RollScale.js
@@ -38642,14 +39300,14 @@ function createRollControllers(document2, { onEvents, place }) {
   label.append(select);
   const numberLabel = document2.createElement("label");
   numberLabel.append(document2.createTextNode("Controller number "));
-  const number6 = document2.createElement("input");
-  number6.type = "number";
-  number6.id = "roll-lane-number";
-  number6.min = "0";
-  number6.max = "127";
-  number6.step = "1";
-  number6.value = "74";
-  numberLabel.append(number6);
+  const number7 = document2.createElement("input");
+  number7.type = "number";
+  number7.id = "roll-lane-number";
+  number7.min = "0";
+  number7.max = "127";
+  number7.step = "1";
+  number7.value = "74";
+  numberLabel.append(number7);
   const host = document2.createElement("div");
   host.className = "piano-roll-lane-host";
   let events = [];
@@ -38660,7 +39318,7 @@ function createRollControllers(document2, { onEvents, place }) {
   const chosen = () => {
     if (select.value === "velocity") return null;
     if (select.value === "pitchBend") return { controller: "pitchBend", name: "Pitch bend", range: BEND, fine: 64, coarse: 1024 };
-    const controller = select.value === "other" ? Number(number6.value) : Number(select.value);
+    const controller = select.value === "other" ? Number(number7.value) : Number(select.value);
     if (!(Number.isInteger(controller) && controller >= 0 && controller <= 127)) return void 0;
     const name2 = select.value === "other" ? `Controller ${controller}` : CHOICES.find(([v]) => v === select.value)[1].replace(/ \(.*\)/, "");
     return { controller, name: name2, range: CC, fine: 1, coarse: 10 };
@@ -38698,7 +39356,7 @@ function createRollControllers(document2, { onEvents, place }) {
     rebuild();
     onChoice?.();
   });
-  number6.addEventListener("change", () => {
+  number7.addEventListener("change", () => {
     rebuild();
     onChoice?.();
   });
@@ -38723,8 +39381,8 @@ function createRollControllers(document2, { onEvents, place }) {
       stepsPerBeat = perBeat;
       const choice = chosen();
       if (select.value === "other") {
-        if (choice === void 0) number6.setAttribute("aria-invalid", "true");
-        else number6.removeAttribute("aria-invalid");
+        if (choice === void 0) number7.setAttribute("aria-invalid", "true");
+        else number7.removeAttribute("aria-invalid");
       }
       if (!choice) {
         lane?.element.remove();
@@ -38794,7 +39452,7 @@ function createRollEuclid(document2, { onEuclid, nameOf }) {
   element.className = "piano-roll-euclid";
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", "Euclidean rhythm");
-  const number6 = (id, label, value2, min, max) => {
+  const number7 = (id, label, value2, min, max) => {
     const wrap = document2.createElement("label");
     wrap.append(document2.createTextNode(`${label} `));
     const input = document2.createElement("input");
@@ -38808,10 +39466,10 @@ function createRollEuclid(document2, { onEuclid, nameOf }) {
     wrap.append(input);
     return { wrap, input };
   };
-  const pitch = number6("roll-euclid-pitch", "Note", 36, 0, 127);
-  const pulses = number6("roll-euclid-pulses", "Onsets", 3, 0, MAX_STEPS);
-  const steps = number6("roll-euclid-steps", "Steps", 8, 1, MAX_STEPS);
-  const rotation = number6("roll-euclid-rotation", "Rotate", 0, -MAX_STEPS, MAX_STEPS);
+  const pitch = number7("roll-euclid-pitch", "Note", 36, 0, 127);
+  const pulses = number7("roll-euclid-pulses", "Onsets", 3, 0, MAX_STEPS);
+  const steps = number7("roll-euclid-steps", "Steps", 8, 1, MAX_STEPS);
+  const rotation = number7("roll-euclid-rotation", "Rotate", 0, -MAX_STEPS, MAX_STEPS);
   const lengthWrap = document2.createElement("label");
   lengthWrap.append(document2.createTextNode("A step is "));
   const length = document2.createElement("select");
@@ -38852,7 +39510,7 @@ function createRollEuclid(document2, { onEuclid, nameOf }) {
 }
 
 // src/ui/RollTools.js
-function createRollTools(document2, { onTransform, getClip, getChosen, setChosen, getScale, say: say2, draw: draw2, chooseAll, keyOf: keyOf4, now }) {
+function createRollTools(document2, { onTransform, getClip, getChosen, setChosen, getScale, say: say2, draw: draw2, chooseAll, keyOf: keyOf5, now }) {
   const tools = document2.createElement("div");
   tools.className = "piano-roll-tools";
   tools.setAttribute("role", "group");
@@ -38902,7 +39560,7 @@ function createRollTools(document2, { onTransform, getClip, getChosen, setChosen
   endsLabel.append(endsSelect);
   tools.append(endsLabel);
   const ask = (name2, options, done) => () => {
-    const indices = getChosen().size === 0 ? null : getClip().notes.flatMap((n2, i2) => getChosen().has(keyOf4(n2)) ? [i2] : []);
+    const indices = getChosen().size === 0 ? null : getClip().notes.flatMap((n2, i2) => getChosen().has(keyOf5(n2)) ? [i2] : []);
     const before = getClip().notes;
     const refused = onTransform(name2, options, { indices });
     if (typeof refused === "string") {
@@ -38910,14 +39568,14 @@ function createRollTools(document2, { onTransform, getClip, getChosen, setChosen
       return;
     }
     if (indices !== null) {
-      const rest = before.filter((n2) => !getChosen().has(keyOf4(n2)));
+      const rest = before.filter((n2) => !getChosen().has(keyOf5(n2)));
       const keep = /* @__PURE__ */ new Set();
       const unmatched = [...getClip().notes];
       for (const n2 of rest) {
-        const at = unmatched.findIndex((m) => keyOf4(m) === keyOf4(n2) && m.lengthBeats === n2.lengthBeats && m.velocity === n2.velocity);
+        const at = unmatched.findIndex((m) => keyOf5(m) === keyOf5(n2) && m.lengthBeats === n2.lengthBeats && m.velocity === n2.velocity);
         if (at >= 0) unmatched.splice(at, 1);
       }
-      for (const n2 of unmatched) keep.add(keyOf4(n2));
+      for (const n2 of unmatched) keep.add(keyOf5(n2));
       setChosen(keep);
       draw2();
     }
@@ -38957,11 +39615,13 @@ function createRollTools(document2, { onTransform, getClip, getChosen, setChosen
     }],
     ["roll-humanize", "Humanize", () => ask("humanize", { timing: 0.05, velocity: 10, seed: now() }, "Notes humanized a little in time and velocity")()]
   ];
+  const ICON_OF = { "roll-up": "semitoneUp", "roll-down": "semitoneDown", "roll-octave-up": "octaveUp", "roll-octave-down": "octaveDown" };
   for (const [id, text, run] of buttons) {
     const button = document2.createElement("button");
     button.type = "button";
     button.id = id;
     button.textContent = text;
+    if (ICON_OF[id]) setIcon(document2, button, ICON_OF[id], text);
     button.addEventListener("click", run);
     tools.append(button);
   }
@@ -39141,6 +39801,241 @@ function attachRollPointer(grid, { document: document2, g, now, onAudition, snap
   });
 }
 
+// src/ui/RollEdits.js
+var keyOf4 = (note) => `${note.startBeat}:${note.pitch}`;
+function moveNotes(notes, targets, { semitones = 0, beats: beats2 = 0 }) {
+  if (targets.length === 0) return { ok: false, message: "No note to move: put the cursor on one, or choose some" };
+  const keys = new Set(targets.map(keyOf4));
+  const moved = targets.map((n2) => ({ ...n2, pitch: n2.pitch + semitones, startBeat: n2.startBeat + beats2 }));
+  if (moved.some((n2) => n2.pitch < 0 || n2.pitch > 127)) return { ok: false, message: "That would take a note outside the range of notes" };
+  if (moved.some((n2) => n2.startBeat < 0)) return { ok: false, message: "That would move a note before the start of the clip" };
+  return { ok: true, notes: [...notes.filter((n2) => !keys.has(keyOf4(n2))), ...moved], moved };
+}
+function splitNoteAt(notes, note, beat) {
+  if (!note) return { ok: false, message: "No note at the cursor to split" };
+  const end = note.startBeat + note.lengthBeats;
+  if (!(beat > note.startBeat && beat < end)) return { ok: false, message: "The cursor is on the start of the note: move it into the note to split it there" };
+  const first4 = { ...note, lengthBeats: beat - note.startBeat };
+  const second = { ...note, startBeat: beat, lengthBeats: end - beat };
+  return { ok: true, notes: [...notes.filter((n2) => n2 !== note), first4, second], parts: [first4, second] };
+}
+function duplicateNotes(notes, targets, clipLength) {
+  if (targets.length === 0) return { ok: false, message: "No note to duplicate: put the cursor on one, or choose some" };
+  const start = Math.min(...targets.map((n2) => n2.startBeat));
+  const end = Math.max(...targets.map((n2) => n2.startBeat + n2.lengthBeats));
+  const copies = targets.map((n2) => ({ ...n2, startBeat: n2.startBeat + (end - start) }));
+  if (copies.some((n2) => n2.startBeat >= clipLength)) return { ok: false, message: "There is no room in the clip after these notes: make the clip longer first" };
+  const taken = new Set(notes.map(keyOf4));
+  const fresh = copies.filter((n2) => !taken.has(keyOf4(n2)));
+  return { ok: true, notes: [...notes, ...fresh], copies: fresh };
+}
+
+// src/ui/RollKeys.js
+var beatOf2 = (step) => step / STEPS_PER_BEAT;
+function attachRollKeys(grid, { g, stepInput, snap, onAudition, onClose, send, remove, toggle, toggleChosen, chooseAll, draw: draw2, say: say2, where: where2, quantize: quantize2 }) {
+  const stepSteps = () => Math.max(1, Math.round(stepInput.lengthBeats * STEPS_PER_BEAT));
+  const here = () => noteAt(g.clip().notes, g.cursor.pitch, beatOf2(g.cursor.step));
+  const nothingHere = () => say2(`No note at ${spokenName(g.cursor.pitch)}, ${where2(g.cursor.step)}`);
+  function enterStep(pitch, { advance = true } = {}) {
+    if (!(pitch >= 0 && pitch <= 127)) {
+      say2(`${pitch} is outside the range of notes`);
+      return;
+    }
+    const clip = g.clip();
+    const startBeat = beatOf2(g.cursor.step);
+    const note = { startBeat, lengthBeats: stepInput.lengthBeats, pitch: snap(pitch), velocity: 100 };
+    const rest = clip.notes.filter((n2) => !(n2.startBeat === startBeat && n2.pitch === note.pitch));
+    onAudition(note.pitch, note.velocity);
+    const at = g.cursor.step;
+    g.cursor = { pitch: note.pitch, step: g.cursor.step + (advance ? stepSteps() : 0) };
+    send([...rest, note], `Entered ${spokenName(note.pitch)} at ${where2(at)}, ${beats(note.lengthBeats)}${advance ? "" : ", staying for a chord"}`);
+  }
+  function stepRest() {
+    g.cursor = { ...g.cursor, step: g.cursor.step + stepSteps() };
+    draw2();
+    say2(`Rest, now at ${where2(g.cursor.step)}`);
+  }
+  function stepBack() {
+    const clip = g.clip();
+    const to = Math.max(0, g.cursor.step - stepSteps());
+    const startBeat = beatOf2(to);
+    g.cursor = { ...g.cursor, step: to };
+    const kept = clip.notes.filter((n2) => n2.startBeat !== startBeat);
+    if (kept.length === clip.notes.length) {
+      draw2();
+      say2(`Back at ${where2(to)}`);
+      return;
+    }
+    const cleared = clip.notes.length - kept.length;
+    send(kept, `Back at ${where2(to)}, cleared ${cleared} note${cleared === 1 ? "" : "s"}`);
+  }
+  function stepKey(event) {
+    const { key } = event;
+    const semitone = STEP_KEYS[key.toLowerCase()];
+    if (semitone !== void 0 && key.length === 1) {
+      event.preventDefault();
+      enterStep(pitchFor(stepInput.octave, semitone), { advance: !(event.shiftKey || stepInput.chord) });
+    } else if (key === "z" || key === "Z" || key === "x" || key === "X") {
+      event.preventDefault();
+      stepInput.setOctave(stepInput.octave + (key.toLowerCase() === "x" ? 1 : -1));
+      say2(`Octave ${stepInput.octave}`);
+    } else if (key === " ") {
+      event.preventDefault();
+      stepRest();
+    } else if (key === "Backspace") {
+      event.preventDefault();
+      stepBack();
+    } else return false;
+    return true;
+  }
+  function adjust(change, message) {
+    const note = here();
+    if (!note) {
+      nothingHere();
+      return;
+    }
+    const next = change(note);
+    if (!next) return;
+    send(g.clip().notes.map((n2) => n2 === note ? next : n2), message(next));
+  }
+  function targets() {
+    if (g.chosen.size > 0) return g.clip().notes.filter((n2) => g.chosen.has(keyOf3(n2)));
+    const note = here();
+    return note ? [note] : [];
+  }
+  function apply(result, message, after = () => {
+  }) {
+    if (!result.ok) {
+      say2(result.message);
+      return;
+    }
+    after(result);
+    send(result.notes, message);
+  }
+  function moveTargets(semitones, stepsBy) {
+    const wasChosen = g.chosen.size > 0;
+    apply(
+      moveNotes(g.clip().notes, targets(), { semitones, beats: stepsBy / STEPS_PER_BEAT }),
+      `${semitones > 0 ? "Up a semitone" : semitones < 0 ? "Down a semitone" : stepsBy > 0 ? "Later by a step" : "Earlier by a step"}`,
+      ({ moved }) => {
+        if (wasChosen) g.chosen = new Set(moved.map(keyOf3));
+        g.cursor = { pitch: g.cursor.pitch + semitones, step: g.cursor.step + stepsBy };
+      }
+    );
+  }
+  grid.addEventListener("keydown", (event) => {
+    const clip = g.clip();
+    if (!clip) return;
+    const move = (pitch, step) => {
+      event.preventDefault();
+      g.cursor = { pitch: g.cursor.pitch + pitch, step: g.cursor.step + step };
+      draw2();
+    };
+    const { key, shiftKey, altKey } = event;
+    const ctrl = event.ctrlKey || event.metaKey;
+    if (stepInput.active && !ctrl && !altKey && stepKey(event)) return;
+    if (ctrl && !altKey && !shiftKey && (key === "ArrowUp" || key === "ArrowDown")) {
+      event.preventDefault();
+      moveTargets(key === "ArrowUp" ? 1 : -1, 0);
+      return;
+    }
+    if (ctrl && !altKey && !shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+      event.preventDefault();
+      moveTargets(0, key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    if (ctrl && !altKey && !shiftKey && key.toLowerCase() === "d") {
+      event.preventDefault();
+      const wasChosen = g.chosen.size > 0;
+      apply(duplicateNotes(clip.notes, targets(), clip.lengthBeats), "Duplicated after themselves", ({ copies }) => {
+        if (wasChosen) g.chosen = new Set(copies.map(keyOf3));
+      });
+      return;
+    }
+    if (ctrl && !altKey && key === " ") {
+      event.preventDefault();
+      const note = here();
+      if (note) toggleChosen(note);
+      else nothingHere();
+      return;
+    }
+    if (altKey && shiftKey && !ctrl && (key === "ArrowUp" || key === "ArrowDown")) {
+      move(key === "ArrowUp" ? 12 : -12, 0);
+      return;
+    }
+    if (shiftKey && !altKey && !ctrl && (key === "ArrowUp" || key === "ArrowDown")) {
+      move(key === "ArrowUp" ? 1 : -1, 0);
+      return;
+    }
+    if (!ctrl && !altKey && (key === "i" || key === "I")) {
+      event.preventDefault();
+      if (here()) say2(`There is already a note at ${spokenName(g.cursor.pitch)}, ${where2(g.cursor.step)}`);
+      else toggle();
+      return;
+    }
+    if (!ctrl && !altKey && !shiftKey && (key === "q" || key === "Q") && quantize2) {
+      event.preventDefault();
+      quantize2();
+      return;
+    }
+    if (ctrl && !altKey && !shiftKey && (key === "a" || key === "A")) {
+      event.preventDefault();
+      chooseAll();
+      return;
+    }
+    if (ctrl || altKey && key !== "ArrowUp" && key !== "ArrowDown") return;
+    if (altKey && (key === "ArrowUp" || key === "ArrowDown")) {
+      event.preventDefault();
+      const by = key === "ArrowUp" ? 10 : -10;
+      adjust((n2) => {
+        const velocity = Math.max(1, Math.min(127, n2.velocity + by));
+        return velocity === n2.velocity ? null : { ...n2, velocity };
+      }, (n2) => `Velocity ${n2.velocity}`);
+    } else if (shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+      event.preventDefault();
+      const by = (key === "ArrowRight" ? 1 : -1) / STEPS_PER_BEAT;
+      adjust((n2) => {
+        const lengthBeats = n2.lengthBeats + by;
+        return lengthBeats <= 0 ? null : { ...n2, lengthBeats };
+      }, (n2) => `Length ${beats(n2.lengthBeats)}`);
+    } else if (key === "ArrowUp") move(1, 0);
+    else if (key === "ArrowDown") move(-1, 0);
+    else if (key === "ArrowLeft") move(0, -1);
+    else if (key === "ArrowRight") move(0, 1);
+    else if (key === "PageUp") move(12, 0);
+    else if (key === "PageDown") move(-12, 0);
+    else if (key === "Home") move(0, -g.cursor.step);
+    else if (key === "End") move(0, Math.round(clip.lengthBeats * STEPS_PER_BEAT) - 1 - g.cursor.step);
+    else if (key === "Enter") {
+      event.preventDefault();
+      toggle();
+    } else if (key === "Escape" && g.preview === null) {
+      event.preventDefault();
+      if (g.chosen.size > 0) {
+        g.chosen = /* @__PURE__ */ new Set();
+        draw2();
+        say2("No notes chosen");
+      } else onClose();
+    } else if (key === "s" || key === "S") {
+      event.preventDefault();
+      apply(splitNoteAt(clip.notes, here(), beatOf2(g.cursor.step)), `Split at ${where2(g.cursor.step)}`);
+    } else if (key === "Delete" || key === "Backspace") {
+      event.preventDefault();
+      if (g.chosen.size > 0) {
+        const count = g.chosen.size;
+        const kept = clip.notes.filter((n2) => !g.chosen.has(keyOf3(n2)));
+        g.chosen = /* @__PURE__ */ new Set();
+        send(kept, `Deleted ${count} chosen note${count === 1 ? "" : "s"}`);
+        return;
+      }
+      const note = here();
+      if (note) remove(note);
+      else nothingHere();
+    }
+  });
+  return { enterStep, stepRest, stepBack };
+}
+
 // src/ui/PianoRoll.js
 var VISIBLE_PITCHES = 24;
 var PITCHES = 128;
@@ -39163,7 +40058,7 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
   const help = document2.createElement("p");
   help.className = "note";
   help.id = "piano-roll-help";
-  help.textContent = "Click a square for a one-beat note, or drag across to draw it longer. Drag a note to move it, or its last square to change its length. Double-click a note, or press Delete, to remove it. Drawing into the dimmed bar makes the clip longer. Keys: arrows move, Enter adds or removes, Shift with Left or Right changes length, Alt with Up or Down velocity, Page Up and Page Down an octave, S chooses a note to change with others (or Shift-click it), Shift-drag across empty squares chooses the notes it touches, Ctrl+A chooses all, Escape lets go of the choice, then closes.";
+  help.textContent = "Click a square for a one-beat note, or drag across to draw it longer. Drag a note to move it, or its last square to change its length. Double-click a note, or press Delete, to remove it. Drawing into the dimmed bar makes the clip longer. Keys, as in Reaper's MIDI editor: arrows move the cursor, Enter adds or removes, I adds, Ctrl with Up or Down moves notes a semitone and with Left or Right a step, S splits, Ctrl+D duplicates, Q quantizes, Shift with Left or Right changes length, Alt with Up or Down velocity, Page Up and Page Down an octave, Ctrl+Space chooses a note to change with others (or Shift-click it), Shift-drag across empty squares chooses the notes it touches, Ctrl+A chooses all, Escape lets go of the choice, then closes. Space plays and stops.";
   const status = document2.createElement("p");
   status.className = "visually-hidden";
   status.setAttribute("role", "status");
@@ -39222,9 +40117,9 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
   } });
   const snap = (pitch) => rollScale.current ? snapPitch(pitch, rollScale.current.root, rollScale.current.scale) : pitch;
   const stepInput = createRollStep(document2, {
-    onNote: (pitch, { advance }) => enterStep(pitch, { advance }),
-    onRest: () => stepRest(),
-    onBack: () => stepBack(),
+    onNote: (pitch, { advance }) => keys.enterStep(pitch, { advance }),
+    onRest: () => keys.stepRest(),
+    onBack: () => keys.stepBack(),
     onChange: () => {
       if (clip) draw2();
     }
@@ -39259,8 +40154,8 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
   };
   const clipSteps = () => Math.round(clip.lengthBeats * STEPS_PER_BEAT);
   const steps = () => clipSteps() + options.beatsPerBar * STEPS_PER_BEAT;
-  const beatOf2 = (step) => step / STEPS_PER_BEAT;
-  const where2 = (step) => barBeat(beatOf2(step), options.beatsPerBar);
+  const beatOf3 = (step) => step / STEPS_PER_BEAT;
+  const where2 = (step) => barBeat(beatOf3(step), options.beatsPerBar);
   const shown = () => preview ?? clip.notes;
   const chooseAll = () => {
     chosen = new Set(clip.notes.map(keyOf3));
@@ -39282,11 +40177,11 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
     low = Math.max(0, Math.min(128 - VISIBLE_PITCHES, low));
   }
   function describe(pitch, step) {
-    const note = noteAt(shown(), pitch, beatOf2(step));
+    const note = noteAt(shown(), pitch, beatOf3(step));
     const past = step >= clipSteps() ? ", past the end of the clip" : "";
     const base = `${spokenName(pitch)}, ${where2(step)}${past}`;
     if (!note) return base;
-    const start = note.startBeat === beatOf2(step) ? "note" : "inside a note";
+    const start = note.startBeat === beatOf3(step) ? "note" : "inside a note";
     return `${base}, ${start}, ${beats(note.lengthBeats)}, velocity ${note.velocity}${note.chance === void 0 ? "" : `, ${Math.round(note.chance * 100)} percent chance of sounding`}${chosen.has(keyOf3(note)) ? ", chosen" : ""}`;
   }
   function draw2(next = clip) {
@@ -39303,7 +40198,7 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
     const hadFocus = grid.contains(document2.activeElement);
     clampCursor();
     const notes = shown();
-    const selected = noteAt(notes, cursor.pitch, beatOf2(cursor.step));
+    const selected = noteAt(notes, cursor.pitch, beatOf3(cursor.step));
     grid.textContent = "";
     grid.setAttribute("aria-rowcount", String(PITCHES));
     grid.setAttribute("aria-colcount", String(steps() + 1));
@@ -39330,9 +40225,9 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
         cell.id = `roll-${pitch}-${step}`;
         cell.dataset.pitch = String(pitch);
         cell.dataset.step = String(step);
-        const note = noteAt(notes, pitch, beatOf2(step));
-        const starts = note && note.startBeat === beatOf2(step);
-        const ends = note && note.startBeat + note.lengthBeats === beatOf2(step + 1);
+        const note = noteAt(notes, pitch, beatOf3(step));
+        const starts = note && note.startBeat === beatOf3(step);
+        const ends = note && note.startBeat + note.lengthBeats === beatOf3(step + 1);
         const classes = ["piano-roll-cell"];
         if (note) classes.push("on");
         if (starts) classes.push("start");
@@ -39378,7 +40273,7 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
     send(clip.notes.filter((n2) => !same2(n2, note)), `Removed ${spokenName(note.pitch)} at ${barBeat(note.startBeat, options.beatsPerBar)}`);
   }
   function toggle() {
-    const beat = beatOf2(cursor.step);
+    const beat = beatOf3(cursor.step);
     const here = noteAt(clip.notes, cursor.pitch, beat);
     if (here) {
       remove(here);
@@ -39388,127 +40283,11 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
       send([...clip.notes, note], `Added ${spokenName(note.pitch)} at ${where2(cursor.step)}, 1 beat`);
     }
   }
-  const stepSteps = () => Math.max(1, Math.round(stepInput.lengthBeats * STEPS_PER_BEAT));
-  function enterStep(pitch, { advance = true } = {}) {
-    if (!(pitch >= 0 && pitch <= 127)) {
-      say2(`${pitch} is outside the range of notes`);
-      return;
-    }
-    const startBeat = beatOf2(cursor.step);
-    const note = { startBeat, lengthBeats: stepInput.lengthBeats, pitch: snap(pitch), velocity: 100 };
-    const rest = clip.notes.filter((n2) => !(n2.startBeat === startBeat && n2.pitch === note.pitch));
-    onAudition(note.pitch, note.velocity);
-    const at = cursor.step;
-    cursor = { pitch: note.pitch, step: cursor.step + (advance ? stepSteps() : 0) };
-    send([...rest, note], `Entered ${spokenName(note.pitch)} at ${where2(at)}, ${beats(note.lengthBeats)}${advance ? "" : ", staying for a chord"}`);
-  }
-  function stepRest() {
-    cursor = { ...cursor, step: cursor.step + stepSteps() };
-    draw2();
-    say2(`Rest, now at ${where2(cursor.step)}`);
-  }
-  function stepBack() {
-    const to = Math.max(0, cursor.step - stepSteps());
-    const startBeat = beatOf2(to);
-    cursor = { ...cursor, step: to };
-    const kept = clip.notes.filter((n2) => n2.startBeat !== startBeat);
-    if (kept.length === clip.notes.length) {
-      draw2();
-      say2(`Back at ${where2(to)}`);
-      return;
-    }
-    send(kept, `Back at ${where2(to)}, cleared ${clip.notes.length - kept.length} note${clip.notes.length - kept.length === 1 ? "" : "s"}`);
-  }
-  function stepKey(event) {
-    const { key } = event;
-    const semitone = STEP_KEYS[key.toLowerCase()];
-    if (semitone !== void 0 && key.length === 1) {
-      event.preventDefault();
-      enterStep(pitchFor(stepInput.octave, semitone), { advance: !(event.shiftKey || stepInput.chord) });
-    } else if (key === "z" || key === "Z" || key === "x" || key === "X") {
-      event.preventDefault();
-      stepInput.setOctave(stepInput.octave + (key.toLowerCase() === "x" ? 1 : -1));
-      say2(`Octave ${stepInput.octave}`);
-    } else if (key === " ") {
-      event.preventDefault();
-      stepRest();
-    } else if (key === "Backspace") {
-      event.preventDefault();
-      stepBack();
-    } else return false;
-    return true;
-  }
   function setVelocity(key, velocity) {
     const note = clip.notes.find((n2) => keyOf3(n2) === key);
     if (!note) return;
     send(clip.notes.map((n2) => n2 === note ? { ...n2, velocity } : n2), `Velocity ${velocity}, ${spokenName(note.pitch)} at ${barBeat(note.startBeat, options.beatsPerBar)}`);
   }
-  function adjust(change, message) {
-    const here = noteAt(clip.notes, cursor.pitch, beatOf2(cursor.step));
-    if (!here) {
-      say2(`No note at ${spokenName(cursor.pitch)}, ${where2(cursor.step)}`);
-      return;
-    }
-    const next = change(here);
-    if (!next) return;
-    send(clip.notes.map((n2) => n2 === here ? next : n2), message(next));
-  }
-  grid.addEventListener("keydown", (event) => {
-    if (!clip) return;
-    const move = (pitch, step) => {
-      event.preventDefault();
-      cursor = { pitch: cursor.pitch + pitch, step: cursor.step + step };
-      draw2();
-    };
-    const { key, shiftKey, altKey } = event;
-    if (stepInput.active && !event.ctrlKey && !event.metaKey && !altKey && stepKey(event)) return;
-    if (altKey && (key === "ArrowUp" || key === "ArrowDown")) {
-      event.preventDefault();
-      const by = key === "ArrowUp" ? 10 : -10;
-      adjust((n2) => {
-        const velocity = Math.max(1, Math.min(127, n2.velocity + by));
-        return velocity === n2.velocity ? null : { ...n2, velocity };
-      }, (n2) => `Velocity ${n2.velocity}`);
-    } else if (shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
-      event.preventDefault();
-      const by = (key === "ArrowRight" ? 1 : -1) / STEPS_PER_BEAT;
-      adjust((n2) => {
-        const lengthBeats = n2.lengthBeats + by;
-        return lengthBeats <= 0 ? null : { ...n2, lengthBeats };
-      }, (n2) => `Length ${beats(n2.lengthBeats)}`);
-    } else if (key === "ArrowUp") move(1, 0);
-    else if (key === "ArrowDown") move(-1, 0);
-    else if (key === "ArrowLeft") move(0, -1);
-    else if (key === "ArrowRight") move(0, 1);
-    else if (key === "PageUp") move(12, 0);
-    else if (key === "PageDown") move(-12, 0);
-    else if (key === "Home") move(0, -cursor.step);
-    else if (key === "End") move(0, clipSteps() - 1 - cursor.step);
-    else if (key === "Enter" || key === " ") {
-      event.preventDefault();
-      toggle();
-    } else if (key === "Escape" && preview === null) {
-      event.preventDefault();
-      if (chosen.size > 0) {
-        chosen = /* @__PURE__ */ new Set();
-        draw2();
-        say2("No notes chosen");
-      } else onClose();
-    } else if (key === "s" || key === "S") {
-      event.preventDefault();
-      const here = noteAt(clip.notes, cursor.pitch, beatOf2(cursor.step));
-      if (here) toggleChosen(here);
-      else say2(`No note at ${spokenName(cursor.pitch)}, ${where2(cursor.step)}`);
-    } else if ((key === "a" || key === "A") && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      chooseAll();
-    } else if (key === "Delete" || key === "Backspace") {
-      event.preventDefault();
-      const here = noteAt(clip.notes, cursor.pitch, beatOf2(cursor.step));
-      if (here) remove(here);
-      else say2(`No note at ${spokenName(cursor.pitch)}, ${where2(cursor.step)}`);
-    }
-  });
   const gesture = {
     clip: () => clip,
     options: () => options,
@@ -39543,6 +40322,22 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
       chosen = value2;
     }
   };
+  const keys = attachRollKeys(grid, {
+    g: gesture,
+    stepInput,
+    snap,
+    onAudition,
+    onClose,
+    send,
+    remove,
+    toggle,
+    toggleChosen,
+    chooseAll,
+    draw: draw2,
+    say: say2,
+    where: where2,
+    quantize: rollTools ? () => tools.querySelector("#roll-quantize").click() : null
+  });
   attachRollPointer(grid, { document: document2, g: gesture, now, onAudition, snap, draw: draw2, say: say2, send, remove, toggleChosen, where: where2 });
   return {
     element,
@@ -39568,8 +40363,11 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
     /**
      * Show where the transport is, as a beat of the arrangement, or null to
      * show nothing. Drawn only while it is inside this clip and its extra bar.
+     * With `follow`, the roll pages along to keep it in view, as the arrangement
+     * does: when the head leaves the visible notes it is brought back a little
+     * in from the left, rather than the view sliding every frame.
      */
-    playhead(beat) {
+    playhead(beat, { follow = false } = {}) {
       if (!clip || beat === null) {
         head.hidden = true;
         return;
@@ -39577,6 +40375,13 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
       const step = (beat - clip.startBeat) * STEPS_PER_BEAT;
       head.hidden = !(step >= 0 && step < steps());
       head.style.setProperty("--at", String(step));
+      if (!follow || head.hidden) return;
+      const keys2 = grid.querySelector(".piano-roll-key")?.offsetWidth ?? 0;
+      const visible = scroller.clientWidth - keys2;
+      const x = head.offsetLeft - keys2;
+      if (visible > 0 && (x < scroller.scrollLeft || x > scroller.scrollLeft + visible)) {
+        scroller.scrollLeft = Math.max(0, x - visible * 0.15);
+      }
     },
     /** Close the clip, leaving the note that says how to open one. */
     hide() {
@@ -39716,6 +40521,29 @@ function createArrangement(ctx2) {
     if (!result.ok) log2(result.message, "error");
     return result;
   };
+  async function addMarker() {
+    await ctx2.runtime.ensureRunning();
+    edit([{ op: "addMarker", atBeat: playheadBeat() }]);
+  }
+  async function addRegion() {
+    await ctx2.runtime.ensureRunning();
+    const { loopStart, loopEnd } = ctx2.dispatcher.project.transport;
+    if (!(loopEnd > loopStart)) {
+      log2("a region covers the loop range, and no loop range is set: drag one under the ruler first", "error");
+      return;
+    }
+    edit([{ op: "addRegion", startBeat: loopStart, lengthBeats: loopEnd - loopStart }]);
+  }
+  let snapWas = DEFAULT_GRID;
+  function toggleSnap() {
+    const { view } = timeline;
+    if (view.grid === "off") view.setGrid(snapWas);
+    else {
+      snapWas = view.grid;
+      view.setGrid("off");
+    }
+    log2(view.grid === "off" ? "Snap off" : `Snap to ${view.grid}`);
+  }
   async function addTrack() {
     await ctx2.runtime.ensureRunning();
     const result = edit([{ op: "addTrack" }]);
@@ -39726,7 +40554,7 @@ function createArrangement(ctx2) {
   let pendingAudio = null;
   const waveformsRequested = /* @__PURE__ */ new Set();
   const handlers = {
-    // The loop handle on a clip, the R key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
+    // The loop handle on a clip, the Ctrl+L key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
     onRepeat: (id, lengthBeats) => edit([repeatClip(ctx2.dispatcher.project.clip(id), lengthBeats)]),
     onStopRepeat: (id) => edit([{ op: "setClip", id, loopBeats: null }]),
     onAdd: (trackId, startBeat) => {
@@ -39737,7 +40565,16 @@ function createArrangement(ctx2) {
       pendingAudio = { trackId, startBeat };
       $2("audiofile").click();
     },
-    onMove: (id, startBeat) => edit([{ op: "setClip", id, startBeat }]),
+    // The selected clips when this one is among them, as one edit; otherwise just this one.
+    onMove: (id, startBeat) => {
+      const { project } = ctx2.dispatcher;
+      const ids = ctx2.selection.has("clip", id) ? ctx2.selection.ids : [id];
+      try {
+        edit(moveClips(project, ids, startBeat - project.clip(id).startBeat));
+      } catch (error2) {
+        log2(error2.message, "error");
+      }
+    },
     onResize: (id, lengthBeats) => edit([{ op: "setClip", id, lengthBeats }]),
     // The timeline has already selected it; the dock shows what that calls for.
     onOpen: (id) => openClip(id),
@@ -39745,15 +40582,9 @@ function createArrangement(ctx2) {
     onSeek: (beat) => ctx2.transport.seek(beat),
     // Markers and regions: one op each, so one undo takes back each. A region covers the loop range, as a DAW makes one
     // from the time selection; the button is offered only while there is one.
-    onAddMarker: async () => {
-      await ctx2.runtime.ensureRunning();
-      edit([{ op: "addMarker", atBeat: playheadBeat() }]);
-    },
-    onAddRegion: async () => {
-      await ctx2.runtime.ensureRunning();
-      const { loopStart, loopEnd } = ctx2.dispatcher.project.transport;
-      edit([{ op: "addRegion", startBeat: loopStart, lengthBeats: loopEnd - loopStart }]);
-    },
+    onAddMarker: () => addMarker(),
+    onAddRegion: () => addRegion(),
+    onRenameClip: (id, label) => edit([{ op: "setClip", id, label }]),
     onRenameMarker: (kind, id, label) => edit([{ op: kind === "region" ? "setRegion" : "setMarker", id, label }]),
     onRemoveMarker: (kind, id) => edit([{ op: kind === "region" ? "removeRegion" : "removeMarker", id }]),
     onArm: (trackId, on) => {
@@ -39815,12 +40646,20 @@ function createArrangement(ctx2) {
         log2(error2.message, "error");
       }
     },
-    onTrim: (id, edge) => {
+    onDrawCopy: (id, track2, start, end) => {
       try {
-        const at = playheadBeat();
+        edit(drawCopy(ctx2.dispatcher.project, id, { track: track2, startBeat: start, lengthBeats: end - start }));
+      } catch (error2) {
+        log2(error2.message, "error");
+      }
+    },
+    // To the playhead from a key or the menu, or to where a drag of the clip's edge let go.
+    onTrim: (id, edge, atBeat = null) => {
+      try {
+        const at = atBeat ?? playheadBeat();
         edit(trimClip(ctx2.dispatcher.project, id, edge === "start" ? { from: at } : { to: at }, { transport: ctx2.dispatcher.transport() }));
       } catch (error2) {
-        log2(`${error2.message}. Move the playhead onto the clip to trim it.`, "error");
+        log2(atBeat === null ? `${error2.message}. Move the playhead onto the clip to trim it.` : error2.message, "error");
       }
     },
     onCopy: (id) => {
@@ -39958,7 +40797,7 @@ function createArrangement(ctx2) {
   let clipboard = null;
   function automationLanes(project, track2) {
     const nodeIds = new Set(project.nodes.filter((n2) => n2.track === track2.id).map((n2) => n2.id));
-    const { beatsPerBar } = project.transport;
+    const bars = barsOf(project.transport);
     return project.envelopes.filter((e) => e.target.node !== void 0 && nodeIds.has(e.target.node)).flatMap((envelope) => {
       const node = project.node(envelope.target.node);
       const profile = ctx2.dispatcher.engineNode(node.id)?.profile;
@@ -39972,13 +40811,13 @@ function createArrangement(ctx2) {
         start: node.settings.get(port.symbol) ?? port.defaultValue,
         points: envelope.points,
         speak: (value2) => spokenValue(port, value2),
-        where: (beat) => barBeat(beat, beatsPerBar)
+        where: (beat) => barBeat(beat, bars)
       }];
     });
   }
   function masterLanes(project) {
-    const { beatsPerBar } = project?.transport ?? { beatsPerBar: 4 };
     if (!project) return { list: [], available: [] };
+    const bars = barsOf(project.transport);
     const kinds = {
       masterGain: { label: "Master level", min: 0, max: 2, start: project.master.gain, speak: (v) => v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : "silent" },
       tempo: { label: "Tempo", min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: (v) => `${Math.round(v)} beats a minute` },
@@ -39990,12 +40829,12 @@ function createArrangement(ctx2) {
         id: e.id,
         ...kinds[e.target.kind],
         points: e.points,
-        where: (beat) => barBeat(beat, beatsPerBar)
+        where: (beat) => barBeat(beat, bars)
       })),
       available: Object.entries(kinds).filter(([kind]) => !has.has(kind)).map(([kind, k]) => ({ kind, label: k.label }))
     };
   }
-  const playheadBeat = () => timeline.view.snap(ctx2.transport.position().beat, ctx2.dispatcher.project.transport.beatsPerBar);
+  const playheadBeat = () => timeline.view.snap(ctx2.transport.position().beat, barsOf(ctx2.dispatcher.project.transport));
   function audition(pitch, velocity) {
     const { dispatcher, engine } = ctx2;
     const clip = dispatcher?.project.clip(pianoRoll.clipId);
@@ -40077,6 +40916,8 @@ function createArrangement(ctx2) {
       silent: (track2) => silent.get(track2.id) === true,
       clips: project?.arrangementClips ?? [],
       beatsPerBar: project?.transport.beatsPerBar ?? 4,
+      // Where the bars are through signature changes; without a project there are none.
+      ...project ? { bars: barsOf(project.transport) } : {},
       // What to do first, as buttons over the requests the page already makes.
       empty: {
         text: "Nothing here yet. Play a tune, start something new, or open a piece you saved.",
@@ -40117,6 +40958,7 @@ function createArrangement(ctx2) {
         return found === void 0 ? null : { frames: found.frames, alignFrames: found.alignFrames, rate: sampleRate };
       },
       markers: project?.markers ?? [],
+      tempo: project ? { tempoPoints: tempoMap(project), beatsPerBar: project.transport.beatsPerBar, beatUnit: project.transport.beatUnit, signaturePoints: project.transport.signaturePoints } : null,
       regions: project?.regions ?? [],
       loop: project ? { start: project.transport.loopStart, end: project.transport.loopEnd, enabled: project.transport.loopEnabled } : null,
       labelFor: labelOfTrack,
@@ -40183,7 +41025,10 @@ function createArrangement(ctx2) {
       if (!file || !target2) return;
       importAudio(file, target2).catch((error2) => log2(`${file.name}: ${error2.message}`, "error"));
     });
-    $2("timeline-mount").append(clipActions.element, timeline.element);
+    const actionsSlot = document2.createElement("div");
+    actionsSlot.className = "clip-actions-slot";
+    actionsSlot.append(clipActions.element);
+    $2("timeline-mount").append(actionsSlot, timeline.element);
     ctx2.dock.slot("midi").append(pianoRoll.element);
     $2("dock-mount").append(ctx2.dock.element);
   }
@@ -40191,10 +41036,15 @@ function createArrangement(ctx2) {
     draw: draw2,
     mount,
     addTrack,
+    addMarker,
+    addRegion,
+    toggleSnap,
+    zoom: (factor2) => timeline.zoom(factor2),
     /** Show where the transport is, as a beat, or null when it is stopped. */
+    // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.
     playhead(beat) {
       timeline.playhead(beat);
-      pianoRoll.playhead(beat);
+      pianoRoll.playhead(beat, { follow: timeline.following() });
     },
     /** Forget what was drawn for the session being replaced. */
     reset() {
@@ -40377,10 +41227,10 @@ function createAudioClipPanel(document2, { onSet, onRemove }) {
     get clipId() {
       return clipId;
     },
-    /** Draw `clip`. A field being typed in is left alone. */
-    show(clip, { beatsPerBar, label, unplayable = null }) {
+    /** Draw `clip`. A field being typed in is left alone. `bars` is the project's bar map, or a number of beats in a bar. */
+    show(clip, { bars, label, unplayable = null }) {
       clipId = clip.id;
-      summary.textContent = `${label}: audio clip at ${barBeat(clip.startBeat, beatsPerBar)}.`;
+      summary.textContent = `${label}: audio clip at ${barBeat(clip.startBeat, bars)}.`;
       source.textContent = `File: ${clip.source}`;
       const active = document2.activeElement;
       for (const [f, key] of [[start, "startBeat"], [length, "lengthBeats"], [offset, "offsetSeconds"], [fadeIn, "fadeInBeats"], [fadeOut, "fadeOutBeats"]]) {
@@ -40679,7 +41529,7 @@ function createNodeView(document2, { onDisconnect, onConnect, onShowPlugin, onAu
   const automateGo = document2.createElement("button");
   automateGo.type = "submit";
   automateGo.id = "automate-go";
-  automateGo.textContent = "Add lane";
+  setIcon(document2, automateGo, "addLane", "Add lane");
   automate.append(automateLabel, automateGo);
   let automateNode = null;
   let automateChosen = null;
@@ -40751,7 +41601,7 @@ function createNodeView(document2, { onDisconnect, onConnect, onShowPlugin, onAu
         emptyText: (profile?.audioOutputs ?? 0) > 0 ? `Not joined to another plugin. Its sound goes straight to the level and pan of ${trackLabel}, and on to the master. Choose an output, then an input, to route it elsewhere.` : "Not joined to another plugin. Choose an output, then an input, to connect it."
       });
       listMount.replaceChildren(list);
-      const automatable = (profile?.ports ?? []).filter((p) => Number.isFinite(p.minimum) && p.maximum > p.minimum && !automated.has(p.symbol));
+      const automatable = (profile?.ports ?? []).filter((p) => !p.trigger && Number.isFinite(p.minimum) && p.maximum > p.minimum && !automated.has(p.symbol));
       automateNode = node.id;
       automateChosen = automatable[0]?.symbol ?? null;
       automateSymbol.replaceChildren(...automatable.map((p) => {
@@ -41187,7 +42037,7 @@ function createDockPanel(ctx2) {
     if (clip?.kind === "audio") {
       const owner = project.track(clip.track);
       audio.show(clip, {
-        beatsPerBar: project.transport.beatsPerBar,
+        bars: barsOf(project.transport),
         label: trackLabel(owner),
         unplayable: ctx2.clipPlayer?.failure(clip.source)?.message ?? null
       });
@@ -42846,6 +43696,7 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
       `a ${term3(clip.kind === "midi" ? jig6.MidiClip : jig6.AudioClip)}`,
       `${term3(trn5.startBeat)} ${decimal(clip.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(clip.lengthBeats)}`
     ];
+    if (clip.label) statements.push(`rdfs:label ${string(clip.label)}`);
     if (clip.muted) statements.push(`${term3(jig6.muted)} true`);
     if (clip.locked) statements.push(`${term3(jig6.locked)} true`);
     if (clip.kind === "audio") {
@@ -43031,7 +43882,7 @@ function objects4(dataset2, subject, predicate) {
 }
 var one2 = (dataset2, subject, predicate) => objects4(dataset2, subject, predicate)[0] ?? null;
 var value = (term5) => term5 ? term5.value : null;
-function number4(term5, what) {
+function number5(term5, what) {
   if (!term5) return null;
   const n2 = Number(term5.value);
   if (!Number.isFinite(n2)) throw new Error(`${what} is not a number: ${term5.value}`);
@@ -43061,13 +43912,13 @@ function readEditor(dataset2, projectIri) {
       at[p === jig7.x ? "x" : "y"] = Number(quad3.object.value);
       positions.set(id, at);
     } else if (p === jig7.order) {
-      layout(idOf(quad3.subject.value, projectIri, "track layout")).order = number4(quad3.object, "order");
+      layout(idOf(quad3.subject.value, projectIri, "track layout")).order = number5(quad3.object, "order");
     } else if (p === jig7.color) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).color = quad3.object.value;
     } else if (p === jig7.laneSize) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).laneSize = quad3.object.value;
     } else if (p === jig7.laneHeight) {
-      layout(idOf(quad3.subject.value, projectIri, "track layout")).laneHeight = number4(quad3.object, "laneHeight");
+      layout(idOf(quad3.subject.value, projectIri, "track layout")).laneHeight = number5(quad3.object, "laneHeight");
     } else if (p === jig7.folder) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).folder = quad3.object.value;
     } else if (p === jig7.folderCollapsed) {
@@ -43130,7 +43981,7 @@ function readEndpoint2(dataset2, iri5, projectIri, what) {
     throw new Error(`${what} must give exactly one of jig:portIndex or jig:portSymbol`);
   }
   const endpoint2 = { node: idOf(node, projectIri, `${what} endpointNode`) };
-  if (index !== null) endpoint2.portIndex = number4(index, `${what} portIndex`);
+  if (index !== null) endpoint2.portIndex = number5(index, `${what} portIndex`);
   else endpoint2.portSymbol = symbol.value;
   return endpoint2;
 }
@@ -43145,8 +43996,8 @@ function mintedOrder(a2, b) {
 }
 function readChannel(dataset2, subject, id) {
   const channel = {};
-  const gain = number4(one2(dataset2, subject, jig8.gain), `gain on ${id}`);
-  const pan = number4(one2(dataset2, subject, jig8.pan), `pan on ${id}`);
+  const gain = number5(one2(dataset2, subject, jig8.gain), `gain on ${id}`);
+  const pan = number5(one2(dataset2, subject, jig8.pan), `pan on ${id}`);
   const muted = one2(dataset2, subject, jig8.muted);
   const soloed = one2(dataset2, subject, jig8.soloed);
   if (gain !== null) channel.gain = gain;
@@ -43195,7 +44046,7 @@ function named(table, iri5, what) {
 function readNoteRange(dataset2, subject, id) {
   const end = (property, name2) => {
     const term5 = one2(dataset2, subject, property);
-    return term5 === null ? {} : { [name2]: number4(term5, `${name2} of ${id}`) };
+    return term5 === null ? {} : { [name2]: number5(term5, `${name2} of ${id}`) };
   };
   return { ...end(jig8.lowNote, "lowNote"), ...end(jig8.highNote, "highNote") };
 }
@@ -43230,19 +44081,19 @@ function readArrangement(dataset2, iri5, tracks) {
       id,
       from,
       to,
-      level: number4(one2(dataset2, subject, jig8.level), `level of ${id}`) ?? 1,
+      level: number5(one2(dataset2, subject, jig8.level), `level of ${id}`) ?? 1,
       tap: named(TAP_OF, value(one2(dataset2, subject, jig8.tap)), `tap of ${id}`)
     });
   }
   for (const { subject, id } of each(jig8.marker, "marker")) {
-    changes.push({ op: "addMarker", id, atBeat: number4(one2(dataset2, subject, jig8.atBeat), `atBeat of ${id}`), label: value(one2(dataset2, subject, RDFS_LABEL)) });
+    changes.push({ op: "addMarker", id, atBeat: number5(one2(dataset2, subject, jig8.atBeat), `atBeat of ${id}`), label: value(one2(dataset2, subject, RDFS_LABEL)) });
   }
   for (const { subject, id } of each(jig8.region, "region")) {
     changes.push({
       op: "addRegion",
       id,
-      startBeat: number4(one2(dataset2, subject, trn6.startBeat), `startBeat of ${id}`),
-      lengthBeats: number4(one2(dataset2, subject, trn6.lengthBeats), `lengthBeats of ${id}`),
+      startBeat: number5(one2(dataset2, subject, trn6.startBeat), `startBeat of ${id}`),
+      lengthBeats: number5(one2(dataset2, subject, trn6.lengthBeats), `lengthBeats of ${id}`),
       label: value(one2(dataset2, subject, RDFS_LABEL))
     });
   }
@@ -43251,8 +44102,8 @@ function readArrangement(dataset2, iri5, tracks) {
     const targetNode = value(one2(dataset2, subject, jig8.targetNode));
     const target2 = kind !== null ? { kind: named(KIND_OF, kind, `targetKind of ${id}`) } : { node: idOf(targetNode, iri5, `targetNode of ${id}`), symbol: value(one2(dataset2, subject, jig8.targetSymbol)) };
     const points = objects4(dataset2, subject, jig8.envelopePoint).map((x) => x.value).map((pointIri) => ({
-      atBeat: number4(one2(dataset2, pointIri, jig8.atBeat), `atBeat of a point in ${id}`),
-      value: number4(one2(dataset2, pointIri, jig8.pointValue), `pointValue of a point in ${id}`),
+      atBeat: number5(one2(dataset2, pointIri, jig8.atBeat), `atBeat of a point in ${id}`),
+      value: number5(one2(dataset2, pointIri, jig8.pointValue), `pointValue of a point in ${id}`),
       curve: named(CURVE_OF, value(one2(dataset2, pointIri, jig8.curve)), `curve of a point in ${id}`)
     })).sort((a2, b) => a2.atBeat - b.atBeat);
     changes.push({ op: "addEnvelope", id, target: target2, points });
@@ -43286,36 +44137,38 @@ function readProject(dataset2) {
         id,
         track: track2,
         kind,
-        startBeat: number4(one2(dataset2, clipIri, trn6.startBeat), `startBeat of clip ${id}`),
-        lengthBeats: number4(one2(dataset2, clipIri, trn6.lengthBeats), `lengthBeats of clip ${id}`)
+        startBeat: number5(one2(dataset2, clipIri, trn6.startBeat), `startBeat of clip ${id}`),
+        lengthBeats: number5(one2(dataset2, clipIri, trn6.lengthBeats), `lengthBeats of clip ${id}`)
       };
+      const label = value(one2(dataset2, clipIri, RDFS_LABEL));
+      if (label) clip.label = label;
       const muted = one2(dataset2, clipIri, jig8.muted);
       if (muted !== null) clip.muted = muted.value === "true";
       const locked = one2(dataset2, clipIri, jig8.locked);
       if (locked !== null) clip.locked = locked.value === "true";
       if (kind === "midi") {
-        const loopBeats = number4(one2(dataset2, clipIri, jig8.loopBeats), `loopBeats of clip ${id}`);
+        const loopBeats = number5(one2(dataset2, clipIri, jig8.loopBeats), `loopBeats of clip ${id}`);
         if (loopBeats !== null) clip.loopBeats = loopBeats;
-        const scene = number4(one2(dataset2, clipIri, jig8.scene), `scene of clip ${id}`);
+        const scene = number5(one2(dataset2, clipIri, jig8.scene), `scene of clip ${id}`);
         if (scene !== null) clip.scene = scene;
         clip.notes = objects4(dataset2, clipIri, jig8.note).map((t) => t.value).map((noteIri) => ({
-          ...one2(dataset2, noteIri, jig8.chance) ? { chance: number4(one2(dataset2, noteIri, jig8.chance), `chance of a note in ${id}`) } : {},
-          startBeat: number4(one2(dataset2, noteIri, trn6.startBeat), `startBeat of a note in ${id}`),
-          lengthBeats: number4(one2(dataset2, noteIri, trn6.lengthBeats), `lengthBeats of a note in ${id}`),
-          pitch: number4(one2(dataset2, noteIri, trn6.pitch), `pitch of a note in ${id}`),
-          velocity: number4(one2(dataset2, noteIri, trn6.velocity), `velocity of a note in ${id}`)
+          ...one2(dataset2, noteIri, jig8.chance) ? { chance: number5(one2(dataset2, noteIri, jig8.chance), `chance of a note in ${id}`) } : {},
+          startBeat: number5(one2(dataset2, noteIri, trn6.startBeat), `startBeat of a note in ${id}`),
+          lengthBeats: number5(one2(dataset2, noteIri, trn6.lengthBeats), `lengthBeats of a note in ${id}`),
+          pitch: number5(one2(dataset2, noteIri, trn6.pitch), `pitch of a note in ${id}`),
+          velocity: number5(one2(dataset2, noteIri, trn6.velocity), `velocity of a note in ${id}`)
         }));
         clip.controllers = objects4(dataset2, clipIri, jig8.controllerEvent).map((t) => t.value).map((eventIri) => {
-          const atBeat = number4(one2(dataset2, eventIri, trn6.startBeat), `startBeat of an event in ${id}`);
-          return objects4(dataset2, eventIri, RDF_TYPE).some((t) => t.value === jig8.PitchBendEvent) ? { atBeat, controller: "pitchBend", value: number4(one2(dataset2, eventIri, jig8.bend), `bend of an event in ${id}`) } : { atBeat, controller: number4(one2(dataset2, eventIri, jig8.controller), `controller of an event in ${id}`), value: number4(one2(dataset2, eventIri, jig8.value), `value of an event in ${id}`) };
+          const atBeat = number5(one2(dataset2, eventIri, trn6.startBeat), `startBeat of an event in ${id}`);
+          return objects4(dataset2, eventIri, RDF_TYPE).some((t) => t.value === jig8.PitchBendEvent) ? { atBeat, controller: "pitchBend", value: number5(one2(dataset2, eventIri, jig8.bend), `bend of an event in ${id}`) } : { atBeat, controller: number5(one2(dataset2, eventIri, jig8.controller), `controller of an event in ${id}`), value: number5(one2(dataset2, eventIri, jig8.value), `value of an event in ${id}`) };
         });
       } else {
         const source = value(one2(dataset2, clipIri, jig8.source));
         if (!source) throw new Error(`audio clip ${id} names no jig:source, so there is nothing to play`);
         clip.source = source;
-        clip.offsetSeconds = number4(one2(dataset2, clipIri, jig8.offsetSeconds), `offsetSeconds of clip ${id}`) ?? 0;
-        clip.fadeInBeats = number4(one2(dataset2, clipIri, jig8.fadeInBeats), `fadeInBeats of clip ${id}`) ?? 0;
-        clip.fadeOutBeats = number4(one2(dataset2, clipIri, jig8.fadeOutBeats), `fadeOutBeats of clip ${id}`) ?? 0;
+        clip.offsetSeconds = number5(one2(dataset2, clipIri, jig8.offsetSeconds), `offsetSeconds of clip ${id}`) ?? 0;
+        clip.fadeInBeats = number5(one2(dataset2, clipIri, jig8.fadeInBeats), `fadeInBeats of clip ${id}`) ?? 0;
+        clip.fadeOutBeats = number5(one2(dataset2, clipIri, jig8.fadeOutBeats), `fadeOutBeats of clip ${id}`) ?? 0;
       }
       clips.push(clip);
     }
@@ -43333,7 +44186,7 @@ function readProject(dataset2) {
       const setting = one2(dataset2, settingIri, jig8.value);
       if (!symbol) throw new Error(`a setting on ${id} names no jig:symbol`);
       if (setting === null) throw new Error(`setting ${symbol} on ${id} has no jig:value`);
-      settings[symbol] = number4(setting, `setting ${symbol} on ${id}`);
+      settings[symbol] = number5(setting, `setting ${symbol} on ${id}`);
     }
     const onTrack = value(one2(dataset2, nodeIri, jig8.onTrack));
     nodes.push({
@@ -43391,14 +44244,14 @@ function readProject(dataset2) {
   const transportIri = value(one2(dataset2, iri5, jig8.transport));
   if (transportIri) {
     const points = objects4(dataset2, transportIri, jig8.tempoPoint).map((t) => t.value).map((pointIri) => ({
-      atBeat: number4(one2(dataset2, pointIri, jig8.atBeat), "atBeat") ?? 0,
-      bpm: number4(one2(dataset2, pointIri, jig8.bpm), "bpm") ?? 120
+      atBeat: number5(one2(dataset2, pointIri, jig8.atBeat), "atBeat") ?? 0,
+      bpm: number5(one2(dataset2, pointIri, jig8.bpm), "bpm") ?? 120
     })).sort((a2, b) => a2.atBeat - b.atBeat);
     const transport2 = {};
-    const beatsPerBar = number4(one2(dataset2, transportIri, jig8.beatsPerBar), "beatsPerBar");
-    const beatUnit = number4(one2(dataset2, transportIri, jig8.beatUnit), "beatUnit");
-    const loopStart = number4(one2(dataset2, transportIri, jig8.loopStart), "loopStart");
-    const loopEnd = number4(one2(dataset2, transportIri, jig8.loopEnd), "loopEnd");
+    const beatsPerBar = number5(one2(dataset2, transportIri, jig8.beatsPerBar), "beatsPerBar");
+    const beatUnit = number5(one2(dataset2, transportIri, jig8.beatUnit), "beatUnit");
+    const loopStart = number5(one2(dataset2, transportIri, jig8.loopStart), "loopStart");
+    const loopEnd = number5(one2(dataset2, transportIri, jig8.loopEnd), "loopEnd");
     const loopEnabled = one2(dataset2, transportIri, jig8.loopEnabled);
     if (beatsPerBar !== null) transport2.beatsPerBar = beatsPerBar;
     if (beatUnit !== null) transport2.beatUnit = beatUnit;
@@ -43409,9 +44262,9 @@ function readProject(dataset2) {
     if (launchQuantise !== null) transport2.launchQuantise = launchQuantise.value;
     if (points.length > 0) transport2.tempoPoints = points;
     const signatures = objects4(dataset2, transportIri, jig8.signaturePoint).map((t) => t.value).map((pointIri) => ({
-      atBeat: number4(one2(dataset2, pointIri, jig8.atBeat), "atBeat of a signature point"),
-      beatsPerBar: number4(one2(dataset2, pointIri, jig8.beatsPerBar), "beatsPerBar of a signature point"),
-      beatUnit: number4(one2(dataset2, pointIri, jig8.beatUnit), "beatUnit of a signature point")
+      atBeat: number5(one2(dataset2, pointIri, jig8.atBeat), "atBeat of a signature point"),
+      beatsPerBar: number5(one2(dataset2, pointIri, jig8.beatsPerBar), "beatsPerBar of a signature point"),
+      beatUnit: number5(one2(dataset2, pointIri, jig8.beatUnit), "beatUnit of a signature point")
     }));
     if (signatures.length > 0) transport2.signaturePoints = signatures.sort((a2, b) => a2.atBeat - b.atBeat);
     if (Object.keys(transport2).length > 0) changes.push({ op: "setTransport", ...transport2 });
@@ -43425,7 +44278,7 @@ function readProject(dataset2) {
       notes: value(one2(dataset2, iri5, vocabulary.rdfs.comment))
     },
     settings: { alignTracks: readBoolean(one2(dataset2, iri5, jig8.alignTracks)) },
-    revision: number4(one2(dataset2, iri5, jig8.revision), "revision") ?? 0,
+    revision: number5(one2(dataset2, iri5, jig8.revision), "revision") ?? 0,
     changes
   };
 }
@@ -44297,6 +45150,7 @@ var KEY_SCOPES = Object.freeze({
   chain: "With a plugin focused in the chain strip",
   point: "With an envelope point focused",
   marker: "With a marker or region focused",
+  roll: "In the piano roll (the keys of Reaper's MIDI editor)",
   script: "In the script box",
   text: "In a plugin's text box",
   browser: "In the Browser",
@@ -44307,30 +45161,59 @@ var plain = (key) => ({ key });
 var KEY_ROWS = Object.freeze([
   { scope: "everywhere", keys: "Ctrl or Cmd + Z", does: "Undo, except while typing in a field", press: [{ key: "z", ctrlKey: true }] },
   { scope: "everywhere", keys: "Ctrl or Cmd + Shift + Z, or Ctrl or Cmd + Y", does: "Redo, except while typing in a field", press: [{ key: "z", ctrlKey: true, shiftKey: true }, { key: "y", ctrlKey: true }] },
-  { scope: "everywhere", keys: "Ctrl or Cmd + full stop", does: "Panic: silence every stuck note", press: [{ key: ".", ctrlKey: true }] },
-  { scope: "everywhere", keys: "F1", does: "Show or hide this list", press: [plain("F1")] },
+  { scope: "everywhere", keys: "F3, or Ctrl or Cmd + full stop", does: "Panic: silence every stuck note", press: [plain("F3"), { key: ".", ctrlKey: true }] },
+  { scope: "everywhere", keys: "F1 or ?", does: "Show or hide this list", press: [plain("F1"), plain("?")] },
+  { scope: "everywhere", keys: "Space", does: "Play or stop, even with a button focused (Enter presses the button); not while typing", press: [plain(" ")] },
+  { scope: "everywhere", keys: "Home or W, and End", does: "Go to the start, or to the end of the last clip", press: [plain("Home"), plain("w"), plain("End")] },
+  { scope: "everywhere", keys: "R", does: "Loop on or off", press: [plain("r")] },
+  { scope: "everywhere", keys: "Ctrl or Cmd + R", does: "Record", press: [{ key: "r", ctrlKey: true }] },
+  { scope: "everywhere", keys: "M, and Shift + R", does: "Add a marker at the playhead; add a region over the loop range", press: [plain("m"), { key: "R", shiftKey: true }] },
+  { scope: "everywhere", keys: "[ and ]", does: "Go to the previous or next marker, or the start or the end", press: [plain("["), plain("]")] },
+  { scope: "everywhere", keys: "{ and }", does: "Set the loop start or end at the playhead", press: [plain("{"), plain("}")] },
+  { scope: "everywhere", keys: "1 to 9, and 0", does: "Go to marker 1 to 9, and 10", press: [plain("1"), plain("9"), plain("0")] },
+  { scope: "everywhere", keys: "+ or =, and -", does: "Zoom in or out", press: [plain("+"), plain("="), plain("-")] },
+  { scope: "everywhere", keys: "Alt + S", does: "Snap on or off", press: [{ key: "s", altKey: true }] },
+  { scope: "everywhere", keys: "Ctrl or Cmd + M", does: "Show the mixer, or go back to the arrangement", press: [{ key: "m", ctrlKey: true }] },
+  { scope: "everywhere", keys: "Ctrl or Cmd + S, and O", does: "Save, open", press: [{ key: "s", ctrlKey: true }, { key: "o", ctrlKey: true }] },
+  { scope: "everywhere", keys: "Ctrl or Cmd + J", does: "Go to a position: type a bar and beat, like 5.3, or minutes and seconds, like 1:20.5, then Enter. A click on the bar and beat does the same", press: [{ key: "j", ctrlKey: true }] },
   { scope: "clip", keys: "Left or Right", does: "Move the clip one grid step", press: [plain("ArrowLeft"), plain("ArrowRight")] },
   { scope: "clip", keys: "Shift + Left or Right", does: "Make the clip one grid step shorter or longer", press: [{ key: "ArrowLeft", shiftKey: true }, { key: "ArrowRight", shiftKey: true }] },
-  { scope: "clip", keys: "Space", does: "Add the clip to the selection, or take it out; Enter opens it", press: [plain(" ")] },
+  { scope: "clip", keys: "Ctrl or Cmd + Space", does: "Add the clip to the selection, or take it out; Enter opens it", press: [{ key: " ", ctrlKey: true }] },
   { scope: "clip", keys: "S", does: "Split at the playhead", press: [plain("s")] },
-  { scope: "clip", keys: "D", does: "Duplicate", press: [plain("d")] },
-  { scope: "clip", keys: "R", does: "Repeat a MIDI clip once more: it gets one pattern longer, the notes coming round again", press: [plain("r")] },
-  { scope: "clip", keys: "M", does: "Mute or unmute", press: [plain("m")] },
+  { scope: "clip", keys: "Ctrl or Cmd + D", does: "Duplicate", press: [{ key: "d", ctrlKey: true }] },
+  { scope: "clip", keys: "Ctrl or Cmd + L", does: "Repeat a MIDI clip once more: it gets one pattern longer, the notes coming round again", press: [{ key: "l", ctrlKey: true }] },
+  { scope: "clip", keys: "Alt + M", does: "Mute or unmute", press: [{ key: "m", altKey: true }] },
   { scope: "clip", keys: "L", does: "Lock or unlock", press: [plain("l")] },
   { scope: "clip", keys: "[ and ]", does: "Trim the start or the end to the playhead", press: [plain("["), plain("]")] },
   { scope: "clip", keys: "Ctrl or Cmd + C, X, V", does: "Copy, cut, paste", press: [{ key: "c", ctrlKey: true }, { key: "x", ctrlKey: true }, { key: "v", ctrlKey: true }] },
   { scope: "clip", keys: "Delete or Backspace", does: "Delete", press: [plain("Delete"), plain("Backspace")] },
+  { scope: "clip", keys: "F2", does: "Rename it in place; Enter keeps the name, Escape cancels, and an empty name takes it away", press: [plain("F2")] },
   { scope: "marker", keys: "F2", does: "Rename it in place; Enter keeps the name, Escape cancels. Enter on the marker moves the playhead there", press: [plain("F2")] },
   { scope: "marker", keys: "Delete or Backspace", does: "Remove it", press: [plain("Delete"), plain("Backspace")] },
+  { scope: "marker", keys: "L", does: "Loop it: a region its own range, a marker up to the next marker", press: [plain("l")] },
   { scope: "track", keys: "Alt + Up or Down", does: "Move the track earlier or later in the order", press: [{ key: "ArrowUp", altKey: true }, { key: "ArrowDown", altKey: true }] },
-  { scope: "track", keys: "+ and -", does: "Make the lane one size taller or shorter", press: [plain("+"), plain("-")] },
+  { scope: "track", keys: "Page Up and Page Down", does: "Make the lane one size taller or shorter", press: [plain("PageUp"), plain("PageDown")] },
   { scope: "track", keys: "Shift + Up or Down", does: "Extend the selection to the track above or below", press: [{ key: "ArrowUp", shiftKey: true }, { key: "ArrowDown", shiftKey: true }] },
-  { scope: "track", keys: "D", does: "Duplicate the track", press: [plain("d")] },
+  { scope: "track", keys: "Ctrl or Cmd + D", does: "Duplicate the track", press: [{ key: "d", ctrlKey: true }] },
   { scope: "chain", keys: "Alt + Left or Right", does: "Move the plugin earlier or later in the chain, where it can", press: [{ key: "ArrowLeft", altKey: true }, { key: "ArrowRight", altKey: true }] },
   { scope: "point", keys: "Left or Right", does: "Move the point in time by one grid step", press: [plain("ArrowLeft"), plain("ArrowRight")] },
   { scope: "point", keys: "Up or Down, with Shift for a finer step", does: "Change the point's value", press: [plain("ArrowUp"), plain("ArrowDown"), { key: "ArrowUp", shiftKey: true }] },
   { scope: "point", keys: "C", does: "Change the curve after the point", press: [plain("c")] },
   { scope: "point", keys: "Delete or Backspace", does: "Delete the point", press: [plain("Delete"), plain("Backspace")] },
+  { scope: "roll", keys: "Arrow keys, and Shift + Up or Down", does: "Move the cursor a step in time or a semitone in pitch", press: [plain("ArrowLeft"), plain("ArrowRight"), plain("ArrowUp"), plain("ArrowDown"), { key: "ArrowUp", shiftKey: true }] },
+  { scope: "roll", keys: "Page Up or Page Down, or Alt + Shift + Up or Down", does: "Move the cursor an octave", press: [plain("PageUp"), plain("PageDown"), { key: "ArrowUp", altKey: true, shiftKey: true }] },
+  { scope: "roll", keys: "Home and End", does: "Move the cursor to the start or the end of the clip", press: [plain("Home"), plain("End")] },
+  { scope: "roll", keys: "Enter, and I", does: "Add a note at the cursor or take away the one there; I only adds", press: [plain("Enter"), plain("i")] },
+  { scope: "roll", keys: "Ctrl or Cmd + Up or Down", does: "Move the chosen notes, or the one at the cursor, a semitone", press: [{ key: "ArrowUp", ctrlKey: true }, { key: "ArrowDown", ctrlKey: true }] },
+  { scope: "roll", keys: "Ctrl or Cmd + Left or Right", does: "Move the chosen notes, or the one at the cursor, a step", press: [{ key: "ArrowLeft", ctrlKey: true }, { key: "ArrowRight", ctrlKey: true }] },
+  { scope: "roll", keys: "S", does: "Split the note at the cursor", press: [plain("s")] },
+  { scope: "roll", keys: "Ctrl or Cmd + D", does: "Duplicate the chosen notes, or the one at the cursor, after themselves", press: [{ key: "d", ctrlKey: true }] },
+  { scope: "roll", keys: "Q", does: "Quantize, as the Quantize button does", press: [plain("q")] },
+  { scope: "roll", keys: "Shift + Left or Right", does: "Make the note at the cursor a step shorter or longer", press: [{ key: "ArrowLeft", shiftKey: true }, { key: "ArrowRight", shiftKey: true }] },
+  { scope: "roll", keys: "Alt + Up or Down", does: "Make the note at the cursor louder or softer", press: [{ key: "ArrowUp", altKey: true }, { key: "ArrowDown", altKey: true }] },
+  { scope: "roll", keys: "Ctrl or Cmd + Space, and Ctrl or Cmd + A", does: "Choose the note at the cursor or let it go; choose every note", press: [{ key: " ", ctrlKey: true }, { key: "a", ctrlKey: true }] },
+  { scope: "roll", keys: "Delete or Backspace", does: "Delete the chosen notes, or the one at the cursor", press: [plain("Delete"), plain("Backspace")] },
+  { scope: "roll", keys: "Escape", does: "Let go of the chosen notes, then close the roll", press: [plain("Escape")] },
   { scope: "script", keys: "Ctrl or Cmd + Enter", does: "Run the script at the next bar; add Shift to run it now", press: [{ key: "Enter", ctrlKey: true }, { key: "Enter", ctrlKey: true, shiftKey: true }] },
   { scope: "text", keys: "Ctrl or Cmd + Enter", does: "Apply the text to the plugin", press: [{ key: "Enter", ctrlKey: true }] },
   { scope: "browser", keys: "Escape", does: "Close the Browser and return to its button", press: [plain("Escape")] },
@@ -44343,18 +45226,20 @@ var UNLISTED_KEY_FILES = Object.freeze({
   "src/ui/Tabs.js": "the tabs pattern: arrows, Home and End, as in the WAI-ARIA authoring practices",
   "web/jigeq-abc.js": "the tabs pattern on the JigEQ A/B/C comparison page: arrows, Home and End",
   "src/ui/LaneResize.js": "Escape cancels a lane drag; no other key is read",
+  "src/ui/Marquee.js": "Escape cancels a box drawn to choose clips; no other key is read",
   "web/app/Help.js": "Escape puts a help tip away; no other key is read",
   "src/ui/RoutingMatrix.js": "the grid pattern: arrows, Home and End",
   "src/ui/Dock.js": "the splitter pattern: arrows, Home and End",
   "src/ui/Keyboard.js": "the on-screen piano plays notes; its keys are its own help text",
   "src/ui/LoopRow.js": "arrows on a loop edge, said by its label",
+  "src/ui/GoTo.js": "Enter goes and Escape cancels a position being typed, said by the field's description",
+  "src/ui/RenameField.js": "Enter keeps and Escape cancels a name being typed, said by the field's label",
   "src/ui/AmountField.js": "Enter commits a field",
   "src/ui/TrackPanel.js": "Enter commits a field",
   "src/ui/AudioClipPanel.js": "Enter commits a field",
   "src/ui/BulkTrackPanel.js": "Enter commits a field",
-  "src/ui/PianoRoll.js": "not listed yet: the roll has many keys and wants its own section",
   "src/ui/RollLane.js": "not listed yet: goes with the piano roll section",
-  "src/ui/Timeline.js": "not listed yet: plus and minus zoom the timeline when it has focus",
+  "src/ui/Timeline.js": "plus and minus zoom the timeline when it has focus, the same zoom the global keys make (listed under Anywhere)",
   "src/plugin-ui/JigUi.js": "Escape puts the help line away on a plugin editor control; no other key is read",
   "src/ui/HtmlSkinPanel.js": "Escape puts the help line away on a skin control; no other key is read",
   "web/app/Browser.js": "Enter searches and the arrows move through the results list, said by the dialog itself",
@@ -44376,7 +45261,7 @@ function createKeysOverlay(document2, { rows = KEY_ROWS, scopes = KEY_SCOPES } =
   heading.textContent = "Keyboard shortcuts";
   const note = document2.createElement("p");
   note.className = "note";
-  note.textContent = "Keys that act on one thing work only while that thing has the focus. Keys inside the piano roll and the timeline are not listed here yet. The Menu key, or Shift and F10, opens the context menu of whatever has the focus: a clip, a track name, a plugin in a chain.";
+  note.textContent = "Keys that act on one thing work only while that thing has the focus; the rest work anywhere except while typing. They are Reaper's, and Ableton's where Reaper has none. The Menu key, or Shift and F10, opens the context menu of whatever has the focus: a clip, a track name, a plugin in a chain.";
   const close = document2.createElement("button");
   close.type = "button";
   close.id = "close-keys";
@@ -44434,6 +45319,298 @@ function createKeys(ctx2) {
     });
   }
   return { mount, overlay };
+}
+
+// src/ui/GoTo.js
+function parsePosition(text, { beatsPerBar, beatAtSeconds }) {
+  if (!(Number.isInteger(beatsPerBar) && beatsPerBar > 0)) throw new Error(`a bar has a whole number of beats: ${beatsPerBar}`);
+  if (typeof beatAtSeconds !== "function") throw new Error("parsePosition needs the tempo map's beatAtSeconds");
+  const said = String(text ?? "").trim();
+  const refuse = (why) => ({ ok: false, message: `${why}. A position is a bar and beat, like 5.3, or minutes and seconds, like 1:20.5` });
+  if (said === "") return refuse("Nothing was typed");
+  const clock = /^(\d+):(\d{1,2}(?:\.\d+)?)$/.exec(said);
+  if (clock) {
+    const seconds = Number(clock[2]);
+    if (seconds >= 60) return refuse(`${clock[2]} is not a number of seconds under a minute`);
+    return { ok: true, beat: beatAtSeconds(Number(clock[1]) * 60 + seconds) };
+  }
+  const bars = /^(\d+)(?:\s*\.\s*(\d+)(?:\s*\.\s*(\d{1,2}))?)?$/.exec(said);
+  if (!bars) return refuse(`"${said}" is not a position`);
+  const bar = Number(bars[1]);
+  const beat = bars[2] === void 0 ? 1 : Number(bars[2]);
+  const hundredths = bars[3] === void 0 ? 0 : Number(bars[3].padEnd(2, "0"));
+  if (bar < 1) return refuse("Bars are counted from 1");
+  if (beat < 1 || beat > beatsPerBar) return refuse(`A bar here has beats 1 to ${beatsPerBar}`);
+  return { ok: true, beat: (bar - 1) * beatsPerBar + (beat - 1) + hundredths / 100 };
+}
+function openGoTo(document2, { target: target2, reading, onGo, onError }) {
+  for (const [name2, fn] of Object.entries({ reading, onGo, onError })) {
+    if (typeof fn !== "function") throw new Error(`openGoTo needs ${name2}`);
+  }
+  const existing = target2.parentElement?.querySelector(".goto-field");
+  if (existing) {
+    existing.focus();
+    return existing;
+  }
+  const field = document2.createElement("input");
+  field.type = "text";
+  field.className = "goto-field";
+  field.id = "goto-field";
+  field.autocomplete = "off";
+  field.spellcheck = false;
+  field.placeholder = "5.3 or 1:20";
+  field.value = target2.textContent.replace(/\s+/g, "");
+  const help = document2.createElement("span");
+  help.id = "goto-help";
+  help.className = "visually-hidden";
+  help.textContent = "A bar and beat, like 5.3, or minutes and seconds, like 1:20.5. Enter goes there, Escape cancels.";
+  field.setAttribute("aria-label", "Go to a position");
+  field.setAttribute("aria-describedby", "goto-help");
+  let done = false;
+  const close = () => {
+    if (done) return;
+    done = true;
+    field.remove();
+    help.remove();
+    target2.hidden = false;
+    target2.focus();
+  };
+  field.addEventListener("keydown", (event) => {
+    event.stopPropagation();
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    const result = parsePosition(field.value, reading());
+    if (!result.ok) {
+      field.setAttribute("aria-invalid", "true");
+      help.textContent = result.message;
+      onError(result.message);
+      return;
+    }
+    close();
+    onGo(result.beat);
+  });
+  field.addEventListener("input", () => field.removeAttribute("aria-invalid"));
+  field.addEventListener("blur", close);
+  target2.hidden = true;
+  target2.after(field, help);
+  field.focus();
+  field.select?.();
+  return field;
+}
+
+// web/app/GoTo.js
+function isGoToShortcut(event) {
+  return Boolean((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && String(event.key).toLowerCase() === "j");
+}
+function createGoTo(ctx2) {
+  const { document: document2, $: $2, log: log2 } = ctx2;
+  async function open() {
+    const target2 = $2("position");
+    const dispatcher = await ctx2.runtime.ensureRunning();
+    openGoTo(document2, {
+      target: target2,
+      reading: () => {
+        const transport2 = dispatcher.transport();
+        return { beatsPerBar: transport2.beatsPerBar, beatAtSeconds: (seconds) => transport2.beatAtSeconds(seconds) };
+      },
+      onGo: (beat) => ctx2.transport.seek(beat),
+      onError: (message) => log2(message, "error")
+    });
+  }
+  function mount() {
+    $2("position").addEventListener("click", () => {
+      open().catch((error2) => log2(error2.message, "error"));
+    });
+    document2.addEventListener("keydown", (event) => {
+      if (!isGoToShortcut(event)) return;
+      event.preventDefault();
+      open().catch((error2) => log2(error2.message, "error"));
+    });
+  }
+  return { mount, open };
+}
+
+// web/app/Shortcuts.js
+function typingIn(target2) {
+  if (!target2 || typeof target2.closest !== "function") return false;
+  if (target2.closest('textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], dialog')) return true;
+  if (target2.tagName !== "INPUT") return false;
+  return !["button", "checkbox", "radio", "range", "color", "file", "submit", "reset"].includes(String(target2.type).toLowerCase());
+}
+var ctrlOf = (event) => event.ctrlKey || event.metaKey;
+function shortcutFor(event) {
+  const { key, shiftKey, altKey } = event;
+  const ctrl = ctrlOf(event);
+  if (ctrl && !altKey) {
+    const k = String(key).toLowerCase();
+    if (k === "r" && !shiftKey) return ["record"];
+    if (k === "m" && !shiftKey) return ["showMixer"];
+    if (k === "s" && !shiftKey) return ["save"];
+    if (k === "o" && !shiftKey) return ["open"];
+    return null;
+  }
+  if (altKey && !ctrl) return String(key).toLowerCase() === "s" && !shiftKey ? ["toggleSnap"] : null;
+  if (ctrl || altKey) return null;
+  switch (key) {
+    case " ":
+      return ["playStop"];
+    case "Home":
+    case "w":
+    case "W":
+      return shiftKey ? null : ["goStart"];
+    case "End":
+      return ["goEnd"];
+    case "r":
+      return ["toggleLoop"];
+    case "R":
+      return shiftKey ? ["addRegion"] : null;
+    case "m":
+      return ["addMarker"];
+    case "[":
+      return ["previousMarker"];
+    case "]":
+      return ["nextMarker"];
+    case "{":
+      return ["loopStartHere"];
+    case "}":
+      return ["loopEndHere"];
+    case "+":
+    case "=":
+      return ["zoomIn"];
+    case "-":
+      return ["zoomOut"];
+    case "F3":
+      return ["panic"];
+    case "?":
+      return ["showKeys"];
+  }
+  if (/^[0-9]$/.test(key) && !shiftKey) return ["goToMarker", key === "0" ? 10 : Number(key)];
+  return null;
+}
+function createShortcuts(document2, actions) {
+  const names = [
+    "playStop",
+    "goStart",
+    "goEnd",
+    "toggleLoop",
+    "record",
+    "addMarker",
+    "addRegion",
+    "previousMarker",
+    "nextMarker",
+    "loopStartHere",
+    "loopEndHere",
+    "goToMarker",
+    "zoomIn",
+    "zoomOut",
+    "toggleSnap",
+    "showMixer",
+    "save",
+    "open",
+    "panic",
+    "showKeys"
+  ];
+  for (const name2 of names) if (typeof actions[name2] !== "function") throw new Error(`createShortcuts needs ${name2}`);
+  let spaceTaken = false;
+  function mount() {
+    document2.addEventListener("keydown", (event) => {
+      if (event.defaultPrevented || event.repeat || typingIn(event.target)) return;
+      const found = shortcutFor(event);
+      if (!found) return;
+      const [name2, argument] = found;
+      if (name2 === "playStop") {
+        const type = String(event.target?.type ?? "").toLowerCase();
+        if (event.target?.tagName === "INPUT" && (type === "checkbox" || type === "radio")) return;
+        spaceTaken = true;
+      }
+      event.preventDefault();
+      actions[name2](argument);
+    });
+    document2.addEventListener("keyup", (event) => {
+      if (event.key === " " && spaceTaken) {
+        event.preventDefault();
+        spaceTaken = false;
+      }
+    });
+  }
+  return { mount };
+}
+
+// web/app/ShortcutActions.js
+var markersInOrder = (project) => [...project.markers].sort((a2, b) => a2.atBeat - b.atBeat || String(a2.id).localeCompare(String(b.id)));
+function projectEnd(project) {
+  const clipEnds = project.clips.map((c3) => c3.startBeat + c3.lengthBeats);
+  const regionEnds = project.regions.map((r) => r.startBeat + r.lengthBeats);
+  return Math.max(0, ...clipEnds, ...regionEnds);
+}
+function markerBeside(project, beat, direction) {
+  const beats2 = markersInOrder(project).map((m) => m.atBeat);
+  if (direction < 0) return [...beats2].reverse().find((b) => b < beat - 1e-6) ?? 0;
+  return beats2.find((b) => b > beat + 1e-6) ?? projectEnd(project);
+}
+function shortcutActions(ctx2) {
+  const { $: $2, log: log2, document: document2 } = ctx2;
+  const running = async () => ctx2.runtime.ensureRunning();
+  const here = () => ctx2.transport.position().beat;
+  const seek = (beat) => {
+    try {
+      ctx2.transport.seek(beat);
+    } catch (error2) {
+      log2(error2.message, "error");
+    }
+  };
+  const press = (id) => () => $2(id).click();
+  const report = (promise) => {
+    promise.catch((error2) => log2(error2.message, "error"));
+  };
+  function setLoopPoint(edge) {
+    report(running().then((d) => {
+      const t = d.project.transport;
+      const at = here();
+      const start = edge === "start" ? at : t.loopStart;
+      const end = edge === "end" ? at : t.loopEnd;
+      if (!(end > start)) {
+        log2(`a loop ${edge} at ${at} would leave the loop with no length: its other end is ${edge === "start" ? t.loopEnd : t.loopStart}`, "error");
+        return;
+      }
+      ctx2.transport.setLoopRange({ start, end });
+    }));
+  }
+  return {
+    playStop: () => (ctx2.transport.playing() ? $2("stop") : $2("play")).click(),
+    goStart: () => seek(0),
+    goEnd: () => report(running().then((d) => seek(projectEnd(d.project)))),
+    toggleLoop: press("loop"),
+    record: press("record"),
+    addMarker: () => report(ctx2.arrangement.addMarker()),
+    addRegion: () => report(ctx2.arrangement.addRegion()),
+    previousMarker: () => report(running().then((d) => seek(markerBeside(d.project, here(), -1)))),
+    nextMarker: () => report(running().then((d) => seek(markerBeside(d.project, here(), 1)))),
+    loopStartHere: () => setLoopPoint("start"),
+    loopEndHere: () => setLoopPoint("end"),
+    goToMarker: (n2) => report(running().then((d) => {
+      const marker = markersInOrder(d.project)[n2 - 1];
+      if (!marker) {
+        log2(`there is no marker ${n2}`, "error");
+        return;
+      }
+      seek(marker.atBeat);
+    })),
+    zoomIn: () => ctx2.arrangement.zoom(1.5),
+    zoomOut: () => ctx2.arrangement.zoom(1 / 1.5),
+    toggleSnap: () => ctx2.arrangement.toggleSnap(),
+    // Reaper's Ctrl+M shows and hides the mixer: here, the Mixer tab and back to the arrangement.
+    showMixer: () => ctx2.tabs.select(document2.querySelector('[role="tab"][aria-selected="true"]')?.id === "tab-mixer" ? "arrangement" : "mixer"),
+    save: press("save"),
+    open: press("open"),
+    panic: () => ctx2.transport.panic(),
+    showKeys: press("toggle-keys")
+  };
 }
 
 // web/app/Swap.js
@@ -45059,6 +46236,7 @@ var ReelClock = class {
   #transport;
   #origin = null;
   #until = 0;
+  #from = 0;
   #jobs = [];
   #sequence = 0;
   /**
@@ -45073,10 +46251,11 @@ var ReelClock = class {
   get running() {
     return this.#origin !== null;
   }
-  /** Start at the clock time the transport's beat zero is heard, as Scheduler.start does. */
-  start(atTime) {
+  /** Start at the clock time the transport's beat zero is heard, as Scheduler.start does; `from` is where in the song, in seconds, playing began. */
+  start(atTime, { from = 0 } = {}) {
+    this.#from = from;
     this.#origin = atTime;
-    this.#until = 0;
+    this.#until = from;
   }
   stop() {
     this.#origin = null;
@@ -45114,13 +46293,13 @@ var ReelClock = class {
     if (end <= start) return;
     const transport2 = this.#transport();
     const earliest = this.#jobs.reduce((m, j) => j.live && j.since !== null ? Math.min(m, j.since) : m, start);
-    const all = [...segments(transport2, Math.max(0, earliest), end)];
+    const all = [...segments(transport2, Math.max(0, earliest), end, { playedFrom: this.#from })];
     const due = [];
     for (const job of this.#jobs) {
       if (!job.live) continue;
       const from = job.since !== null ? Math.max(0, Math.min(start, job.since)) : start;
       job.since = null;
-      const passes = from === start ? [...segments(transport2, start, end)] : all;
+      const passes = from === start ? [...segments(transport2, start, end, { playedFrom: this.#from })] : all;
       const at = job.kind === "at" ? this.#lastAt(transport2, passes, job.beat, from, end) : this.#lastEvery(transport2, passes, job.beats, from, end);
       if (at !== null) due.push({ at, order: job.order, job });
     }
@@ -45231,7 +46410,7 @@ var Tokens = class {
     return r.trim();
   }
 };
-function number5(t) {
+function number6(t) {
   t.skipSpace();
   const m = /^\d+(\.\d+)?|^\.\d+/.exec(t.text.slice(t.pos));
   if (!m) return null;
@@ -45281,7 +46460,7 @@ function factor(t, depth) {
     t.pos++;
     return { type: "negate", operand: factor(t, depth + 1) };
   }
-  const n2 = number5(t);
+  const n2 = number6(t);
   if (n2) return n2;
   const name2 = t.ident();
   if (!name2) throw new LineError("expected a number, a name or a call", column);
@@ -45317,7 +46496,7 @@ function position(t) {
   return { bar, beat };
 }
 function duration(t) {
-  const n2 = number5(t);
+  const n2 = number6(t);
   if (!n2 || n2.unit) throw new LineError("expected a length such as 2 bars", t.pos + 1);
   const unit = t.ident();
   if (!["bar", "bars", "beat", "beats"].includes(unit)) throw new LineError('expected "bars" or "beats" after the length', t.pos + 1);
@@ -45327,14 +46506,14 @@ function duration(t) {
 function action(t) {
   const column = t.pos + 1;
   if (t.keyword("launch")) {
-    const scene = number5(t);
+    const scene = number6(t);
     if (scene) {
       if (scene.unit || !Number.isInteger(scene.value) || scene.value < 1) throw new LineError("a scene is a whole number from 1", column);
       return { type: "launch", name: null, scene: scene.value, column };
     }
     const name2 = t.ident();
     if (!name2) throw new LineError("expected a scene number, or a plugin name and a scene number", t.pos + 1);
-    const sceneAt = number5(t);
+    const sceneAt = number6(t);
     if (!sceneAt || sceneAt.unit || !Number.isInteger(sceneAt.value) || sceneAt.value < 1) throw new LineError(`expected a scene number after "${name2}", counting from 1`, t.pos + 1);
     return { type: "launch", name: name2, scene: sceneAt.value, column };
   }
@@ -45343,6 +46522,7 @@ function action(t) {
     if (name2 === null && !t.atEnd()) throw new LineError("expected a plugin name, or nothing to stop everything", t.pos + 1);
     return { type: "stop", name: name2, column };
   }
+  if (t.keyword("press")) return { type: "press", target: target(t), column };
   if (t.keyword("ramp")) {
     const tgt2 = target(t);
     const from = expression(t);
@@ -45373,7 +46553,7 @@ function statement(text) {
     t.expect("=");
     s = { type: "let", name: name2, expr: expression(t), column };
   } else if (t.keyword("seed")) {
-    const n2 = number5(t);
+    const n2 = number6(t);
     if (!n2 || n2.unit) throw new LineError("expected a whole number for the seed", t.pos + 1);
     s = { type: "seed", value: Math.trunc(n2.value), column };
   } else if (t.keyword("connect")) {
@@ -45662,7 +46842,7 @@ async function plan(statements, context) {
     }
     return { unit: port.unit ?? null, factor: factor2, minimum, maximum };
   };
-  const beatOf2 = (pos) => (pos.bar - 1) * beatsPerBar + (pos.beat - 1);
+  const beatOf3 = (pos) => (pos.bar - 1) * beatsPerBar + (pos.beat - 1);
   const lengthBeats = (length) => length.unit === "bars" ? length.n * beatsPerBar : length.n;
   const action2 = (a2, when, line) => {
     if (a2.type === "launch" || a2.type === "stop") {
@@ -45676,6 +46856,18 @@ async function plan(statements, context) {
     const { name: name2, symbol, column } = a2.target;
     const port = portOf(name2, symbol, line, column);
     if (!port) return;
+    if (a2.type === "press") {
+      if (!port.trigger) {
+        fail2(line, `${name2}.${symbol} is a setting, not a trigger: set it with =`, column);
+        return;
+      }
+      out.steps.push({ line, when, action: { type: "press", node: name2, symbol } });
+      return;
+    }
+    if (port.trigger) {
+      fail2(line, `${name2}.${symbol} is a trigger, an action with no value to hold: press it with press ${name2}.${symbol}`, column);
+      return;
+    }
     if (a2.type === "set") {
       const meta2 = check(a2.expr, port, name2, line);
       if (meta2) out.steps.push({ line, when, action: { type: "set", node: name2, symbol, expr: a2.expr, port: meta2 } });
@@ -45719,12 +46911,13 @@ async function plan(statements, context) {
       }
       case "set":
       case "ramp":
+      case "press":
       case "launch":
       case "stop":
         action2(s, { kind: "now" }, s.line);
         break;
       case "at":
-        action2(s.body, { kind: "at", beat: beatOf2(s.pos) }, s.line);
+        action2(s.body, { kind: "at", beat: beatOf3(s.pos) }, s.line);
         break;
       case "every":
         action2(s.body, { kind: "every", beats: lengthBeats(s.length) }, s.line);
@@ -45740,6 +46933,7 @@ async function plan(statements, context) {
 var SCRIPTABLE = Object.freeze({
   load: "plugin_load",
   set: "parameter_set",
+  press: "parameter_trigger",
   ramp: "envelope_add",
   connect: "connection_add",
   launch: "launcher_launch",
@@ -45880,6 +47074,14 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
         }
         const node = idOf2(a2.node, step.line);
         if (!node) return false;
+        if (a2.type === "press") {
+          const r2 = await tools[SCRIPTABLE.press]({ nodeId: node, symbol: a2.symbol });
+          if (!r2.ok) {
+            report(step.line, r2.error);
+            return false;
+          }
+          return true;
+        }
         if (a2.type === "set") {
           const r2 = await tools[SCRIPTABLE.set]({ node, symbol: a2.symbol, value: value2(a2.expr, a2.port) });
           if (!r2.ok) {
@@ -45963,7 +47165,7 @@ function createPluginValidator(loader) {
       }
       return {
         ok: true,
-        ports: profile.ports.map((p) => ({ symbol: p.symbol, name: p.name, unit: p.unit ?? null, minimum: p.minimum, maximum: p.maximum, defaultValue: p.defaultValue }))
+        ports: profile.ports.map((p) => ({ symbol: p.symbol, name: p.name, unit: p.unit ?? null, minimum: p.minimum, maximum: p.maximum, defaultValue: p.defaultValue, trigger: p.trigger === true }))
       };
     } catch (error2) {
       if (error2 instanceof LoadError) return { ok: false, message: error2.message, step: error2.step ?? null };
@@ -46344,9 +47546,9 @@ function createScript(ctx2) {
     });
     return reel;
   }
-  function clockStart(at) {
+  function clockStart(at, { from = 0 } = {}) {
     startedAt = at;
-    clock?.start(at);
+    clock?.start(at, { from });
   }
   function clockTick() {
     clock?.tick();
@@ -46464,6 +47666,7 @@ var FROM = Object.freeze({
   // Making a piece: recording, playing in, tapping a tempo, moving notes and sound in and out.
   "#record": "standard",
   "#record-midi": "standard",
+  "#record-overdub": "standard",
   "#tap-tempo": "standard",
   "#signature-group": "standard",
   "#midi-in": "standard",
@@ -46703,6 +47906,7 @@ ctx.agent = createAgent(ctx);
 ctx.bridge = createBridgeLink(ctx);
 ctx.layout = createLayout(ctx);
 ctx.keys = createKeys(ctx);
+ctx.goTo = createGoTo(ctx);
 ctx.swap = createSwap(ctx);
 ctx.midiIn = createMidiIn(ctx);
 ctx.micIn = createMicIn(ctx, {
@@ -46750,6 +47954,7 @@ document.addEventListener("keydown", (event) => {
 });
 $("record").addEventListener("click", () => ctx.record.toggle().catch((error2) => log(error2.message, "error")));
 $("record-midi").addEventListener("click", () => ctx.midiRecord.toggle().catch((error2) => log(error2.message, "error")));
+$("record-overdub").addEventListener("click", () => ctx.midiRecord.toggleOverdub());
 var setTempo = async (bpm) => {
   const d = await ctx.runtime.ensureRunning();
   const result = d.apply([{ op: "setTransport", tempoPoints: [{ atBeat: 0, bpm }] }]);
@@ -46811,6 +48016,7 @@ ctx.meters.start();
 ctx.bridge.mount();
 ctx.layout.mount();
 ctx.keys.mount();
+ctx.goTo.mount();
 ctx.swap.mount();
 ctx.midiIn.mount();
 ctx.micIn.mount();
@@ -46835,6 +48041,7 @@ ctx.show = createShow(ctx);
 ctx.tabs = createTabs(document, TABS, { allowed: (id) => ctx.show.allowsTab(id), onRefused: (id) => ctx.show.refuseTab(id) });
 $("tabs-mount").append(ctx.tabs.element);
 ctx.show.mount(TABS, ctx.tabs);
+createShortcuts(document, shortcutActions(ctx)).mount();
 createTheme(ctx).mount();
 createHelp(ctx).mount();
 ctx.rack.draw();

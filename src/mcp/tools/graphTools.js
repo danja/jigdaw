@@ -323,6 +323,23 @@ export function graphTools ({ dispatcher }) {
     },
 
     {
+      name: 'parameter_trigger',
+      description:
+        'Press a trigger parameter, an action such as a meter\'s Reset (pprops:trigger): it holds its maximum for one ' +
+        'render quantum and returns to its default. Changes nothing in the session, so there is no revision and no undo. ' +
+        'Refused for a parameter that is a setting; parameter_set is refused for a trigger.',
+      inputSchema: {
+        type: 'object',
+        properties: { nodeId: { type: 'string' }, symbol: { type: 'string' } },
+        required: ['nodeId', 'symbol']
+      },
+      async handler ({ nodeId, symbol } = {}) {
+        const result = dispatcher.triggerParameter(nodeId, symbol)
+        return result.ok ? ok({ pressed: symbol }) : failed(result.message, { kind: result.kind })
+      }
+    },
+
+    {
       name: 'parameter_reset',
       description:
         'Put a parameter back to its plugin default and forget its setting, so the project says what ' +

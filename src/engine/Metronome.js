@@ -13,10 +13,10 @@ import { segments } from './Scheduler.js'
  * The clicks that fall in elapsed [start, end): `[{ at, accent }]`, `at` in elapsed seconds. A beat is a whole
  * number of beats of the transport; the first of every `beatsPerBar` is the accent.
  */
-export function clicksBetween (transport, start, end) {
+export function clicksBetween (transport, start, end, { playedFrom = 0 } = {}) {
   const found = []
-  const bar = transport.beatsPerBar
-  for (const seg of segments(transport, start, end)) {
+  const bars = transport.bars
+  for (const seg of segments(transport, start, end, { playedFrom })) {
     // The part of this stretch that is inside the window, in the song's own seconds.
     const lo = Math.max(seg.lo, start - seg.shift)
     const hi = Math.min(seg.hi, end - seg.shift)
@@ -25,7 +25,7 @@ export function clicksBetween (transport, start, end) {
       const song = transport.secondsAtBeat(beat)
       if (song >= hi) break
       if (song < lo - 1e-9) continue
-      found.push({ at: song + seg.shift, accent: beat % bar === 0 })
+      found.push({ at: song + seg.shift, accent: bars.at(beat).beatInBar < 1e-9 })
     }
   }
   return found
@@ -52,6 +52,7 @@ export class Metronome {
   #enabled
   #origin = null
   #until = 0
+  #from = 0
 
   /**
    * - `now()`: the audio clock in seconds.
@@ -72,10 +73,11 @@ export class Metronome {
 
   get running () { return this.#origin !== null }
 
-  /** Start at the clock time beat zero is heard. */
-  start (atTime) {
+  /** Start at the clock time beat zero is heard; `from` is where in the song, in seconds, playing began. */
+  start (atTime, { from = 0 } = {}) {
     this.#origin = atTime
     this.#until = 0
+    this.#from = from
   }
 
   /** Schedule every click up to the lookahead. */
@@ -87,7 +89,7 @@ export class Metronome {
     const start = Math.max(this.#until, elapsed)
     if (end <= start) return
     if (this.#enabled()) {
-      for (const { at, accent } of clicksBetween(this.#transport(), start, end)) this.#click(this.#origin + at, accent)
+      for (const { at, accent } of clicksBetween(this.#transport(), start, end, { playedFrom: this.#from })) this.#click(this.#origin + at, accent)
     }
     this.#until = end
   }

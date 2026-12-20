@@ -13,16 +13,26 @@ Sections: [Next](#next), [Decisions](#decisions-for-the-maintainer), [Checks in 
 
 ## Next
 
-Where to start, in order. Everything else is below and is not ordered.
+Where to start, in order, reviewed 2026-12-19. The thread is making Jiggy behave like a DAW a Reaper user already knows, so
+correctness of what is already built comes first, then the editing a person meets in the first hour. Everything below this
+section is not ordered. What only a person can do (hearing, a real phone, a screen reader, Reaper) is in HUMANS.md and is not
+repeated here.
 
-1. The Mop glitch in Reaper (first item under Decisions): confirmation from a person, then WAMR AOT or JIT.
-2. The browser checks that need only a window in front (Checks in a real browser).
-3. The rest of the Tracks section: the screen reader and touch passes it lists.
+1. **Watch Reaper draw a copy longer than its item.** Ctrl with a drag on an empty lane draws a copy of the one chosen
+   clip (built 2026-12-19, with the box selection from the empty space below the tracks and the reserved row for the clip
+   buttons, so the lanes no longer jump when a choice begins). A MIDI copy drawn longer than its clip repeats it, on the
+   belief that a Reaper item loops its source; nobody has watched REAPER do it. Confirm, and if an audio item loops too,
+   audio clips need a loop (`loopBeats` is MIDI only).
+2. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 
 ## Decisions for the maintainer
 
 Each of these is blocked on a choice, not on work.
 
+- [ ] **A latency that is part frames and part time.** JigLimit's is 44 fixed frames (clipper and true-peak detector)
+      plus its lookahead in milliseconds, so neither `jig:latencyFrames 140` nor `jig:latencySeconds` is right at every rate
+      (at 44.1 kHz it is 132; seconds would say 129). It stays in frames, and its `ready` message carries the real figure.
+      Worth a decision only if a host ever relies on the declaration rather than the report.
 - [ ] **Mop glitches in the JigDAW Adapter VST in Reaper.** 2026-09-30, user report. Cause: 1.46x realtime through the
       adapter's WAMR interpreter. Fix built 2026-10-30: WAMR's LLVM JIT is now the default (`JIGDAW_WAMR_MODE`,
       `native/cmake/FindOrFetchWamr.cmake`), compiling at load. Measured through the real Chain: Mop 1.46x to 0.046x, worst
@@ -58,8 +68,13 @@ Each of these is blocked on a choice, not on work.
       the HTML skin was measured in iframes from 200 to 1200 pixels and driven with a real pointer and keys, not on a touch device.
 - [ ] **Timeline after the split, what Chrome did not cover.** Seen working on 2026-10-21 in real Chrome with real pointer and
       keys: drawing a loop, dragging an edge past the row, arrow keys on a handle, Zoom in, Go to bar, Tab through the
-      tools, Follow and Routing. Left: Ctrl with the wheel (a dispatched event only, since the tool cannot hold Ctrl while
-      scrolling), Fit, the zoom read-out at phone width, and a screen reader pass over the tools.
+      tools, Follow and Routing. Seen 2026-12-19 in headless Chrome through its input protocol, which can hold Ctrl during a
+      wheel: three notches zoom to 152% with the point under the pointer kept to 0.0001 of the lane and the page itself not
+      zoomed; Fit at 1400px and at 390px (the full studio, Standard), and the zoom read-out on screen at 390px with no
+      sideways scroll. That run found and fixed two faults: Fit could not fit a piece on a phone (the zoom floor was 2px a
+      beat; now 0.1, with the lanes' bar lines thinned as the ruler's labels are), and every lane sat 4px right of the
+      ruler, the loop row and the playhead, because the track colour was a 4px border on the row (now a shadow in the
+      header; tests/web/TrackStripe.test.js). Left: a screen reader pass over the tools.
 - [ ] **Downspout ports (Moka, Sprout, Markov, Retune):** load each; play Moka from the keyboard; run Sprout and Markov against
       the transport; chain Retune into Moka with a `.scl` loaded from the panel.
       Seen 2026-10-29 in real Chrome, loaded by local IRI one after another: all four load with no console error (panels of 10, 17, 20
@@ -81,7 +96,16 @@ Each of these is blocked on a choice, not on work.
       Chrome here did not write the download to disk (Save said "Saved" and no `session.ttl` or zip appeared anywhere), so the
       picker itself and the download were not exercised. The tab also keeps its own draft in `localStorage` (`jigdaw.reel.draft`), which a
       test of Open must differ from. The Script tab is hidden until Show is set to Advanced.
-- [ ] **Play every preset** after any change to a plugin processor or the engine (see Recurring). Last done 2026-10-24, all nine on
+- [ ] **Play every preset** after any change to a plugin processor or the engine (see Recurring). Last done 2026-12-19, after the
+      loop rule, audio parts and signature changes in the scheduler: all nine in headless Chrome, a real Play press each, every
+      track read from its own meter every 50 ms for 4 s (longer where a track's first clip comes later, to 30 s). Every track
+      with an instrument and a clip in that time was audible; the zeros were MIDI-only tracks (Cadence, Drumgen and Conductor
+      have `jig:audioOutputs 0`, so they are heard through other tracks) and Glass Hours' Chip, whose first clip is at 53 s.
+      Found: Chiptune's Lead (Melgen into Mop, program 80) peaks at 0.036 over 16 s, where the other tracks peak at 0.3 to
+      0.9; about 26 dB down, so it is barely in the mix. Not caused by this session's changes (its notes are generated live, not
+      scheduled from clips); raise Mop's level or its track's in the preset, then listen (HUMANS.md for the ear).
+      The script is a scratch file, not kept: worth turning into `bin/check-presets.js` with the per-track table it prints.
+      Before that, 2026-10-24, all nine on
       the simple page in real Chrome, each lit the meter after a real Play press (Keyframe also at bar 170 at 600 bpm).
       The Clip lamp is a latch, so it carried over from Acid to the tunes after it. Measured offline (pre-fader), Chiptune
       reached 1.12, Acid 1.31 and Fugue 1.41 at the master; each now has a master gain (0.8, 0.65, 0.6) and none clipped in
@@ -94,7 +118,6 @@ Each of these is blocked on a choice, not on work.
 ### Claude skills for building plugins
 
 - [ ] **Point CLAUDE.md's "Break every guard once" at `bin/break-guard.js` and the `break-the-guard` skill.** A maintainer's call, since CLAUDE.md is the conventions file.
-- [ ] **CLAUDE.md's first-paragraph plugin count is stale, and the test that should bind it cannot see it.** The directories with a `profile.ttl` number two more than it says. `tests/docs/conventions.test.js` reads line by line, so it misses a figure wrapped across two lines, and figures phrased as "N plugins" without "worked" (`docs/jiggy-features.md`, `docs/usp.md`) are not bound at all. Correct CLAUDE.md, then widen the test to read whole paragraphs.
 - [ ] **Further skills, if wanted:** porting a plugin from another format (JSFX import, JUCE params, WAM). The scripts and docs exist
       (`bin/jsfx-import.js`, `bin/juce-params-to-profile.js`, `docs/wam.md`) and it is rarely done, so the case for a skill is the weakest of
       the list. The six that exist cover the work that was repeated. Find out for each
@@ -103,6 +126,16 @@ Each of these is blocked on a choice, not on work.
       by walking `.claude/skills/`.
 - [ ] **Decide whether Octet wants an HTML skin beside its editor.** Its 776-line `jig:ui` is the plot and the spectrum, which
       are code and stay. A skin would only replace the generated panel for its 53 controls, so build it only if someone wants that.
+
+### Native adapter
+
+- [ ] **A trigger press in the native adapter.** `Profile.cpp` reads `pprops:trigger` and `jig:latencySeconds` (2026-12-19,
+      `tests/profile_test.cpp`; the chain's declared latency converts seconds at its own rate). Left: the adapter exposes
+      generic "Param N" slots whose DPF hints are fixed before a plugin loads, so `kParameterIsTrigger` cannot be set per
+      plugin, and a trigger is driven like a switch there (which contract section 5.6 makes work). A press button in
+      `JigdawUI.cpp` would need `Chain` to hold the maximum for one block on the audio thread, since two values set from
+      the UI can land in one block. Built and run only as `test_profile` with g++, because the full build needs WAMR
+      (HUMANS.md); `ctest` has not been run on this change.
 
 ### Downspout ports (Moka, Sprout, Markov, Retune)
 
@@ -194,7 +227,7 @@ Workflow alongside from Routing, and the launcher last.
       shapes come with them.
 - [ ] **From the Oxide Studio review: what is left** ([docs/oxide-studio-review.md](docs/oxide-studio-review.md), 2026-10-23; read, not run). Built from it: the
       keys overlay, `npm run check:layout`, the dock height limit, Replace a plugin, the Legato and Strum transforms. Left, by item:
-      - **Keys overlay** (`src/ui/KeyTable.js`): the piano roll's and the timeline's keys are not listed, and a screen reader pass on the dialog.
+      - **Keys overlay** (`src/ui/KeyTable.js`): every key is listed since 2026-12-19, the piano roll's included. Left: a screen reader pass on the dialog.
       - **Layout check** (`bin/check-layout.js`, 66 views at 320 to 1280px on 2026-10-24, not part of `npm test`): touch-target sizes are not measured by it.
       - **Dock limit** (`DOCK_SHARE` in `src/ui/Dock.js`): seen only as the splitter's maximum at one window height, not dragged on a short window.
       - **Replace** (`src/ops/SwapPlugin.js`, `node_swap`): automation moves with the plugin instead of refusing, a composite as the old plugin, keyboard
@@ -212,17 +245,24 @@ Workflow alongside from Routing, and the launcher last.
 
 ### Shell
 
-- [ ] **Transport.** The studio bar shows the time in minutes, seconds and tenths beside the bar and beat (`src/ui/TimeText.js`, seen in Chrome: 0:04.1 at bar 3 beat 1 after four seconds at 120 bpm). Left: SMPTE or samples as a choice, a click-to-set position, the readout on the simple page, a compact phone transport bar, and a screen reader pass. The click accent assumes one signature, like `barBeat`.
+- [ ] **Transport.** The studio bar shows the time in minutes, seconds and tenths beside the bar and beat (`src/ui/TimeText.js`, seen in Chrome: 0:04.1 at bar 3 beat 1 after four seconds at 120 bpm). Left: SMPTE or samples as a choice (go to a position reads only bar and beat or minutes and seconds), the readout on the simple page, a compact phone transport bar, and a screen reader pass. The click accent assumes one signature, like `barBeat`.
 - [ ] **Gestures: what is left.** Context menus (`src/ui/ContextMenu.js`) and double clicks are on clips, track headers, empty lanes, chain plugins and mixer channels (see docs/jiggy-features.md). Left: hover previews or revealed controls, menus on piano roll notes and automation points, a menu on the Plugins tab slots, and a screen reader and touch (long press) pass on the menu.
 - [ ] **Compact icon controls: what is left.** Mute and Solo (`src/ui/ChannelToggle.js`) and the toolbar are icons, seen in Chrome 2026-10-23, and the links
       are in a footer. Buttons are 30px for a mouse on a wide window and 44px on touch or a narrow one (`web/index.html`, 2026-10-24). Left: whether
       the ring for Rec MIDI and the list for Import MIDI read clearly (a person's call); the bulk panel's "Mute all" and "Solo all" stay words unless
       a better mark is found; the compact sizes were seen on the Plugins tab, the Browser, the Mixer and the lane editor only, not on every tab; a
       measured check at phone width; a screen reader pass on the pressed state.
-- [ ] **Playhead and loop.** Drag the whole loop, a loop range from a selection or region, and follow for the piano roll.
-- [ ] **Zoom and snap.** Pinch on touch, zoom to selection, seconds as an alternative ruler, the piano roll reading the shared
-      `TimeView` (it has its own scale), snapping to other clips' edges, and the grid following signature changes.
-- [ ] **Dock.** A dock view for an envelope; keyboard selection of a track other than by its name; move a selected group of clips as one.
+- [ ] **Playhead and loop.** Built 2026-12-19: dragging the whole loop, a loop from a region or between markers, go to a
+      typed position, and the piano roll following the playhead (seen in Chrome). Left: a loop range from a selection of clips.
+- [ ] **The piano roll's own zoom and grid.** Not shared with the arrangement: Reaper's MIDI editor has its own horizontal
+      zoom (+ and - while it has focus), and "Grid: Use the same grid division in arrange view and MIDI editor" is an option,
+      off in the running REAPER (read 2026-12-19, action 42010). An earlier note here said the roll should share `TimeView`;
+      that was from memory and wrong. The roll draws one focusable cell per sixteenth at 28px (44px on touch), and WCAG 2.2's
+      24px minimum target means the cells cannot shrink far enough to zoom out usefully, so a zoom-out wants notes drawn as
+      bars over a lighter grid, with the cursor cell kept at full size. Write that design first; a grid choice (1/8, 1/32,
+      triplets) for the cursor and drawing comes with it.
+- [ ] **Zoom and snap.** Pinch on touch, zoom to selection, seconds as an alternative ruler, snapping to other clips' edges.
+- [ ] **Dock.** A dock view for an envelope; keyboard selection of a track other than by its name.
 - [ ] **First run and narrow layout.** A guided tour and a hint for the second step; collapse the header to icons at phone
       width; "Load onto" following the selected track.
 - [ ] **Retire the three tabs** once the main view covers each of them and the measured checks pass, keeping the plugin rack as
@@ -231,7 +271,7 @@ Workflow alongside from Routing, and the launcher last.
 ### Tracks
 
 - [ ] **Duplicate a track: what Chrome did not cover.** Duplicate (`src/ops/DuplicateTrack.js`, the `track_duplicate` tool, the
-      header's Duplicate button and the D key on a track name) and the toolbar's Add track are built. Seen in Chrome on
+      header's Duplicate button and Ctrl+D on a track name) and the toolbar's Add track are built. Seen in Chrome on
       2026-10-21: Add track from an empty page (twice, then undo), and a one-plugin copy that loads, undoes whole and redoes.
       Left undone: a copy of a track with several plugins, wiring and automation in a real page; hearing the copy; the node
       positions in the editor graph are not copied; a plugin's live state beyond what a saved session carries is not copied
@@ -315,11 +355,11 @@ Workflow alongside from Routing, and the launcher last.
 
 - [ ] **Selection.** Rubber band and lasso on lanes, by pointer and by keys.
 - [ ] **Clip operations.** Takes and comping (TrackRecorder already captures passes; select the active take, explode to tracks),
-      slip edit, a fade curve choice and auto-crossfade where two audio clips overlap, grouping so moves apply together, split
-      at a click, trim by drag, and a fine nudge.
+      slip edit, a fade curve choice and auto-crossfade where two audio clips overlap, grouping so moves apply together, a
+      left-edge drag outward (uncovering an audio clip's earlier file, which `trimClip` does not do: it only shortens), and a
+      fine nudge. A selected group moved by a drag is moved by time only: moving it to another track is not built.
 - [ ] **Loop a clip: what is left.** Not heard (the scheduler's frames are unit-tested, no audio was played to hear the repeats). Not built: the loop end draggable on the clip in the arrangement, the repeats drawn on the clip, and audio clips looping.
 - [ ] **Overlap behaviour: what is left.** The rule is written down and pinned (docs/project-format.md, `tests/engine/ClipOverlap.test.js`): clips overlap freely and all play. Left: whether a person wants a way to clip the older clip or move one to a new lane when they overlap, which is a preference to add with the edit that needs it, and drawing an overlap so it can be seen on a lane.
-- [ ] **Piano roll in the dock** with zoom and scroll bound to the shared time model.
 - [ ] **Drum grid.** Step editor for a track whose target is a kit, using DrumKit.
 - [ ] **Audio editor.** Waveform view with start, end, gain and fade handles for one clip.
 - [ ] **Pattern clips** (GridSound's model): a reusable MIDI pattern placed on several tracks or times, edit once and all
@@ -327,7 +367,12 @@ Workflow alongside from Routing, and the launcher last.
 
 ### Automation
 
-- [ ] **Signature changes** are in the model and the file and are not played; the lane and the ruler do not show them.
+- [ ] **Signature changes: what is left.** Followed since 2026-12-19 by the position, the click, the transport message, the
+      ruler and lane bar lines, bar snapping and every arrangement label (`src/model/Bars.js`). Left: the piano roll counts bars
+      from its clip's start at one length (a change inside a clip is not shown there, and a clip may start mid-bar, so the
+      roll's own count needs a decision first); a nudge by "one bar" steps the transport's first signature's length; the
+      count-in counts the song's first signature wherever playing starts; and no way to add a change from the page (the
+      file, MIDI import and `setTransport` only).
 - [ ] **Lanes.** A signature lane; a range select and scale; a point's exact value typed in; checking the lanes at phone width;
       lanes for a plugin with no loaded profile are left out.
 - [ ] **Write, touch, latch and read modes.** openDAW records any write while the transport runs and latches until stop; copy
@@ -403,17 +448,17 @@ the page, it is research, not committed.
       ops.
 - [ ] **Markers, regions, region manager.** Drawn since 2026-12-19 (`src/ui/MarkerRow.js`): a lane of markers and one of
       regions above the ruler, each a button that goes there, F2 or a double click renames in place, Delete removes, the
-      menu offers the three, and Marker and Region in the toolbar add one at the playhead or over the loop range. Still to
-      do: a list view, keys that jump to the next or previous marker, loop a region, dragging one along the timeline, and
-      the signature and tempo shown beside them. The terms and the file format existed already.
-- [ ] **The scheduler and piano roll reading signature changes.**
+      menu offers the three, and Marker and Region in the toolbar add one at the playhead or over the loop range. [ and ]
+      go to the previous and next, 1 to 0 go to a numbered one, and L loops a region or up to the next marker (2026-12-19).
+      Still to do: a list view, dragging one along the timeline, and the signature and tempo shown beside them. The terms and the file format existed already.
 - [ ] **Reverse and normalize** as offline render ops on take bytes. Time stretch and pitch shift stay out until a DSP design
       exists (see Keyframe).
 
 ### Phase B. MIDI editing
 
 - [ ] **Velocity, CC and pitch-bend lanes: what is left.** Not heard: no plugin was listened to under a bend or a controller, including a controller set where a loop comes round or playing starts part way in (HUMANS.md). Not built: curves and ramps (events step), the lane under a clip in the arrangement, a lane for channel pressure, and `clip_transform_notes` leaving events alone.
-- [ ] **Record MIDI into a clip: what is left.** Not tried with a real MIDI keyboard (HUMANS.md). Not built: overdub into an existing clip, quantize on record, a visible "armed" state beside the selected-track fallback, and recording while looping into takes.
+- [ ] **Record MIDI into a clip: what is left.** Not tried with a real MIDI keyboard (HUMANS.md). Overdub and recording while looping were built 2026-12-19 (passes merge into one clip; Overdub writes into the clip a take meets). Not built: quantize on record, a visible "armed" state beside the selected-track fallback, and Overdub saved with the session (it is a page toggle; Reaper keeps a record mode per track, `I_RECMODE`, 7 for MIDI overdub).
+- [ ] **Takes, Reaper's default record mode** (the maintainer chose overdub first, 2026-12-19). REAPER here records in mode 0 (input) with "New recording splits existing items and adds takes" on (action 41330): each pass round a loop, and a take over an existing item, is kept as a take, the last one heard and the others chosen from. Needs takes on a clip in the model, the session format (vocabulary and shapes first), the interface and the scheduler. Then a take while looping without Overdub should make takes rather than merging.
 - [ ] **Chance on a note: what is left.** Built 2026-10-24 (`jig:chance`, `src/engine/Chance.js`, `setChance`, the roll's Chance and Set chance, `chance` on a note for the tools; seen in Chrome: all 8 notes of a looped clip set to 50% sounded 27 times in 56 over seven passes, a different count each pass). Left: hearing it; a lane under the notes to see and draw chances, as velocity has; chance on a controller event; a note's chance carried by Reel; MIDI export writes every note whatever its chance (said in the format document, not asked of a person); a screen reader pass on the half-filled mark.
 - [ ] **Quantize and transforms: what is left.** Not seen in Chrome: Down, Softer and Louder, touch, Quantize Strength below 100%, and Move: Starts and ends (unit-tested). A screen reader pass over the roll's grid, which now declares its extent (128 rows, row header as column 1): the long help text read on entering it may want shortening. Not built: snapping the keyboard cursor itself, more scales, and keeping the scale choice with the session.
 - [ ] **Step input and virtual keyboard: what is left.** Real touch on the on-screen keyboard (the browser tool has no touch input; a touch pointer is captured implicitly, which the release is there for, and a unit test covers it).
@@ -479,8 +524,8 @@ the page, it is research, not committed.
 - [ ] **Command palette.** Every Op reachable by name search over the one dispatcher, as WebMCP tools are. No palette-only
       commands.
 - [ ] **Keyboard shortcuts and profiles.** A searchable shortcut list, scoped rebinding with conflict checks, import and export
-      of named profiles, all from one binding store. The keys are hardcoded in the files that handle them today and only listed, not read, by `src/ui/KeyTable.js`. One good default plus
-      the machinery.
+      of named profiles, all from one binding store. The keys are hardcoded in the files that handle them today and only listed, not read, by `src/ui/KeyTable.js`. The default
+      is chosen (Reaper's, then Ableton's: docs/key-bindings.md, 2026-12-19); the machinery is left.
 - [ ] **Screensets, toolbar editor, big clock.** Saved panel layouts, an editable transport toolbar, a large timecode display.
       Layout is editor metadata, stored apart like node positions.
 - [ ] **Themes and high contrast.** A theme editor over CSS variables plus one tested high-contrast theme; the generated panel
@@ -552,15 +597,15 @@ covering one unused clause.
 
 0. **Files past 500 lines that are not split.** Split on 2026-10-24, each keeping its front door: `src/mcp/tools.js` (now `src/mcp/tools/`),
    `src/ops/OpDispatcher.js`, `src/model/Project.js`, `src/engine/Engine.js`, `src/ui/PianoRoll.js`, `web/app/Rack.js`, `src/rdf/ProjectReader.js`; all
-   are about 520 lines or fewer now. Left, and each is a decision: the Rust plugin sources (about 20 files, 500 to 1300 lines; a rebuild changes a module's
+   were about 520 lines or fewer then. `src/ui/PianoRoll.js` grew to 595 with the roll keys and was split again on 2026-12-19: the keys are `src/ui/RollKeys.js` (437 and 194). Left, and each is a decision: the Rust plugin sources (about 20 files, 500 to 1300 lines; a rebuild changes a module's
    digest, which every pin and signature on it names, so a source-only move is a change the maintainer should choose), `plugins/mop/opal/opal.c`
    (third-party, left unmodified by rule), the native adapter's C++ (`JigdawUI.cpp`, `Module.cpp`), `plugins/*/*-processor.js` ports of VST3 code, and
    the test files past 500 lines (`tests/ops/OpDispatcher.test.js` 1636, `tests/mcp/tools.test.js` 1239, `tests/ui/PianoRoll.test.js` 905, and others),
    which mirror `src/` and would follow the splits.
 
-1. **A note or audio clip that starts before the loop start is not heard on a later pass**, even when it is still sounding
-   across the loop start. The scheduler plays what starts inside each pass (`src/engine/Scheduler.js`). A DAW usually
-   retriggers it; deciding whether to is a musical choice, not a fix.
+1. **A note that starts before the loop start is not struck again on a later pass**, even when it is still sounding across
+   the loop start (`src/engine/Scheduler.js`). Audio clips are heard from the loop start on each pass since 2026-12-19, as
+   Reaper does; for a note, whether to retrigger is a musical choice, and Reaper does not by default.
 2. **A plugin editor's `jig:integrity` is not checked.** A browser cannot verify a frame's document against a digest the way it
    can a script, and fetching it first to check and then framing it is two fetches that can differ. The frame is sandboxed on
    the plugin's own origin either way; the digest is a claim nothing tests.

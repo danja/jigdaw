@@ -13264,6 +13264,7 @@ var vocabulary = Object.freeze({
     outputChannels: `${JIG}outputChannels`,
     renderQuantum: `${JIG}renderQuantum`,
     latencyFrames: `${JIG}latencyFrames`,
+    latencySeconds: `${JIG}latencySeconds`,
     tailFrames: `${JIG}tailFrames`,
     // Parameters
     automationRate: `${JIG}automationRate`,
@@ -13450,7 +13451,10 @@ var vocabulary = Object.freeze({
   pprops: Object.freeze({
     displayPriority: `${PPROPS}displayPriority`,
     // A port whose range is better read as ratios than as steps, such as a frequency: a panel places it on a log scale.
-    logarithmic: `${PPROPS}logarithmic`
+    logarithmic: `${PPROPS}logarithmic`,
+    // A port that is an action rather than a state, such as a meter's Reset: a press holds its maximum for one render
+    // quantum and then its default again (contract section 5.6). Drawn as a button, never saved, never automated.
+    trigger: `${PPROPS}trigger`
   })
 });
 
@@ -13520,6 +13524,7 @@ function readController(dataset2, port) {
   return asNumber(one(dataset2, binding, midi.controllerNumber));
 }
 function widgetFor(port) {
+  if (port.trigger) return "button";
   const twoScalePoints = port.scalePoints.length === 2;
   if (port.toggled || port.enumeration && twoScalePoints) return "switch";
   if (port.enumeration && port.scalePoints.length > 2) return "selector";
@@ -13584,6 +13589,8 @@ function readPort(dataset2, term2) {
     maximum: asNumber(one(dataset2, term2, lv2.maximum)),
     unit: asString(one(dataset2, term2, units.unit)),
     toggled: properties.includes(lv2.toggled),
+    // An action such as Reset rather than a state: pressed, never set, saved or automated (contract section 5.6).
+    trigger: properties.includes(pprops.trigger),
     // A frequency or a time is heard in ratios, so a panel places it on a log scale. Needs a minimum above zero (readLogarithmic).
     logarithmic: readLogarithmic(properties, dataset2, term2),
     enumeration: properties.includes(lv2.enumeration),
@@ -13656,6 +13663,8 @@ function readProfile(dataset2, { baseIRI } = {}) {
     outputChannels: asNumber(one(dataset2, subject, jig.outputChannels)) ?? 2,
     renderQuantum: asNumber(one(dataset2, subject, jig.renderQuantum)),
     latencyFrames: asNumber(one(dataset2, subject, jig.latencyFrames)) ?? 0,
+    // A delay that is a length of time, such as a lookahead, or null. Turned into frames by declaredLatencyFrames.
+    latencySeconds: asNumber(one(dataset2, subject, jig.latencySeconds)),
     tailFrames: asNumber(one(dataset2, subject, jig.tailFrames)),
     module: readResource(dataset2, one(dataset2, subject, jig.module), base, subject.value),
     processor: readResource(dataset2, one(dataset2, subject, jig.processor), base, subject.value),
@@ -14696,7 +14705,7 @@ var PROPERTY = new RegExp("^(" + [
   "text-transform",
   "white-space"
 ].join("|") + ")$");
-var ELEMENTS2 = /* @__PURE__ */ new Set(["section", "div", "span", "header", "footer", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "fieldset", "legend", "label", "output", "input", "select"]);
+var ELEMENTS2 = /* @__PURE__ */ new Set(["section", "div", "span", "header", "footer", "p", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "fieldset", "legend", "label", "output", "input", "select", "button"]);
 var DISPLAY = /* @__PURE__ */ new Set(["block", "inline", "inline-block", "flex", "grid", "contents"]);
 var POSITION = /* @__PURE__ */ new Set(["static", "relative", "absolute"]);
 var FAMILIES = /* @__PURE__ */ new Set(["sans-serif", "serif", "monospace", "system-ui", "ui-monospace", "ui-sans-serif", "ui-serif"]);
@@ -14886,9 +14895,9 @@ function parseHtml(text, DOMParserClass = globalThis.DOMParser) {
   return new DOMParserClass().parseFromString(text, "text/html");
 }
 var ATTRIBUTES2 = /* @__PURE__ */ new Set(["class", "id", "lang", "title", "aria-hidden", "data-param", "data-param-name", "data-param-text", "data-param-help"]);
-var PER_ELEMENT = { input: ["type"], label: ["for"] };
+var PER_ELEMENT = { input: ["type"], label: ["for"], button: ["type"] };
 var BOUND = ["data-param", "data-param-name", "data-param-text"];
-var KIND = { range: "dial", checkbox: "switch", select: "selector" };
+var KIND = { range: "dial", checkbox: "switch", select: "selector", button: "button" };
 function where(el) {
   const path = [];
   for (let node = el; node && node.tagName && node.tagName !== "BODY" && node.tagName !== "HTML"; node = node.parentElement) {
@@ -14900,6 +14909,7 @@ function where(el) {
 function kindOf(el) {
   const tag = el.tagName.toLowerCase();
   if (tag === "select") return "select";
+  if (tag === "button") return "button";
   if (tag === "input") return el.getAttribute("type");
   return null;
 }
@@ -14935,7 +14945,7 @@ function checkHtmlSkin(doc, ports, { prefix = "" } = {}) {
       const type = el.getAttribute("type");
       if (type !== "range" && type !== "checkbox") problems.push(`${at}: <input type=${type}> is not allowed`);
     }
-    if ((tag === "input" || tag === "select") && !el.hasAttribute("data-param")) problems.push(`${at}: <${tag}> without data-param is not allowed`);
+    if ((tag === "input" || tag === "select" || tag === "button") && !el.hasAttribute("data-param")) problems.push(`${at}: <${tag}> without data-param is not allowed`);
     if (tag === "select" && el.querySelector("option")) problems.push(`${at}: <select> has option children, which the host makes`);
     for (const attribute of BOUND) {
       const symbol = el.getAttribute(attribute);
@@ -14989,6 +14999,7 @@ function buildHtmlSkin(doc, profile, { document: document2, prefix, size = 0 }) 
       if (dropped.has(at) && child.hasAttribute("data-param")) continue;
       const made = document2.createElement(tag);
       copyAttributes(child, made, prefix);
+      if (tag === "button") made.setAttribute("type", "button");
       if (dropped.has(at)) for (const a2 of BOUND) made.removeAttribute(a2);
       into.append(made);
       const symbol = child.getAttribute("data-param");
@@ -17417,7 +17428,7 @@ function profileAsJsonLd(profile) {
       default: p.defaultValue,
       comment: p.comment ?? void 0,
       unit: p.unit ?? void 0,
-      portProperty: [p.toggled && vocabulary.lv2.toggled, p.enumeration && vocabulary.lv2.enumeration].filter(Boolean),
+      portProperty: [p.toggled && vocabulary.lv2.toggled, p.enumeration && vocabulary.lv2.enumeration, p.trigger && vocabulary.pprops.trigger].filter(Boolean),
       scalePoint: p.scalePoints.map((sp) => ({ label: sp.label, value: sp.value }))
     }))
   };
@@ -17463,6 +17474,7 @@ function createPluginFrame(document2, {
   onParameter,
   onGesture = () => {
   },
+  onTrigger = null,
   onRelay = () => {
   },
   onRefused = () => {
@@ -17514,6 +17526,15 @@ function createPluginFrame(document2, {
         if (!initialised) return;
         if (typeof message.symbol !== "string" || message.phase !== "begin" && message.phase !== "end") return;
         onGesture(message.symbol, message.phase);
+        return;
+      case "trigger":
+        if (!initialised || !onTrigger) return;
+        if (typeof message.symbol !== "string") return;
+        if (!inbound.take()) {
+          refuse("from the interface");
+          return;
+        }
+        onTrigger(message.symbol);
         return;
       case "resize": {
         if (!Number.isFinite(message.height)) return;
@@ -18020,7 +18041,7 @@ var HOST_SHEET = [
   ".visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}"
 ].join("");
 var clamp2 = (n2, low, high) => Math.min(high, Math.max(low, n2));
-function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
+function createHtmlSkinPanel(document2, skin, ports, onChange, { scope, onTrigger = null }) {
   const host = document2.createElement("div");
   host.className = "skin html-skin-host";
   host.id = `${scope}#skin-host`.replace(/[^\w-]/g, "_");
@@ -18053,6 +18074,10 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
   const labelFor = new Map([...skin.root.querySelectorAll("label[for]")].map((l) => [l.getAttribute("for"), l]));
   const namedByHost = new Set(skin.names.map((n2) => n2.element));
   for (const { element, port, kind } of skin.controls) {
+    if (kind === "button" && !onTrigger) {
+      element.remove();
+      continue;
+    }
     bound.add(port.symbol);
     const id = element.getAttribute("id");
     const label = id ? labelFor.get(id) : null;
@@ -18061,7 +18086,10 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope }) {
     }
     element.setAttribute("aria-label", port.name ?? port.symbol);
     if (!id) element.setAttribute("id", `${scope}#skin-${port.symbol}`.replace(/[^\w-]/g, "_"));
-    if (kind === "select") {
+    if (kind === "button") {
+      if (!element.textContent.trim()) element.textContent = port.name ?? port.symbol;
+      element.addEventListener("click", () => onTrigger(port.symbol));
+    } else if (kind === "select") {
       element.replaceChildren(...port.scalePoints.map((sp) => Object.assign(document2.createElement("option"), { value: String(sp.value), textContent: sp.label })));
       element.addEventListener("change", () => onChange(port.symbol, Number(element.value)));
       onValue(port.symbol, (value) => {
@@ -18245,7 +18273,7 @@ function createPad(document2, { pad, ports, onSet, id }) {
 }
 
 // src/ui/Panel.js
-function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {} } = {}) {
+function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {}, onTrigger = null } = {}) {
   const root = document2.createElement("section");
   root.className = "panel";
   const heading = document2.createElement("h3");
@@ -18297,7 +18325,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     if (!setters.has(symbol)) setters.set(symbol, []);
     setters.get(symbol).push(fn);
   };
-  const skinPanel = !skin ? null : skin.kind === "html" ? createHtmlSkinPanel(document2, skin, profile.ports, onChange, { scope }) : createSkinPanel(document2, { ...skin, ports: profile.ports }, onChange, { scope, ...skinLayout });
+  const skinPanel = !skin ? null : skin.kind === "html" ? createHtmlSkinPanel(document2, skin, profile.ports, onChange, { scope, onTrigger }) : createSkinPanel(document2, { ...skin, ports: profile.ports }, onChange, { scope, ...skinLayout });
   if (skinPanel) {
     root.append(skinPanel.element);
     root.classList.add("has-skin");
@@ -18332,8 +18360,28 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     padHandles.push({ pad, handle });
   });
   function addControl(grid, port, tag) {
+    if (port.widget === "button" && !onTrigger) return;
     const row = document2.createElement("div");
     row.className = `control control-${port.widget}`;
+    if (port.widget === "button") {
+      const press = document2.createElement("button");
+      press.type = "button";
+      press.id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, "_");
+      press.textContent = port.name ?? port.symbol;
+      press.addEventListener("click", () => onTrigger(port.symbol));
+      row.append(press);
+      if (port.comment) {
+        const words = document2.createElement("span");
+        words.className = "visually-hidden";
+        words.id = `${press.id}-help`;
+        words.textContent = port.comment;
+        press.setAttribute("aria-describedby", words.id);
+        press.title = port.comment;
+        row.append(words);
+      }
+      grid.append(row);
+      return;
+    }
     const label = document2.createElement("label");
     const id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, "_");
     label.setAttribute("for", id);

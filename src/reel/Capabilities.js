@@ -10,6 +10,7 @@
 export const SCRIPTABLE = Object.freeze({
   load: 'plugin_load',
   set: 'parameter_set',
+  press: 'parameter_trigger',
   ramp: 'envelope_add',
   connect: 'connection_add',
   launch: 'launcher_launch',

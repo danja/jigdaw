@@ -47,6 +47,7 @@ export const FROM = Object.freeze({
   // Making a piece: recording, playing in, tapping a tempo, moving notes and sound in and out.
   '#record': 'standard',
   '#record-midi': 'standard',
+  '#record-overdub': 'standard',
   '#tap-tempo': 'standard',
   '#signature-group': 'standard',
   '#midi-in': 'standard',

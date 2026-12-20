@@ -49,7 +49,7 @@ export function createPluginValidator (loader) {
       }
       return {
         ok: true,
-        ports: profile.ports.map(p => ({ symbol: p.symbol, name: p.name, unit: p.unit ?? null, minimum: p.minimum, maximum: p.maximum, defaultValue: p.defaultValue }))
+        ports: profile.ports.map(p => ({ symbol: p.symbol, name: p.name, unit: p.unit ?? null, minimum: p.minimum, maximum: p.maximum, defaultValue: p.defaultValue, trigger: p.trigger === true }))
       }
     } catch (error) {
       if (error instanceof LoadError) return { ok: false, message: error.message, step: error.step ?? null }

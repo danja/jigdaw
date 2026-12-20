@@ -13,6 +13,9 @@
 // project-format.md's rule. That is what makes a tempo change insertable in the
 // middle without rewriting anything.
 
+import { tempoMap } from '../model/ProjectRules.js'
+import { createBars } from '../model/Bars.js'
+
 const MINUTE = 60
 // A smooth tempo leg is drawn as this many straight legs, which keeps seconds and beats exactly invertible.
 const SMOOTH_LEGS = 16
@@ -54,6 +57,7 @@ export class Transport {
   #sampleRate
   #beatsPerBar
   #beatUnit
+  #bars
   #loop
 
   constructor ({
@@ -61,6 +65,7 @@ export class Transport {
     sampleRate = 48000,
     beatsPerBar = 4,
     beatUnit = 4,
+    signaturePoints = [],
     loopStart = 0,
     loopEnd = 0,
     loopEnabled = false
@@ -69,6 +74,7 @@ export class Transport {
     this.#sampleRate = sampleRate
     this.#beatsPerBar = beatsPerBar
     this.#beatUnit = beatUnit
+    this.#bars = createBars({ beatsPerBar, beatUnit, signaturePoints })
     this.#loop = { start: loopStart, end: loopEnd, enabled: loopEnabled && loopEnd > loopStart }
   }
 
@@ -77,6 +83,8 @@ export class Transport {
   get loop () { return { ...this.#loop } }
   get beatsPerBar () { return this.#beatsPerBar }
   get beatUnit () { return this.#beatUnit }
+  /** Where the bars are, through every signature change (src/model/Bars.js). */
+  get bars () { return this.#bars }
 
   /** The leg a beat falls in: its start point, and the tempo it ends on (null when it holds). */
   #leg (index) {
@@ -151,35 +159,53 @@ export class Transport {
    * context did. The two differ after a stop and restart, and using the wrong
    * one is the class of bug contract section 7 exists to prevent.
    */
-  positionAtElapsed (elapsedFrames, { startBeat = 0 } = {}) {
+  positionAtElapsed (elapsedFrames, { startBeat = 0, playedFrom } = {}) {
     const startSeconds = this.secondsAtBeat(startBeat)
     let absolute = startSeconds + elapsedFrames / this.#sampleRate
+    // How many times this play has come round the loop: a recording uses it to put what was played on one timeline.
+    let pass = 0
 
-    if (this.#loop.enabled) {
+    // `playedFrom` is where in the song, in seconds, this play began; a stopped transport's cue is its own start.
+    if (this.loopsFrom(playedFrom ?? startSeconds)) {
       const loopStartSeconds = this.secondsAtBeat(this.#loop.start)
       const loopEndSeconds = this.secondsAtBeat(this.#loop.end)
       const length = loopEndSeconds - loopStartSeconds
       // Wrapped by modulo rather than by stepping, so a transport left running
       // for an hour costs the same as one that just started.
-      if (length > 0 && absolute >= loopEndSeconds) {
+      if (absolute >= loopEndSeconds) {
+        pass = Math.floor((absolute - loopStartSeconds) / length)
         absolute = loopStartSeconds + ((absolute - loopStartSeconds) % length)
       }
     }
 
     const beat = this.beatAtSeconds(absolute)
+    const at = this.#bars.at(beat)
     return {
       beat,
+      pass,
       seconds: absolute,
       tempo: this.tempoAtBeat(beat),
       beatsPerFrame: this.beatsPerFrame(beat),
-      bar: Math.floor(beat / this.#beatsPerBar),
-      beatInBar: beat % this.#beatsPerBar
+      bar: at.bar,
+      beatInBar: at.beatInBar,
+      timeSignature: { beatsPerBar: at.beatsPerBar, beatUnit: at.beatUnit }
     }
   }
 
+  /**
+   * Whether a play that begins at song `seconds` comes round the loop. Only one that begins before the loop end does, as in
+   * Reaper: started at or after it, playing goes on through the song. The one rule for the scheduler, the click, a script's
+   * clock and the position read-out, so what is heard and what is shown cannot disagree.
+   */
+  loopsFrom (seconds) {
+    if (!this.#loop.enabled) return false
+    const loopEndSeconds = this.secondsAtBeat(this.#loop.end)
+    return loopEndSeconds > this.secondsAtBeat(this.#loop.start) && seconds < loopEndSeconds
+  }
+
   /** The message a processor receives each quantum. messaging.md section 1.2. */
-  messageAt (elapsedFrames, { frame, playing = true, startBeat = 0 } = {}) {
-    const position = this.positionAtElapsed(elapsedFrames, { startBeat })
+  messageAt (elapsedFrames, { frame, playing = true, startBeat = 0, playedFrom } = {}) {
+    const position = this.positionAtElapsed(elapsedFrames, { startBeat, playedFrom })
     return {
       type: 'transport',
       playing,
@@ -187,7 +213,8 @@ export class Transport {
       beat: position.beat,
       beatsPerFrame: position.beatsPerFrame,
       tempo: position.tempo,
-      timeSignature: { beatsPerBar: this.#beatsPerBar, beatUnit: this.#beatUnit },
+      // The signature in force where the quantum starts.
+      timeSignature: position.timeSignature,
       loop: this.#loop.enabled ? { start: this.#loop.start, end: this.#loop.end } : null
     }
   }
@@ -195,15 +222,13 @@ export class Transport {
   /** Build one from a project's transport, so the two cannot disagree. */
   static fromProject (project, sampleRate) {
     const t = project.transport
-    // A tempo envelope, when there is one with points, is the tempo map: its curves say how the tempo
-    // moves between points (docs/project-format.md). Without one, the transport's own points hold.
-    const envelope = (project.envelopes ?? []).find(e => e.target.kind === 'tempo' && e.points.length > 0)
-    const tempoPoints = envelope ? envelope.points.map(p => ({ atBeat: p.atBeat, bpm: p.value, curve: p.curve })) : t.tempoPoints
+    const tempoPoints = tempoMap(project)
     return new Transport({
       tempoPoints,
       sampleRate,
       beatsPerBar: t.beatsPerBar,
       beatUnit: t.beatUnit,
+      signaturePoints: t.signaturePoints,
       loopStart: t.loopStart,
       loopEnd: t.loopEnd,
       loopEnabled: t.loopEnabled

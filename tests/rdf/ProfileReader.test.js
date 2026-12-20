@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { resolve } from 'node:path'
 import { parseTurtleFile as parseTurtle } from '../../src/validate/files.js'
-import { readProfile, findSubject, widgetFor, resolveLocation } from '../../src/rdf/ProfileReader.js'
+import { readProfile, findSubject, widgetFor, resolveLocation, declaredLatencyFrames } from '../../src/rdf/ProfileReader.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const at = p => resolve(root, p)
@@ -355,6 +355,53 @@ describe('port order', () => {
     expect(profile.ports.every(p => p.paramIndex == null)).toBe(true)
     const symbols = profile.ports.map(p => p.symbol)
     expect(symbols).toEqual([...symbols].sort((a, b) => a.localeCompare(b)))
+  })
+})
+
+describe('a declared latency', () => {
+  const read = async line => {
+    const { parseText } = await import('../../src/rdf/parse.js')
+    const dataset = await parseText([
+      '@prefix jig: <http://purl.org/stuff/jigdaw/> .',
+      `<> a jig:WebPlugin ${line} .`
+    ].join('\n'), 'urn:test')
+    return readProfile(dataset)
+  }
+
+  it('in seconds is a length of time, so it is a different number of frames at each sample rate', async () => {
+    const profile = await read('; jig:latencySeconds 0.002')
+    expect(profile.latencySeconds).toBe(0.002)
+    expect(declaredLatencyFrames(profile, 48000)).toBe(96)
+    expect(declaredLatencyFrames(profile, 44100)).toBe(88)
+  })
+
+  it('in frames is the same count at every rate, and none at all is no latency', async () => {
+    const fft = await read('; jig:latencyFrames 1024')
+    expect(fft.latencySeconds).toBe(null)
+    expect(declaredLatencyFrames(fft, 48000)).toBe(1024)
+    expect(declaredLatencyFrames(fft, 44100)).toBe(1024)
+    expect(declaredLatencyFrames(await read(''), 96000)).toBe(0)
+  })
+})
+
+describe('a trigger port', () => {
+  const read = async (trigger = true) => {
+    const { parseText } = await import('../../src/rdf/parse.js')
+    const dataset = await parseText([
+      '@prefix jig: <http://purl.org/stuff/jigdaw/> .',
+      '@prefix lv2: <http://lv2plug.in/ns/lv2core#> .',
+      '@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .',
+      '<> a jig:WebPlugin ; lv2:port <#reset> .',
+      '<#reset> a lv2:InputPort , lv2:ControlPort ;',
+      '  lv2:symbol "reset" ; lv2:name "Reset" ;',
+      `  lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ; lv2:portProperty lv2:toggled${trigger ? ' , pprops:trigger' : ''} .`
+    ].join('\n'), 'urn:test')
+    return readProfile(dataset).ports[0]
+  }
+
+  it('is read as a trigger and drawn as a button, even where it is also toggled', async () => {
+    expect(await read()).toMatchObject({ trigger: true, widget: 'button' })
+    expect(await read(false)).toMatchObject({ trigger: false, widget: 'switch' })
   })
 })
 

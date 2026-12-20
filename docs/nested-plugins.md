@@ -105,7 +105,7 @@ and the automation names. The terms new to composites are `jig:CompositePlugin`,
 | `jig:member` | the composite | at least one | a member, by an IRI that is a fragment of the composite's |
 | `jig:connection` | the composite | at least one | a wire between members, or between a member and the boundary |
 | `lv2:port` | the composite | any number | a control the composite offers, with `jig:drives` |
-| `jig:processor`, `jig:module`, `jig:ui`, `jig:latencyFrames`, `jig:tailFrames` | the composite | MUST NOT appear | a composite has no code of its own, and its latency and tail are derived (section 7.4) |
+| `jig:processor`, `jig:module`, `jig:ui`, `jig:latencyFrames`, `jig:latencySeconds`, `jig:tailFrames` | the composite | MUST NOT appear | a composite has no code of its own, and its latency and tail are derived (section 7.4) |
 
 A composite SHOULD declare `trn:format trn:Jig` and not `trn:WebAudio`, which plugin-universe has deprecated and maps only on ingest: its own shape
 rejects the raw term. The reference composite was checked against plugin-universe's shapes on 2026-10-02 and conforms, which is what
@@ -235,7 +235,7 @@ feedback loop that crosses a composite's boundary is reported at the composite a
 
 ### 7.4 Latency and tails are derived
 
-A composite MUST NOT declare `jig:latencyFrames` or `jig:tailFrames`. Both are computed from the members and move when a member's `latency`
+A composite MUST NOT declare `jig:latencyFrames`, `jig:latencySeconds` or `jig:tailFrames`. They are computed from the members and move when a member's `latency`
 message moves them, so a declared figure could only be wrong.
 
 **Compensation is exact, because it is done on the flat graph.** [latency.md](latency.md) section 3 aligns the paths in a graph by the

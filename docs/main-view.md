@@ -4,9 +4,10 @@
 and the rejected alternatives were worked out now from the code and the project's rules, not recovered from the
 time, so read them as the case for the layout and not as a record of a meeting.
 
-The main view is one screen with five parts: a transport bar across the top, a plugin browser down the left, a
-header column and a lane area for the tracks, a dock under the lanes for whatever is selected, and a row of tabs
-that swaps the arrangement for the plugin rack, the routing matrix, the mixer and the script. Each part is
+The main view is one screen with six parts: a bar across the top for the session (Show, input, edit, file), a
+plugin browser down the left, a header column and a lane area for the tracks, a dock under the lanes for whatever
+is selected, a row of tabs that swaps the arrangement for the plugin rack, the routing matrix, the mixer and the
+script, and a transport bar at the foot of the window, as in Reaper, which stays there while the page scrolls. Each part is
 built by one module in `src/ui/`, so the layout can change without the parts changing.
 
 ## What was decided

@@ -12,8 +12,16 @@ starts on the simple page.
 
 ## Playing
 
-- Play, Stop and Loop in the transport bar, a tempo field, a time signature field, a position
-  readout and a level meter. The loop can be drawn on the timeline and is played as a loop.
+- Play, Stop and Loop in the transport bar at the foot of the window, as in Reaper, with the position in large
+  figures beside them and the tempo and time signature at the right; it stays there while the page scrolls. Save,
+  Open, Undo and the level meter are in the bar at the top. The loop can be drawn on the timeline and is played as a loop.
+  As in Reaper, where the loop is linked to the time selection, a drag on an empty part of a lane sets the loop, and
+  Shift with a drag there moves it; a double click there still adds a clip.
+  As in Reaper, only a play that crosses the loop end from before it comes round: one started at or after the loop end
+  plays on through the song, and the position shows where it is (`Transport.loopsFrom`, used by the notes, the audio
+  clips, the click, a script's clock and the position alike). An audio clip that crosses the loop start is heard from
+  there on every pass, and a play or seek that lands inside an audio clip plays the rest of it; a note that began before
+  either is not struck late.
 - Record keeps each track as it was heard as an audio clip, in one edit, so one undo takes the pass
   back out.
 - Web MIDI input plays into the armed track, or the selected one when none is armed, with a note
@@ -30,32 +38,60 @@ starts on the simple page.
 
 ## The track view
 
-- **Tracks.** Rename, colour, lane sizes (set by plus and minus, the lane menu or Expand, or drag the bottom edge of a lane to any height; Escape cancels the drag), Level and Pan as small knobs in the row with Mute and Solo, an FX button after Solo that shows that lane's plugins under it (there only for a lane that has some), reorder (Alt with Up or Down on a name), select several
+- **Tracks.** Rename, colour, lane sizes (set by Page Up and Page Down on the track name, the lane menu or Expand, or drag the bottom edge of a lane to any height; Escape cancels the drag), Level and Pan as small knobs in the row with Mute and Solo, an FX button after Solo that shows that lane's plugins under it (there only for a lane that has some), reorder (Alt with Up or Down on a name), select several
   and edit them together, delete with their plugins in one undoable step. A track says its own latency
   and how much it was delayed to line up with the others.
+- **Go to a position.** A click on the bar and beat readout, or Ctrl or Cmd + J anywhere (Reaper's Jump to time), opens a
+  field: a bar and beat (`5.3`, or `5.3.50` for half way through the beat) or minutes and seconds (`1:20.5`, read through the
+  tempo map), then Enter. A position it cannot read keeps the field open, marked invalid, with the reason. Seen in Chrome on
+  2026-12-19 with real keys and a real click.
+- **Moving and setting the loop.** A drag on the loop brace moves the whole loop at its length, and Alt with Left or Right
+  on either edge does the same from the keyboard. L on a focused region loops it, and L on a marker loops up to the next
+  marker (as Reaper selects between two markers); both are in their menus too. Seen in Chrome on 2026-12-19: a real 8-beat
+  drag moved 4 to 12 onto 12 to 20, and L on a region looped it.
+- **Trigger buttons.** A port marked `pprops:trigger` (contract section 5.6), such as DrumGen's New, Mutate and Fill, is a
+  button on the panel and in an HTML skin, `press beats.fill` in a script, and a `trigger` message from a plugin's own
+  editor (JigMeter's Reset, seen working in Chrome by a real click on 2026-12-19). A press holds the maximum for exactly one
+  render quantum, scheduled in whole frames, and is never saved, undone, automated or offered for modulation. Pressed in
+  Chrome by Enter and by a click on 2026-12-19: each scheduled 1 then 0 exactly 128 frames apart, and the revision did not move.
 - **Markers and regions.** A lane of named markers and one of named regions above the ruler, as a DAW shows the sections
   of a piece. Each is a button: Enter or a click moves the playhead there, F2 or a double click renames it in place,
   Delete removes it, and the menu offers the same. Marker adds one at the playhead and Region one over the loop range
   (offered only while there is a loop range). A lane is left out while it has nothing in it. Seen in Chrome on
   2026-12-19 with real keys and a real click, on Glass Hours, whose six markers and six regions were saved and read
   before this but never drawn.
+- **Tempo and signature lane.** Under the markers, the tempo and the time signature where they change ("104 4/4" at bar
+  1, "140 7/8" further on, an arrow where a tempo is reached by a ramp), read from the same tempo map the engine plays,
+  so a tempo automation lane is what it says. A list a screen reader can walk, each entry with its bar and beat. Bars
+  follow a signature change everywhere in the arrangement: the ruler, the bar lines, the position, the click's accent,
+  snapping to the bar and every "bar 3 beat 2" a label says. The piano roll still counts its clip's bars at one length.
+- **Clip names.** A clip can be named (`rdfs:label` in the file): F2 or Rename in its menu opens a field over it, Enter
+  keeps the name, Escape cancels, and an empty name takes it away. The name is shown before what the clip holds and
+  said first. Split, duplicate, copy and paste keep it, and a locked clip can still be renamed.
 - **Timeline.** A ruler with zoom, a snap grid (bar, beat, halves, quarters, eighths, off), a loop row with
   a draggable brace, and a playhead that follows and stops following when you scroll.
 - **Dock.** A panel under the lanes that follows the selection: a MIDI clip opens the piano roll, an audio
   clip its numbers, a track its chain and routing, a plugin its ports and connections.
 - **Clips.** MIDI and audio, added from a lane, imported from a file, or recorded. Move and resize by drag
-  or by keys. Split at the playhead (S), duplicate (D), mute (M), lock (L), trim the start or end to the
-  playhead ([ and ]), copy, cut and paste (Ctrl or Cmd with C, X and V), delete, colour. Each is one edit
+  or by keys; drag the left edge to trim the start, and drag one of several selected clips to move them all, as one
+  undo (Escape during either puts them back). A drag that starts in the empty space below the tracks draws a box, and
+  the clips it touches are chosen (with Shift, added); Escape puts the choice back. A click without a drag chooses the
+  clip under it, and where there is none does nothing. With one clip chosen, Ctrl (Cmd) and a drag on an empty lane
+  draws a copy of it over that span; drawn longer, a MIDI copy repeats the clip and an audio copy stops at its length. Split at the playhead (S), duplicate (Ctrl+D), mute (Alt+M), lock (L),
+  trim the start or end to the playhead ([ and ]), copy, cut and paste (Ctrl or Cmd with C, X and V), delete, colour. Each is one edit
   and one undo, with a button for each above the lanes for a phone. Cuts and trims snap to the grid.
   Audio clips have fades in and out, straight lines in level.
-- **Piano roll.** Draw, move, resize and delete notes with the pointer or the keyboard, with an audition.
+- **Piano roll.** Draw, move, resize and delete notes with the pointer or the keyboard, with an audition. Its keys are
+  Reaper's MIDI editor's: Ctrl with the arrows moves notes, S splits, Ctrl+D duplicates, I inserts, Q quantizes, Ctrl+Space
+  chooses. It pages along with the playhead while the arrangement's Follow is on.
   Whole-note edits sit above the grid, each one edit and one undo: quantize, transpose, softer and louder, reverse, invert, humanize,
   legato (each note held until the next starts) and strum (each chord rolled upward by a sixteenth).
 
-- **Keys list.** A Keys button and F1 open a dialog listing the keyboard shortcuts by what has to be focused (a clip, a track
-  name, a chain plugin, an envelope point, the script box, the Browser, or anywhere). The list is data (`src/ui/KeyTable.js`) and
-  `tests/ui/KeyTable.test.js` fires each row's keys at the real control, so a listed key that does nothing fails. Keys in the piano
-  roll and the timeline are not listed yet, and the dialog says so.
+- **Keys, Reaper's by default.** Space plays and stops, R loops, M adds a marker, [ and ] go between markers, Ctrl+J goes to a
+  position, and a clip duplicates with Ctrl+D and mutes with Alt+M; where Reaper has no key, Ableton's. Which key comes from
+  where, and the few Jiggy chose, is [key-bindings.md](key-bindings.md). A Keys button, F1 and ? open a dialog listing them by
+  what has to be focused. The list is data (`src/ui/KeyTable.js`) and `tests/ui/KeyTable.test.js` fires each row's keys at the
+  real control, and holds the keys a context menu shows to the same list, so a listed key that does nothing fails.
 
 ## Plugins and routing
 
@@ -127,7 +163,7 @@ starts on the simple page.
 - **Start screen.** An empty arrangement offers Play a tune (the bundled presets, the same names as the simple page), Start a new piece (a track with a sound, an empty track, find a plugin), From a template (shown only when some are saved) and Open a saved piece, each a button under its own heading. See [learning-curve.md](learning-curve.md). Seen in Chrome on 2026-10-26.
 - **Add a track.** Add track in the arrangement, and "A track with a sound" on the start screen, open a dialog of the instruments this host can run. The sounds are listed as Instruments, Make notes for me (a generator and an instrument on one track: a bass line, a melody), Drums and Voice (a microphone). Hear plays four notes through a trial track that is taken away again (never an undo step), Add keeps the sound on a new track as one undo step, and An empty track and Cancel are there too. A drum sound can be a kit played by a beat generator ("DrumKit with DrumGen"): the two are loaded and joined on one track, a key or a clip plays the kit, Play runs the beat, and the Plugins tab opens on the Feel pad. Seen in Chrome on 2026-10-26, with the level measured on the trial track. See [learning-curve.md](learning-curve.md).
 - **The transport in groups.** The bar is named groups (Sounds and help, Play, Tempo and time, Input, Edit, File, Output) so a screen reader says where a control is. Play, Stop, Record, Save and Open show their words beside the icon (not below 480px), and Panic, Stems and Install are under More, which Advanced draws. Seen in Chrome on 2026-10-26. See [learning-curve.md](learning-curve.md).
-- **Repeating a clip.** A MIDI clip has a loop mark at its top right: drag it to repeat the clip to a longer length, or press R to repeat it once more, or use Repeat once more and Stop repeating on its menu. A repeated clip draws its notes again for each repeat and a line where each starts, and a repeat is one undo step. Seen in Chrome on 2026-10-26. See [learning-curve.md](learning-curve.md).
+- **Repeating a clip.** A MIDI clip has a loop mark at its top right: drag it to repeat the clip to a longer length, or press Ctrl+L to repeat it once more, or use Repeat once more and Stop repeating on its menu. A repeated clip draws its notes again for each repeat and a line where each starts, and a repeat is one undo step. Seen in Chrome on 2026-10-26. See [learning-curve.md](learning-curve.md).
 - **Light and dark themes.** The studio, the simple page and the Reel page are light until a person chooses, and the Theme control in Settings offers Light, Dark and Match my device, kept in this browser and shared by those pages. The colours are tokens set once per theme, so a rule that wrote a colour of its own is a test failure, and `tests/web/Theme.test.js` computes the contrast of the text, line and outline pairs in both themes (4.5 to 1 for text, 3 to 1 for a line). The test found white on the dark theme's accent blue at 4.0 to 1, which is why that blue is slightly darker than it was. Not themed: the plugin gallery page, and a plugin's own interface or skin, which draws its own colours. Seen in Chrome on 2026-10-26.
 - **Primary controls.** A plugin's profile can rank its ports with `pprops:displayPriority` (LV2's own term, higher matters more). The generated panel draws the ranked ports first as one flat row of knobs, highest first, and puts the others under a "More controls (N)" disclosure with their groups; a profile that ranks none, or all, is drawn whole. DrumKit ranks 14 of its 75 (the master controls and each voice's level). Seen in Chrome on 2026-10-26, loading the local copy. See [plugin-profiles.md](plugin-profiles.md).
 - **Help for a control.** A plugin's port can carry an `rdfs:comment`, one sentence. The generated panel shows it in a line under the heading while the control is hovered or focused, with the control's name in bold, and gives it to a screen reader as the control's description. Escape puts it away and moves nothing. A plugin with no comments gets no line. Pulse, DrumKit, BassGen, DrumGen, MelGen, Moka, Monochord, Canticle and Mop have help and rank their main controls. Seen in Chrome on 2026-10-26. See [plugin-profiles.md](plugin-profiles.md).
@@ -178,7 +214,7 @@ starts on the simple page.
 - **A plugin's text** (a lyric for Sam, a `.scl` for Retune) is a text area in its generated panel, with its limit in bytes, an Apply button and Ctrl+Enter, on the full page and the simple page. It shows what the plugin has loaded and keeps what you have typed and not applied.
 - **Folders** have a bar with a hide and show button, Move up and Move down, and a grip to drag the whole folder to another row. A track's grip and a folder's grip can also drop onto another folder's bar, which lands above that folder's first track when dragged up and just above its bar when dragged down, never inside it. That is the way onto a collapsed folder, whose rows are not drawn. Whether a folder is hidden is saved with the session.
 - **Loop a clip** repeats a MIDI clip's first beats to fill its length. Type a loop length in the note roll (Loop, Clear loop), and the clip plays, exports to a MIDI file and is announced to a screen reader as looping. A note that starts after the loop end is kept and not played while the loop is set. Splitting a looped clip, or trimming its start, writes the repeats into the notes and clears the loop.
-- **Rec MIDI** plays the transport and keeps what you play on a MIDI keyboard (the armed tracks, or the selected one) or the on-screen keys as one MIDI clip per track, from where the take began and a whole number of bars long, with the pitch bend wheel and controllers kept as events. Stop ends it too, and one undo takes the take back. It is separate from Record, which keeps audio.
+- **Rec MIDI** plays the transport and keeps what you play on a MIDI keyboard (the armed tracks, or the selected one) or the on-screen keys as one MIDI clip per track, from where the take began and a whole number of bars long, with the pitch bend wheel and controllers kept as events. Stop ends it too, and one undo takes the take back. It is separate from Record, which keeps audio. While the loop is on, every pass round it is kept in one clip over the loop, a note held across the loop end cut there. **Overdub**, beside it, writes a take into the MIDI clip it meets (growing the clip to hold it, and writing out a looped clip's repeats) instead of a new clip on top, as Reaper's MIDI overdub record mode does; a locked clip is left alone and the take gets its own. Reaper's default instead keeps each pass as a take, which Jiggy does not have yet.
 - **Import MIDI** adds each part of a format 0 or 1 Standard MIDI File as a new track with one clip from beat zero, in one edit
   (one undo). A project with no MIDI clips yet also takes the file's tempo and time signature changes; one that already has
   music keeps its own and only gains the notes, and the log says which. A file that counts time in frames, is cut short, or
@@ -218,7 +254,7 @@ starts on the simple page.
 
 ## For agents
 
-- **67 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **68 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

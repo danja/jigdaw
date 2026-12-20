@@ -8,7 +8,7 @@
 //
 //   Left and Right move a clip by a beat. Shift with them makes it shorter or
 //   longer by a beat. Enter opens it. Delete removes it. S cuts it in two at
-//   the playhead, D puts a copy straight after it, M mutes or unmutes it, L locks or unlocks it, [ and ] trim its start or its end to the playhead, and Ctrl+C and Ctrl+X copy or cut
+//   the playhead, Ctrl+D puts a copy straight after it, Alt+M mutes or unmutes it, L locks or unlocks it, [ and ] trim its start or its end to the playhead, and Ctrl+C and Ctrl+X copy or cut
 //   the clip (or the selected clips) and Ctrl+V pastes at the playhead.
 //
 // A drag moves a clip by whole beats, and a drag on its right edge resizes it.
@@ -42,15 +42,21 @@ import { createMasterRow } from './MasterRow.js'
 import { createReorder } from './TimelineReorder.js'
 import { createLoopRow } from './LoopRow.js'
 import { createMarkerRow } from './MarkerRow.js'
+import { createTempoRow, tempoMarks, TEMPO_PX } from './TempoRow.js'
 import { createRuler } from './Ruler.js'
 import { createTimelineTools } from './TimelineTools.js'
 import { Selection } from '../model/Selection.js'
 import { barBeat, describeClip } from './ClipText.js'
 import { createClipButton } from './ClipButton.js'
+import { attachMarquee } from './Marquee.js'
 import { createLaneResize } from './LaneResize.js'
 import { attachMenu } from './ContextMenu.js'
 import { TimeView, DEFAULT_PIXELS_PER_BEAT } from './TimeView.js'
 import { DEFAULT_LANE_SIZE } from '../model/EditorState.js'
+import { uniformBars } from '../model/Bars.js'
+
+/** The closest two bar lines on a lane may be, in pixels, before only every few bars is drawn. */
+const MIN_BAR_LINE_GAP_PX = 8
 
 // The text a clip says about itself is ClipText.js and the clip itself is ClipButton.js; both are re-exported here so
 // callers keep one front door.
@@ -71,7 +77,7 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  *   Optional: without `onLaneHeight` a lane has no grip.
  * - `onLoops()`: open the loop library. Optional: without it the toolbar has no Loops button.
  * - `onRepeat(clipId, lengthBeats)` and `onStopRepeat(clipId)`: make a MIDI clip that long by repeating its pattern, and stop it
- *   repeating. Optional: without `onRepeat` a clip has no loop handle, no R key and no repeat menu items.
+ *   repeating. Optional: without `onRepeat` a clip has no loop handle, no Ctrl+L key and no repeat menu items.
  * - `onOpen(clipId)` and `onRemove(clipId)`.
  * - `onSplit(clipId)` and `onDuplicate(clipId)`: the page knows the playhead.
  * - `onLock(clipId, locked)`: protect a clip from being moved, edited or deleted.
@@ -81,7 +87,8 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * - `onEnvelope(envelopeId, points)` and `onRemoveEnvelope(envelopeId)`: an automation lane edited, or taken away.
  * - `onMoveInChain(nodeId, delta)`: move a plugin one place earlier (-1) or later (1) in its audio chain.
  * - `onBypass(nodeId, bypassed)`: take a plugin out of the signal, or put it back.
- * - `onTrim(clipId, edge)`: shorten a clip to the playhead, from its 'start' or its 'end'.
+ * - `onTrim(clipId, edge, atBeat)`: shorten a clip from its 'start' or its 'end', to `atBeat` (a drag of its left edge) or,
+ *   without it, to the playhead.
  * - `onChannel(trackId, change)`: level, pan, mute or solo, the part that changed.
  * - `onArm(trackId, on)`: take MIDI input, or stop.
  * - `onMoveTrack(trackId, delta)`: move a track up (-1) or down (1).
@@ -90,11 +97,19 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * - `onAddTrack()`: add an empty track. Optional: without it the toolbar has no Add track.
  * - `onDuplicateTrack(trackId)`: copy a track with its plugins. Optional: without it a track has no Duplicate button.
  * - `onSetLoop({ start, end })`: a new loop range in beats, which the page also turns on.
+ * - `onDrawCopy(clipId, trackId, start, end)`: Ctrl (Cmd) with a drag on an empty lane, with one clip chosen, draws a copy of
+ *   it over that span, as in Reaper. Optional: without it the drag does nothing.
  * - `onAddMarker()` and `onAddRegion()`: a marker at the playhead and a region over the loop range, from the toolbar.
  *   `onRenameMarker(kind, id, label)` and `onRemoveMarker(kind, id)` change one, where `kind` is 'marker' or 'region'.
  *   Optional, all four together, and only with `onSeek`: without them there is no row of markers and regions.
+ *
+ * - `onRenameClip(clipId, label)`: name a clip, or take its name away with null. Optional: without it a clip has no Rename.
+ *
+ * `draw` takes `tempo`, `{ tempoPoints, beatsPerBar, beatUnit, signaturePoints }`, for the lane that says the tempo and the
+ * signature where they change, or null for none; and `bars`, the project's bar map (src/model/Bars.js), so the ruler, the bar
+ * lines, every "bar 3 beat 2" and snapping to the bar follow signature changes. Without it, every bar is `beatsPerBar` long.
  */
-export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onRenameClip = null, onDrawCopy = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== 'function') throw new Error(`createTimeline needs ${name}`)
   }
@@ -148,10 +163,17 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   const masterRow = createMasterRow(document, { onChange: onEnvelope, onRemove: onRemoveEnvelope, onAutomate: onAutomateMaster, view })
   const ppb = () => view.pixelsPerBeat
   const bpb = () => lastArgs?.beatsPerBar ?? 4
-  const snapBeat = (beat, e) => view.snap(beat, bpb(), { bypass: e?.altKey })
-  const loopRow = createLoopRow(document, { view, bpb, onSetLoop, snapBeat })
-  const markerRow = marking ? createMarkerRow(document, { view, bpb, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, menu }) : null
-  const tops = markerRow ? [markerRow.element] : []
+  // The project's bar map, through signature changes, or bars of one length where the page gave only `beatsPerBar`.
+  const barMap = () => lastArgs?.bars ?? uniformBars(bpb())
+  const snapBeat = (beat, e) => view.snap(beat, barMap(), { bypass: e?.altKey })
+  const loopRow = createLoopRow(document, { view, bpb, bars: barMap, onSetLoop, snapBeat })
+  const markerRow = marking ? createMarkerRow(document, { view, bpb, bars: barMap, onSeek, onRename: onRenameMarker, onRemove: onRemoveMarker, onLoop: range => onSetLoop(range), menu }) : null
+  const tempoRow = createTempoRow(document, { view, bpb, bars: barMap })
+  // The markers, the regions and the tempo, stuck to the top of the lanes together, with the ruler and the loop under them.
+  const marksBlock = document.createElement('div')
+  marksBlock.className = 'timeline-marks'
+  marksBlock.append(...(markerRow ? [markerRow.element] : []), tempoRow.element)
+  const tops = [marksBlock]
   const headPx = () => scroller.querySelector('.timeline-head')?.offsetWidth ?? 0
 
   /** Zoom by `factor`, keeping the beat under `anchorX` (from the lanes' left edge) where it is. */
@@ -207,8 +229,49 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
     zoom(event.deltaY < 0 ? 1.15 : 1 / 1.15, event.clientX - rect.left - headPx())
   }, { passive: false })
 
-  const clipButton = createClipButton(document, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat, onStopRepeat, menu })
+  const clipButton = createClipButton(document, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat, onStopRepeat, onRename: onRenameClip, menu })
 
+  /** Ctrl with a drag on an empty lane: an outline of the span while dragging, then a copy of the one chosen clip there. */
+  function drawCopyFrom (event, trackId, lane, beatAt) {
+    if (!onDrawCopy) return
+    event.preventDefault()
+    if (selection.kind !== 'clip' || selection.size !== 1) {
+      said.textContent = 'Choose one clip, then Ctrl and drag on a lane to draw a copy of it'
+      return
+    }
+    const [clipId] = selection.ids
+    const from = beatAt(event)
+    const ghost = document.createElement('div')
+    ghost.className = 'clip-ghost'
+    ghost.setAttribute('aria-hidden', 'true')
+    lane.append(ghost)
+    const span = e => { const to = beatAt(e); return [Math.min(from, to), Math.max(from, to)] }
+    const move = e => {
+      const [lo, hi] = span(e)
+      ghost.style.left = `${lo * ppb()}px`
+      ghost.style.width = `${(hi - lo) * ppb()}px`
+    }
+    const stop = () => {
+      document.removeEventListener('pointermove', move)
+      document.removeEventListener('pointerup', up)
+      document.removeEventListener('keydown', cancel)
+      ghost.remove()
+    }
+    function up (e) {
+      stop()
+      const [lo, hi] = span(e)
+      if (hi > lo) onDrawCopy(clipId, trackId, lo, hi)
+    }
+    function cancel (e) { if (e.key === 'Escape') { e.preventDefault(); stop() } }
+    document.addEventListener('pointermove', move)
+    document.addEventListener('pointerup', up)
+    document.addEventListener('keydown', cancel)
+  }
+
+  // Empty space below the tracks, where a drag draws a box that chooses the clips it touches (Marquee.js).
+  const space = document.createElement('div')
+  space.className = 'timeline-space'
+  attachMarquee(space, { document, container: scroller, selection, clips: () => [...scroller.querySelectorAll('.clip')], say: text => { said.textContent = text } })
   const reorder = createReorder(document, { rows, current: () => lastArgs, scroller, selection, say: text => { said.textContent = text }, onMoveTrack, onFolderCollapse })
   const { withFolders, moveTrack, dragTrack, extendTrackSelection } = reorder
 
@@ -224,19 +287,35 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
       latencyFor = () => null,
       chainFor = () => ({ nodes: [] }),
       kindFor = () => null, canArm = () => false, armed = () => false, routingFor = () => null,
-      markers = [], regions = [],
+      markers = [], regions = [], tempo = null,
       empty: emptyState = { text: 'No tracks yet. Load a plugin and its track appears here.', actions: [], groups: [] }
     } = args
     // The last clip, marker or region: a marker may lie past the music.
     const lastBeat = Math.max(0, ...clips.map(c => c.startBeat + c.lengthBeats), ...markers.map(m => m.atBeat), ...regions.map(r => r.startBeat + r.lengthBeats))
     // Room for a few bars past the last clip, so there is always somewhere to put the next.
-    const bars = Math.ceil(lastBeat / beatsPerBar) + 4
-    const width = bars * beatsPerBar * ppb()
+    const bars = barMap()
+    const endBeat = bars.startOf(bars.at(bars.barLine(lastBeat)).bar + 4)
+    const width = endBeat * ppb()
+    const drawn = bars.until(endBeat)
+    // Bar lines on every lane: one repeating length while the signature never changes, each line where it falls once it does.
+    // Zoomed far out, a line every few bars, as the ruler labels every few, so the lines do not run together into a fill.
+    const lineEvery = Math.max(1, Math.ceil(MIN_BAR_LINE_GAP_PX / (Math.min(...drawn.map(b => b.beatsPerBar)) * ppb())))
+    const lined = drawn.filter(b => b.bar % lineEvery === 0)
+    const barLines = bars.uniform
+      ? { backgroundImage: '', backgroundSize: `${lineEvery * beatsPerBar * ppb()}px 100%`, backgroundPosition: '', backgroundRepeat: '' }
+      : {
+          backgroundImage: lined.map(() => 'linear-gradient(var(--line), var(--line))').join(', '),
+          backgroundSize: lined.map(() => '1px 100%').join(', '),
+          backgroundPosition: lined.map(b => `${b.start * ppb()}px 0`).join(', '),
+          backgroundRepeat: 'no-repeat'
+        }
 
-    ruler.draw({ bars, beatsPerBar, width })
+    ruler.draw({ bars: drawn, width })
     markerRow?.draw({ markers, regions, width })
-    // The ruler and the loop stick under the markers, at a height that depends on which of their lanes are drawn.
-    scroller.style.setProperty('--marks', `${markerRow?.height() ?? 0}px`)
+    tempoRow.element.hidden = tempo === null
+    tempoRow.draw({ marks: tempo === null ? [] : tempoMarks(tempo), width })
+    // The ruler and the loop stick under the marks, at a height that depends on which of their lanes are drawn.
+    scroller.style.setProperty('--marks', `${(markerRow?.height() ?? 0) + (tempo === null ? 0 : TEMPO_PX)}px`)
     tools.loopSet(Boolean(loop && loop.end > loop.start))
 
     if (tracks.length === 0) {
@@ -296,7 +375,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
         })
         const lane = document.createElement('div')
         lane.className = 'timeline-lane'
-        // The grip to drag the lane taller or shorter, only where the page can keep a height; plus and minus do it by size without the pointer.
+        // The grip to drag the lane taller or shorter, only where the page can keep a height; Page Up and Page Down do it by size without the pointer.
         const grip = onLaneHeight ? createLaneResize(document, { lane, onCommit: height => onLaneHeight(track.id, height), onReset: () => onLaneReset?.(track.id) }) : null
         // The header and lane sit side by side; the chain strip is under both.
         const body = document.createElement('div')
@@ -308,6 +387,13 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
         // its own contextmenu event, and a double click on one lands on the clip, not here.
         const beatAt = event => Math.max(0, snapBeat((event.clientX - lane.getBoundingClientRect().left) / ppb(), event))
         lane.addEventListener('dblclick', event => { if (event.target === lane) onAdd(track.id, beatAt(event)) })
+        // Reaper's drags on an empty track: select time, which is the loop range here, or with Shift move it (LoopRow.js).
+        lane.addEventListener('pointerdown', event => {
+          if (event.button !== 0 || event.target !== lane) return
+          if (event.ctrlKey || event.metaKey) drawCopyFrom(event, track.id, lane, beatAt)
+          else if (event.shiftKey) loopRow.moveFrom(event)
+          else loopRow.drawFrom(event, beatAt)
+        })
         if (menu) {
           attachMenu(lane, menu, event => {
             if (event.target !== lane) return null
@@ -325,7 +411,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
       const own = clips.filter(c => c.track === track.id)
       const end = Math.max(0, ...own.map(c => c.startBeat + c.lengthBeats))
       // After the last clip, rounded up to a bar, so a new clip never covers one.
-      const at = Math.ceil(end / beatsPerBar) * beatsPerBar
+      const at = bars.barLine(end)
       entry.row.setAttribute('aria-label', `Track ${label}`)
       const layout = layoutFor(track)
       entry.row.dataset.size = layout.laneSize
@@ -336,15 +422,16 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
       else entry.lane.style.removeProperty('min-height')
       if (layout.color) entry.row.style.setProperty('--track-color', layout.color); else entry.row.style.removeProperty('--track-color')
       entry.header.update({
-        label, channel: track.channel ?? {}, mixable: mixable(track), silent: silent(track), at, where: barBeat(at, beatsPerBar), selected: selection.has('track', track.id),
+        label, channel: track.channel ?? {}, mixable: mixable(track), silent: silent(track), at, where: barBeat(at, bars), selected: selection.has('track', track.id),
         color: layout.color, size: layout.laneSize, first: tracks[0] === track, last: tracks.at(-1) === track, latency: latencyFor(track), kind: kindFor(track), canArm: canArm(track), armed: armed(track), routing: routingFor(track), fx: entry.row.dataset.fx === 'on', fxCount: chain.nodes.length
       })
       entry.strip.update(chain, { label, selected: selection.kind === 'node' ? selection.ids[0] : null })
       entry.automation.update(lanesFor(track), { beatsPerBar, width })
       entry.lane.style.width = `${width}px`
-      entry.lane.style.backgroundSize = `${beatsPerBar * ppb()}px 100%`
+      Object.assign(entry.lane.style, barLines)
       entry.lane.replaceChildren(...own.map(clip => clipButton(clip, {
         beatsPerBar,
+        bars,
         playsIntoNothing: clip.kind === 'midi' && playsIntoNothing(track),
         color: colorFor(clip),
         peaks: clip.kind === 'audio' ? peaksFor(clip, Math.max(1, Math.round(clip.lengthBeats * ppb() / 3))) : null,
@@ -359,7 +446,8 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
     const current = [...scroller.children]
     loopRow.draw(loop, width)
     masterRow.update(masterFor(), { beatsPerBar, width })
-    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), masterRow.element]
+    space.style.width = `calc(var(--head) + ${width}px)`
+    const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), space, masterRow.element]
     const same = current.length === expected.length && current.every((child, k) => child === expected[k])
     if (!same) scroller.replaceChildren(...expected)
     // The playhead is as tall as everything that scrolls, not as the box it is seen through: the box is shorter than the
@@ -389,5 +477,5 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   })
 
   // The view is handed back so the page can snap a cut to the same grid a drag snaps to.
-  return { element, draw, playhead, view }
+  return { element, draw, playhead, view, zoom, following: () => tools.following() }
 }

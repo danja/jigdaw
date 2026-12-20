@@ -18,10 +18,13 @@ import { createChainStrip } from '../../src/ui/ChainStrip.js'
 import { createEnvelopeLane, LANE_HEIGHT } from '../../src/ui/EnvelopeLane.js'
 import { createPanel } from '../../src/ui/Panel.js'
 import { createScriptPanel } from '../../src/ui/ScriptPanel.js'
+import { createPianoRoll } from '../../src/ui/PianoRoll.js'
 import { createLayout } from '../../web/app/Layout.js'
 import { createHistory } from '../../web/app/History.js'
 import { createKeys } from '../../web/app/Keys.js'
 import { isPanicShortcut } from '../../web/app/Transport.js'
+import { createGoTo } from '../../web/app/GoTo.js'
+import { createShortcuts } from '../../web/app/Shortcuts.js'
 import { TimeView } from '../../src/ui/TimeView.js'
 import { Selection } from '../../src/model/Selection.js'
 
@@ -37,7 +40,8 @@ const BINDERS = {
       const { document, window } = page()
       const calls = []
       const rec = name => (...a) => calls.push([name, ...a])
-      const names = ['onMove', 'onResize', 'onOpen', 'onRemove', 'onSplit', 'onDuplicate', 'onMute', 'onCopy', 'onCut', 'onPaste', 'onLock', 'onTrim', 'onRepeat']
+      window.HTMLInputElement.prototype.select = function () {}
+      const names = ['onMove', 'onResize', 'onOpen', 'onRemove', 'onSplit', 'onDuplicate', 'onMute', 'onCopy', 'onCut', 'onPaste', 'onLock', 'onTrim', 'onRepeat', 'onRename']
       const view = new TimeView()
       const selection = new Selection()
       selection.subscribe(() => calls.push(['selection']))
@@ -45,7 +49,8 @@ const BINDERS = {
       const button = make({ id: 'c1', kind: 'midi', startBeat: 4, lengthBeats: 8, notes: [] }, { beatsPerBar: 4, playsIntoNothing: false, peaks: null })
       document.body.append(button)
       button.dispatchEvent(keydown(window, init))
-      return calls.length
+      // F2 opens a field to type the name in, and asks for nothing until it is kept.
+      return calls.length + document.querySelectorAll('.rename-field').length
     }
   },
   track () {
@@ -96,12 +101,41 @@ const BINDERS = {
       const { document, window } = page()
       window.HTMLInputElement.prototype.select = function () {}
       const calls = []
-      const row = createMarkerRow(document, { view: new TimeView(), bpb: () => 4, onSeek: b => calls.push(['seek', b]), onRename: (...a) => calls.push(['rename', ...a]), onRemove: (...a) => calls.push(['remove', ...a]) })
+      const row = createMarkerRow(document, { view: new TimeView(), bpb: () => 4, onSeek: b => calls.push(['seek', b]), onRename: (...a) => calls.push(['rename', ...a]), onRemove: (...a) => calls.push(['remove', ...a]), onLoop: r => calls.push(['loop', r]) })
       document.body.append(row.element)
-      row.draw({ markers: [{ id: 'm1', atBeat: 4, label: 'Drop' }], regions: [], width: 480 })
+      // A second marker after it, so the first has somewhere to loop to.
+      row.draw({ markers: [{ id: 'm1', atBeat: 4, label: 'Drop' }, { id: 'm2', atBeat: 12, label: 'Out' }], regions: [], width: 480 })
       document.getElementById('marker-m1').dispatchEvent(keydown(window, init))
       // F2 opens a field to type the name in, and asks for nothing until it is kept.
-      return calls.length + document.querySelectorAll('.marker-rename').length
+      return calls.length + document.querySelectorAll('.rename-field').length
+    }
+  },
+  roll () {
+    // A two-beat note a beat in, with the cursor a step inside it, so a split, a shorter note and a move earlier all have
+    // room. I needs an empty square, so for I the cursor is first moved up off the note; that move is not counted.
+    return init => {
+      const { document, window } = page()
+      window.HTMLElement.prototype.focus = function () { document.activeElement = this }
+      let clip = { id: 'c', startBeat: 0, lengthBeats: 4, notes: [{ startBeat: 1, lengthBeats: 2, pitch: 60, velocity: 100 }] }
+      let reacted = 0
+      let roll
+      roll = createPianoRoll(document, {
+        onChange: (id, notes) => { reacted += 1; clip = { ...clip, notes }; roll.draw(clip) },
+        onClose: () => { reacted += 1 },
+        onTransform: () => { reacted += 1 }
+      })
+      document.body.append(roll.element)
+      roll.show(clip, { beatsPerBar: 4, label: 'Keys' })
+      const fire = i => document.activeElement.dispatchEvent(keydown(window, i))
+      // The cursor opens on the first note's start; one step on is inside it.
+      fire({ key: 'ArrowRight' })
+      if (init.key === 'i') fire({ key: 'ArrowUp' })
+      const before = document.activeElement.id
+      const chosenBefore = document.querySelectorAll('.piano-roll-cell.chosen').length
+      fire(init)
+      const moved = document.activeElement.id !== before && reacted === 0 ? 1 : 0
+      const chose = document.querySelectorAll('.piano-roll-cell.chosen').length !== chosenBefore && reacted === 0 ? 1 : 0
+      return reacted + moved + chose
     }
   },
   script () {
@@ -173,7 +207,7 @@ const BINDERS = {
     // asserted below by its text, since the page itself cannot be built here).
     return async init => {
       const { document, window } = page()
-      document.body.innerHTML = '<div id="history-body"></div><button id="undo"></button><button id="redo"></button><button id="toggle-keys"></button>'
+      document.body.innerHTML = '<div id="history-body"></div><button id="undo"></button><button id="redo"></button><button id="toggle-keys"></button><button id="position">1 . 1</button>'
       const calls = []
       const dispatcher = {
         canUndo: () => true, canRedo: () => true, history: () => ({ done: [], undone: [] }),
@@ -183,15 +217,77 @@ const BINDERS = {
       createHistory(ctx).mount()
       const keys = createKeys(ctx)
       keys.mount()
+      const transport = { beatsPerBar: 4, beatAtSeconds: s => s * 2 }
+      createGoTo({ ...ctx, runtime: { ensureRunning: async () => ({ transport: () => transport }) }, transport: { seek () {} } }).mount()
+      const actions = new Proxy({}, { get: (_, name) => () => calls.push(String(name)) })
+      const names = ['playStop', 'goStart', 'goEnd', 'toggleLoop', 'record', 'addMarker', 'addRegion', 'previousMarker', 'nextMarker',
+        'loopStartHere', 'loopEndHere', 'goToMarker', 'zoomIn', 'zoomOut', 'toggleSnap', 'showMixer', 'save', 'open', 'panic', 'showKeys']
+      createShortcuts(document, Object.fromEntries(names.map(n => [n, actions[n]]))).mount()
       const before = keys.overlay.element.hidden
       const event = keydown(window, init)
       document.dispatchEvent(event)
       await tick()
-      const reacted = calls.length + (keys.overlay.element.hidden !== before ? 1 : 0) + (isPanicShortcut(event) ? 1 : 0)
+      const reacted = calls.length + (keys.overlay.element.hidden !== before ? 1 : 0) + (isPanicShortcut(event) ? 1 : 0) +
+        document.querySelectorAll('.goto-field').length
       return reacted
     }
   }
 }
+
+/** A menu's key hint ("Ctrl+D", "Alt+Up", "Page Down", "S") as the event a person's press of it makes. */
+function pressOfHint (hint) {
+  const parts = hint.split('+')
+  const named = { Up: 'ArrowUp', Down: 'ArrowDown', Left: 'ArrowLeft', Right: 'ArrowRight', 'Page Up': 'PageUp', 'Page Down': 'PageDown' }
+  const last = parts.pop()
+  const key = named[last] ?? (last.length === 1 ? last.toLowerCase() : last)
+  return { key, ctrlKey: parts.includes('Ctrl'), altKey: parts.includes('Alt'), shiftKey: parts.includes('Shift') }
+}
+
+// The keys a context menu shows beside an action are a second list of the same keys, so they are held to the first:
+// each hint must be a key the table lists for that scope, and pressing it on the item must act.
+describe('the keys a menu shows', () => {
+  const menus = {
+    clip () {
+      const { document, window } = page()
+      const menu = createContextMenu(document)
+      const noop = () => {}
+      const names = ['onMove', 'onResize', 'onOpen', 'onRemove', 'onSplit', 'onDuplicate', 'onMute', 'onCopy', 'onCut', 'onPaste', 'onLock', 'onTrim', 'onRepeat', 'onRename', 'onStopRepeat']
+      const view = new TimeView()
+      const make = createClipButton(document, { ppb: () => view.pixelsPerBeat, view, selection: new Selection(), menu, ...Object.fromEntries(names.map(n => [n, noop])) })
+      const button = make({ id: 'c1', kind: 'midi', startBeat: 4, lengthBeats: 8, notes: [{ startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 100 }] }, { beatsPerBar: 4, playsIntoNothing: false, peaks: null })
+      document.body.append(button, menu.element)
+      button.dispatchEvent(Object.assign(new window.Event('contextmenu', { bubbles: true, cancelable: true }), { button: 2, clientX: 1, clientY: 1 }))
+      return [...menu.element.querySelectorAll('kbd')].map(k => k.textContent)
+    },
+    track () {
+      const { document, window } = page()
+      const menu = createContextMenu(document)
+      const noop = () => {}
+      const header = createTrackHeader(document, {
+        id: 't1', onSelect: noop, onAdd: noop, onAddAudio: noop, onChannel: noop, onMove: noop, onArm: noop,
+        onDuplicateTrack: noop, onSizeStep: noop, onExtend: noop, menu
+      })
+      document.body.append(header.element, menu.element)
+      header.update({ label: 'Bass', channel: { gain: 1, pan: 0, muted: false, soloed: false }, mixable: true, silent: false, at: 8, where: 'bar 3 beat 1', size: 1, first: false, last: false })
+      document.getElementById('show-track-t1').dispatchEvent(Object.assign(new window.Event('contextmenu', { bubbles: true, cancelable: true }), { button: 2, clientX: 1, clientY: 1 }))
+      return [...menu.element.querySelectorAll('kbd')].map(k => k.textContent)
+    }
+  }
+
+  for (const [scope, open] of Object.entries(menus)) {
+    it(`${scope}: every key beside an action is listed for it and acts`, async () => {
+      const hints = open()
+      expect(hints.length, 'the menu shows some keys').toBeGreaterThan(3)
+      const listed = KEY_ROWS.filter(r => r.scope === scope).flatMap(r => r.press)
+      const same = (a, b) => String(a.key).toLowerCase() === String(b.key).toLowerCase() && Boolean(a.ctrlKey) === Boolean(b.ctrlKey) && Boolean(a.altKey) === Boolean(b.altKey)
+      for (const hint of hints) {
+        const init = pressOfHint(hint)
+        expect(listed.some(l => same(l, init)), `${hint} is in the list for a ${scope}`).toBe(true)
+        expect(await BINDERS[scope]()(init), `${hint} acts`).toBe(1)
+      }
+    })
+  }
+})
 
 describe('the list of shortcuts', () => {
   it('has a binder for every scope it names, and a scope for every row', () => {
@@ -208,7 +304,8 @@ describe('the list of shortcuts', () => {
   }
 
   it('is not fooled: a key nobody handles makes no control react', async () => {
-    for (const scope of Object.keys(BINDERS)) expect(await BINDERS[scope]()({ key: 'q' }), scope).toBe(0)
+    // F7: no scope lists it (Q, once the probe, is now the roll's quantize).
+    for (const scope of Object.keys(BINDERS)) expect(await BINDERS[scope]()({ key: 'F7' }), scope).toBe(0)
   })
 
   // The probe above is one letter. A handler for a key the table does not list passes it, so every letter, arrow and common
@@ -221,7 +318,7 @@ describe('the list of shortcuts', () => {
   // By the key alone: a handler that also answers Shift+S is lax, not unlisted. A key no row names at all is what this is for.
   const same = (a, b) => String(a.key).toLowerCase() === String(b.key).toLowerCase()
 
-  for (const scope of ['clip', 'track', 'chain', 'point', 'marker']) {
+  for (const scope of ['clip', 'track', 'chain', 'point', 'marker', 'roll']) {
     it(`${scope}: no key reacts that the table does not list`, async () => {
       const listed = KEY_ROWS.filter(r => r.scope === scope).flatMap(r => r.press)
       const unlisted = []
@@ -245,7 +342,7 @@ describe('the list of shortcuts', () => {
 describe('every handler of keydown', () => {
   const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js',
     'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
-    'src/ui/MarkerRow.js']
+    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js']
   const walk = dir => readdirSync(dir).flatMap(name => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)

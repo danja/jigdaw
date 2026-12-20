@@ -31,6 +31,7 @@ const CLASSIFIED = {
   swapPlugin: { kind: 'op', tool: 'node_swap' },
   packSelection: { kind: 'read' },
   resetParameter: { kind: 'op', tool: 'parameter_reset' },
+  triggerParameter: { kind: 'op', tool: 'parameter_trigger' },
   setTrackChannel: { kind: 'op', tool: 'track_set_channel' },
   undo: { kind: 'op', tool: 'history_undo' },
   redo: { kind: 'op', tool: 'history_redo' },

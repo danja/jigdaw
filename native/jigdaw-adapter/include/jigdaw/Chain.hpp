@@ -75,7 +75,7 @@ public:
         uint32_t total = 0;
         for (const auto& slot : slots_) {
             const uint32_t reported = slot->module->latencyFrames();
-            total += reported > 0 ? reported : static_cast<uint32_t>(std::max(0, slot->profile.latencyFrames));
+            total += reported > 0 ? reported : static_cast<uint32_t>(std::max(0, slot->profile.declaredLatencyFrames(sampleRate_)));
         }
         return total;
     }

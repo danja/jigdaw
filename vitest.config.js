@@ -32,7 +32,8 @@ export default defineConfig({
       'tests/server/**/*.test.js',
       'tests/jsfx/**/*.test.js',
       'tests/web/**/*.test.js',
-      'tests/reel/**/*.test.js'
+      'tests/reel/**/*.test.js',
+      'tests/testing/**/*.test.js'
     ]
   }
 })

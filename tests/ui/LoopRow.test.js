@@ -50,6 +50,29 @@ describe('LoopRow', () => {
     expect(calls).toEqual([])
   })
 
+  it('moves the whole loop by a drag on the brace, keeping its length, and never before zero', () => {
+    const { row, calls, view } = build()
+    row.draw({ start: 4, end: 12, enabled: true }, 4000)
+    const brace = document.querySelector('.loop-brace')
+    brace.dispatchEvent(event('pointerdown', { button: 0, clientX: 6 * view.pixelsPerBeat }))
+    document.dispatchEvent(event('pointermove', { clientX: 10 * view.pixelsPerBeat }))
+    document.dispatchEvent(event('pointerup', { clientX: 10 * view.pixelsPerBeat }))
+    expect(calls).toEqual([{ start: 8, end: 16 }])
+    calls.length = 0
+    row.draw({ start: 4, end: 12, enabled: true }, 4000)
+    brace.dispatchEvent(event('pointerdown', { button: 0, clientX: 6 * view.pixelsPerBeat }))
+    document.dispatchEvent(event('pointerup', { clientX: 0 }))
+    expect(calls).toEqual([{ start: 0, end: 8 }])
+  })
+
+  it('moves the whole loop with Alt and an arrow on either edge', () => {
+    const { row, calls } = build()
+    row.draw({ start: 4, end: 12, enabled: true }, 4000)
+    document.getElementById('loop-start').dispatchEvent(event('keydown', { key: 'ArrowRight', altKey: true }))
+    document.getElementById('loop-end').dispatchEvent(event('keydown', { key: 'ArrowLeft', altKey: true, shiftKey: true }))
+    expect(calls).toEqual([{ start: 5, end: 13 }, { start: 0, end: 8 }])
+  })
+
   it('draws a loop by a drag on the row, the release arriving on the document', () => {
     const { row, calls, view } = build()
     row.draw(null, 400)

@@ -6,6 +6,7 @@ import { splitClip, duplicateClip, trimClip, copyClips, pasteClips } from '../..
 import { describeNoteTransform, NOTE_TRANSFORMS } from '../../model/NoteTransform.js'
 import { describeEuclidean } from '../../model/Euclidean.js'
 import { SCALE_NAMES } from '../../model/Scale.js'
+import { CLIP_LABEL_MAX } from '../../model/ProjectRules.js'
 import { ok, failed } from './Result.js'
 import { CONTROLLER_SCHEMA, NOTE_SCHEMA } from './Schemas.js'
 
@@ -208,7 +209,8 @@ export function clipTools ({ dispatcher }) {
         'fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first ' +
         'that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played). scene moves a MIDI clip ' +
         'into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case ' +
-        '#rrggbb or null, editor metadata that changes no revision and has no undo.',
+        '#rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty ' +
+        'string takes the name away); a locked clip can still be renamed.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -221,17 +223,18 @@ export function clipTools ({ dispatcher }) {
           scene: { type: ['integer', 'null'], minimum: 0 },
           startBeat: { type: 'number', minimum: 0, description: 'With scene null: where the clip lands on the timeline.' },
           color: { type: ['string', 'null'] },
+          label: { type: ['string', 'null'], maxLength: CLIP_LABEL_MAX },
           expectedRevision: { type: 'integer' }
         },
         required: ['clipId']
       },
-      async handler ({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, expectedRevision } = {}) {
+      async handler ({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, label, expectedRevision } = {}) {
         const change = { op: 'setClip', id: clipId }
-        for (const [key, value] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat })) {
+        for (const [key, value] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, label })) {
           if (value !== undefined) change[key] = value
         }
         const edited = Object.keys(change).length > 2
-        if (!edited && color === undefined) return failed('nothing to change: give muted, locked, a fade, loopBeats, scene or a color', { kind: 'change' })
+        if (!edited && color === undefined) return failed('nothing to change: give muted, locked, a fade, loopBeats, scene, a label or a color', { kind: 'change' })
         try {
           let revision = dispatcher.project.revision
           if (edited) {

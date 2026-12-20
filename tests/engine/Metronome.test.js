@@ -35,6 +35,21 @@ describe('clicksBetween', () => {
     expect(found.map(c => c.accent)).toEqual([true, false, true, false, true, false, true])
   })
 
+  it('counts on through the song from a start past the loop end, and round the loop from a start inside it', () => {
+    const t = transport({ loopStart: 0, loopEnd: 2, loopEnabled: true })
+    // Beat 6 is 3 s: the accent is on beat 8, at 4 s, as the bar runs on.
+    const on = clicksBetween(t, 3, 4.2, { playedFrom: 3 })
+    expect(on.map(c => [c.at, c.accent])).toEqual([[3, false], [3.5, false], [4, true]])
+    expect(clicksBetween(t, 3, 4.2, { playedFrom: 0.5 }).map(c => c.accent)).toEqual([true, false, true])
+  })
+
+  it('puts the accent on each bar\'s first beat through a signature change', () => {
+    // 4/4 for one bar, then 3/4 from beat 4: accents on beats 0, 4, 7 and 10 (0, 2, 3.5 and 5 s).
+    const t = transport({ signaturePoints: [{ atBeat: 4, beatsPerBar: 3, beatUnit: 4 }] })
+    const accents = clicksBetween(t, 0, 5.2).filter(c => c.accent).map(c => c.at)
+    expect(accents).toEqual([0, 2, 3.5, 5])
+  })
+
   it('follows a tempo change', () => {
     const t = transport({ tempoPoints: [{ atBeat: 0, bpm: 120, curve: 'step' }, { atBeat: 2, bpm: 60, curve: 'step' }] })
     expect(clicksBetween(t, 0, 3.9).map(c => c.at)).toEqual([0, 0.5, 1, 2, 3])
@@ -77,7 +92,18 @@ describe('Metronome', () => {
     expect(made[0][1]).toBe(true)
   })
 
-  it('makes nothing while switched off, and starts from the next beat when switched on', () => {
+  it('counts on past the loop end when playing began there, from where the page says it began', () => {
+    let time = 10
+    const made = []
+    const looped = transport({ loopStart: 0, loopEnd: 2, loopEnabled: true })
+    const m = new Metronome({ now: () => time, lookahead: 0.12, transport: () => looped, click: (when, accent) => made.push([when, accent]), enabled: () => true })
+    // Begun at beat 6 (3 s): beat zero was heard at 7. Beat 8, the next bar's accent, is at 11.
+    m.start(7, { from: 3 })
+    for (const t of [10, 10.25, 10.5, 10.75, 11]) { time = t; m.tick() }
+    expect(made).toEqual([[10, false], [10.5, false], [11, true]])
+  })
+
+    it('makes nothing while switched off, and starts from the next beat when switched on', () => {
     let on = false
     const { m, made, at } = build({ enabled: () => on })
     m.start(10)

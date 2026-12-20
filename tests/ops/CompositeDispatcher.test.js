@@ -20,6 +20,9 @@ import { encodeState } from '../../src/host/StateCodec.js'
 import { OfflineContext, OfflineWorkletNode, sitePlugins } from '../../src/testing/OfflineHost.js'
 import { pinnedRack, servingAt, RACK_IRI } from '../../src/testing/CompositeFixtures.js'
 
+// A member's parameter is read as what is scheduled on it (valueAt(Infinity)): like a real AudioParam, the offline one's
+// getter changes only when a quantum reads the value, and these ask whether the value was sent, not whether it was heard.
+
 const root = resolve(import.meta.dirname, '../..')
 const ORIGIN = 'https://strandz.it/jigdaw/'
 const BOOST = `${ORIGIN}plugins/boost/`
@@ -102,11 +105,11 @@ describe('a composite plugin in a dispatcher', () => {
     const { dispatcher } = host()
     const { entry } = await dispatcher.addPlugin(RACK_IRI)
     // The rack fixes tremolo's rate at 4.5, which no control reaches.
-    expect(memberOf(entry, TREMOLO).node.parameters.get('rate').value).toBe(4.5)
+    expect(memberOf(entry, TREMOLO).node.parameters.get('rate').valueAt(Infinity)).toBe(4.5)
     // Each port's default goes to what it drives.
-    expect(memberOf(entry, BOOST).node.parameters.get('gain').value).toBe(1)
-    expect(memberOf(entry, TREMOLO).node.parameters.get('depth').value).toBe(0.5)
-    expect(memberOf(entry, CASCADE).node.parameters.get('mix').value).toBe(0.3)
+    expect(memberOf(entry, BOOST).node.parameters.get('gain').valueAt(Infinity)).toBe(1)
+    expect(memberOf(entry, TREMOLO).node.parameters.get('depth').valueAt(Infinity)).toBe(0.5)
+    expect(memberOf(entry, CASCADE).node.parameters.get('mix').valueAt(Infinity)).toBe(0.3)
   })
 
   it('sets an exposed port on the model and on the member it drives', async () => {
@@ -115,7 +118,7 @@ describe('a composite plugin in a dispatcher', () => {
     const result = dispatcher.setParameter(nodeId, 'drive', 0.5)
     expect(result.ok).toBe(true)
     expect(dispatcher.project.node(nodeId).settings.get('drive')).toBe(0.5)
-    expect(memberOf(entry, BOOST).node.parameters.get('gain').value).toBe(0.5)
+    expect(memberOf(entry, BOOST).node.parameters.get('gain').valueAt(Infinity)).toBe(0.5)
     // The member's own parameter is not a setting of the node, which has only what it exposes.
     expect(dispatcher.project.node(nodeId).settings.has('gain')).toBe(false)
   })
@@ -124,12 +127,12 @@ describe('a composite plugin in a dispatcher', () => {
     const { dispatcher } = host()
     const { nodeId, entry } = await dispatcher.addPlugin(RACK_IRI)
     expect(dispatcher.setParameter(nodeId, 'drive', 99).value).toBe(2)
-    expect(memberOf(entry, BOOST).node.parameters.get('gain').value).toBe(2)
+    expect(memberOf(entry, BOOST).node.parameters.get('gain').valueAt(Infinity)).toBe(2)
     const refused = dispatcher.setParameter(nodeId, 'rate', 9)
     expect(refused.ok).toBe(false)
     expect(refused.message).toMatch(/no parameter "rate"/)
     // Nothing moved: the tremolo is still at the rack author's rate.
-    expect(memberOf(entry, TREMOLO).node.parameters.get('rate').value).toBe(4.5)
+    expect(memberOf(entry, TREMOLO).node.parameters.get('rate').valueAt(Infinity)).toBe(4.5)
   })
 
   it('resets an exposed port to its declared default', async () => {
@@ -140,7 +143,7 @@ describe('a composite plugin in a dispatcher', () => {
     expect(reset.ok).toBe(true)
     expect(reset.value).toBe(0.3)
     expect(dispatcher.project.node(nodeId).settings.has('room')).toBe(false)
-    expect(memberOf(entry, CASCADE).node.parameters.get('mix').value).toBe(0.3)
+    expect(memberOf(entry, CASCADE).node.parameters.get('mix').valueAt(Infinity)).toBe(0.3)
   })
 
   it('makes the same sound as the same three plugins wired by hand', async () => {
@@ -244,10 +247,10 @@ describe('a composite plugin in a dispatcher', () => {
     expect(opened.errors).toEqual([])
     expect(second.dispatcher.project.nodes).toHaveLength(1)
     const entry = second.dispatcher.engineNode(second.dispatcher.project.nodes[0].id)
-    expect(memberOf(entry, BOOST).node.parameters.get('gain').value).toBe(0.7)
-    expect(memberOf(entry, TREMOLO).node.parameters.get('depth').value).toBe(0.2)
+    expect(memberOf(entry, BOOST).node.parameters.get('gain').valueAt(Infinity)).toBe(0.7)
+    expect(memberOf(entry, TREMOLO).node.parameters.get('depth').valueAt(Infinity)).toBe(0.2)
     // Not set by the person, so still the author's.
-    expect(memberOf(entry, CASCADE).node.parameters.get('mix').value).toBe(0.3)
+    expect(memberOf(entry, CASCADE).node.parameters.get('mix').valueAt(Infinity)).toBe(0.3)
   })
 
   it('hands each member its own saved state when the composite is reloaded, and ignores a key that fits no member', async () => {

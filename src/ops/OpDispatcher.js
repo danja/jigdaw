@@ -174,9 +174,9 @@ export class OpDispatcher {
    * counting process() calls, so the host has to supply it rather than leave a
    * plugin to infer it.
    */
-  sendTransport (elapsedFrames, { frame, playing = true, startBeat = 0 } = {}) {
+  sendTransport (elapsedFrames, { frame, playing = true, startBeat = 0, playedFrom } = {}) {
     if (!this.#router) return null
-    const message = this.transport().messageAt(elapsedFrames, { frame, playing, startBeat })
+    const message = this.transport().messageAt(elapsedFrames, { frame, playing, startBeat, playedFrom })
     this.#router.broadcastTransport(message)
     return message
   }
@@ -473,6 +473,7 @@ export class OpDispatcher {
   setParameter (nodeId, symbol, value) { return this.#parameters.setParameter(nodeId, symbol, value) }
   setParameters (settings, options) { return this.#parameters.setParameters(settings, options) }
   resetParameter (nodeId, symbol) { return this.#parameters.resetParameter(nodeId, symbol) }
+  triggerParameter (nodeId, symbol) { return this.#parameters.triggerParameter(nodeId, symbol) }
   getNodeState (nodeId) { return this.#parameters.getNodeState(nodeId) }
   loadAsset (nodeId, key, bytes) { return this.#parameters.loadAsset(nodeId, key, bytes) }
   audioParams (nodeId, symbol) { return this.#parameters.audioParams(nodeId, symbol) }

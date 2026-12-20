@@ -59,10 +59,10 @@ export function createAudioClipPanel (document, { onSet, onRemove }) {
   return {
     element,
     get clipId () { return clipId },
-    /** Draw `clip`. A field being typed in is left alone. */
-    show (clip, { beatsPerBar, label, unplayable = null }) {
+    /** Draw `clip`. A field being typed in is left alone. `bars` is the project's bar map, or a number of beats in a bar. */
+    show (clip, { bars, label, unplayable = null }) {
       clipId = clip.id
-      summary.textContent = `${label}: audio clip at ${barBeat(clip.startBeat, beatsPerBar)}.`
+      summary.textContent = `${label}: audio clip at ${barBeat(clip.startBeat, bars)}.`
       source.textContent = `File: ${clip.source}`
       const active = document.activeElement
       for (const [f, key] of [[start, 'startBeat'], [length, 'lengthBeats'], [offset, 'offsetSeconds'], [fadeIn, 'fadeInBeats'], [fadeOut, 'fadeOutBeats']]) {

@@ -130,6 +130,8 @@ function readController (dataset, port) {
  * truth about a port the port already describes, and the two drift.
  */
 export function widgetFor (port) {
+  // An action, not a state: a press, not a position (section 5.6).
+  if (port.trigger) return 'button'
   const twoScalePoints = port.scalePoints.length === 2
   if (port.toggled || (port.enumeration && twoScalePoints)) return 'switch'
   if (port.enumeration && port.scalePoints.length > 2) return 'selector'
@@ -203,6 +205,16 @@ function readPads (dataset, subject, ports) {
   })
 }
 
+/**
+ * The latency a profile declares, in frames at `sampleRate` (latency.md section 1). `jig:latencySeconds` is a length of
+ * time and becomes the nearest whole frame; `jig:latencyFrames` is the same count at every rate. What the processor
+ * reports in `ready` supersedes either, since it is what the plugin actually does.
+ */
+export function declaredLatencyFrames (profile, sampleRate) {
+  if (profile.latencySeconds != null) return Math.round(profile.latencySeconds * sampleRate)
+  return profile.latencyFrames
+}
+
 export function readPort (dataset, term) {
   const properties = values(dataset, term, lv2.portProperty)
   const port = {
@@ -216,6 +228,8 @@ export function readPort (dataset, term) {
     maximum: asNumber(one(dataset, term, lv2.maximum)),
     unit: asString(one(dataset, term, units.unit)),
     toggled: properties.includes(lv2.toggled),
+    // An action such as Reset rather than a state: pressed, never set, saved or automated (contract section 5.6).
+    trigger: properties.includes(pprops.trigger),
     // A frequency or a time is heard in ratios, so a panel places it on a log scale. Needs a minimum above zero (readLogarithmic).
     logarithmic: readLogarithmic(properties, dataset, term),
     enumeration: properties.includes(lv2.enumeration),
@@ -384,6 +398,8 @@ export function readProfile (dataset, { baseIRI } = {}) {
     outputChannels: asNumber(one(dataset, subject, jig.outputChannels)) ?? 2,
     renderQuantum: asNumber(one(dataset, subject, jig.renderQuantum)),
     latencyFrames: asNumber(one(dataset, subject, jig.latencyFrames)) ?? 0,
+    // A delay that is a length of time, such as a lookahead, or null. Turned into frames by declaredLatencyFrames.
+    latencySeconds: asNumber(one(dataset, subject, jig.latencySeconds)),
     tailFrames: asNumber(one(dataset, subject, jig.tailFrames)),
 
     module: readResource(dataset, one(dataset, subject, jig.module), base, subject.value),

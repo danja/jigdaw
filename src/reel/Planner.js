@@ -123,6 +123,13 @@ export async function plan (statements, context) {
     const { name, symbol, column } = a.target
     const port = portOf(name, symbol, line, column)
     if (!port) return
+    // A trigger is pressed and a setting is set: either the other way round would be refused by the host when it ran.
+    if (a.type === 'press') {
+      if (!port.trigger) { fail(line, `${name}.${symbol} is a setting, not a trigger: set it with =`, column); return }
+      out.steps.push({ line, when, action: { type: 'press', node: name, symbol } })
+      return
+    }
+    if (port.trigger) { fail(line, `${name}.${symbol} is a trigger, an action with no value to hold: press it with press ${name}.${symbol}`, column); return }
     if (a.type === 'set') {
       const meta = check(a.expr, port, name, line)
       if (meta) out.steps.push({ line, when, action: { type: 'set', node: name, symbol, expr: a.expr, port: meta } })
@@ -153,7 +160,7 @@ export async function plan (statements, context) {
         if (scope.has(s.from) && scope.has(s.to)) out.steps.push({ line: s.line, when: { kind: 'now' }, action: { type: 'connect', from: s.from, to: s.to } })
         break
       }
-      case 'set': case 'ramp': case 'launch': case 'stop': action(s, { kind: 'now' }, s.line); break
+      case 'set': case 'ramp': case 'press': case 'launch': case 'stop': action(s, { kind: 'now' }, s.line); break
       case 'at': action(s.body, { kind: 'at', beat: beatOf(s.pos) }, s.line); break
       case 'every': action(s.body, { kind: 'every', beats: lengthBeats(s.length) }, s.line); break
       default: fail(s.line, `unknown statement ${s.type}`)

@@ -228,6 +228,9 @@ clips and notes as `rdf:List`, and here each is a named resource on its own arc 
   than the clip.
 - A clip with `jig:locked true` is played as normal, and a host SHOULD refuse to move,
   resize, edit or delete it until it is unlocked. Absent means false.
+- A clip MAY carry one `rdfs:label`, its name, a string of 1 to 200 characters ("Verse",
+  "Riser"). It changes nothing that is heard, so a host SHOULD let a locked clip be renamed.
+  Absent means no name, and a host describes the clip by what it holds.
 
 ## Parameters are settings, state is state
 
@@ -325,7 +328,9 @@ Status of behaviour: the host reads, writes, edits, undoes and validates all of 
 bus outputs and the master reach the audio: a send is a gain into another track's arrival
 point, taken before or after the fader; a bus output feeds a track's strip into another's
 instead of the master; the master's level, pan and mute act on everything that reaches the
-speakers. Envelopes and signature changes are not yet acted on by the scheduler. A track's
+speakers. Envelopes are played by the scheduler. Signature changes are followed by everything that counts bars: the
+position, the click's accent, the transport message's `timeSignature`, the ruler, bar snapping and every bar and beat a
+label names; a beat is the unit of time throughout, so the notes and audio do not move. A track's
 alignment delay (latency.md, "Between tracks") lines up the tracks feeding one place, the master or a bus, and counts
 the latency of a bus on what comes out of it; a send is a parallel copy and is not aligned.
 

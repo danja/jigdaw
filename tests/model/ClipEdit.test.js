@@ -1,7 +1,7 @@
 // tests/model/ClipEdit.test.js
 import { describe, it, expect } from 'vitest'
 import { Project } from '../../src/model/Project.js'
-import { splitClip, duplicateClip, trimClip, copyClips, pasteClips } from '../../src/model/ClipEdit.js'
+import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
 
 const note = (startBeat, lengthBeats, pitch = 60) => ({ startBeat, lengthBeats, pitch, velocity: 90 })
 const SRC = 'https://example.org/media/a.wav'
@@ -16,6 +16,40 @@ function build () {
   ])
   return p
 }
+
+describe('a clip\'s name', () => {
+  it('is kept by both halves of a split, by a duplicate, and by a paste', () => {
+    const p = build()
+    p.apply([{ op: 'setClip', id: 'm', label: 'Riser' }, { op: 'setClip', id: 'a', label: 'Vox' }])
+    p.apply(splitClip(p, 'm', 6))
+    p.apply(splitClip(p, 'a', 10, { transport: twoPerSecond }))
+    expect(p.clips.filter(c => c.kind === 'midi').map(c => c.label)).toEqual(['Riser', 'Riser'])
+    expect(p.clips.filter(c => c.kind === 'audio').map(c => c.label)).toEqual(['Vox', 'Vox'])
+    const before = p.clips.length
+    p.apply(duplicateClip(p, 'm'))
+    p.apply(pasteClips(p, copyClips(p, ['a']), { startBeat: 40 }))
+    expect(p.clips.slice(before).map(c => c.label)).toEqual(['Riser', 'Vox'])
+  })
+
+  it('is said with setClip, trimmed, taken away by null or by an empty string, and refused when it is not text', () => {
+    const p = build()
+    p.apply([{ op: 'setClip', id: 'm', label: '  Verse  ' }])
+    expect(p.clip('m').label).toBe('Verse')
+    p.apply([{ op: 'setClip', id: 'm', label: '' }])
+    expect('label' in p.clip('m')).toBe(false)
+    p.apply([{ op: 'setClip', id: 'm', label: 'Verse' }, { op: 'setClip', id: 'm', label: null }])
+    expect('label' in p.clip('m')).toBe(false)
+    expect(() => p.apply([{ op: 'setClip', id: 'm', label: 7 }])).toThrow(/a clip name is text/)
+    expect(() => p.apply([{ op: 'setClip', id: 'm', label: 'x'.repeat(201) }])).toThrow(/at most 200 characters/)
+  })
+
+  it('can be changed on a locked clip, since it is not the music', () => {
+    const p = build()
+    p.apply([{ op: 'setClip', id: 'm', locked: true }])
+    p.apply([{ op: 'setClip', id: 'm', label: 'Hook' }])
+    expect(p.clip('m').label).toBe('Hook')
+  })
+})
 
 describe('splitClip', () => {
   it('cuts a MIDI clip, keeps its id on the first half, moves later notes, and splits one across the cut', () => {
@@ -191,5 +225,65 @@ describe('fades', () => {
     expect(() => p.apply([{ op: 'setClip', id: 'a', fadeInBeats: -1 }])).toThrow(/zero or more/)
     expect(() => p.apply([{ op: 'setClip', id: 'a', fadeOutBeats: 'long' }])).toThrow(/zero or more/)
     expect(() => p.apply([{ op: 'setClip', id: 'm', fadeInBeats: 1 }])).toThrow(/only an audio clip/)
+  })
+})
+
+describe('moveClips', () => {
+  it('moves every clip by the same amount, as one change', () => {
+    const p = build()
+    const changes = moveClips(p, ['m', 'a'], 2)
+    expect(changes).toEqual([{ op: 'setClip', id: 'm', startBeat: 6 }, { op: 'setClip', id: 'a', startBeat: 10 }])
+    p.apply(changes)
+    expect([p.clip('m').startBeat, p.clip('a').startBeat]).toEqual([6, 10])
+  })
+
+  it('stops the earliest at beat zero and keeps the group\'s shape', () => {
+    expect(moveClips(build(), ['m', 'a'], -10).map(c => c.startBeat)).toEqual([0, 4])
+    expect(moveClips(build(), ['m'], -4)).toEqual([{ op: 'setClip', id: 'm', startBeat: 0 }])
+    expect(moveClips(build(), ['m'], 0)).toEqual([])
+  })
+
+  it('refuses the whole move when one clip is locked, and a clip that is not there', () => {
+    const p = build()
+    p.apply([{ op: 'setClip', id: 'a', locked: true }])
+    expect(() => moveClips(p, ['m', 'a'], 1)).toThrow(/locked, so the group was not moved/)
+    expect(() => moveClips(build(), ['m', 'x'], 1)).toThrow(/no such clip: x/)
+    expect(() => moveClips(build(), [], 1)).toThrow(/nothing to move/)
+  })
+})
+
+describe('drawCopy', () => {
+  const added = p => p.clips.at(-1)
+
+  it('draws a shorter MIDI copy on another track, keeping the start of the clip', () => {
+    const p = build()
+    p.apply(drawCopy(p, 'm', { track: 'u', startBeat: 16, lengthBeats: 2 }))
+    const c = added(p)
+    expect([c.track, c.startBeat, c.lengthBeats, c.loopBeats]).toEqual(['u', 16, 2, undefined])
+    expect(c.notes).toEqual(p.clip('m').notes)
+  })
+
+  it('repeats a MIDI clip drawn longer, and keeps a loop it already has', () => {
+    const p = build()
+    p.apply(drawCopy(p, 'm', { track: 't', startBeat: 20, lengthBeats: 10 }))
+    expect([added(p).lengthBeats, added(p).loopBeats]).toEqual([10, 4])
+    p.apply([{ op: 'setClip', id: 'm', loopBeats: 2 }])
+    p.apply(drawCopy(p, 'm', { track: 't', startBeat: 40, lengthBeats: 10 }))
+    expect(added(p).loopBeats).toBe(2)
+  })
+
+  it('stops an audio copy at the clip\'s length, and drops a fade out it no longer reaches', () => {
+    const p = build()
+    p.apply([{ op: 'setClip', id: 'a', fadeOutBeats: 1 }])
+    p.apply(drawCopy(p, 'a', { track: 'u', startBeat: 0, lengthBeats: 9 }))
+    expect([added(p).lengthBeats, added(p).fadeOutBeats, added(p).offsetSeconds]).toEqual([4, 1, 1])
+    p.apply(drawCopy(p, 'a', { track: 'u', startBeat: 8, lengthBeats: 2 }))
+    expect([added(p).lengthBeats, added(p).fadeOutBeats]).toEqual([2, 0])
+  })
+
+  it('refuses no length and no such clip', () => {
+    const p = build()
+    expect(() => drawCopy(p, 'm', { track: 't', startBeat: 0, lengthBeats: 0 })).toThrow('a drawn copy needs a length')
+    expect(() => drawCopy(p, 'x', { track: 't', startBeat: 0, lengthBeats: 1 })).toThrow('no such clip: x')
   })
 })

@@ -36,6 +36,7 @@
     jig:module <#m> ;
     jig:ui <#u> ;
     jig:latencyFrames 64 ;
+    jig:latencySeconds 0.001 ;
     jig:tailFrames 4800 ;
     lv2:port <#idle> , <#byindex> .
 

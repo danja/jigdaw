@@ -43,6 +43,13 @@ describe('which tracks get a strip', () => {
     expect(mixer.element.querySelectorAll('.strip')).toHaveLength(1)
   })
 
+  it('gives each strip its whole name as hover text, since a long one is cut to one line so the faders line up', () => {
+    const { mixer } = drawn({ tracks: [track('lead', 'Bells and lead')], nodes })
+    const heading = mixer.element.querySelector('.mixer-channel h3')
+    expect(heading.title).toBe('Bells and lead')
+    expect(heading.textContent).toBe('Bells and lead')
+  })
+
   it('leaves out a track whose every plugin has no audio output', () => {
     const { mixer } = drawn({ tracks: [track('lines', 'Lines'), track('lead', 'Lead')], nodes })
     expect(headings(mixer.element)).toEqual(['Lead'])

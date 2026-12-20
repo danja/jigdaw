@@ -18,6 +18,9 @@ import { Mixing } from './Mixing.js'
 let counter = 0
 const nextId = () => `node-${++counter}`
 
+/** Frames in a render quantum, the length a trigger port's press is held for (contract sections 4.3 and 5.6). */
+export const RENDER_QUANTUM = 128
+
 export class Engine {
   #context
   #loader
@@ -390,6 +393,29 @@ export class Engine {
     const clamped = this.clampParameter(id, symbol, value)
     param.setValueAtTime(clamped, this.#context.currentTime)
     return clamped
+  }
+
+  /**
+   * Press a trigger port: its maximum for one render quantum from now, then its default (contract section 5.6).
+   *
+   * Scheduled on the AudioParam by audio time, so the press is located by stream position: a k-rate value is read once
+   * at the start of each quantum, and a span one quantum long contains exactly one such start wherever it falls. Two
+   * messages, max then default, would both arrive before the next process() and the press would never be seen.
+   *
+   * Both times are a whole frame count over the sample rate. `now + 128 / sampleRate` was measured in Chrome to land a
+   * rounding error past the next quantum's start when now was on one, and the press was then seen in two quanta.
+   */
+  pulseParameter (id, symbol) {
+    const entry = this.get(id)
+    const port = entry.profile.ports?.find(p => p.symbol === symbol)
+    if (!port) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`)
+    if (!port.trigger) throw new Error(`${entry.profile.label}'s "${symbol}" is a setting, not a trigger, so it is set rather than pressed`)
+    const param = entry.node.parameters.get(symbol)
+    if (!param) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`)
+    const { currentTime, sampleRate } = this.#context
+    const frame = Math.round(currentTime * sampleRate)
+    param.setValueAtTime(port.maximum, frame / sampleRate)
+    param.setValueAtTime(port.defaultValue, (frame + RENDER_QUANTUM) / sampleRate)
   }
 
   /**

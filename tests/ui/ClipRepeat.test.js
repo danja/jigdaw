@@ -106,28 +106,31 @@ describe('the loop handle', () => {
   })
 })
 
-describe('the R key', () => {
+// Ctrl+L, Ableton's loop: R alone is Reaper's loop on and off (docs/key-bindings.md).
+describe('the Ctrl+L key', () => {
   const press = (button, init) => button.dispatchEvent(Object.assign(new window.Event('keydown', { bubbles: true, cancelable: true }), init))
 
   it('repeats a clip that does not loop by its own length again', () => {
     const { button, calls } = build()
-    press(button, { key: 'r' })
+    press(button, { key: 'l', ctrlKey: true })
     expect(calls).toEqual([['repeat', 'c1', 16]])
   })
 
   it('adds one pattern to a clip that already loops', () => {
     const { button, calls } = build({ lengthBeats: 7, loopBeats: 2 })
-    press(button, { key: 'R' })
+    press(button, { key: 'L', metaKey: true })
     expect(calls).toEqual([['repeat', 'c1', 9]])
   })
 
-  it('does nothing on an audio clip, with a modifier, or when the page gave no way to repeat', () => {
+  it('does nothing on an audio clip, as R or L alone, with Alt or Shift too, or when the page gave no way to repeat', () => {
     const audio = build({ kind: 'audio', notes: undefined })
-    press(audio.button, { key: 'r' })
+    press(audio.button, { key: 'l', ctrlKey: true })
     const modified = build()
-    press(modified.button, { key: 'r', ctrlKey: true })
+    press(modified.button, { key: 'r' })
+    press(modified.button, { key: 'l', ctrlKey: true, altKey: true })
+    press(modified.button, { key: 'l', ctrlKey: true, shiftKey: true })
     const none = build({}, { withRepeat: false })
-    press(none.button, { key: 'r' })
+    press(none.button, { key: 'l', ctrlKey: true })
     expect([...audio.calls, ...modified.calls, ...none.calls]).toEqual([])
   })
 })

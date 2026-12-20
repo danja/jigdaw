@@ -277,9 +277,9 @@ audio. See [wam.md](docs/wam.md).
 
 ## Status
 
-The specification is complete and normative. The browser host implements it and runs all 9
-worked plugins; the native adapter fetches, verifies, instantiates and sounds the two that
-produce audio, under its own tests; Transmission runs them in a workstation written for VST3. A session saves and reopens carrying the IRIs that make it
+The specification is complete and normative. The browser host implements it and runs all 39
+worked plugins; the native adapter fetches, verifies and runs them as a VST3, CLAP or LV2 plugin
+under its own tests; Transmission runs them in a workstation written for VST3. A session saves and reopens carrying the IRIs that make it
 portable.
 Phases and their state are in [plan.md](docs/plan.md); [TODO.md](TODO.md) is what is open and
 [HUMANS.md](HUMANS.md) is the short list of things only a person can do.

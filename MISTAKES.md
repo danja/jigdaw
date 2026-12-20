@@ -5,6 +5,44 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## A colour stripe put every lane 4px right of the ruler (2026-12-19)
+
+**What happened.** The track colour was drawn as `border-left: 4px` on each timeline row. The ruler, the loop row, the
+playhead and Fit all place themselves from the header width alone (`--head`), so every clip sat 4px right of its beat on the
+ruler, a click on the ruler or a loop drawn there was a sixth of a beat off at the default zoom, and Fit overflowed by the same
+4px. 1538 interface tests passed throughout; it was found by measuring `getBoundingClientRect` of a lane and the ruler in Chrome
+while checking Fit at phone width.
+
+**Root cause.** Several boxes kept in line by one shared value, and a decoration added width to one of them. The failure CLAUDE.md
+names first (two places that must agree, with nothing connecting them), in CSS, where there is no layout in a test to notice.
+
+**Prevention.** The stripe is an inset shadow in the sticky header, which takes no width. `tests/web/TrackStripe.test.js` refuses
+a left border, margin or padding on any rule for a track row or its body, mutation tested by putting the border back. A layout
+check in Chrome measures alignment, not only whether a control is on screen.
+
+## An offline AudioParam that applied everything at once hid a read-back bug (2026-12-19)
+
+**What happened.** `OfflineParam` in `src/testing/OfflineHost.js` applied every `setValueAtTime` immediately, whatever its time,
+and the offline clock never moved from 0. A WAM host calling `setParameterValues` then `getParameterValues` was told the new value
+in every test, and in Chrome is told the old one until a quantum renders (measured). A trigger press offline looked right however
+it was timed, and the first browser measurement found it read in two quanta.
+
+**Root cause.** A fake more permissive than the real thing, the failure CLAUDE.md names; this one was in the clock, not the port.
+
+**Prevention.** The fake keeps a timeline read once per quantum, the clock advances, a node starts on it, and it refuses a negative
+time and a non-finite value. `tests/testing/OfflineHost.test.js` holds it, mutation tested both ways.
+
+## A test wrote a file into the tree and a guard read it after it was gone (2026-12-19)
+
+**What happened.** "uses no em dashes" failed about one full run in four. The cause was not an em dash: `tests/server/cors.test.js`
+published a key at `web/keys/route-test.ttl` for its length, and the guard, walking untracked files, listed it and then read it
+after it was removed (`ENOENT`, reported under the em dash test's name).
+
+**Root cause.** A test's scratch file inside the repository, which every tree-walking guard sees.
+
+**Prevention.** `bin/serve.js` reads keys from `JIGDAW_KEYS_DIR` when set, and the test publishes into a temporary folder. When a
+flaky guard fails, keep the run's whole output and read the error before rerunning: the summary line named the wrong thing.
+
 ## A `--help` flag that was not one regrew 69 tracked files (2026-10-26)
 
 **What happened.** Looking for the options of `bin/build-gallery.js`, `node bin/build-gallery.js --help` ran the whole build: it

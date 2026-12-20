@@ -254,6 +254,8 @@ export function readProject (dataset) {
         startBeat: number(one(dataset, clipIri, trn.startBeat), `startBeat of clip ${id}`),
         lengthBeats: number(one(dataset, clipIri, trn.lengthBeats), `lengthBeats of clip ${id}`)
       }
+      const label = value(one(dataset, clipIri, RDFS_LABEL))
+      if (label) clip.label = label
       const muted = one(dataset, clipIri, jig.muted)
       if (muted !== null) clip.muted = muted.value === 'true'
       const locked = one(dataset, clipIri, jig.locked)

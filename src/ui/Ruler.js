@@ -16,24 +16,28 @@ export function createRuler (document, { ppb, onSeek = null, snapBeat }) {
 
   return {
     element,
-    draw ({ bars, beatsPerBar, width }) {
+    /** `bars` is `[{ bar, start, beatsPerBar }]` (Bars.js `until`), so bars of different lengths are drawn where they fall. */
+    draw ({ bars, width }) {
       element.replaceChildren()
       element.style.width = `${width}px`
-      // A label every few bars once a bar is too narrow to hold one, so zoomed out
+      // A label every few bars once the shortest bar is too narrow to hold one, so zoomed out
       // the numbers stay readable rather than running together.
-      const every = Math.max(1, Math.ceil(40 / (beatsPerBar * ppb())))
-      for (let bar = 0; bar < bars; bar += every) {
+      const shortest = Math.min(...bars.map(b => b.beatsPerBar))
+      const every = Math.max(1, Math.ceil(40 / (shortest * ppb())))
+      for (const b of bars) {
+        if (b.bar % every !== 0) continue
         const mark = document.createElement('span')
-        mark.style.left = `${bar * beatsPerBar * ppb()}px`
-        mark.textContent = String(bar + 1)
+        mark.style.left = `${b.start * ppb()}px`
+        mark.textContent = String(b.bar + 1)
         element.append(mark)
       }
       if (ppb() >= 12) {
-        for (let beat = 0; beat < bars * beatsPerBar; beat++) {
-          if (beat % beatsPerBar === 0) continue
-          const tick = document.createElement('i')
-          tick.style.left = `${beat * ppb()}px`
-          element.append(tick)
+        for (const b of bars) {
+          for (let beat = 1; beat < b.beatsPerBar; beat++) {
+            const tick = document.createElement('i')
+            tick.style.left = `${(b.start + beat) * ppb()}px`
+            element.append(tick)
+          }
         }
       }
     }

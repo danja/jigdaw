@@ -35,6 +35,7 @@ function fakeTools (over = {}) {
   const tools = {
     plugin_load: async args => { calls.push({ tool: 'plugin_load', args }); return { ok: true, nodeId: `node-${calls.length}` } },
     parameter_set: record('parameter_set'),
+    parameter_trigger: record('parameter_trigger'),
     envelope_add: record('envelope_add'),
     connection_add: record('connection_add'),
     launcher_launch: record('launcher_launch'),

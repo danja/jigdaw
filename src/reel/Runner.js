@@ -92,6 +92,11 @@ export function createRunner ({ tools, scheduler, session, beatsPerBar, currentB
         }
         const node = idOf(a.node, step.line)
         if (!node) return false
+        if (a.type === 'press') {
+          const r = await tools[SCRIPTABLE.press]({ nodeId: node, symbol: a.symbol })
+          if (!r.ok) { report(step.line, r.error); return false }
+          return true
+        }
         if (a.type === 'set') {
           const r = await tools[SCRIPTABLE.set]({ node, symbol: a.symbol, value: value(a.expr, a.port) })
           if (!r.ok) { report(step.line, r.error); return false }

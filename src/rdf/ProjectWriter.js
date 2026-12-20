@@ -179,6 +179,7 @@ export function writeProject (project, { iri, created = null } = {}) {
       `a ${term(clip.kind === 'midi' ? jig.MidiClip : jig.AudioClip)}`,
       `${term(trn.startBeat)} ${decimal(clip.startBeat)} ; ${term(trn.lengthBeats)} ${decimal(clip.lengthBeats)}`
     ]
+    if (clip.label) statements.push(`rdfs:label ${string(clip.label)}`)
     if (clip.muted) statements.push(`${term(jig.muted)} true`)
     if (clip.locked) statements.push(`${term(jig.locked)} true`)
     if (clip.kind === 'audio') {

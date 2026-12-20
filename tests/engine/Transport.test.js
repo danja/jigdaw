@@ -67,6 +67,29 @@ describe('a tempo map', () => {
   })
 })
 
+describe('signature changes', () => {
+  // 120 bpm, 4/4 then 3/4 from beat 8: half a second a beat.
+  const changing = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000, signaturePoints: [{ atBeat: 8, beatsPerBar: 3, beatUnit: 4 }] })
+
+  it('counts bars through the change, as the read-out shows them', () => {
+    // Beat 12 is 6 s in: bar 3 (from zero) started at beat 11, so one beat into it.
+    expect(changing.positionAtElapsed(48000 * 6)).toMatchObject({ bar: 3, beatInBar: 1, timeSignature: { beatsPerBar: 3, beatUnit: 4 } })
+    expect(changing.positionAtElapsed(48000 * 3)).toMatchObject({ bar: 1, beatInBar: 2, timeSignature: { beatsPerBar: 4, beatUnit: 4 } })
+  })
+
+  it('tells a plugin the signature in force where the quantum starts', () => {
+    expect(changing.messageAt(48000 * 3, { frame: 0 }).timeSignature).toEqual({ beatsPerBar: 4, beatUnit: 4 })
+    expect(changing.messageAt(48000 * 5, { frame: 0 }).timeSignature).toEqual({ beatsPerBar: 3, beatUnit: 4 })
+  })
+
+  it('is built with the project\'s changes, so the two cannot disagree', async () => {
+    const { Project } = await import('../../src/model/Project.js')
+    const p = new Project()
+    p.apply([{ op: 'setTransport', signaturePoints: [{ atBeat: 8, beatsPerBar: 3, beatUnit: 4 }] }])
+    expect(Transport.fromProject(p, 48000).bars.startOf(3)).toBe(11)
+  })
+})
+
 describe('looping', () => {
   const looped = new Transport({
     tempoPoints: [{ atBeat: 0, bpm: 120 }],
@@ -86,8 +109,38 @@ describe('looping', () => {
     expect(beat).toBeLessThan(4)
   })
 
+  // A MIDI recording puts every pass on one timeline from this, even across a pass where nothing was played.
+  it('counts the passes round the loop, from zero before the first wrap', () => {
+    expect(looped.positionAtElapsed(48000).pass).toBe(0)
+    expect(looped.positionAtElapsed(48000 * 5)).toMatchObject({ pass: 2 })
+    const later = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000, loopStart: 4, loopEnd: 8, loopEnabled: true })
+    // Beat 6 is in the loop, not yet round it; beat 10 is beat 6 again on the second pass.
+    expect(later.positionAtElapsed(48000 * 3)).toMatchObject({ pass: 0 })
+    expect(later.positionAtElapsed(48000 * 5).pass).toBe(1)
+    expect(later.positionAtElapsed(48000 * 5).beat).toBeCloseTo(6, 6)
+    expect(later.positionAtElapsed(48000 * 5, { startBeat: 9 }).pass).toBe(0)
+  })
+
   it('does not wrap before the loop end is reached', () => {
     expect(looped.positionAtElapsed(48000).beat).toBeCloseTo(2, 6)
+  })
+
+  // Reaper loops only a play that crosses the loop end from inside; one begun at or after it plays on.
+  it('reads a stopped cue at or past the loop end as itself, not as the loop start', () => {
+    expect(looped.positionAtElapsed(0, { startBeat: 4 }).beat).toBeCloseTo(4, 6)
+    expect(looped.positionAtElapsed(0, { startBeat: 6 }).beat).toBeCloseTo(6, 6)
+  })
+
+  it('plays on through the song from a start past the loop end, and still wraps a play begun inside it', () => {
+    // Beat zero heard 3 s before now, play begun at beat 6 (3 s): one second later is beat 8.
+    expect(looped.positionAtElapsed(48000 * 4, { playedFrom: 3 }).beat).toBeCloseTo(8, 6)
+    expect(looped.positionAtElapsed(48000 * 4, { playedFrom: 1 }).beat).toBeCloseTo(0, 6)
+    expect(looped.positionAtElapsed(48000 * 4).beat).toBeCloseTo(0, 6)
+  })
+
+  it('says which starts loop: before the loop end only, and none with the loop off', () => {
+    expect([0, 1.99, 2, 3].map(s => looped.loopsFrom(s))).toEqual([true, true, false, false])
+    expect(new Transport({ loopStart: 0, loopEnd: 4, loopEnabled: false }).loopsFrom(0)).toBe(false)
   })
 
   it('ignores a loop that ends before it starts', () => {

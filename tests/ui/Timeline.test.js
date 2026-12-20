@@ -8,6 +8,7 @@ import { parseHTML } from 'linkedom'
 import { createTimeline, describeClip, barBeat, PIXELS_PER_BEAT } from '../../src/ui/Timeline.js'
 import { TimeView } from '../../src/ui/TimeView.js'
 import { Selection } from '../../src/model/Selection.js'
+import { createBars } from '../../src/model/Bars.js'
 
 let document
 let window
@@ -43,8 +44,8 @@ function build () {
 
 describe('what a clip says', () => {
   it('names itself by kind, position, length and contents', () => {
-    expect(describeClip(clips[0], { beatsPerBar: 4 })).toBe('MIDI clip, 2 notes, bar 2 beat 1, 8 beats')
-    expect(describeClip(clips[2], { beatsPerBar: 4 })).toBe('Audio clip, bar 3 beat 1, 4 beats')
+    expect(describeClip(clips[0], { bars: 4 })).toBe('MIDI clip, 2 notes, bar 2 beat 1, 8 beats')
+    expect(describeClip(clips[2], { bars: 4 })).toBe('Audio clip, bar 3 beat 1, 4 beats')
   })
 
   it('reads a position as a musician does', () => {
@@ -138,9 +139,11 @@ describe('the keyboard', () => {
     expect(calls).toEqual([['lock', 'c1', true]])
   })
 
-  it('toggles mute on M, asking for the opposite of what the clip is now', () => {
+  it('toggles mute on Alt+M, Reaper\'s item mute, asking for the opposite of what the clip is now', () => {
     const { calls, clip } = build()
     clip('c1').dispatchEvent(event('keydown', { key: 'm' }))
+    expect(calls).toEqual([])
+    clip('c1').dispatchEvent(event('keydown', { key: 'm', altKey: true }))
     expect(calls).toEqual([['mute', 'c1', true]])
   })
 
@@ -376,12 +379,92 @@ describe('selection', () => {
     const record = name => (...args) => calls.push([name, ...args])
     const timeline = createTimeline(document, {
       onAdd: record('add'), onAddAudio: record('addAudio'), onMove: record('move'), onResize: record('resize'),
-      onOpen: record('open'), onRemove: record('remove'), onSplit: record('split'), onDuplicate: record('duplicate'), onBypass: record('bypass'), onMoveInChain: record('moveInChain'), onEnvelope: record('envelope'), onAutomateMaster: record('automateMaster'), onRemoveEnvelope: record('removeEnvelope'), onMute: record('mute'), onLock: record('lock'), onTrim: record('trim'), onCopy: record('copy'), onCut: record('cut'), onPaste: record('paste'), onChannel: record('channel'), onSetLoop: record('loop'), onMoveTrack: record('moveTrack'), onFolderCollapse: record('folderCollapse'), onArm: record('arm')
+      onOpen: record('open'), onRemove: record('remove'), onSplit: record('split'), onDuplicate: record('duplicate'), onBypass: record('bypass'), onMoveInChain: record('moveInChain'), onEnvelope: record('envelope'), onAutomateMaster: record('automateMaster'), onRemoveEnvelope: record('removeEnvelope'), onMute: record('mute'), onLock: record('lock'), onTrim: record('trim'), onCopy: record('copy'), onCut: record('cut'), onPaste: record('paste'), onChannel: record('channel'), onSetLoop: record('loop'), onMoveTrack: record('moveTrack'), onFolderCollapse: record('folderCollapse'), onArm: record('arm'), onDrawCopy: record('drawCopy')
     }, { selection })
     document.body.append(timeline.element)
     timeline.draw({ tracks, clips, beatsPerBar: 4, labelFor: t => t.label, playsIntoNothing: () => false })
     return { calls, clip: id => document.getElementById(`clip-${id}`) }
   }
+
+  // Reaper moves every selected item with the one dragged; the page then moves them as one edit (moveClips).
+  it('drags the other selected clips along with the one held, and puts them back on Escape', () => {
+    const selection = new Selection()
+    selection.set('clip', ['c1', 'c3'])
+    const { calls, clip } = buildSel(selection)
+    clip('c1').dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointermove', { clientX: 2 * PIXELS_PER_BEAT }))
+    // c1 from 4 to 6, and c3 from 8 to 10 with it; c2 is not selected and stays.
+    expect([clip('c1'), clip('c3'), clip('c2')].map(b => parseFloat(b.style.left) / PIXELS_PER_BEAT)).toEqual([6, 10, 0])
+    document.dispatchEvent(event('pointerup', { clientX: 2 * PIXELS_PER_BEAT }))
+    expect(calls).toEqual([['move', 'c1', 6]])
+    clip('c1').dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointermove', { clientX: -6 * PIXELS_PER_BEAT }))
+    // The group stops where its earliest, c1 at 4, reaches zero.
+    expect([clip('c1'), clip('c3')].map(b => parseFloat(b.style.left) / PIXELS_PER_BEAT)).toEqual([0, 4])
+    document.dispatchEvent(event('keydown', { key: 'Escape' }))
+    expect([clip('c1'), clip('c3')].map(b => parseFloat(b.style.left) / PIXELS_PER_BEAT)).toEqual([4, 8])
+    // Held by the later clip, the group still stops where the earlier one reaches zero, not where the held one does.
+    clip('c3').dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointermove', { clientX: -6 * PIXELS_PER_BEAT }))
+    expect([clip('c1'), clip('c3')].map(b => parseFloat(b.style.left) / PIXELS_PER_BEAT)).toEqual([0, 4])
+    document.dispatchEvent(event('keydown', { key: 'Escape' }))
+  })
+
+  it('trims the start by dragging the left edge, only inward and leaving at least a grid step', () => {
+    const selection = new Selection()
+    const { calls, clip } = buildSel(selection)
+    const edge = clip('c1').querySelector('.clip-trim')
+    edge.dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointermove', { clientX: 3 * PIXELS_PER_BEAT }))
+    // c1 is beats 4 to 12: its start goes to 7 and it keeps its end.
+    expect([parseFloat(clip('c1').style.left), parseFloat(clip('c1').style.width)].map(px => px / PIXELS_PER_BEAT)).toEqual([7, 5])
+    document.dispatchEvent(event('pointerup', { clientX: 3 * PIXELS_PER_BEAT }))
+    expect(calls).toEqual([['trim', 'c1', 'start', 7]])
+    // Outward does nothing (a trim only shortens), and past the end stops a beat short of it.
+    edge.dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointerup', { clientX: -2 * PIXELS_PER_BEAT }))
+    edge.dispatchEvent(event('pointerdown', { button: 0, clientX: 0 }))
+    document.dispatchEvent(event('pointerup', { clientX: 20 * PIXELS_PER_BEAT }))
+    expect(calls).toEqual([['trim', 'c1', 'start', 7], ['trim', 'c1', 'start', 11]])
+  })
+
+  // The maintainer's rule (2026-12-19): a click without a drag selects the item under it, and where there is none does nothing.
+  it('a click without a drag on an empty lane or the space below the tracks leaves the selection alone', () => {
+    const selection = new Selection()
+    selection.set('clip', ['c1', 'c3'])
+    buildSel(selection)
+    for (const place of [document.querySelector('.timeline-lane'), document.querySelector('.timeline-space')]) {
+      place.dispatchEvent(event('pointerdown', { button: 0, clientX: 30, clientY: 5 }))
+      document.dispatchEvent(event('pointerup', { clientX: 30, clientY: 5 }))
+      place.dispatchEvent(event('click', { clientX: 30, clientY: 5 }))
+    }
+    expect(selection.ids).toEqual(['c1', 'c3'])
+  })
+
+  // Reaper's Ctrl with a drag on an empty track: draw a copy of the selected item.
+  it('draws a copy of the one chosen clip with Ctrl and a drag on an empty lane, and not otherwise', () => {
+    const selection = new Selection()
+    const { calls } = buildSel(selection)
+    const lane = () => document.querySelectorAll('.timeline-lane')[1]
+    const left = () => lane().getBoundingClientRect().left
+    const ctrlDrag = (a, b, after = () => {}) => {
+      lane().dispatchEvent(event('pointerdown', { button: 0, ctrlKey: true, clientX: left() + a * PIXELS_PER_BEAT }))
+      document.dispatchEvent(event('pointermove', { clientX: left() + b * PIXELS_PER_BEAT }))
+      after()
+      document.dispatchEvent(event('pointerup', { clientX: left() + b * PIXELS_PER_BEAT }))
+    }
+    ctrlDrag(2, 6)
+    expect(calls).toEqual([])
+    expect(document.querySelector('.timeline-said, [aria-live]')?.textContent ?? '').toMatch(/Choose one clip/)
+    selection.set('clip', ['c1'])
+    ctrlDrag(9.8, 4.1, () => expect(document.querySelectorAll('.clip-ghost')).toHaveLength(1))
+    expect(calls).toEqual([['drawCopy', 'c1', 't2', 4, 10]])
+    expect(document.querySelectorAll('.clip-ghost')).toHaveLength(0)
+    ctrlDrag(2, 6, () => document.dispatchEvent(event('keydown', { key: 'Escape' })))
+    selection.set('clip', ['c1', 'c3'])
+    ctrlDrag(2, 6)
+    expect(calls).toHaveLength(1)
+  })
 
   it('a plain click selects the clip and opens it', () => {
     const selection = new Selection()
@@ -508,7 +591,7 @@ describe('follow', () => {
     const scroller = document.querySelector('.timeline-scroll')
     Object.defineProperty(scroller, 'clientWidth', { value: 500, configurable: true })
     scroller.scrollLeft = 0
-    const follow = [...document.querySelectorAll('.timeline-tools button')].find(b => b.textContent === 'Follow')
+    const follow = [...document.querySelectorAll('.timeline-tools button')].find(b => b.getAttribute('aria-label') === 'Follow')
     return { timeline, scroller, follow }
   }
 
@@ -645,7 +728,7 @@ describe('the chain under each lane', () => {
 
   it('has a Routing button that says whether the chains are shown', () => {
     buildChain(new Selection())
-    const button = [...document.querySelectorAll('.timeline-tools button')].find(b => b.textContent === 'Routing')
+    const button = [...document.querySelectorAll('.timeline-tools button')].find(b => b.getAttribute('aria-label') === 'Routing')
     expect(button.getAttribute('aria-pressed')).toBe('true')
     button.dispatchEvent(event('click'))
     expect(button.getAttribute('aria-pressed')).toBe('false')
@@ -805,3 +888,78 @@ describe('a lane dragged to a height of its own', () => {
   })
 })
 
+
+describe('a signature change', () => {
+  // 4/4, then 3/4 from beat 4: bar 2 starts at beat 4, bar 3 at 7, bar 4 at 10.
+  const bars = createBars({ beatsPerBar: 4, beatUnit: 4, signaturePoints: [{ atBeat: 4, beatsPerBar: 3, beatUnit: 4 }] })
+  const draw = timeline => timeline.draw({ tracks, clips, beatsPerBar: 4, bars, labelFor: t => t.label, playsIntoNothing: t => !t.midiInput })
+
+  it('numbers the ruler, places the bar lines and names positions by the bars as they fall', () => {
+    const { timeline, clip } = build()
+    draw(timeline)
+    const ppb = timeline.view.pixelsPerBeat
+    const marks = [...timeline.element.querySelectorAll('.timeline-ruler span')].map(s => [s.textContent, parseFloat(s.style.left) / ppb])
+    expect(marks.slice(0, 4)).toEqual([['1', 0], ['2', 4], ['3', 7], ['4', 10]])
+    const lane = timeline.element.querySelector('.timeline-lane')
+    expect(lane.style.backgroundPosition.split(', ').slice(0, 4)).toEqual([0, 4, 7, 10].map(b => `${b * ppb}px 0`))
+    // c1 starts at beat 4, the first beat of bar 2; c3 at beat 8, the second beat of bar 3.
+    expect(clip('c1').getAttribute('aria-label')).toContain('bar 2 beat 1')
+    expect(clip('c3').getAttribute('aria-label')).toContain('bar 3 beat 2')
+  })
+
+  it('draws one repeating bar line while the signature never changes', () => {
+    const { timeline } = build()
+    const lane = timeline.element.querySelector('.timeline-lane')
+    expect(lane.style.backgroundSize).toBe(`${4 * timeline.view.pixelsPerBeat}px 100%`)
+    expect(lane.style.backgroundPosition).toBe('')
+  })
+
+  // Zoomed out far enough to fit a long piece on a phone, a line on every bar would be a grey fill.
+  it('draws a line every few bars once bars are closer than 8 pixels, with or without a signature change', () => {
+    const { timeline } = build()
+    const lane = () => timeline.element.querySelector('.timeline-lane')
+    timeline.view.zoomBy(1 / timeline.view.pixelsPerBeat)
+    // One pixel a beat: a 4/4 bar is 4px, so a line every second bar.
+    expect(lane().style.backgroundSize).toBe('8px 100%')
+    draw(timeline)
+    // The shortest bar is 3/4, 3px: a line every third bar, at bars 1 and 4 (beats 0 and 10), and not at bars 2 and 3.
+    expect(lane().style.backgroundPosition.split(', ').slice(0, 2)).toEqual(['0px 0', '10px 0'])
+  })
+
+  it('snaps to the bar lines as they fall on the bar grid', () => {
+    const view = new TimeView()
+    view.setGrid('bar')
+    expect([5.4, 5.6, 8.4, 8.6, 11].map(b => view.snap(b, bars))).toEqual([4, 7, 7, 10, 10])
+    expect(view.snap(8.6, 4)).toBe(8)
+  })
+})
+
+// Read from a running REAPER: a drag on an empty track selects time, Shift moves the time selection, and the loop is linked
+// to the time selection. Jiggy's loop range is that selection.
+describe('a drag on an empty lane', () => {
+  const laneOf = () => document.querySelector('.timeline-lane')
+  const left = () => laneOf().getBoundingClientRect().left
+
+  it('sets the loop range, on the grid, and a click alone or a double click does not', () => {
+    const { calls } = build()
+    laneOf().dispatchEvent(event('pointerdown', { button: 0, clientX: left() + 2.2 * PIXELS_PER_BEAT }))
+    document.dispatchEvent(event('pointermove', { clientX: left() + 5.9 * PIXELS_PER_BEAT }))
+    document.dispatchEvent(event('pointerup', { clientX: left() + 5.9 * PIXELS_PER_BEAT }))
+    expect(calls).toEqual([['loop', { start: 2, end: 6 }]])
+    laneOf().dispatchEvent(event('pointerdown', { button: 0, clientX: left() + 3 * PIXELS_PER_BEAT }))
+    document.dispatchEvent(event('pointerup', { clientX: left() + 3 * PIXELS_PER_BEAT }))
+    laneOf().dispatchEvent(event('dblclick', { clientX: left() + 3 * PIXELS_PER_BEAT }))
+    expect(calls.slice(1)).toEqual([['add', 't1', 3]])
+  })
+
+  it('moves the loop with Shift, keeping its length, and leaves a drag with Ctrl alone', () => {
+    const { timeline, calls } = build()
+    timeline.draw({ tracks, clips, beatsPerBar: 4, labelFor: t => t.label, playsIntoNothing: t => !t.midiInput, loop: { start: 4, end: 8, enabled: true } })
+    laneOf().dispatchEvent(event('pointerdown', { button: 0, shiftKey: true, clientX: left() + 10 * PIXELS_PER_BEAT }))
+    document.dispatchEvent(event('pointerup', { clientX: left() + 13 * PIXELS_PER_BEAT }))
+    expect(calls).toEqual([['loop', { start: 7, end: 11 }]])
+    laneOf().dispatchEvent(event('pointerdown', { button: 0, ctrlKey: true, clientX: left() }))
+    document.dispatchEvent(event('pointerup', { clientX: left() + 4 * PIXELS_PER_BEAT }))
+    expect(calls).toHaveLength(1)
+  })
+})

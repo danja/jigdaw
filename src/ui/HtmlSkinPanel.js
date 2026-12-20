@@ -34,10 +34,11 @@ const clamp = (n, low, high) => Math.min(high, Math.max(low, n))
  * @param {{ root: Element, css: string, controls: object[], texts: object[], names: object[], help: Element[] }} skin from buildHtmlSkin
  * @param {{ symbol: string, name: string, minimum: number, maximum: number }[]} ports the profile's
  * @param {(symbol: string, value: number) => void} onChange
- * @param {{ scope: string }} options
+ * @param {{ scope: string, onTrigger?: (symbol: string) => void }} options onTrigger presses a trigger port bound to a
+ *   button (contract section 5.6); without it such a button is taken out, since a button that cannot act is not shown.
  * @returns {{ element: Element, update: Function, fit: Function, bound: Set<string>, onCramped: Function, cramped: boolean, warnings: string[] }}
  */
-export function createHtmlSkinPanel (document, skin, ports, onChange, { scope }) {
+export function createHtmlSkinPanel (document, skin, ports, onChange, { scope, onTrigger = null }) {
   const host = document.createElement('div')
   host.className = 'skin html-skin-host'
   // A stable id, which src/ui/Focus.js needs to put the keyboard back inside the shadow root after a redraw.
@@ -76,6 +77,7 @@ export function createHtmlSkinPanel (document, skin, ports, onChange, { scope })
   const namedByHost = new Set(skin.names.map(n => n.element))
 
   for (const { element, port, kind } of skin.controls) {
+    if (kind === 'button' && !onTrigger) { element.remove(); continue }
     bound.add(port.symbol)
     const id = element.getAttribute('id')
     // The author's label text is theirs, but the name a person hears is the port's. If the visible label is not part of
@@ -87,7 +89,11 @@ export function createHtmlSkinPanel (document, skin, ports, onChange, { scope })
     element.setAttribute('aria-label', port.name ?? port.symbol)
     if (!id) element.setAttribute('id', `${scope}#skin-${port.symbol}`.replace(/[^\w-]/g, '_'))
 
-    if (kind === 'select') {
+    if (kind === 'button') {
+      // Its words are the author's; with none, the port's name, so it is never an empty button.
+      if (!element.textContent.trim()) element.textContent = port.name ?? port.symbol
+      element.addEventListener('click', () => onTrigger(port.symbol))
+    } else if (kind === 'select') {
       element.replaceChildren(...port.scalePoints.map(sp => Object.assign(document.createElement('option'), { value: String(sp.value), textContent: sp.label })))
       element.addEventListener('change', () => onChange(port.symbol, Number(element.value)))
       onValue(port.symbol, value => { for (const option of element.options) option.selected = option.value === String(value) })

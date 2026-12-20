@@ -11,6 +11,7 @@
 // is still refused by the dispatcher, and that reason is shown, not hidden.
 import { outputsOf, inputsOf, compatible } from '../model/Endpoints.js'
 import { createConnectionList } from './Routing.js'
+import { setIcon } from './Icons.js'
 
 export function createNodeView (document, { onDisconnect, onConnect, onShowPlugin, onAutomate, onRange = null }) {
   for (const [name, fn] of Object.entries({ onDisconnect, onConnect, onShowPlugin, onAutomate })) {
@@ -66,7 +67,7 @@ export function createNodeView (document, { onDisconnect, onConnect, onShowPlugi
   const automateGo = document.createElement('button')
   automateGo.type = 'submit'
   automateGo.id = 'automate-go'
-  automateGo.textContent = 'Add lane'
+  setIcon(document, automateGo, 'addLane', 'Add lane')
   automate.append(automateLabel, automateGo)
   let automateNode = null
   let automateChosen = null
@@ -140,7 +141,8 @@ export function createNodeView (document, { onDisconnect, onConnect, onShowPlugi
 
       // A parameter that has a range and is not automated yet can be given a lane; the form is left out
       // when there is nothing to offer, not shown empty.
-      const automatable = (profile?.ports ?? []).filter(p => Number.isFinite(p.minimum) && p.maximum > p.minimum && !automated.has(p.symbol))
+      // A trigger is pressed and has no level for a lane to draw (contract section 5.6).
+      const automatable = (profile?.ports ?? []).filter(p => !p.trigger && Number.isFinite(p.minimum) && p.maximum > p.minimum && !automated.has(p.symbol))
       automateNode = node.id
       automateChosen = automatable[0]?.symbol ?? null
       automateSymbol.replaceChildren(...automatable.map(p => {

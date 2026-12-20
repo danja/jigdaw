@@ -117,6 +117,7 @@ export function createMixer (document, { onChange, onAddPlugin, onRemovePlugin, 
       }
       channel.track = track
       channel.heading.textContent = label
+      channel.heading.title = label
       channel.meter.element.setAttribute('aria-label', `Level of ${label}`)
       channel.strip.update(track.channel, { silent: silent.get(track.id) === true, label })
       channel.fx.update({ label, plugins: pluginsOf(track.id) })

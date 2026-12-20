@@ -205,6 +205,36 @@ describe('Engine.clampParameter', () => {
   })
 })
 
+describe('Engine.pulseParameter, a press of a trigger port', () => {
+  const engineWith = (port, context = fakeContext()) => {
+    const engine = new Engine({ context, loader: noLoader, AudioWorkletNode: noWorkletNode })
+    const param = fakeParam()
+    engine.get = () => ({ node: fakeNode({ [port.symbol]: param }), profile: { label: 'Meter', ports: [port] } })
+    return { engine, param }
+  }
+  const reset = { symbol: 'reset', minimum: 0, maximum: 1, defaultValue: 0, trigger: true }
+
+  it('holds the maximum for one render quantum from now, by audio time, then the default', () => {
+    const context = { ...fakeContext(), currentTime: 1280 / 48000, sampleRate: 48000 }
+    const { engine, param } = engineWith(reset, context)
+    engine.pulseParameter('x', 'reset')
+    // Whole frames over the rate, both: 1280 / 48000 + 128 / 48000 is not 1408 / 48000 in floating point, and Chrome then
+    // read the press in two quanta.
+    expect(param.scheduled).toEqual([{ value: 1, at: 1280 / 48000 }, { value: 0, at: 1408 / 48000 }])
+  })
+
+  it('refuses a port that is a setting, saying it is set rather than pressed', () => {
+    const { engine, param } = engineWith({ ...reset, trigger: false })
+    expect(() => engine.pulseParameter('x', 'reset')).toThrow(/is a setting, not a trigger/)
+    expect(param.scheduled).toEqual([])
+  })
+
+  it('refuses a symbol the plugin does not declare', () => {
+    const { engine } = engineWith(reset)
+    expect(() => engine.pulseParameter('x', 'nope')).toThrow(/has no parameter "nope"/)
+  })
+})
+
 describe('the master', () => {
   const noWorklet = class { }
 

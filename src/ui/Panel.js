@@ -49,6 +49,10 @@ export { UNIT_LABELS, formatValue, SPOKEN_UNITS, spokenValue } from './PortText.
  * a file takes. `onLoadAsset` may return `{ ok, message }`, and a refusal is said beside the text. The host puts the text
  * the plugin has loaded into the area with `setAssetText(key, text)`.
  *
+ * `onTrigger(symbol)` presses a trigger port (`pprops:trigger`, contract section 5.6), drawn as a button: an action such
+ * as a meter's Reset, which has no value to show and is not set through `onChange`. Without it no trigger is drawn,
+ * since a button that cannot act is left out rather than shown disabled.
+ *
  * `skinLayout` passes `measure` and `availableWidth` through to the skin, which a test supplies because a DOM has no layout.
  *
  * `skin`, from src/host/SkinLoader.js, is the plugin's own artwork already built
@@ -56,7 +60,7 @@ export { UNIT_LABELS, formatValue, SPOKEN_UNITS, spokenValue } from './PortText.
  * controls follow for every port it does not bind, so a skin can show a subset
  * of the ports and cannot make one unreachable (contract section 9.4).
  */
-export function createPanel (document, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {} } = {}) {
+export function createPanel (document, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {}, onTrigger = null } = {}) {
   // What the control ids are made from. The plugin IRI by default, and a host
   // showing two instances of one plugin passes something per instance: two
   // panels built from one IRI gave every control an id the other also had, so
@@ -138,7 +142,7 @@ export function createPanel (document, profile, onChange, onLoadAsset, { scope =
   const onValue = (symbol, fn) => { if (!setters.has(symbol)) setters.set(symbol, []); setters.get(symbol).push(fn) }
 
   const skinPanel = !skin ? null
-    : skin.kind === 'html' ? createHtmlSkinPanel(document, skin, profile.ports, onChange, { scope })
+    : skin.kind === 'html' ? createHtmlSkinPanel(document, skin, profile.ports, onChange, { scope, onTrigger })
     : createSkinPanel(document, { ...skin, ports: profile.ports }, onChange, { scope, ...skinLayout })
   if (skinPanel) {
     root.append(skinPanel.element)
@@ -177,8 +181,29 @@ export function createPanel (document, profile, onChange, onLoadAsset, { scope =
   })
 
   function addControl (grid, port, tag) {
+    if (port.widget === 'button' && !onTrigger) return
     const row = document.createElement('div')
     row.className = `control control-${port.widget}`
+    if (port.widget === 'button') {
+      // An action and not a state, so a button named by the port, with no readout: there is no value to read.
+      const press = document.createElement('button')
+      press.type = 'button'
+      press.id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, '_')
+      press.textContent = port.name ?? port.symbol
+      press.addEventListener('click', () => onTrigger(port.symbol))
+      row.append(press)
+      if (port.comment) {
+        const words = document.createElement('span')
+        words.className = 'visually-hidden'
+        words.id = `${press.id}-help`
+        words.textContent = port.comment
+        press.setAttribute('aria-describedby', words.id)
+        press.title = port.comment
+        row.append(words)
+      }
+      grid.append(row)
+      return
+    }
 
     const label = document.createElement('label')
     const id = `${scope}#${tag}${port.symbol}`.replace(/[^\w-]/g, '_')

@@ -45,6 +45,11 @@ export function createEditors (ctx) {
           const result = dispatcher.setParameter(nodeId, symbol, value)
           if (!result.ok) log(`${label}: ${result.message}`, 'error')
         },
+        // A press, for a trigger port: never a setting, so never saved or undone (contract section 5.6).
+        onTrigger: symbol => {
+          const result = dispatcher.triggerParameter(nodeId, symbol)
+          if (!result.ok) log(`${label}: ${result.message}`, 'error')
+        },
         onRelay: payload => dispatcher.relayToPlugin(nodeId, payload),
         onRefused: message => log(message, 'error')
       })

@@ -65,7 +65,7 @@ export function splitClip (project, id, atBeat, { transport = null, newId = proj
       { op: 'setClip', id, lengthBeats: first, ...(clip.loopBeats ? { loopBeats: null } : {}) },
       { op: 'setClipNotes', id, notes: left },
       ...(played.controllers.length ? [{ op: 'setClipControllers', id, controllers: events.left }] : []),
-      { op: 'addClip', id: newId, track: clip.track, kind: 'midi', startBeat: atBeat, lengthBeats: second, muted: clip.muted, notes: right, controllers: events.right }
+      { op: 'addClip', id: newId, track: clip.track, kind: 'midi', startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...(clip.label ? { label: clip.label } : {}), notes: right, controllers: events.right }
     ]
   }
   if (!transport) throw new Error('splitting an audio clip needs the transport, to turn beats into seconds')
@@ -74,7 +74,7 @@ export function splitClip (project, id, atBeat, { transport = null, newId = proj
   // first half and the fade out goes with the second.
   return [
     { op: 'setClip', id, lengthBeats: first, fadeOutBeats: 0 },
-    { op: 'addClip', id: newId, track: clip.track, kind: 'audio', startBeat: atBeat, lengthBeats: second, muted: clip.muted, source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
+    { op: 'addClip', id: newId, track: clip.track, kind: 'audio', startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...(clip.label ? { label: clip.label } : {}), source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
   ]
 }
 
@@ -85,8 +85,24 @@ export function duplicateClip (project, id, { track, startBeat } = {}) {
   const at = startBeat ?? clip.startBeat + clip.lengthBeats
   const where = track ?? clip.track
   return [clip.kind === 'midi'
-    ? { op: 'addClip', track: where, kind: 'midi', startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, notes: clip.notes.map(n => ({ ...n })), controllers: (clip.controllers ?? []).map(e => ({ ...e })), ...(clip.loopBeats ? { loopBeats: clip.loopBeats } : {}) }
-    : { op: 'addClip', track: where, kind: 'audio', startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }]
+    ? { op: 'addClip', track: where, kind: 'midi', startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...(clip.label ? { label: clip.label } : {}), notes: clip.notes.map(n => ({ ...n })), controllers: (clip.controllers ?? []).map(e => ({ ...e })), ...(clip.loopBeats ? { loopBeats: clip.loopBeats } : {}) }
+    : { op: 'addClip', track: where, kind: 'audio', startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...(clip.label ? { label: clip.label } : {}), source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }]
+}
+
+/**
+ * Reaper's Ctrl with a drag on an empty track (its Mouse Modifiers, read 2026-12-19): draw a copy of the selected clip over
+ * the span dragged. Drawn shorter, the copy keeps the start of the clip; drawn longer, a MIDI copy repeats the clip, as a
+ * Reaper item loops its source (believed, not yet watched in REAPER), and an audio copy stops at the clip's own length,
+ * since an audio clip cannot loop here.
+ */
+export function drawCopy (project, id, { track, startBeat, lengthBeats }) {
+  const clip = project.clip(id)
+  if (!clip) throw new Error(`no such clip: ${id}`)
+  if (!(lengthBeats > 0)) throw new Error('a drawn copy needs a length')
+  const [add] = duplicateClip(project, id, { track, startBeat })
+  if (clip.kind === 'audio') return [{ ...add, lengthBeats: Math.min(lengthBeats, clip.lengthBeats), ...(lengthBeats < clip.lengthBeats ? { fadeOutBeats: 0 } : {}) }]
+  const loop = lengthBeats > clip.lengthBeats && !clip.loopBeats ? { loopBeats: clip.lengthBeats } : {}
+  return [{ ...add, lengthBeats, ...loop }]
 }
 
 /**
@@ -125,6 +141,26 @@ export function trimClip (project, id, { from, to } = {}, { transport = null } =
 }
 
 /**
+ * Move clips together by `byBeats`, as one change, so dragging one of several selected clips moves them all and one undo
+ * takes the move back, as in Reaper. The group keeps its shape: a move that would take any clip before beat zero is cut
+ * short so the earliest lands on zero, and a locked clip refuses the whole move rather than leaving the group apart.
+ */
+export function moveClips (project, ids, byBeats) {
+  if (!Number.isFinite(byBeats)) throw new Error(`a move is a number of beats: ${byBeats}`)
+  const clips = [...new Set(ids)].map(id => {
+    const clip = project.clip(id)
+    if (!clip) throw new Error(`no such clip: ${id}`)
+    return clip
+  })
+  if (clips.length === 0) throw new Error('nothing to move')
+  const locked = clips.find(c => c.locked)
+  if (locked) throw new Error(`${locked.label ?? 'a clip'} is locked, so the group was not moved`)
+  const by = Math.max(byBeats, -Math.min(...clips.map(c => c.startBeat)))
+  if (by === 0) return []
+  return clips.map(c => ({ op: 'setClip', id: c.id, startBeat: c.startBeat + by }))
+}
+
+/**
  * What a copy holds: the clips as plain data, placed relative to the earliest
  * one, so a paste can put the group down anywhere. Not tied to a project, so it
  * outlives the clips it came from and survives an undo.
@@ -138,7 +174,7 @@ export function copyClips (project, ids) {
   if (clips.length === 0) throw new Error('there is nothing selected to copy')
   const first = Math.min(...clips.map(c => c.startBeat))
   return clips.map(c => ({
-    track: c.track, kind: c.kind, offset: c.startBeat - first, lengthBeats: c.lengthBeats, muted: c.muted,
+    track: c.track, kind: c.kind, offset: c.startBeat - first, lengthBeats: c.lengthBeats, muted: c.muted, ...(c.label ? { label: c.label } : {}),
     ...(c.kind === 'midi' ? { notes: c.notes.map(n => ({ ...n })), controllers: (c.controllers ?? []).map(e => ({ ...e })), ...(c.loopBeats ? { loopBeats: c.loopBeats } : {}) } : { source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats })
   }))
 }
@@ -153,7 +189,7 @@ export function pasteClips (project, copied, { startBeat, track = null } = {}) {
   return copied.map(c => {
     const where = track ?? c.track
     if (!project.track(where)) throw new Error(`the track this was copied from is gone: ${where}`)
-    const common = { op: 'addClip', track: where, kind: c.kind, startBeat: startBeat + c.offset, lengthBeats: c.lengthBeats, muted: c.muted }
+    const common = { op: 'addClip', track: where, kind: c.kind, startBeat: startBeat + c.offset, lengthBeats: c.lengthBeats, muted: c.muted, ...(c.label ? { label: c.label } : {}) }
     return c.kind === 'midi'
       ? { ...common, notes: c.notes.map(n => ({ ...n })), controllers: (c.controllers ?? []).map(e => ({ ...e })), ...(c.loopBeats ? { loopBeats: c.loopBeats } : {}) }
       : { ...common, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats }

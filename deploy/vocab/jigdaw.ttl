@@ -433,7 +433,15 @@ jig:renderQuantum a owl:DatatypeProperty ;
 jig:latencyFrames a owl:DatatypeProperty ;
     rdfs:domain jig:WebPlugin ; rdfs:range xsd:integer ;
     rdfs:label "latency frames" ;
-    rdfs:comment "Frames of delay the plugin introduces, for the host to compensate." .
+    rdfs:comment "Frames of delay the plugin introduces, for the host to compensate, the same number at every sample rate: a delay that is a block of frames, such as an FFT. A delay that is a length of time is jig:latencySeconds." .
+
+jig:latencySeconds a owl:DatatypeProperty ;
+    rdfs:domain jig:WebPlugin ; rdfs:range xsd:decimal ;
+    rdfs:label "latency seconds" ;
+    rdfs:comment """Delay the plugin introduces, as a length of time, for a delay that is one: a 2 ms
+        lookahead is 96 frames at 48 kHz and 88 at 44.1 kHz, and no one frame count is right at
+        both. The host takes the frames as seconds times its sample rate, rounded to the nearest
+        frame. A plugin declares this or jig:latencyFrames, never both (latency.md section 1).""" .
 
 jig:tailFrames a owl:DatatypeProperty ;
     rdfs:domain jig:WebPlugin ; rdfs:range xsd:integer ;

@@ -40,7 +40,7 @@ function fakeEngine ({ latency = 0, failWith = null, outputs = 1 } = {}) {
           audioOutputs: outputs,
           accepts: [],
           produces: [],
-          ports: [{ symbol: 'mix', minimum: 0, maximum: 1, defaultValue: 0.3 }]
+          ports: [{ symbol: 'mix', minimum: 0, maximum: 1, defaultValue: 0.3 }, { symbol: 'reset', minimum: 0, maximum: 1, defaultValue: 0, trigger: true }]
         },
         ready: { latencyFrames: latency }
       }
@@ -130,6 +130,13 @@ function fakeEngine ({ latency = 0, failWith = null, outputs = 1 } = {}) {
     setParameter (id, symbol, value) {
       this.calls.push(['setParameter', id, symbol, value])
       return Math.min(1, Math.max(0, value))
+    },
+    // As the real one does, refuses a port that is a setting.
+    pulseParameter (id, symbol) {
+      const port = this.get(id).profile.ports.find(p => p.symbol === symbol)
+      if (!port) throw new Error(`no parameter "${symbol}"`)
+      if (!port.trigger) throw new Error(`"${symbol}" is a setting, not a trigger`)
+      this.calls.push(['pulseParameter', id, symbol])
     }
   }
 }
@@ -673,6 +680,38 @@ describe('a note range on MIDI routes reaches the router, and undo puts it back'
     expect(toLow()).toEqual({ from: 'engine-1', to: 'engine-2', highNote: 71 })
     await d.undo()
     expect(toLow()).toEqual({ from: 'engine-1', to: 'engine-2', highNote: 59 })
+  })
+})
+
+describe('triggerParameter, a press of a trigger port', () => {
+  it('presses it in the engine and changes nothing in the session: no setting, no revision, no undo', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const { nodeId } = await d.addPlugin(IRI)
+    const revision = d.project.revision
+    const undoable = d.canUndo()
+    expect(d.triggerParameter(nodeId, 'reset')).toEqual({ ok: true })
+    expect(engine.calls).toContainEqual(['pulseParameter', 'engine-1', 'reset'])
+    expect(d.project.revision).toBe(revision)
+    expect(d.project.node(nodeId).settings.has('reset')).toBe(false)
+    expect(d.canUndo()).toBe(undoable)
+  })
+
+  it('refuses to press a setting, and refuses to set a trigger, since a kept value would be a press held down', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const { nodeId } = await d.addPlugin(IRI)
+    expect(d.triggerParameter(nodeId, 'mix')).toMatchObject({ ok: false, message: expect.stringMatching(/not a trigger/) })
+    const set = d.setParameter(nodeId, 'reset', 1)
+    expect(set).toMatchObject({ ok: false, message: expect.stringMatching(/is a trigger: press it/) })
+    expect(d.project.node(nodeId).settings.has('reset')).toBe(false)
+    expect(engine.calls.some(c => c[0] === 'setParameter' && c[2] === 'reset')).toBe(false)
+  })
+
+  it('says so when there is no such node, or nothing running', async () => {
+    expect(new OpDispatcher().triggerParameter('n', 'reset')).toMatchObject({ ok: false, message: expect.stringMatching(/nothing is running/) })
+    const d = new OpDispatcher({ engine: fakeEngine() })
+    expect(d.triggerParameter('nope', 'reset')).toMatchObject({ ok: false, message: expect.stringMatching(/no node "nope"/) })
   })
 })
 

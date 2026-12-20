@@ -106,6 +106,27 @@ int main(int argc, char** argv) {
     check(!composite.ok && composite.error.find("cannot run") != std::string::npos,
           "and saying that this host cannot run it");
 
+    std::cout << "triggers and latency in seconds\n";
+    // DrumGen's New, Mutate and Fill are triggers (contract section 5.6), and a profile can say its latency in seconds.
+    auto drums = jigdaw::parseProfile(readText(root + "/plugins/drumgen/profile.ttl"), "https://strandz.it/jigdaw/plugins/drumgen/");
+    check(drums.ok, drums.ok ? "DrumGen parses" : "failed: " + drums.error);
+    if (drums.ok) {
+        int triggers = 0;
+        for (const auto& port : drums.profile.ports) if (port.trigger) ++triggers;
+        check(triggers == 3, "reads DrumGen's three triggers");
+        check(!drums.profile.latencySeconds && drums.profile.declaredLatencyFrames(44100.0) == 0, "no latency declared is none at any rate");
+    }
+    const std::string timed =
+        "@prefix jig: <http://purl.org/stuff/jigdaw/> .\n"
+        "<https://x/p/> a jig:WebPlugin ; jig:latencySeconds 0.002 .\n";
+    auto lookahead = jigdaw::parseProfile(timed, "https://x/p/");
+    check(lookahead.ok && lookahead.profile.latencySeconds.has_value(), "reads jig:latencySeconds, under a comma-decimal locale");
+    check(lookahead.ok && lookahead.profile.declaredLatencyFrames(48000.0) == 96, "2 ms is 96 frames at 48 kHz");
+    check(lookahead.ok && lookahead.profile.declaredLatencyFrames(44100.0) == 88, "and 88 at 44.1 kHz");
+    auto fft = jigdaw::parseProfile("@prefix jig: <http://purl.org/stuff/jigdaw/> .\n<https://x/f/> a jig:WebPlugin ; jig:latencyFrames 1024 .\n", "https://x/f/");
+    check(fft.ok && fft.profile.declaredLatencyFrames(44100.0) == 1024 && fft.profile.declaredLatencyFrames(96000.0) == 1024,
+          "a latency in frames is the same at every rate");
+
     auto broken = jigdaw::parseProfile("this is not turtle <<<", "https://x/");
     check(!broken.ok, "unparseable Turtle is refused");
 

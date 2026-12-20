@@ -192,7 +192,7 @@ describe('audio clips', () => {
     const { scheduler, started, advance } = audioRig({ clips: [{ startBeat: 2, lengthBeats: 4, offsetSeconds: 0.25 }] })
     scheduler.start(3)
     advance(4)
-    expect(started).toEqual([{ id: 'a0', when: 4, offset: 0.25, duration: 2 }])
+    expect(started).toEqual([{ id: 'a0', when: 4, offset: 0.25, duration: 2, fadeIn: 0, fadeOut: 0, part: { from: 0, to: 2 } }])
   })
 
   it('starts a looped clip again each pass, cut at the loop end', () => {
@@ -200,7 +200,34 @@ describe('audio clips', () => {
     const { scheduler, started, advance } = audioRig({ t, clips: [{ startBeat: 2, lengthBeats: 4 }] })
     scheduler.start(0)
     advance(4.2)
-    expect(started.map(s => [s.when, s.duration])).toEqual([[1, 1], [3, 1]])
+    expect(started.map(s => [s.when + s.part.from, s.part.to - s.part.from])).toEqual([[1, 1], [3, 1]])
+  })
+
+  // Reaper plays the part of an item inside the loop on every pass; a recording is not a note, which is not struck late.
+  it('plays the part of a clip that crosses the loop start on every later pass, from the matching point in it', () => {
+    // Loop beats 4 to 8 (2 s to 4 s); the clip is beats 2 to 6 (1 s to 3 s), so a pass hears its second half.
+    const t = transport({ loopStart: 4, loopEnd: 8, loopEnabled: true })
+    const { scheduler, started, advance } = audioRig({ t, clips: [{ startBeat: 2, lengthBeats: 4, offsetSeconds: 0.5 }] })
+    scheduler.start(0)
+    advance(6.2)
+    expect(started.map(s => [s.when + s.part.from, s.part.from, s.part.to])).toEqual([[1, 0, 2], [4, 1, 2], [6, 1, 2]])
+    expect(started.every(s => s.offset === 0.5 && s.duration === 2)).toBe(true)
+  })
+
+  it('plays the rest of a clip a start lands inside, rather than leaving it silent', () => {
+    const { scheduler, started, advance } = audioRig({ clips: [{ startBeat: 2, lengthBeats: 4 }] })
+    scheduler.start(-2, { from: 2 }) // beat 4, half way through the clip
+    advance(1)
+    expect(started.map(s => [s.when, s.part])).toEqual([[-1, { from: 1, to: 2 }]])
+  })
+
+  it('gives the fades in seconds from the tempo at the clip, not from the clock', () => {
+    // 120 bpm until beat 4, then 60: the clip runs beats 2 to 6, its 1-beat fade in at 120 (0.5 s) and fade out at 60 (1 s).
+    const t = transport({ tempoPoints: [{ atBeat: 0, bpm: 120, curve: 'step' }, { atBeat: 4, bpm: 60, curve: 'step' }] })
+    const { scheduler, started, advance } = audioRig({ t, clips: [{ startBeat: 2, lengthBeats: 4, fadeInBeats: 1, fadeOutBeats: 1 }] })
+    scheduler.start(0)
+    advance(2)
+    expect(started[0]).toMatchObject({ fadeIn: 0.5, fadeOut: 1, duration: 3 })
   })
 
   it('stops them all when stopped', () => {
@@ -224,7 +251,7 @@ describe('automation through the scheduler', () => {
     const applied = []
     let stopped = 0
     let now = 10
-    const transport = { secondsAtBeat: b => b / 2, loop: { enabled: false } }
+    const transport = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000 })
     const scheduler = new Scheduler({
       now: () => now, sampleRate: 48000, lookahead: 0.5, notes: () => new Map(), transport: () => transport, send: () => {},
       automation: {
@@ -290,13 +317,24 @@ describe('starting part way into the song', () => {
     // 60 at 0 s, 62 at 1 s, then the next pass: 60 at 2 s, 62 at 3 s, and so on (the one at 5 s is inside the lookahead).
     expect(on.map(e => [e.pitch, e.frame / RATE])).toEqual([[60, 0], [62, 1], [60, 2], [62, 3], [60, 4], [62, 5]])
   })
+
+  it('plays on through the song from a start past the loop end, as Reaper does, rather than jumping into the loop', () => {
+    const p = projectWith([note(4, 60, 0.5), note(10, 62, 0.5), note(12, 64, 0.5)], { clipLength: 16 })
+    const t = transport({ loopStart: 4, loopEnd: 8, loopEnabled: true })
+    const { scheduler, sent, at, advance } = rig(p, { t })
+    scheduler.start(-4, { from: 4 }) // beat 8, the loop's end
+    at(0)
+    advance(5)
+    const on = sent.filter(e => e.kind === 'on')
+    expect(on.map(e => [e.pitch, e.frame / RATE])).toEqual([[62, 1], [64, 2]])
+  })
 })
 
 describe('envelopes when starting part way in', () => {
   const env = { id: 'e', target: { node: 'n', symbol: 'cutoff' }, points: [{ atBeat: 0, value: 100, curve: 'linear' }, { atBeat: 8, value: 900, curve: 'linear' }] }
   const run = (from, loop = { enabled: false }) => {
     const applied = []
-    const transport = { secondsAtBeat: b => b / 2, loop }
+    const transport = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000, loopStart: loop.start ?? 0, loopEnd: loop.end ?? 0, loopEnabled: loop.enabled })
     const scheduler = new Scheduler({
       now: () => 10, sampleRate: 48000, lookahead: 0.5, notes: () => new Map(), transport: () => transport, send: () => {},
       automation: { envelopes: () => [env], apply: (e, i) => applied.push(i), stop: () => {} }

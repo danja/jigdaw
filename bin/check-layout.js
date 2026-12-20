@@ -21,7 +21,7 @@ const SETTLE_MS = 3500
 // The Mixer with a track holding three plugins and the lists of the channel and the master open: the widest the mixer gets. The
 // audio runtime starts on a click, as for a person, so this runs with a user gesture.
 const MIXER_WITH_LISTS = `(async () => {
-  [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add track').click()
+  [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === 'Add track').click()
   for (let i = 0; i < 150 && !window.__jigdaw?.dispatcher; i++) await new Promise(done => setTimeout(done, 100))
   const d = window.__jigdaw.dispatcher
   for (const name of ['boost', 'tremolo', 'cascade']) await d.addPlugin(location.origin + '/plugins/' + name + '/', { track: 'track-1' })

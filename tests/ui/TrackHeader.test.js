@@ -216,13 +216,13 @@ describe('a track header, Duplicate', () => {
     expect(withHandler(undefined)).toBeNull()
   })
 
-  it('is also on the D key of the track name, since a small lane shows only the name', () => {
+  it('is also on Ctrl+D on the track name, since a small lane shows only the name', () => {
     const seen = []
     withHandler(id => seen.push(id))
     const name = document.getElementById('show-track-t1')
-    name.dispatchEvent(event('keydown', { key: 'd', altKey: false, ctrlKey: false, metaKey: false }))
-    name.dispatchEvent(event('keydown', { key: 'D', altKey: false, ctrlKey: false, metaKey: false }))
     name.dispatchEvent(event('keydown', { key: 'd', ctrlKey: true, altKey: false, metaKey: false }))
+    name.dispatchEvent(event('keydown', { key: 'd', metaKey: true, altKey: false, ctrlKey: false }))
+    name.dispatchEvent(event('keydown', { key: 'd', altKey: false, ctrlKey: false, metaKey: false }))
     expect(seen).toEqual(['t1', 't1'])
   })
 
@@ -283,7 +283,7 @@ describe('a track header, Expand', () => {
   })
 })
 
-describe('a track header, plus and minus', () => {
+describe('a track header, Page Up and Page Down', () => {
   const make = onSizeStep => {
     const header = createTrackHeader(document, { id: 't1', onSelect () {}, onAdd () {}, onAddAudio () {}, onChannel () {}, onMove () {}, onArm () {}, onSizeStep })
     document.body.append(header.element)
@@ -298,17 +298,17 @@ describe('a track header, plus and minus', () => {
   it('step the lane size taller and shorter, and say so in the title', () => {
     const seen = []
     const name = make((id, by) => seen.push([id, by]))
-    press(name, '+'); press(name, '='); press(name, '-'); press(name, '_')
-    expect(seen).toEqual([['t1', 1], ['t1', 1], ['t1', -1], ['t1', -1]])
-    expect(name.title).toContain('plus and minus')
+    press(name, 'PageUp'); press(name, 'PageDown'); press(name, '+')
+    expect(seen).toEqual([['t1', 1], ['t1', -1]])
+    expect(name.title).toContain('Page Up and Page Down')
   })
   it('leave alone a chord with Ctrl, Alt or Cmd, other keys, and a header the page cannot resize', () => {
     const seen = []
     const name = make((id, by) => seen.push(by))
-    press(name, '-', { ctrlKey: true }); press(name, '+', { altKey: true }); press(name, 'x')
+    press(name, 'PageDown', { ctrlKey: true }); press(name, 'PageUp', { altKey: true }); press(name, 'x')
     expect(seen).toEqual([])
     document.body.replaceChildren()
     const bare = make(null)
-    expect(press(bare, '+').defaultPrevented).toBe(false)
+    expect(press(bare, 'PageUp').defaultPrevented).toBe(false)
   })
 })

@@ -35,6 +35,34 @@ function start (body = BODY) {
   return { panel, changes, fire, q, built }
 }
 
+describe('a trigger bound to a button', () => {
+  const ports = [...PORTS, { symbol: 'reset', name: 'Reset', widget: 'button', trigger: true, minimum: 0, maximum: 1, unit: null, scalePoints: [], comment: null }]
+  const make = onTrigger => {
+    const { document, window } = parseHTML('<!doctype html><html><head></head><body><button id="r" type="submit" data-param="reset"></button></body></html>')
+    const built = buildHtmlSkin(document, { ports }, { document, prefix: 'p-' })
+    const changes = []
+    const panel = createHtmlSkinPanel(document, built, ports, (s, v) => changes.push([s, v]), { scope: 'x', onTrigger })
+    return { panel, changes, window, button: inside(panel).querySelector('#p-r') }
+  }
+
+  it('presses and never sets, is never a submit button, and is named by the port where the author wrote nothing', () => {
+    const pressed = []
+    const { button, changes, panel } = make(s => pressed.push(s))
+    expect(button.getAttribute('type')).toBe('button')
+    expect(button.textContent).toBe('Reset')
+    button.click()
+    expect(pressed).toEqual(['reset'])
+    expect(changes).toEqual([])
+    expect(panel.bound.has('reset')).toBe(true)
+  })
+
+  it('is taken out where the host gives no way to press it, and the port is left to the generated controls', () => {
+    const { button, panel } = make(null)
+    expect(button).toBe(null)
+    expect(panel.bound.has('reset')).toBe(false)
+  })
+})
+
 describe('what the host supplies', () => {
   it('names a control after its port, whatever the author labelled it', () => {
     const { q } = start()

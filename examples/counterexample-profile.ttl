@@ -41,9 +41,12 @@
 
     # Declares outputs without declaring how wide they are.
     jig:audioOutputs 1 ;
+    # Latency twice, in frames and in seconds, which agree at one sample rate at most; and the seconds are negative.
+    jig:latencyFrames 96 ;
+    jig:latencySeconds -0.002 ;
 
     jig:processor <#processor> ;
-    lv2:port <#cutoff> , <#rate> ;
+    lv2:port <#cutoff> , <#rate> , <#reset> ;
     # Three pads, each wrong: see below. The last is not typed as a pad at all.
     jig:pad <#pad-one> , <#pad-two> , <#not-a-pad> .
 
@@ -90,6 +93,13 @@
     lv2:portProperty pprops:logarithmic ;
     # A help of more than 240 characters: the panel has one line for it.
     rdfs:comment "This comment is a paragraph and not a sentence. This comment is a paragraph and not a sentence. This comment is a paragraph and not a sentence. This comment is a paragraph and not a sentence. This comment is a paragraph and not a sentence. This comment is a paragraph and not a sentence." .
+
+<#reset>
+    a lv2:InputPort , lv2:ControlPort ;
+    lv2:symbol "reset" ; lv2:name "Reset" ;
+    # A trigger already at its maximum: a press changes nothing.
+    lv2:default 1.0 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+    lv2:portProperty pprops:trigger .
 
 <#rate>
     a lv2:InputPort , lv2:ControlPort ;

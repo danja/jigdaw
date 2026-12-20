@@ -28,3 +28,12 @@ describe('the header of a small lane', () => {
     expect(rule('.timeline-head[data-size="small"] .head-arm-source-row')).toMatch(/display:\s*none/)
   })
 })
+
+describe('a mixer strip\'s name', () => {
+  it('is one line, so a long name does not push its fader below the others', () => {
+    const name = rule('.mixer-channel h3')
+    expect(name).toMatch(/white-space:\s*nowrap/)
+    expect(name).toMatch(/text-overflow:\s*ellipsis/)
+    expect(name).not.toMatch(/overflow-wrap:\s*anywhere/)
+  })
+})

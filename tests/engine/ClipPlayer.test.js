@@ -107,6 +107,24 @@ describe('playing', () => {
     expect(context.sources[0].started).toEqual({ when: 2.25, offset: 0.75, duration: 0.75 })
   })
 
+  it('plays only the part asked for, from the matching point in the file, and later still if that has passed', async () => {
+    const context = fakeContext()
+    const player = new ClipPlayer({ context, fetchBytes: async () => bytesOf(16) })
+    await player.load('x')
+    player.start({ iri: 'x', when: 2, offset: 0.5, duration: 4, destination: {}, part: { from: 1, to: 3 } })
+    expect(context.sources[0].started).toEqual({ when: 3, offset: 1.5, duration: 2 })
+    context.currentTime = 3.5
+    player.start({ iri: 'x', when: 2, offset: 0.5, duration: 4, destination: {}, part: { from: 1, to: 3 } })
+    expect(context.sources[1].started).toEqual({ when: 3.5, offset: 2, duration: 1.5 })
+  })
+
+  it('refuses a part outside the clip', async () => {
+    const context = fakeContext()
+    const player = new ClipPlayer({ context, fetchBytes: async () => bytesOf(16) })
+    await player.load('x')
+    expect(() => player.start({ iri: 'x', when: 0, offset: 0, duration: 2, destination: {}, part: { from: 1, to: 3 } })).toThrow(/inside it/)
+  })
+
   it('starts nothing for a source not loaded', () => {
     const context = fakeContext()
     const player = new ClipPlayer({ context, fetchBytes: async () => bytesOf(16) })

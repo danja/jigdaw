@@ -305,6 +305,7 @@ passes when a value is constant across the quantum, as well as one of length 128
 The control the host draws is determined by the shape of the declaration and never by the
 plugin naming a widget:
 
+- a port with `lv2:portProperty pprops:trigger` is a button (section 5.6);
 - a port with `lv2:portProperty lv2:toggled`, or an enumeration with exactly two
   `lv2:scalePoint`s, is a two-position switch;
 - an enumeration with more scale points is a selector with every option named;
@@ -343,6 +344,31 @@ generated panel is on every page and a `jig:ui` is not (section 9.1).
 - Text a person has typed and not applied MUST NOT be replaced by text arriving from the
   plugin (a restored session, a replaced file): the host keeps the typing and says the plugin's
   text changed.
+
+### 5.6 A trigger is pressed, not set
+
+Some controls are actions rather than states: a meter's Reset, a tap tempo, "randomise now".
+A plugin declares one as a port with `lv2:portProperty pprops:trigger`, the term LV2 already
+defines ([port-props](https://lv2plug.in/ns/ext/port-props#trigger)), with an `lv2:default`
+below its `lv2:maximum`. Usually that is a minimum and default of 0 and a maximum of 1.
+
+- A press sets the parameter to its `lv2:maximum` for one render quantum and then back to its
+  `lv2:default`. The host MUST schedule both values against the audio clock, at a whole
+  frame `f`: `setValueAtTime(maximum, f / sampleRate)` and
+  `setValueAtTime(default, (f + quantum) / sampleRate)`. A span one quantum long contains
+  exactly one quantum start, so a k-rate trigger is read at its maximum in exactly one quantum.
+  Both times MUST be computed from frame counts: `t + quantum / sampleRate` rounds a hair past
+  the next quantum start when `t` is on one, and Chrome then read the press in two quanta. The
+  host MUST NOT send the two values as two messages, since both would arrive before the next
+  `process()` and the press would never be seen (measured in Chrome on 2026-12-19, both ways).
+- A processor SHOULD act on the change from below the maximum to the maximum, and not on the
+  value being at the maximum. Then a host that cannot press (one drawing the port as a switch)
+  still produces one action per flip to on.
+- A press is an action and not an edit. The host MUST NOT save it in the session, MUST NOT
+  record it in the undo history, and SHOULD NOT offer the port for automation, since it has no
+  level for a lane to draw. A host MUST refuse to set a trigger port to a value, because a value
+  kept in the session would be a press held down for good.
+- The generated panel draws a trigger as a button named by the port (section 5.3).
 
 ---
 

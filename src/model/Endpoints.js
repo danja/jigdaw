@@ -55,6 +55,8 @@ export function inputsOf (profile) {
     found.push({ kind: MIDI_SIGNAL, portIndex: 0, name: 'MIDI in' })
   }
   for (const port of profile?.ports ?? []) {
+    // A trigger is pressed, and a signal into it would be a stream of presses nothing asked for (contract section 5.6).
+    if (port.trigger) continue
     found.push({
       kind: AUDIO_SIGNAL,
       portSymbol: port.symbol,

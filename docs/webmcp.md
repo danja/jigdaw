@@ -200,7 +200,7 @@ names the one the mix of every track arrives at. A node with no audio input is r
 | `clip_transform_notes` | `clipId`, `transform`, `grid?`, `strength?`, `ends?`, `semitones?`, `factor?`, `axis?`, `timing?`, `velocity?`, `seed?`, `indices?` | |
 | `clip_euclidean` | `clipId`, `pitch`, `pulses`, `steps`, `rotation?`, `stepBeats?`, `velocity?`, `lengthBeats?` | Lay a Euclidean rhythm into a MIDI clip, replacing notes at that pitch |
 | `clip_move` | `clipId`, `startBeat?`, `lengthBeats?`, `trackId?` | |
-| `clip_set` | `clipId`, `muted?`, `locked?`, `fadeInBeats?`, `fadeOutBeats?`, `loopBeats?`, `scene?`, `startBeat?`, `color?` | Revision and the clip |
+| `clip_set` | `clipId`, `muted?`, `locked?`, `fadeInBeats?`, `fadeOutBeats?`, `loopBeats?`, `scene?`, `startBeat?`, `color?`, `label?` | Revision and the clip |
 | `clip_split` | `clipId`, `atBeat` | Both clip ids |
 | `clip_duplicate` | `clipId`, `startBeat?`, `trackId?` | Clip id |
 | `clip_trim` | `clipId`, `from?`, `to?` | |
@@ -231,6 +231,7 @@ outputs arrive at, and refuses one that is not on that track.
 | `parameter_set` | `nodeId`, `symbol`, `value`, `atFrame?` | |
 | `parameters_set_batch` | `settings[]` | |
 | `parameter_reset` | `nodeId`, `symbol` | `value`, the default now held |
+| `parameter_trigger` | `nodeId`, `symbol` | `pressed`; no revision, since a press of a trigger port (a meter's Reset) changes nothing in the session. Refused for a setting, and `parameter_set` is refused for a trigger |
 | `history_undo` | | `revision`, `canUndo`, `canRedo`, `history` (`done` oldest first and `undone` next redo first, each edit in words) |
 | `history_redo` | | `revision`, `canUndo`, `canRedo`, `history` |
 | `script_run` | `source`, `dryRun?`, `now?` | `swapped`, or the `plan` for a dry run, or the `errors` with their lines |

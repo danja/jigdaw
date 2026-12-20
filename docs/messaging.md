@@ -47,7 +47,7 @@ or a wall-clock time.
 |---|---|---|
 | `init` | `{ module, assets, capabilities, sampleRate, quantum, state? }` | `module` is an `ArrayBuffer` of WebAssembly bytes, transferred. Sent once |
 | `events` | `{ events: [{ frame, bytes }] }` | `bytes` is a `Uint8Array` of one MIDI message |
-| `transport` | `{ playing, frame, beat, beatsPerFrame, tempo, timeSignature, loop? }` | Sent when anything in it changes, and at least once before playback |
+| `transport` | `{ playing, frame, beat, beatsPerFrame, tempo, timeSignature, loop? }` | Sent when anything in it changes, and at least once before playback. `timeSignature` is `{ beatsPerBar, beatUnit }` in force at `beat`, so it changes at a signature change |
 | `stateRequest` | `{ token }` | The processor replies with `state` carrying the same token. Not sent to a plugin that declares `jig:stateless true` |
 | `loadAsset` | `{ key, bytes }` | Replace a `jig:asset` the profile marked `jig:userReplaceable`, after `init`. `bytes` is an `ArrayBuffer`, transferred |
 | `dispose` | `{}` | Release everything. No further messages will be sent |
@@ -233,6 +233,7 @@ The UI does not know the host's origin until `init` arrives, so it MAY address `
 | `ready` | `{}` | The frame has loaded and will accept `init` |
 | `parameter` | `{ symbol, value }` | Set a parameter |
 | `gesture` | `{ symbol, phase }` | `phase` is `begin` or `end`. Brackets a drag so automation records one gesture |
+| `trigger` | `{ symbol }` | Press a trigger port (contract section 5.6). A trigger has no value to set, so a `parameter` message naming one is refused. Counted against the relay rate |
 | `resize` | `{ width, height }` | Requested size in CSS pixels. The host MAY refuse |
 | `plugin` | `{ payload }` | Opaque, relayed to the processor |
 

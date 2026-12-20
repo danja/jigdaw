@@ -20,6 +20,7 @@ export class ReelClock {
   #transport
   #origin = null
   #until = 0
+  #from = 0
   #jobs = []
   #sequence = 0
 
@@ -35,10 +36,12 @@ export class ReelClock {
 
   get running () { return this.#origin !== null }
 
-  /** Start at the clock time the transport's beat zero is heard, as Scheduler.start does. */
-  start (atTime) {
+  /** Start at the clock time the transport's beat zero is heard, as Scheduler.start does; `from` is where in the song, in seconds, playing began. */
+  start (atTime, { from = 0 } = {}) {
+    this.#from = from
     this.#origin = atTime
-    this.#until = 0
+    // Nothing before the start is fired: a seek part way in does not set off every statement that came before it at once.
+    this.#until = from
   }
 
   stop () {
@@ -78,7 +81,7 @@ export class ReelClock {
     if (end <= start) return
     const transport = this.#transport()
     const earliest = this.#jobs.reduce((m, j) => (j.live && j.since !== null ? Math.min(m, j.since) : m), start)
-    const all = [...segments(transport, Math.max(0, earliest), end)]
+    const all = [...segments(transport, Math.max(0, earliest), end, { playedFrom: this.#from })]
 
     const due = []
     for (const job of this.#jobs) {
@@ -86,7 +89,7 @@ export class ReelClock {
       // A job that asked to count from earlier looks further back, once; the rest see this tick's window.
       const from = job.since !== null ? Math.max(0, Math.min(start, job.since)) : start
       job.since = null
-      const passes = from === start ? [...segments(transport, start, end)] : all
+      const passes = from === start ? [...segments(transport, start, end, { playedFrom: this.#from })] : all
       const at = job.kind === 'at' ? this.#lastAt(transport, passes, job.beat, from, end) : this.#lastEvery(transport, passes, job.beats, from, end)
       if (at !== null) due.push({ at, order: job.order, job })
     }

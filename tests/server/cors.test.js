@@ -15,9 +15,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { spawn } from 'node:child_process'
 import { request } from 'node:http'
-import { resolve } from 'node:path'
+import { resolve, join } from 'node:path'
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 
 const root = resolve(import.meta.dirname, '../..')
+const KEYS_DIR = mkdtempSync(join(tmpdir(), 'jigdaw-keys-'))
 const PORT = 6091
 const ORIGIN = 'https://somewhere-else.example'
 
@@ -49,7 +52,7 @@ function ask (path, { method = 'GET', headers = {} } = {}) {
 
 beforeAll(async () => {
   server = spawn(process.execPath, [resolve(root, 'bin/serve.js')], {
-    env: { ...process.env, PORT: String(PORT) },
+    env: { ...process.env, PORT: String(PORT), JIGDAW_KEYS_DIR: KEYS_DIR },
     stdio: ['ignore', 'pipe', 'pipe']
   })
   await new Promise((ok, fail) => {
@@ -148,7 +151,9 @@ describe('the signing key route', () => {
   //
   // Served without a file extension, because the IRI is the identity and .ttl
   // is a fact about a file.
-  const file = resolve(root, 'web/keys/route-test.ttl')
+  // Outside the repository: a file written into the tree for the length of this test was found by guards walking the tree
+  // at the same moment, and read after it was removed (tests/docs/conventions.test.js failed at random on it).
+  const file = resolve(KEYS_DIR, 'route-test.ttl')
   let multibase
 
   beforeAll(async () => {
@@ -157,7 +162,7 @@ describe('the signing key route', () => {
     const { publicKeyDocument } = await import('../../bin/keys.js')
     const pair = await generateKeyPair()
     multibase = pair.publicKeyMultibase
-    await mkdir(resolve(root, 'web/keys'), { recursive: true })
+    await mkdir(KEYS_DIR, { recursive: true })
     await writeFile(file, publicKeyDocument({
       verificationMethod: 'https://strandz.it/jigdaw/keys/route-test#ed25519',
       publicKeyMultibase: multibase

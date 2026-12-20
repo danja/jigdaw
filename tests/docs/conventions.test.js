@@ -400,10 +400,13 @@ describe('figures quoted about other systems', () => {
       // entry was written, and a log that is edited to agree with today is
       // not a log.
       if (file === 'MISTAKES.md' || file === 'docs/revisions.md') continue
-      for (const [i, line] of read(file).split('\n').entries()) {
-        for (const match of line.matchAll(/\b(\d+|one|two|three|four|five|six)\s+worked plugins?\b/gi)) {
+      // By paragraph, with emphasis taken out, so a figure at the end of one line with "worked plugins" at the start of the
+      // next is read, and so is "**39 worked plugins**". CLAUDE.md's figure sat wrapped like that, stale, for weeks.
+      for (const [i, paragraph] of read(file).split(/\n\s*\n/).entries()) {
+        const text = paragraph.replace(/[*_]/g, '').replace(/\s+/g, ' ')
+        for (const match of text.matchAll(/\b(\d+|one|two|three|four|five|six)\s+worked plugins?\b/gi)) {
           mentions++
-          if (Number(match[1]) !== count) offenders.push(`${file}:${i + 1} says ${match[1]}, and there are ${count}`)
+          if (Number(match[1]) !== count) offenders.push(`${file}, paragraph ${i + 1}, says ${match[1]}, and there are ${count}`)
         }
       }
     }

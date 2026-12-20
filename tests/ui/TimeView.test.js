@@ -18,6 +18,13 @@ describe('TimeView', () => {
     expect(t.xToBeat(120)).toBeCloseTo(beat)
   })
 
+  // Ten minutes at 120 bpm, in the lane a 390px phone has beside the track headers (measured in Chrome, 2026-12-19).
+  it('fits a whole long piece into a phone\'s lane', () => {
+    const t = new TimeView()
+    t.fit(1200, 190)
+    expect(t.pixelsPerBeat * 1200).toBeLessThanOrEqual(190)
+  })
+
   it('clamps zoom, and refuses a factor that is not positive', () => {
     const t = new TimeView()
     t.zoomBy(1e6)

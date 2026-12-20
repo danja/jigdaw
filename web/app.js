@@ -45,6 +45,9 @@ import { createAgent } from './app/Agent.js'
 import { createBridgeLink } from './app/Bridge.js'
 import { createLayout } from './app/Layout.js'
 import { createKeys } from './app/Keys.js'
+import { createGoTo } from './app/GoTo.js'
+import { createShortcuts } from './app/Shortcuts.js'
+import { shortcutActions } from './app/ShortcutActions.js'
 import { createSwap } from './app/Swap.js'
 import { createMidiIn } from './app/MidiIn.js'
 import { createMicIn } from './app/MicIn.js'
@@ -119,6 +122,7 @@ ctx.agent = createAgent(ctx)
 ctx.bridge = createBridgeLink(ctx)
 ctx.layout = createLayout(ctx)
 ctx.keys = createKeys(ctx)
+ctx.goTo = createGoTo(ctx)
 ctx.swap = createSwap(ctx)
 ctx.midiIn = createMidiIn(ctx)
 // A check from outside may set `window.__jigdawMicrophone` to a function returning a stream, as on the simple page.
@@ -156,6 +160,7 @@ document.addEventListener('keydown', event => {
 })
 $('record').addEventListener('click', () => ctx.record.toggle().catch(error => log(error.message, 'error')))
 $('record-midi').addEventListener('click', () => ctx.midiRecord.toggle().catch(error => log(error.message, 'error')))
+$('record-overdub').addEventListener('click', () => ctx.midiRecord.toggleOverdub())
 const setTempo = async bpm => {
   const d = await ctx.runtime.ensureRunning()
   const result = d.apply([{ op: 'setTransport', tempoPoints: [{ atBeat: 0, bpm }] }])
@@ -211,6 +216,7 @@ ctx.meters.start()
 ctx.bridge.mount()
 ctx.layout.mount()
 ctx.keys.mount()
+ctx.goTo.mount()
 ctx.swap.mount()
 ctx.midiIn.mount()
 ctx.micIn.mount()
@@ -252,6 +258,8 @@ ctx.show = createShow(ctx)
 ctx.tabs = createTabs(document, TABS, { allowed: id => ctx.show.allowsTab(id), onRefused: id => ctx.show.refuseTab(id) })
 $('tabs-mount').append(ctx.tabs.element)
 ctx.show.mount(TABS, ctx.tabs)
+// After the tabs and the arrangement, which the keys reach.
+createShortcuts(document, shortcutActions(ctx)).mount()
 createTheme(ctx).mount()
 createHelp(ctx).mount()
 

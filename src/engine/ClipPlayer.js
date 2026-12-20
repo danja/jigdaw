@@ -89,9 +89,12 @@ export class ClipPlayer {
   /**
    * Start a source at `when` (context seconds), `offset` seconds into the
    * file, for `duration` seconds, into `destination`. Returns false, and
-   * starts nothing, when the source is not loaded.
+   * starts nothing, when the source is not loaded. `part`, `{ from, to }` in
+   * seconds of the clip, plays only that stretch, with the fades still drawn
+   * along the whole clip.
    */
-  start ({ iri, when, offset, duration, destination, fadeIn = 0, fadeOut = 0 }) {
+  start ({ iri, when, offset, duration, destination, fadeIn = 0, fadeOut = 0, part = { from: 0, to: duration } }) {
+    if (!(part.from >= 0 && part.to <= duration && part.from < part.to)) throw new Error(`a part of a clip is inside it: ${part.from} to ${part.to} of ${duration}`)
     const buffer = this.buffer(iri)
     if (!buffer) return false
     const source = this.#context.createBufferSource()
@@ -115,10 +118,10 @@ export class ClipPlayer {
       tail = shape
     }
     tail.connect(destination)
-    // A start already in the past is started now, at the point in the clip
-    // the clock has reached, rather than from its beginning late.
-    const late = Math.max(0, this.#context.currentTime - when)
-    source.start(when + late, offset + late, Math.max(0, duration - late))
+    // Only `part` of the clip is played (a loop pass that begins inside it, or a seek). A start already in the past is
+    // started now, at the point in the clip the clock has reached, rather than from its beginning late.
+    const begin = Math.max(part.from, this.#context.currentTime - when)
+    source.start(when + begin, offset + begin, Math.max(0, part.to - begin))
     this.#playing.add(source)
     source.onended = () => { this.#playing.delete(source); source.disconnect(); if (tail !== source) tail.disconnect() }
     return true
