@@ -11,7 +11,7 @@ import { pluginNames, portsOfPlugin, pieceNames } from './catalogue.js'
 describe('the line written for a parameter', () => {
   for (const name of pluginNames()) {
     it(`is accepted by the planner for every parameter of ${name}`, async () => {
-      const ports = portsOfPlugin(name)
+      const ports = await portsOfPlugin(name)
       const existing = new Map([['p', { ports }]])
       for (const port of ports) {
         const line = setLine('p', port)

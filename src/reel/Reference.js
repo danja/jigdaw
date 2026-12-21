@@ -18,6 +18,12 @@ export const STATEMENTS = Object.freeze([
     example: 'filter.cutoff = 800Hz'
   },
   {
+    type: 'press',
+    form: 'press NAME.parameter',
+    what: 'Press a trigger, an action such as a meter\'s Reset rather than a setting. It is held for one moment and lets go, and changes nothing that is saved. Only a parameter the plugin declares as a trigger can be pressed, and a trigger cannot be set. It can sit inside at or every.',
+    example: 'press beats.fill'
+  },
+  {
     type: 'ramp',
     form: 'ramp NAME.parameter FROM -> TO over LENGTH',
     what: 'Move a parameter smoothly from one value to another. It starts on the next bar line, or at the position given by at. A ramp cannot sit inside every.',

@@ -44,7 +44,7 @@ function build (over = {}) {
   const { frameOrigin = PLUGIN, ...rest } = over
   const win = hostWindow()
   const inside = frameWindow(frameOrigin)
-  const seen = { parameters: [], gestures: [], relays: [], refused: [] }
+  const seen = { parameters: [], gestures: [], triggers: [], relays: [], refused: [] }
   let clock = 0
   const frame = createPluginFrame(document, {
     ui: UI,
@@ -56,6 +56,7 @@ function build (over = {}) {
     init: () => ({ profile: { '@id': 'p' }, parameters: { rate: 5 }, capabilities: [] }),
     onParameter: (s, v) => seen.parameters.push([s, v]),
     onGesture: (s, p) => seen.gestures.push([s, p]),
+    onTrigger: s => seen.triggers.push(s),
     onRelay: p => seen.relays.push(p),
     onRefused: m => seen.refused.push(m),
     ...rest
@@ -138,6 +139,31 @@ describe('messages from the frame', () => {
     fromFrame({ type: 'gesture', symbol: 'rate', phase: 'begin' })
     fromFrame({ type: 'gesture', symbol: 'rate', phase: 'sideways' })
     expect(seen.gestures).toEqual([['rate', 'begin']])
+  })
+
+  it('passes a press on by symbol, only once the frame is ready', () => {
+    const { seen, fromFrame } = build()
+    fromFrame({ type: 'trigger', symbol: 'early' })
+    fromFrame({ type: 'ready' })
+    fromFrame({ type: 'trigger', symbol: 7 })
+    fromFrame({ type: 'trigger', symbol: 'reset' })
+    expect(seen.triggers).toEqual(['reset'])
+  })
+
+  it('counts presses against the relay rate', () => {
+    const { seen, fromFrame } = build()
+    fromFrame({ type: 'ready' })
+    for (let i = 0; i < 5; i++) fromFrame({ type: 'trigger', symbol: 'reset' })
+    expect(seen.triggers).toHaveLength(3)
+    expect(seen.refused).toHaveLength(1)
+  })
+
+  it('ignores a press where the host gave no way to press', () => {
+    const { seen, fromFrame } = build({ onTrigger: null })
+    fromFrame({ type: 'ready' })
+    fromFrame({ type: 'trigger', symbol: 'reset' })
+    expect(seen.triggers).toEqual([])
+    expect(seen.refused).toEqual([])
   })
 
   it('takes a resize within bounds, and clamps one outside them', () => {

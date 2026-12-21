@@ -2,10 +2,12 @@
 import { describe, it, expect } from 'vitest'
 import { automationBetween, valueAtSeconds } from '../../src/engine/Automation.js'
 import { segments } from '../../src/engine/Scheduler.js'
+import { Transport } from '../../src/engine/Transport.js'
 
 // Two beats a second, so beat b is at b / 2 seconds.
-const plain = { secondsAtBeat: b => b / 2, loop: { enabled: false } }
-const looped = (start, end) => ({ secondsAtBeat: b => b / 2, loop: { enabled: true, start, end } })
+// Real transports at 120 bpm (a beat is half a second), so the loop rule is the one the scheduler uses.
+const plain = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000 })
+const looped = (start, end) => new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000, loopStart: start, loopEnd: end, loopEnabled: true })
 const run = (transport, points, start, end) => automationBetween(transport, points, [...segments(transport, start, end)], start, end)
 const pt = (atBeat, value, curve = 'linear') => ({ atBeat, value, curve })
 

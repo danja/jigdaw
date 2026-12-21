@@ -45,10 +45,11 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
     event.preventDefault()
     onExtend(id, event.key === 'ArrowUp' ? -1 : 1)
   })
-  // Plus and minus make the lane one size taller or shorter, so resizing does not need the pointer or the dock.
+  // Page Up and Page Down make the lane one size taller or shorter, as they zoom vertically in Reaper; plus and minus are its
+  // horizontal zoom, from anywhere.
   name.addEventListener('keydown', event => {
-    if (!onSizeStep || event.altKey || event.ctrlKey || event.metaKey) return
-    const by = event.key === '+' || event.key === '=' ? 1 : event.key === '-' || event.key === '_' ? -1 : 0
+    if (!onSizeStep || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+    const by = event.key === 'PageUp' ? 1 : event.key === 'PageDown' ? -1 : 0
     if (by === 0) return
     event.preventDefault()
     onSizeStep(id, by)
@@ -68,9 +69,9 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
   expand.id = `head-${id}-expand`
   expand.textContent = 'Expand'
   expand.addEventListener('click', () => onExpand(id))
-  // D copies the track, as it copies a clip. Reachable here because a small lane hides every button but the name.
+  // Ctrl+D copies the track, as it copies a clip (Ableton's duplicate). Reachable here because a small lane hides every button but the name.
   name.addEventListener('keydown', event => {
-    if (!onDuplicateTrack || event.altKey || event.ctrlKey || event.metaKey || event.key.toLowerCase() !== 'd') return
+    if (!onDuplicateTrack || event.altKey || !(event.ctrlKey || event.metaKey) || event.shiftKey || event.key.toLowerCase() !== 'd') return
     event.preventDefault()
     onDuplicateTrack(id)
   })
@@ -100,9 +101,9 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
         '-',
         ...(now.first ? [] : [{ label: 'Move up', hint: 'Alt+Up', run: () => onMove(id, -1) }]),
         ...(now.last ? [] : [{ label: 'Move down', hint: 'Alt+Down', run: () => onMove(id, 1) }]),
-        ...(onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: 'Taller lane', hint: '+', run: () => onSizeStep(id, 1) }] : []),
-        ...(onSizeStep && sizeAt > 0 ? [{ label: 'Shorter lane', hint: '-', run: () => onSizeStep(id, -1) }] : []),
-        ...(onDuplicateTrack ? ['-', { label: 'Duplicate track', hint: 'D', run: () => onDuplicateTrack(id) }] : []),
+        ...(onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: 'Taller lane', hint: 'Page Up', run: () => onSizeStep(id, 1) }] : []),
+        ...(onSizeStep && sizeAt > 0 ? [{ label: 'Shorter lane', hint: 'Page Down', run: () => onSizeStep(id, -1) }] : []),
+        ...(onDuplicateTrack ? ['-', { label: 'Duplicate track', hint: 'Ctrl+D', run: () => onDuplicateTrack(id) }] : []),
         ...(onDeleteTrack ? [{ label: 'Delete track', danger: true, run: () => onDeleteTrack(id) }] : [])
       ]
     })
@@ -247,7 +248,8 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
       expand.setAttribute('aria-label', `Expand ${label}`)
       grip.setAttribute('aria-label', `Drag to move ${label}, or press Alt with Up or Down on its name`)
       grip.title = 'Drag to move this track'
-      name.title = `Alt with Up or Down moves this track${onDuplicateTrack ? ', D duplicates it' : ''}${onSizeStep ? ', plus and minus change the lane size' : ''}`
+      // Led by the name, which a small lane may cut short with an ellipsis.
+      name.title = `${label}. Alt with Up or Down moves this track${onDuplicateTrack ? ', Ctrl+D duplicates it' : ''}${onSizeStep ? ', Page Up and Page Down change the lane size' : ''}`
       element.setAttribute('role', 'group')
       kindLabel.hidden = kind === null
       kindLabel.textContent = kind === null ? '' : TRACK_KIND_LABELS[kind]

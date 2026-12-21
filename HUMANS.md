@@ -13,6 +13,11 @@ libcurl4-openssl-dev libpolly-18-dev`, which are installed here. Then load Mop i
 whether the VST3 loads at all (a probe library loaded fine; Reaper has not been tried). Section 2 still wants your report of the
 original glitch.
 
+The build cannot configure at the moment: `~/github/wasm-micro-runtime` is not there (checked 2026-12-19), and
+`native/cmake` looks for WAMR at that path. Clone https://github.com/bytecodealliance/wasm-micro-runtime there, or pass
+`-DWAMR_ROOT=<path>`. Until then the native profile reader is built alone with g++ and its test run that way (TODO.md, "A
+trigger press in the native adapter"), and `ctest` has not run since.
+
 ## 1. Listen, and use it with real hands
 
 Everything below was checked by code or by reading a meter, never by ear or by a real finger. `npm run serve`, open
@@ -108,20 +113,6 @@ Each needs ears, a screen reader, a real finger or hardware, so they are yours a
 - **Listen to Retune and play Moka from the keyboard** (2026-10-29): Markov and Sprout into Moka sound through the transport by a meter, and Markov through Retune into Moka stayed live after a quarter-tone `.scl` was applied, but none of it has been heard. Say whether a 24-note scale in Retune's panel is audibly quarter-tone, and whether Moka plays from the computer keyboard.
 
 - **Turn Dynamix's new knobs, and a logarithmic frequency knob, with your hands** (2026-10-29): Dynamix's editor now draws its ten controls as rotary knobs (`data-knob` in `plugins/dynamix/ui/src.html`); a real drag and five arrow presses were counted in Chrome, but not a finger on a phone or a screen reader. Open Octet's panel and turn Band 1 Frequency: it should feel even from 20 Hz to 20 kHz, with the middle near 632 Hz.
-
-## 2. Confirm the Mop glitch diagnosis in Reaper
-
-Headless measurement says Mop costs 1.70x realtime through the adapter's
-WAMR interpreter (8 s of line plus drums took 13.6 s wall; 8b8 takes 0.20x
-through the same path), so every realtime block overruns and the symptom
-should be continuous dropouts. Two things only you can check: freeze (or
-bounce) the Mop track and play it back. If it plays clean frozen, the fault
-is throughput rather than corruption. Then report the buffer size, sample
-rate and machine the glitches were heard on, plus whether raising Voices
-changes anything (headlessly the voice cap changes nothing: the emulator
-steps the whole chip regardless). The fixes (WAMR AOT/JIT with its LLVM
-build dependency, or mop-side surgery) are a maintainer decision; see the
-Mop item in TODO.md.
 
 ## 2b. Decide whether Sam's speech code may be redistributed
 

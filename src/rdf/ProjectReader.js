@@ -254,13 +254,15 @@ export function readProject (dataset) {
         startBeat: number(one(dataset, clipIri, trn.startBeat), `startBeat of clip ${id}`),
         lengthBeats: number(one(dataset, clipIri, trn.lengthBeats), `lengthBeats of clip ${id}`)
       }
+      const label = value(one(dataset, clipIri, RDFS_LABEL))
+      if (label) clip.label = label
       const muted = one(dataset, clipIri, jig.muted)
       if (muted !== null) clip.muted = muted.value === 'true'
       const locked = one(dataset, clipIri, jig.locked)
       if (locked !== null) clip.locked = locked.value === 'true'
+      const loopBeats = number(one(dataset, clipIri, jig.loopBeats), `loopBeats of clip ${id}`)
+      if (loopBeats !== null) clip.loopBeats = loopBeats
       if (kind === 'midi') {
-        const loopBeats = number(one(dataset, clipIri, jig.loopBeats), `loopBeats of clip ${id}`)
-        if (loopBeats !== null) clip.loopBeats = loopBeats
         const scene = number(one(dataset, clipIri, jig.scene), `scene of clip ${id}`)
         if (scene !== null) clip.scene = scene
         clip.notes = objects(dataset, clipIri, jig.note).map(t => t.value).map(noteIri => ({

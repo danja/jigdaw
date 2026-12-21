@@ -9,6 +9,7 @@
 // drag that stops at the button's own edge is the failure CLAUDE.md names.
 import { describeClip } from './ClipText.js'
 import { attachMenu } from './ContextMenu.js'
+import { renameInPlace } from './RenameField.js'
 import { playedContent, oneMoreRepeat } from '../model/ClipLoop.js'
 
 /**
@@ -16,40 +17,61 @@ import { playedContent, oneMoreRepeat } from '../model/ClipLoop.js'
  * (see createTimeline): onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste,
  * onLock and onTrim. `menu` is the page's context menu (ContextMenu.js), or null for none.
  *
- * A MIDI clip can be repeated to fill more time (`onRepeat(clipId, lengthBeats)`, src/model/ClipLoop.js): by dragging the loop handle
+ * A clip can be repeated to fill more time (`onRepeat(clipId, lengthBeats)`, src/model/ClipLoop.js): by dragging the loop handle
  * at its top right, by R (one more pattern), and from the menu, which can also stop the repeating (`onStopRepeat(clipId)`). Without
  * `onRepeat` there is none of it. A locked clip has no loop handle, since it would only be refused.
+ *
+ * `onRename(clipId, label)` names a clip, or takes its name away with null: F2 or the menu opens a field over the clip.
+ * Without it a clip cannot be renamed here.
  */
-export function createClipButton (document, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat = null, onStopRepeat = null, menu = null }) {
-  function clipButton (clip, { beatsPerBar, playsIntoNothing, peaks, problem, color = null }) {
+export function createClipButton (document, { ppb, view, selection, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste, onLock, onTrim, onRepeat = null, onStopRepeat = null, onRename = null, menu = null }) {
+  // `bars` is the project's bar map, for where the clip says it is and for snapping to the bar; `beatsPerBar` steps a nudge.
+  function clipButton (clip, { beatsPerBar, bars = beatsPerBar, playsIntoNothing, peaks, problem, color = null }) {
     const button = document.createElement('button')
     button.type = 'button'
     button.id = `clip-${clip.id}`
     button.className = `clip clip-${clip.kind}${playsIntoNothing ? ' clip-orphan' : ''}${clip.muted ? ' clip-muted' : ''}${clip.locked ? ' clip-locked' : ''}`
     button.style.left = `${clip.startBeat * ppb()}px`
     button.style.width = `${clip.lengthBeats * ppb()}px`
-    const description = describeClip(clip, { beatsPerBar, playsIntoNothing, color }) + (problem ? `, cannot play: ${problem}` : '')
+    // Read by a drag of another selected clip, which moves this one with it.
+    button.dataset.startBeat = String(clip.startBeat)
+    const description = describeClip(clip, { bars, playsIntoNothing, color }) + (problem ? `, cannot play: ${problem}` : '')
     button.setAttribute('aria-label', description)
     button.title = description
     // Shown as well as said: a clip that plays into nothing, or cannot play,
     // is marked in text, not only by a colour.
-    button.textContent = clip.kind === 'midi' ? `${clip.notes.length}♪${playsIntoNothing ? ' !' : ''}` : `∿${problem ? ' !' : ''}`
+    const content = clip.kind === 'midi' ? `${clip.notes.length}♪${playsIntoNothing ? ' !' : ''}` : `∿${problem ? ' !' : ''}`
+    let text = clip.label ? `${clip.label} ${content}` : content
     if (problem) button.classList.add('clip-orphan')
     // The colour is a person's mark, said in the spoken name too, never the only thing telling clips apart.
     if (color) { button.classList.add('clip-colored'); button.style.setProperty('--clip-color', color) }
     // Said in the label as well as faded, so it is not colour or opacity alone.
-    if (clip.muted) button.textContent = `\u2298 ${button.textContent}`
-    if (clip.locked) button.textContent = `\u25A3 ${button.textContent}`
+    if (clip.muted) text = `\u2298 ${text}`
+    if (clip.locked) text = `\u25A3 ${text}`
+    // In an element of its own, on a background, so it stays readable over the notes drawn under it.
+    const words = document.createElement('span')
+    words.className = 'clip-text'
+    words.textContent = text
+    button.append(words)
     // Where the pattern comes round again, as a line, so a repeated clip reads as repeats and not as one long clip.
-    if (clip.kind === 'midi' && clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
+    if (clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
       const every = clip.loopBeats * ppb()
       button.classList.add('clip-looped')
       button.style.backgroundImage = `repeating-linear-gradient(to right, transparent 0, transparent ${every - 1}px, var(--loop-line) ${every - 1}px, var(--loop-line) ${every}px)`
     }
-    if (peaks) button.append(waveform(peaks))
+    if (peaks) button.append(waveform(peaks, clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.lengthBeats / clip.loopBeats : 1))
     else if (clip.kind === 'midi' && clip.notes.length > 0) button.append(noteGlyph(clip))
 
+    const rename = () => renameInPlace(document, {
+      target: button, current: clip.label, placeholder: 'Clip name', name: `clip ${clip.label ?? 'with no name'}`,
+      onDone: label => onRename(clip.id, label)
+    })
     button.addEventListener('keydown', event => {
+      if (onRename && event.key === 'F2' && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey) {
+        event.preventDefault()
+        rename()
+        return
+      }
       const direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
       if (direction !== 0) {
         event.preventDefault()
@@ -63,9 +85,9 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
           const start = clip.startBeat + step
           if (start >= 0) onMove(clip.id, start)
         }
-      } else if (event.key === ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        // Space adds the clip to the selection or takes it out, as Ctrl with a click does; Enter still opens it. Prevented, so the browser's own
-        // press of the button, which would select and open it, does not follow.
+      } else if (event.key === ' ' && (event.ctrlKey || event.metaKey) && !event.altKey) {
+        // Ctrl+Space adds the clip to the selection or takes it out, as Ctrl with a click does, and as Ctrl+Space does in a list on
+        // every desktop: Space alone is the transport (docs/key-bindings.md). Enter still opens it.
         event.preventDefault()
         selection.toggle('clip', clip.id)
       } else if (event.key === 'Delete' || event.key === 'Backspace') {
@@ -74,10 +96,12 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 's') {
         event.preventDefault()
         onSplit(clip.id)
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'd') {
+      } else if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'd') {
+        // Ctrl+D, Reaper's and Ableton's duplicate.
         event.preventDefault()
         onDuplicate(clip.id)
-      } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'm') {
+      } else if (event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === 'm') {
+        // Alt+M, Reaper's item mute: M alone adds a marker.
         event.preventDefault()
         onMute(clip.id, !clip.muted)
       } else if ((event.ctrlKey || event.metaKey) && !event.altKey && ['c', 'x', 'v'].includes(event.key.toLowerCase())) {
@@ -86,7 +110,8 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
         if (which === 'c') onCopy(clip.id)
         else if (which === 'x') onCut(clip.id)
         else onPaste(clip.id)
-      } else if (onRepeat && clip.kind === 'midi' && !event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'r') {
+      } else if (onRepeat && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l') {
+        // Ctrl+L, Ableton's loop: R alone is Reaper's loop on and off.
         event.preventDefault()
         onRepeat(clip.id, oneMoreRepeat(clip))
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === 'l') {
@@ -112,20 +137,21 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
         const editable = !clip.locked
         return [
           { label: clip.kind === 'midi' ? 'Open in the piano roll' : 'Select', run: () => onOpen(clip.id) },
+          ...(onRename ? [{ label: 'Rename', hint: 'F2', run: rename }] : []),
           '-',
           ...(editable ? [{ label: 'Split at the playhead', hint: 'S', run: () => onSplit(clip.id) }] : []),
-          { label: 'Duplicate', hint: 'D', run: () => onDuplicate(clip.id) },
+          { label: 'Duplicate', hint: 'Ctrl+D', run: () => onDuplicate(clip.id) },
           '-',
           { label: 'Copy', hint: 'Ctrl+C', run: () => onCopy(clip.id) },
           ...(editable ? [{ label: 'Cut', hint: 'Ctrl+X', run: () => onCut(clip.id) }] : []),
           { label: 'Paste at the playhead', hint: 'Ctrl+V', run: () => onPaste(clip.id) },
           '-',
-          ...(onRepeat && clip.kind === 'midi' && editable
-            ? [{ label: 'Repeat once more', hint: 'R', run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
+          ...(onRepeat && editable
+            ? [{ label: 'Repeat once more', hint: 'Ctrl+L', run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
                 ...(onStopRepeat && clip.loopBeats ? [{ label: 'Stop repeating', run: () => onStopRepeat(clip.id) }] : []),
                 '-']
             : []),
-          { label: 'Mute', hint: 'M', checked: Boolean(clip.muted), run: () => onMute(clip.id, !clip.muted) },
+          { label: 'Mute', hint: 'Alt+M', checked: Boolean(clip.muted), run: () => onMute(clip.id, !clip.muted) },
           { label: 'Lock', hint: 'L', checked: Boolean(clip.locked), run: () => onLock(clip.id, !clip.locked) },
           ...(editable
             ? ['-',
@@ -145,9 +171,15 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
     handle.className = 'clip-resize'
     handle.setAttribute('aria-hidden', 'true')
     button.append(handle)
+    // The left edge trims the start, keeping what is under the rest where it is, as Reaper's item edge does. Not read: [ and
+    // the menu trim to the playhead from the keyboard.
+    const trimHandle = document.createElement('span')
+    trimHandle.className = 'clip-trim'
+    trimHandle.setAttribute('aria-hidden', 'true')
+    button.append(trimHandle)
     // The corner that repeats the clip. Drawn only where it can act, and not read: R and the menu do the same for a keyboard.
     let loopHandle = null
-    if (onRepeat && clip.kind === 'midi' && !clip.locked) {
+    if (onRepeat && !clip.locked) {
       loopHandle = document.createElement('span')
       loopHandle.className = 'clip-loop'
       loopHandle.setAttribute('aria-hidden', 'true')
@@ -160,30 +192,43 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
       if (event.button !== 0) return
       const repeating = loopHandle !== null && event.target === loopHandle
       const resizing = event.target === handle || repeating
+      const trimming = event.target === trimHandle
       const originX = event.clientX
+      // Dragging one of several selected clips moves them all, the group keeping its shape (moveClips does the same on release).
+      const group = !resizing && !trimming && selection.kind === 'clip' && selection.has('clip', clip.id)
+        ? selection.ids.filter(id => id !== clip.id).map(id => document.getElementById(`clip-${id}`)).filter(Boolean)
+        : []
+      const earliest = Math.min(clip.startBeat, ...group.map(b => Number(b.dataset.startBeat)))
       dragged = false
       // Where the clip's edge lands: the pointer's movement in beats, on the
       // grid unless Alt is held. `min` is the shortest a clip may be.
       const step = view.step(beatsPerBar)
       const min = step ?? 0.25
+      const end = clip.startBeat + clip.lengthBeats
       const target = e => {
-        const at = (resizing ? clip.startBeat + clip.lengthBeats : clip.startBeat) + (e.clientX - originX) / ppb()
-        return view.snap(at, beatsPerBar, { bypass: e.altKey })
+        const at = (resizing ? end : clip.startBeat) + (e.clientX - originX) / ppb()
+        return view.snap(at, bars, { bypass: e.altKey })
       }
-      const place = e => (resizing
-        ? { length: Math.max(min, target(e) - clip.startBeat) }
-        : { start: Math.max(0, target(e)) })
+      const place = e => {
+        if (resizing) return { length: Math.max(min, target(e) - clip.startBeat) }
+        // A trim only shortens, so the start stays between where it was and the shortest clip before the end.
+        if (trimming) return { start: Math.min(end - min, Math.max(clip.startBeat, target(e))) }
+        return { start: clip.startBeat + Math.max(target(e) - clip.startBeat, -earliest) }
+      }
       const move = e => {
         const to = place(e)
         // A drag only once the clip has actually moved, so a click with a little jitter still opens it.
         if (resizing ? to.length !== clip.lengthBeats : to.start !== clip.startBeat) dragged = true
         // Shown while dragging; sent once, on release.
         if (resizing) button.style.width = `${to.length * ppb()}px`
-        else button.style.left = `${to.start * ppb()}px`
+        else if (trimming) { button.style.left = `${to.start * ppb()}px`; button.style.width = `${(end - to.start) * ppb()}px` } else {
+          button.style.left = `${to.start * ppb()}px`
+          for (const other of group) other.style.left = `${(Number(other.dataset.startBeat) + to.start - clip.startBeat) * ppb()}px`
+        }
       }
       const up = e => {
         const to = place(e)
-        if (repeating) { if (to.length !== clip.lengthBeats) onRepeat(clip.id, to.length) } else if (resizing) { if (to.length !== clip.lengthBeats) onResize(clip.id, to.length) } else if (to.start !== clip.startBeat) onMove(clip.id, to.start)
+        if (repeating) { if (to.length !== clip.lengthBeats) onRepeat(clip.id, to.length) } else if (resizing) { if (to.length !== clip.lengthBeats) onResize(clip.id, to.length) } else if (trimming) { if (to.start !== clip.startBeat) onTrim(clip.id, 'start', to.start) } else if (to.start !== clip.startBeat) onMove(clip.id, to.start)
       }
       // Escape during a drag puts the clip back and sends nothing.
       const stop = () => {
@@ -199,6 +244,7 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
         dragged = true
         button.style.left = `${clip.startBeat * ppb()}px`
         button.style.width = `${clip.lengthBeats * ppb()}px`
+        for (const other of group) other.style.left = `${Number(other.dataset.startBeat) * ppb()}px`
       }
       document.addEventListener('pointermove', move)
       document.addEventListener('pointerup', release)
@@ -207,17 +253,17 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
     return button
   }
 
-  /** A waveform, drawn and not read: the clip's own label says what it is. */
-  function waveform (peaks) {
+  /** A waveform, drawn and not read: the clip's own label says what it is. A looped clip's `peaks` are drawn `repeats` times. */
+  function waveform (peaks, repeats) {
     const ns = 'http://www.w3.org/2000/svg'
     const svg = document.createElementNS(ns, 'svg')
     svg.setAttribute('class', 'clip-wave')
     svg.setAttribute('aria-hidden', 'true')
-    svg.setAttribute('viewBox', `0 -1 ${peaks.length} 2`)
+    svg.setAttribute('viewBox', `0 -1 ${peaks.length * repeats} 2`)
     svg.setAttribute('preserveAspectRatio', 'none')
     const path = document.createElementNS(ns, 'path')
     let d = ''
-    for (let i = 0; i < peaks.length; i++) d += `M${i + 0.5} ${-peaks[i]}V${peaks[i]}`
+    for (let i = 0; i < peaks.length * repeats; i++) d += `M${i + 0.5} ${-peaks[i % peaks.length]}V${peaks[i % peaks.length]}`
     path.setAttribute('d', d)
     svg.append(path)
     return svg

@@ -210,7 +210,11 @@ function asWamNode (node, module, data) {
         const param = node.parameters.get(id)
         if (!param) continue
         const value = data.normalized ? info[id].denormalize(data.value) : data.value
-        param.setValueAtTime(value, node.context.currentTime)
+        // The setter, not setValueAtTime: both take effect at the current time, but only the setter updates what the
+        // getter reads, and getParameterValues reads it. Measured in Chrome on 2026-12-19: after setValueAtTime the
+        // getter still read the old value until a quantum rendered, so a WAM host reading back what it had just set
+        // was told the previous value.
+        param.value = value
       }
     },
 

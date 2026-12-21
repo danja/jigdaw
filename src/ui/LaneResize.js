@@ -3,7 +3,7 @@
 // The grip along the bottom edge of a lane: drag it down or up and the lane is that tall, as in other DAWs, where the other way is to choose a size
 // from the track's editor. A lane has four sizes (src/model/EditorState.js) and a drag makes a height of its own between them, kept as editor metadata.
 //
-// A pointer way and not the only way: plus and minus on the track's name, and the lane menu, still make it one size taller or shorter, which also puts
+// A pointer way and not the only way: Page Up and Page Down on the track's name, and the lane menu, still make it one size taller or shorter, which also puts
 // a dragged height away, so the grip is hidden from assistive technology and has no stop in the tab order. The move and the release are listened for on
 // the document once the pointer is down, so a drag that leaves the lane still ends where it is let go. Escape puts the lane back and sends nothing.
 import { MIN_LANE_HEIGHT, MAX_LANE_HEIGHT } from '../model/EditorState.js'

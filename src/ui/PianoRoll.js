@@ -5,10 +5,13 @@
 // Built for the keyboard first (CLAUDE.md: keyboard before pointer). The grid
 // is one tab stop holding a cursor, a roving tabindex: arrow keys move it,
 // Page Up and Page Down move it an octave, Home and End go to either end of
-// the clip. Enter or Space adds a note at the cursor, or removes the one
-// there, and Delete removes it. Shift with Left or Right makes the note under
-// the cursor shorter or longer by a step, and Alt with Up or Down makes it
-// quieter or louder.
+// the clip. Enter adds a note at the cursor, or removes the one there, I adds one
+// (Reaper's insert), and Delete removes it, or the chosen ones. Shift with Left or
+// Right makes the note under the cursor shorter or longer by a step, and Alt with Up
+// or Down makes it quieter or louder. The rest follow Reaper's MIDI editor
+// (docs/key-bindings.md): Ctrl with Up or Down moves the notes a semitone and with
+// Left or Right a step, S splits the note at the cursor, Ctrl+D duplicates, Q
+// quantizes. Space is the transport's, as in Reaper. The keys are handled in RollKeys.js.
 //
 // The pointer does what a piano roll's pointer is expected to. Press on an
 // empty square and drag to draw a note as long as the drag; a click alone
@@ -19,7 +22,7 @@
 // document: a drag that ended outside the grid would otherwise never finish.
 // Nothing is sent until the release, so one drag is one edit and one undo.
 //
-// Notes can be chosen: S toggles the note under the cursor, Ctrl+A chooses every note, and a press on a
+// Notes can be chosen: Ctrl+Space toggles the note under the cursor, Ctrl+A chooses every note, and a press on a
 // note with Shift held toggles it. While any are chosen the buttons that change every note change only
 // those, and Escape first lets go of the choice and only then closes. A chosen note is marked with a
 // different glyph and in its label, as well as by colour. The choice is kept by start and pitch, and
@@ -46,13 +49,14 @@
 
 import { barBeat } from './Timeline.js'
 import { createRollScale } from './RollScale.js'
-import { createRollStep, STEP_KEYS, pitchFor } from './RollStep.js'
+import { createRollStep } from './RollStep.js'
 import { createRollLane } from './RollLane.js'
 import { createRollControllers } from './RollControllers.js'
 import { createRollLoop } from './RollLoop.js'
 import { createRollEuclid } from './RollEuclid.js'
 import { createRollTools } from './RollTools.js'
 import { attachRollPointer } from './RollPointer.js'
+import { attachRollKeys } from './RollKeys.js'
 import { STEPS_PER_BEAT, NAMES, noteName, spokenName, keyOf, beats, noteAt } from './RollNotes.js'
 import { inScale, snapPitch } from '../model/Scale.js'
 
@@ -98,9 +102,10 @@ export function createPianoRoll (document, { onChange, onClose, onAudition = () 
   help.id = 'piano-roll-help'
   help.textContent = 'Click a square for a one-beat note, or drag across to draw it longer. Drag a note to move it, ' +
     'or its last square to change its length. Double-click a note, or press Delete, to remove it. ' +
-    'Drawing into the dimmed bar makes the clip longer. Keys: arrows move, Enter adds or removes, ' +
-    'Shift with Left or Right changes length, Alt with Up or Down velocity, Page Up and Page Down an octave, S chooses a note to change with others (or Shift-click it), Shift-drag across empty squares chooses the notes it touches, Ctrl+A chooses all, ' +
-    'Escape lets go of the choice, then closes.'
+    'Drawing into the dimmed bar makes the clip longer. Keys, as in Reaper\'s MIDI editor: arrows move the cursor, Enter adds or removes, I adds, ' +
+    'Ctrl with Up or Down moves notes a semitone and with Left or Right a step, S splits, Ctrl+D duplicates, Q quantizes, ' +
+    'Shift with Left or Right changes length, Alt with Up or Down velocity, Page Up and Page Down an octave, Ctrl+Space chooses a note to change with others (or Shift-click it), Shift-drag across empty squares chooses the notes it touches, Ctrl+A chooses all, ' +
+    'Escape lets go of the choice, then closes. Space plays and stops.'
 
   const status = document.createElement('p')
   status.className = 'visually-hidden'
@@ -157,9 +162,9 @@ export function createPianoRoll (document, { onChange, onClose, onAudition = () 
   const snap = pitch => (rollScale.current ? snapPitch(pitch, rollScale.current.root, rollScale.current.scale) : pitch)
   // Step input: notes entered one at a time at the cursor, which moves on by the chosen length (see RollStep.js).
   const stepInput = createRollStep(document, {
-    onNote: (pitch, { advance }) => enterStep(pitch, { advance }),
-    onRest: () => stepRest(),
-    onBack: () => stepBack(),
+    onNote: (pitch, { advance }) => keys.enterStep(pitch, { advance }),
+    onRest: () => keys.stepRest(),
+    onBack: () => keys.stepBack(),
     onChange: () => { if (clip) draw() }
   })
   element.append(header, empty, help, rollScale.element, stepInput.element, ...(loop ? [loop.element] : []), ...(euclid ? [euclid.element] : []), ...(lanes ? [lanes.element] : []), tools, scroller, status)
@@ -347,119 +352,13 @@ export function createPianoRoll (document, { onChange, onClose, onAudition = () 
     }
   }
 
-  const stepSteps = () => Math.max(1, Math.round(stepInput.lengthBeats * STEPS_PER_BEAT))
-
-  /** A note of the step length at the cursor, then on to the next step unless `advance` is false (a chord). */
-  function enterStep (pitch, { advance = true } = {}) {
-    if (!(pitch >= 0 && pitch <= 127)) { say(`${pitch} is outside the range of notes`); return }
-    const startBeat = beatOf(cursor.step)
-    const note = { startBeat, lengthBeats: stepInput.lengthBeats, pitch: snap(pitch), velocity: 100 }
-    // Entering the same note again at the same place replaces it rather than doubling it.
-    const rest = clip.notes.filter(n => !(n.startBeat === startBeat && n.pitch === note.pitch))
-    onAudition(note.pitch, note.velocity)
-    const at = cursor.step
-    cursor = { pitch: note.pitch, step: cursor.step + (advance ? stepSteps() : 0) }
-    send([...rest, note], `Entered ${spokenName(note.pitch)} at ${where(at)}, ${beats(note.lengthBeats)}${advance ? '' : ', staying for a chord'}`)
-  }
-
-  function stepRest () {
-    cursor = { ...cursor, step: cursor.step + stepSteps() }
-    draw()
-    say(`Rest, now at ${where(cursor.step)}`)
-  }
-
-  /** Back one step, and clear the notes that start where it lands. */
-  function stepBack () {
-    const to = Math.max(0, cursor.step - stepSteps())
-    const startBeat = beatOf(to)
-    cursor = { ...cursor, step: to }
-    const kept = clip.notes.filter(n => n.startBeat !== startBeat)
-    if (kept.length === clip.notes.length) { draw(); say(`Back at ${where(to)}`); return }
-    send(kept, `Back at ${where(to)}, cleared ${clip.notes.length - kept.length} note${clip.notes.length - kept.length === 1 ? '' : 's'}`)
-  }
-
-  /** The keys of step input; true when the key was one of them. */
-  function stepKey (event) {
-    const { key } = event
-    const semitone = STEP_KEYS[key.toLowerCase()]
-    if (semitone !== undefined && key.length === 1) {
-      event.preventDefault()
-      enterStep(pitchFor(stepInput.octave, semitone), { advance: !(event.shiftKey || stepInput.chord) })
-    } else if (key === 'z' || key === 'Z' || key === 'x' || key === 'X') {
-      event.preventDefault()
-      stepInput.setOctave(stepInput.octave + (key.toLowerCase() === 'x' ? 1 : -1))
-      say(`Octave ${stepInput.octave}`)
-    } else if (key === ' ') { event.preventDefault(); stepRest() }
-    else if (key === 'Backspace') { event.preventDefault(); stepBack() }
-    else return false
-    return true
-  }
-
   function setVelocity (key, velocity) {
     const note = clip.notes.find(n => keyOf(n) === key)
     if (!note) return
     send(clip.notes.map(n => (n === note ? { ...n, velocity } : n)), `Velocity ${velocity}, ${spokenName(note.pitch)} at ${barBeat(note.startBeat, options.beatsPerBar)}`)
   }
 
-  function adjust (change, message) {
-    const here = noteAt(clip.notes, cursor.pitch, beatOf(cursor.step))
-    if (!here) { say(`No note at ${spokenName(cursor.pitch)}, ${where(cursor.step)}`); return }
-    const next = change(here)
-    if (!next) return
-    send(clip.notes.map(n => (n === here ? next : n)), message(next))
-  }
-
-  grid.addEventListener('keydown', event => {
-    if (!clip) return
-    const move = (pitch, step) => { event.preventDefault(); cursor = { pitch: cursor.pitch + pitch, step: cursor.step + step }; draw() }
-    const { key, shiftKey, altKey } = event
-    if (stepInput.active && !event.ctrlKey && !event.metaKey && !altKey && stepKey(event)) return
-    if (altKey && (key === 'ArrowUp' || key === 'ArrowDown')) {
-      event.preventDefault()
-      const by = key === 'ArrowUp' ? 10 : -10
-      adjust(n => {
-        const velocity = Math.max(1, Math.min(127, n.velocity + by))
-        return velocity === n.velocity ? null : { ...n, velocity }
-      }, n => `Velocity ${n.velocity}`)
-    } else if (shiftKey && (key === 'ArrowLeft' || key === 'ArrowRight')) {
-      event.preventDefault()
-      const by = (key === 'ArrowRight' ? 1 : -1) / STEPS_PER_BEAT
-      adjust(n => {
-        const lengthBeats = n.lengthBeats + by
-        return lengthBeats <= 0 ? null : { ...n, lengthBeats }
-      }, n => `Length ${beats(n.lengthBeats)}`)
-    } else if (key === 'ArrowUp') move(1, 0)
-    else if (key === 'ArrowDown') move(-1, 0)
-    else if (key === 'ArrowLeft') move(0, -1)
-    else if (key === 'ArrowRight') move(0, 1)
-    else if (key === 'PageUp') move(12, 0)
-    else if (key === 'PageDown') move(-12, 0)
-    else if (key === 'Home') move(0, -cursor.step)
-    // The clip's own last step; the arrows reach the bar past it.
-    else if (key === 'End') move(0, clipSteps() - 1 - cursor.step)
-    else if (key === 'Enter' || key === ' ') { event.preventDefault(); toggle() }
-    // A drag in progress is not closed under the pointer; Escape then leaves the drag to its own release.
-    else if (key === 'Escape' && preview === null) {
-      event.preventDefault()
-      if (chosen.size > 0) { chosen = new Set(); draw(); say('No notes chosen') } else onClose()
-    } else if (key === 's' || key === 'S') {
-      event.preventDefault()
-      const here = noteAt(clip.notes, cursor.pitch, beatOf(cursor.step))
-      if (here) toggleChosen(here)
-      else say(`No note at ${spokenName(cursor.pitch)}, ${where(cursor.step)}`)
-    } else if ((key === 'a' || key === 'A') && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault()
-      chooseAll()
-    }
-    else if (key === 'Delete' || key === 'Backspace') {
-      event.preventDefault()
-      const here = noteAt(clip.notes, cursor.pitch, beatOf(cursor.step))
-      if (here) remove(here)
-      else say(`No note at ${spokenName(cursor.pitch)}, ${where(cursor.step)}`)
-    }
-  })
-
-  // The pointer: draw, move, resize and remove a note, and a rubber band to choose several (RollPointer.js). The roll's state is lent to it.
+  // The roll's state, lent to the keys and the pointer, which read and set it through this.
   const gesture = {
     clip: () => clip,
     options: () => options,
@@ -474,6 +373,13 @@ export function createPianoRoll (document, { onChange, onClose, onAudition = () 
     get chosen () { return chosen },
     set chosen (value) { chosen = value }
   }
+  // The keys: moving the cursor, editing at it, step input (RollKeys.js). The roll's state is lent to it, as to the pointer.
+  const keys = attachRollKeys(grid, {
+    g: gesture, stepInput, snap, onAudition, onClose, send, remove, toggle, toggleChosen, chooseAll, draw, say, where,
+    quantize: rollTools ? () => tools.querySelector('#roll-quantize').click() : null
+  })
+
+  // The pointer: draw, move, resize and remove a note, and a rubber band to choose several (RollPointer.js). The roll's state is lent to it.
   attachRollPointer(grid, { document, g: gesture, now, onAudition, snap, draw, say, send, remove, toggleChosen, where })
 
   return {
@@ -498,12 +404,23 @@ export function createPianoRoll (document, { onChange, onClose, onAudition = () 
     /**
      * Show where the transport is, as a beat of the arrangement, or null to
      * show nothing. Drawn only while it is inside this clip and its extra bar.
+     * With `follow`, the roll pages along to keep it in view, as the arrangement
+     * does: when the head leaves the visible notes it is brought back a little
+     * in from the left, rather than the view sliding every frame.
      */
-    playhead (beat) {
+    playhead (beat, { follow = false } = {}) {
       if (!clip || beat === null) { head.hidden = true; return }
       const step = (beat - clip.startBeat) * STEPS_PER_BEAT
       head.hidden = !(step >= 0 && step < steps())
       head.style.setProperty('--at', String(step))
+      if (!follow || head.hidden) return
+      // The note names stay put at the left, so what is visible starts past them.
+      const keys = grid.querySelector('.piano-roll-key')?.offsetWidth ?? 0
+      const visible = scroller.clientWidth - keys
+      const x = head.offsetLeft - keys
+      if (visible > 0 && (x < scroller.scrollLeft || x > scroller.scrollLeft + visible)) {
+        scroller.scrollLeft = Math.max(0, x - visible * 0.15)
+      }
     },
     /** Close the clip, leaving the note that says how to open one. */
     hide () {

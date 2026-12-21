@@ -25,7 +25,7 @@ import { isMain } from './is-main.js'
 const escape = text => String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
 /** The widget the host draws for a port as profile.json writes it. An enumeration is a port with scale points. */
-export const widgetOf = port => widgetFor({ toggled: Boolean(port.toggled), enumeration: Boolean(port.scalePoints?.length), scalePoints: port.scalePoints ?? [] })
+export const widgetOf = port => widgetFor({ toggled: Boolean(port.toggled), trigger: Boolean(port.trigger), enumeration: Boolean(port.scalePoints?.length), scalePoints: port.scalePoints ?? [] })
 
 /** The words every name in `names` starts with, as a string with its trailing space, or '' when there are fewer than three. */
 export function sharedPrefix (names) {
@@ -41,6 +41,7 @@ function rowOf (port, prefix) {
   const s = port.symbol
   const widget = widgetOf(port)
   if (widget === 'selector') return `      <div class="row pick"><label for="${s}">${label}</label><select id="${s}" data-param="${s}"></select></div>`
+  if (widget === 'button') return `      <div class="row press"><button id="${s}" data-param="${s}">${label}</button></div>`
   if (widget === 'switch') return `      <div class="row flip"><label for="${s}">${label}</label><input id="${s}" type="checkbox" data-param="${s}"></div>`
   return `      <div class="row"><label for="${s}">${label}</label><input id="${s}" type="range" data-param="${s}"><output data-param-text="${s}"></output></div>`
 }

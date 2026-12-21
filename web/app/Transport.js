@@ -55,6 +55,8 @@ export function createTransport (ctx) {
   let playheadFrame = null
   // Where playing will begin when it is next started without a beat, set by a click on the ruler while stopped.
   let cue = null
+  // Where in the song, in seconds, the current play began: a play begun at or past the loop end does not loop (Transport `loopsFrom`).
+  let playedFrom = 0
 
   /** Move the playheads to the transport's beat, every frame while it runs. */
   function followPlayhead () {
@@ -68,18 +70,14 @@ export function createTransport (ctx) {
    * Start one audio clip, into its track's audio input if it names one and
    * straight into its fader if not (project-format.md "Tracks").
    */
-  function playAudioClip (clip, { when, offset, duration }) {
+  function playAudioClip (clip, { when, offset, duration, fadeIn, fadeOut, part }) {
     const track = ctx.dispatcher.project.track(clip.track)
     if (!track) return
     const destination = track.audioInput
       ? ctx.dispatcher.engineNode(track.audioInput)?.node
       : ctx.engine.trackInput(track.id)
     if (!destination) return
-    // Fade lengths are beats in the file and seconds at the clock: read off the tempo map at the clip's edges.
-    const transport = ctx.dispatcher.transport()
-    const fadeIn = clip.fadeInBeats > 0 ? transport.secondsAtBeat(clip.on + clip.fadeInBeats) - transport.secondsAtBeat(clip.on) : 0
-    const fadeOut = clip.fadeOutBeats > 0 ? transport.secondsAtBeat(clip.off) - transport.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0
-    ctx.clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut })
+    ctx.clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
   }
 
   /**
@@ -100,6 +98,7 @@ export function createTransport (ctx) {
     const timing = d.transport()
     const startBeat = fromBeat ?? cue ?? (timing.loop.enabled ? timing.loop.start : 0)
     const from = timing.secondsAtBeat(startBeat)
+    playedFrom = from
     // A count-in puts the start back by its length, with a little lead so the first click is not already past.
     const pre = countInBars > 0 ? countIn(timing, countInBars) : { clicks: [], duration: 0 }
     const heardAt = engine.context.currentTime + (pre.duration > 0 ? CLICK_LEAD + pre.duration : 0)
@@ -158,10 +157,10 @@ export function createTransport (ctx) {
       click: createClickVoice(engine.context),
       enabled: () => clickOn
     })
-    metronome.start(startedAt)
+    metronome.start(startedAt, { from })
     metronome.tick()
     // A script's timed statements are fired from the same tick, against the same beat zero.
-    ctx.script?.clockStart(startedAt)
+    ctx.script?.clockStart(startedAt, { from })
     ctx.script?.clockTick()
     schedulerTimer = setInterval(() => { scheduler.tick(); metronome.tick(); ctx.script?.clockTick() }, hostConfig.schedulerTickMs)
     followPlayhead()
@@ -184,11 +183,12 @@ export function createTransport (ctx) {
     scheduler.stop()
     for (const entry of engine.nodes()) engine.post(entry.id, { type: 'events', events: [{ frame: 0, bytes: Uint8Array.from([0xb0, 123, 0]) }] })
     const from = timing.secondsAtBeat(beat)
+    playedFrom = from
     startedAt = engine.context.currentTime - from
     scheduler.start(startedAt, { from })
     scheduler.tick()
-    metronome?.start(startedAt)
-    ctx.script?.clockStart(startedAt)
+    metronome?.start(startedAt, { from })
+    ctx.script?.clockStart(startedAt, { from })
     sendTransport()
   }
 
@@ -235,19 +235,28 @@ export function createTransport (ctx) {
     if (!engine || !playing) return 0
     return Math.max(0, Math.round((engine.context.currentTime - startedAt) * engine.context.sampleRate))
   }
+  /**
+   * Where the transport is. Stopped, that is the cue a seek left, which is where the playhead is drawn and where Play will
+   * start; without it the readout said bar 1 and "at the playhead" meant beat zero while the line was drawn elsewhere.
+   */
+  function here () {
+    return ctx.dispatcher.transport().positionAtElapsed(elapsedFrames(), playing ? { startBeat: 0, playedFrom } : { startBeat: cue ?? 0 })
+  }
+
   function sendTransport () {
     const { dispatcher, engine } = ctx
     if (!dispatcher) return
     dispatcher.sendTransport(elapsedFrames(), {
       frame: Math.round((engine?.context.currentTime ?? 0) * (engine?.context.sampleRate ?? 48000)),
-      playing
+      playing,
+      playedFrom
     })
   }
 
   function positionLoop () {
     const tick = () => {
       if (ctx.dispatcher) {
-        const position = ctx.dispatcher.transport().positionAtElapsed(elapsedFrames())
+        const position = here()
         const bar = Math.floor(position.bar) + 1
         const beat = Math.floor(position.beatInBar) + 1
         $('position').textContent = `${bar} . ${beat}`
@@ -361,5 +370,5 @@ export function createTransport (ctx) {
     while (playing && engine && engine.context.currentTime < startedAt) await new Promise(resolve => setTimeout(resolve, 20))
   }
 
-  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, position: () => ctx.dispatcher.transport().positionAtElapsed(elapsedFrames()) }
+  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, position: here }
 }

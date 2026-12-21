@@ -223,7 +223,7 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
           trackId: result.trackId,
           label: result.entry.profile.label,
           parameters: result.entry.profile.ports.map(p => ({
-            symbol: p.symbol, name: p.name, min: p.minimum, max: p.maximum, default: p.defaultValue
+            symbol: p.symbol, name: p.name, min: p.minimum, max: p.maximum, default: p.defaultValue, ...(p.trigger ? { trigger: true } : {})
           })),
           latencyFrames: result.entry.ready.latencyFrames,
           revision: result.revision

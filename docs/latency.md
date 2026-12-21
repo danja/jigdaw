@@ -14,8 +14,21 @@ cancels.
 
 ## 1. Declaring latency
 
-A plugin declares `jig:latencyFrames`: the number of frames by which its output lags its
-input. A plugin that does not declare it is assumed to have none.
+A plugin declares how far its output lags its input in one of two ways, chosen by what the
+delay is made of:
+
+- `jig:latencyFrames`, a whole number of frames, for a delay that is a count of frames at every
+  sample rate: an FFT of 1024 frames is 1024 frames at 44.1 kHz and at 96 kHz.
+- `jig:latencySeconds`, a decimal number of seconds, for a delay that is a length of time: a
+  2 ms lookahead is 96 frames at 48 kHz and 88 at 44.1 kHz, and no one frame count is right at
+  both. A host MUST take it as `round(seconds × sampleRate)` frames at the rate it runs at, and
+  the plugin MUST delay by exactly that many, computing its own buffer the same way.
+
+A plugin MUST NOT declare both: they agree at one sample rate at most, so one of them would be
+wrong at every other. A plugin that declares neither is assumed to have no latency. The
+declaration is what is known before the plugin is loaded (a catalogue, a planner, a host
+sizing its delay lines); once it is running, the figure in its `ready` message (section 2) is
+the one the host compensates by.
 
 A plugin MUST declare latency that matches the delay it actually introduces. A declared
 value that is wrong is worse than no declaration, because the host compensates for it and

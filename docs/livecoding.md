@@ -58,6 +58,7 @@ load reverb = https://example.org/plugins/cascade     # plugin_load, on the curr
 reverb.mix = 0.35                                     # parameter_set, now
 at 4:1 reverb.mix = 0.6                               # at bar 4, beat 1
 ramp filter.cutoff 200Hz -> 8000Hz over 2 bars        # envelope_add
+every 4 bars: press beats.fill                        # parameter_trigger: a trigger port, pressed, never set
 every 1 bar: bass.cutoff = pick(400Hz, 800Hz, 1600Hz)
 connect lead -> reverb                                # connection_add
 at 5:1 launch drums 2                                 # launcher_launch: the slot in scene 2 on the drums' track

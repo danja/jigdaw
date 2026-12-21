@@ -4,11 +4,14 @@
 // the piano roll, and audio files a person brings in. Every edit is a request
 // to the dispatcher; the drawing follows from what the project then says, on
 // the next 'changed'.
+import { tempoMap } from '../../src/model/ProjectRules.js'
+import { barsOf } from '../../src/model/Bars.js'
 import { createTimeline, barBeat } from '../../src/ui/Timeline.js'
 import { createPianoRoll } from '../../src/ui/PianoRoll.js'
 import { describeNoteTransform } from '../../src/model/NoteTransform.js'
 import { describeEuclidean } from '../../src/model/Euclidean.js'
 import { LANE_SIZES } from '../../src/model/EditorState.js'
+import { DEFAULT_GRID } from '../../src/ui/TimeView.js'
 import { preserveFocus } from '../../src/ui/Focus.js'
 import { trackKind } from '../../src/model/TrackKind.js'
 import { mixable } from '../../src/ui/Mixer.js'
@@ -20,7 +23,7 @@ import { duplicateTrack } from '../../src/ops/DuplicateTrack.js'
 import { describeStart } from '../../src/ui/StartScreen.js'
 import { repeatClip } from '../../src/model/ClipLoop.js'
 import { chainSwapChanges } from '../../src/ops/ChainReorder.js'
-import { splitClip, duplicateClip, trimClip, copyClips, pasteClips } from '../../src/model/ClipEdit.js'
+import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
 
 export function createArrangement (ctx) {
   const { document, $, log } = ctx
@@ -32,6 +35,27 @@ export function createArrangement (ctx) {
   }
 
   // The first thing done in an empty session, so there may be no dispatcher yet: the click is the gesture that starts audio.
+  async function addMarker () {
+    await ctx.runtime.ensureRunning()
+    edit([{ op: 'addMarker', atBeat: playheadBeat() }])
+  }
+
+  /** A region over the loop range; refused, and said, while no range is set. */
+  async function addRegion () {
+    await ctx.runtime.ensureRunning()
+    const { loopStart, loopEnd } = ctx.dispatcher.project.transport
+    if (!(loopEnd > loopStart)) { log('a region covers the loop range, and no loop range is set: drag one under the ruler first', 'error'); return }
+    edit([{ op: 'addRegion', startBeat: loopStart, lengthBeats: loopEnd - loopStart }])
+  }
+
+  // Snap off and back on to the grid it had, as Reaper's Alt+S does; on to the default grid when it was off from the start.
+  let snapWas = DEFAULT_GRID
+  function toggleSnap () {
+    const { view } = timeline
+    if (view.grid === 'off') view.setGrid(snapWas); else { snapWas = view.grid; view.setGrid('off') }
+    log(view.grid === 'off' ? 'Snap off' : `Snap to ${view.grid}`)
+  }
+
   // The toolbar's Add track and the start screen's "An empty track" are this one function.
   async function addTrack () {
     await ctx.runtime.ensureRunning()
@@ -48,7 +72,7 @@ export function createArrangement (ctx) {
 
   // Each is a request for one clip; the keys and the buttons below both make them.
   const handlers = {
-    // The loop handle on a clip, the R key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
+    // The loop handle on a clip, the Ctrl+L key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
     onRepeat: (id, lengthBeats) => edit([repeatClip(ctx.dispatcher.project.clip(id), lengthBeats)]),
     onStopRepeat: id => edit([{ op: 'setClip', id, loopBeats: null }]),
     onAdd: (trackId, startBeat) => {
@@ -59,12 +83,24 @@ export function createArrangement (ctx) {
       pendingAudio = { trackId, startBeat }
       $('audiofile').click()
     },
-    onMove: (id, startBeat) => edit([{ op: 'setClip', id, startBeat }]),
+    // The selected clips when this one is among them, as one edit; otherwise just this one.
+    onMove: (id, startBeat) => {
+      const { project } = ctx.dispatcher
+      const ids = ctx.selection.has('clip', id) ? ctx.selection.ids : [id]
+      try { edit(moveClips(project, ids, startBeat - project.clip(id).startBeat)) } catch (error) { log(error.message, 'error') }
+    },
     onResize: (id, lengthBeats) => edit([{ op: 'setClip', id, lengthBeats }]),
     // The timeline has already selected it; the dock shows what that calls for.
     onOpen: id => openClip(id),
     onSetLoop: range => ctx.transport.setLoopRange(range),
     onSeek: beat => ctx.transport.seek(beat),
+    // Markers and regions: one op each, so one undo takes back each. A region covers the loop range, as a DAW makes one
+    // from the time selection; the button is offered only while there is one.
+    onAddMarker: () => addMarker(),
+    onAddRegion: () => addRegion(),
+    onRenameClip: (id, label) => edit([{ op: 'setClip', id, label }]),
+    onRenameMarker: (kind, id, label) => edit([{ op: kind === 'region' ? 'setRegion' : 'setMarker', id, label }]),
+    onRemoveMarker: (kind, id) => edit([{ op: kind === 'region' ? 'removeRegion' : 'removeMarker', id }]),
     onArm: (trackId, on) => {
       const source = ctx.dispatcher.project.track(trackId)?.recordSource ?? 'midi'
       if (source === 'audio') ctx.micIn.arm(trackId, on); else ctx.midiIn.arm(trackId, on)
@@ -85,7 +121,7 @@ export function createArrangement (ctx) {
     onSizeStep: (trackId, by) => {
       const { laneSize } = ctx.dispatcher.project.trackLayout(trackId)
       const next = LANE_SIZES[LANE_SIZES.indexOf(laneSize) + by]
-      // Choosing a size puts a dragged height away, so plus and minus always do what they say.
+      // Choosing a size puts a dragged height away, so Page Up and Page Down always do what they say.
       if (next) ctx.dispatcher.project.setTrackLayout(trackId, { laneSize: next, laneHeight: null })
     },
     onExpandTrack: trackId => ctx.dispatcher.project.setTrackLayout(trackId, { laneSize: 'small', laneHeight: null }),
@@ -115,11 +151,15 @@ export function createArrangement (ctx) {
     onDuplicate: id => {
       try { edit(duplicateClip(ctx.dispatcher.project, id)) } catch (error) { log(error.message, 'error') }
     },
-    onTrim: (id, edge) => {
+    onDrawCopy: (id, track, start, end) => {
+      try { edit(drawCopy(ctx.dispatcher.project, id, { track, startBeat: start, lengthBeats: end - start })) } catch (error) { log(error.message, 'error') }
+    },
+    // To the playhead from a key or the menu, or to where a drag of the clip's edge let go.
+    onTrim: (id, edge, atBeat = null) => {
       try {
-        const at = playheadBeat()
+        const at = atBeat ?? playheadBeat()
         edit(trimClip(ctx.dispatcher.project, id, edge === 'start' ? { from: at } : { to: at }, { transport: ctx.dispatcher.transport() }))
-      } catch (error) { log(`${error.message}. Move the playhead onto the clip to trim it.`, 'error') }
+      } catch (error) { log(atBeat === null ? `${error.message}. Move the playhead onto the clip to trim it.` : error.message, 'error') }
     },
     onCopy: id => {
       try {
@@ -244,7 +284,7 @@ export function createArrangement (ctx) {
   /** The automation lanes of a track: an envelope on each parameter of each plugin on it, named and ranged from the profile. */
   function automationLanes (project, track) {
     const nodeIds = new Set(project.nodes.filter(n => n.track === track.id).map(n => n.id))
-    const { beatsPerBar } = project.transport
+    const bars = barsOf(project.transport)
     return project.envelopes.filter(e => e.target.node !== undefined && nodeIds.has(e.target.node)).flatMap(envelope => {
       const node = project.node(envelope.target.node)
       const profile = ctx.dispatcher.engineNode(node.id)?.profile
@@ -259,15 +299,15 @@ export function createArrangement (ctx) {
         start: node.settings.get(port.symbol) ?? port.defaultValue,
         points: envelope.points,
         speak: value => spokenValue(port, value),
-        where: beat => barBeat(beat, beatsPerBar)
+        where: beat => barBeat(beat, bars)
       }]
     })
   }
 
   /** The master's and the tempo's automation: a lane for each that has an envelope, and what may still be added. */
   function masterLanes (project) {
-    const { beatsPerBar } = project?.transport ?? { beatsPerBar: 4 }
     if (!project) return { list: [], available: [] }
+    const bars = barsOf(project.transport)
     const kinds = {
       masterGain: { label: 'Master level', min: 0, max: 2, start: project.master.gain, speak: v => (v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : 'silent') },
       tempo: { label: 'Tempo', min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: v => `${Math.round(v)} beats a minute` },
@@ -276,14 +316,14 @@ export function createArrangement (ctx) {
     const has = new Set(project.envelopes.map(e => e.target.kind).filter(Boolean))
     return {
       list: project.envelopes.filter(e => kinds[e.target.kind]).map(e => ({
-        id: e.id, ...kinds[e.target.kind], points: e.points, where: beat => barBeat(beat, beatsPerBar)
+        id: e.id, ...kinds[e.target.kind], points: e.points, where: beat => barBeat(beat, bars)
       })),
       available: Object.entries(kinds).filter(([kind]) => !has.has(kind)).map(([kind, k]) => ({ kind, label: k.label }))
     }
   }
 
   /** The playhead's beat, on the grid the timeline is set to (or exactly, with snapping off). */
-  const playheadBeat = () => timeline.view.snap(ctx.transport.position().beat, ctx.dispatcher.project.transport.beatsPerBar)
+  const playheadBeat = () => timeline.view.snap(ctx.transport.position().beat, barsOf(ctx.dispatcher.project.transport))
 
   /**
    * Sound a note through the open clip's track, as it is placed or chosen: a
@@ -375,6 +415,8 @@ export function createArrangement (ctx) {
       silent: track => silent.get(track.id) === true,
       clips: project?.arrangementClips ?? [],
       beatsPerBar: project?.transport.beatsPerBar ?? 4,
+      // Where the bars are through signature changes; without a project there are none.
+      ...(project ? { bars: barsOf(project.transport) } : {}),
       // What to do first, as buttons over the requests the page already makes.
       empty: {
         text: 'Nothing here yet. Play a tune, start something new, or open a piece you saved.',
@@ -411,6 +453,9 @@ export function createArrangement (ctx) {
         const found = latencies.get(track.id)
         return found === undefined ? null : { frames: found.frames, alignFrames: found.alignFrames, rate: sampleRate }
       },
+      markers: project?.markers ?? [],
+      tempo: project ? { tempoPoints: tempoMap(project), beatsPerBar: project.transport.beatsPerBar, beatUnit: project.transport.beatUnit, signaturePoints: project.transport.signaturePoints } : null,
+      regions: project?.regions ?? [],
       loop: project ? { start: project.transport.loopStart, end: project.transport.loopEnd, enabled: project.transport.loopEnabled } : null,
       labelFor: labelOfTrack,
       playsIntoNothing: track => !track.midiInput,
@@ -489,7 +534,11 @@ export function createArrangement (ctx) {
       if (!file || !target) return
       importAudio(file, target).catch(error => log(`${file.name}: ${error.message}`, 'error'))
     })
-    $('timeline-mount').append(clipActions.element, timeline.element)
+    // The row's height is kept while it is empty, so choosing the first clip does not push every lane down under the pointer.
+    const actionsSlot = document.createElement('div')
+    actionsSlot.className = 'clip-actions-slot'
+    actionsSlot.append(clipActions.element)
+    $('timeline-mount').append(actionsSlot, timeline.element)
     ctx.dock.slot('midi').append(pianoRoll.element)
     $('dock-mount').append(ctx.dock.element)
   }
@@ -498,8 +547,13 @@ export function createArrangement (ctx) {
     draw,
     mount,
     addTrack,
+    addMarker,
+    addRegion,
+    toggleSnap,
+    zoom: factor => timeline.zoom(factor),
     /** Show where the transport is, as a beat, or null when it is stopped. */
-    playhead (beat) { timeline.playhead(beat); pianoRoll.playhead(beat) },
+    // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.
+    playhead (beat) { timeline.playhead(beat); pianoRoll.playhead(beat, { follow: timeline.following() }) },
     /** Forget what was drawn for the session being replaced. */
     reset () { pianoRoll.hide(); ctx.selection.clear(); waveformsRequested.clear(); ctx.launcher?.reset() },
     showInRoll,

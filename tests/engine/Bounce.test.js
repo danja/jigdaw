@@ -15,7 +15,7 @@ class StrictOffline extends OfflineContext {
   constructor ({ numberOfChannels, length, sampleRate }) {
     super({ sampleRate })
     this.length = length
-    this.currentTime = 0
+    this.time = 0
     this.suspends = []
     this.pending = []
     StrictOffline.last = this
@@ -31,15 +31,18 @@ class StrictOffline extends OfflineContext {
     return new Promise(resolve => this.pending.push([time, resolve]))
   }
 
+  // An OfflineAudioContext's clock, driven here by the suspends rather than by rendering.
+  get currentTime () { return this.time }
+
   resume () { this.resumed = (this.resumed ?? 0) + 1 }
 
   async startRendering () {
     for (const [time, resolve] of this.pending) {
-      this.currentTime = time
+      this.time = time
       resolve()
       await Promise.resolve()
     }
-    this.currentTime = this.length / this.sampleRate
+    this.time = this.length / this.sampleRate
     return { duration: this.currentTime, length: this.length, numberOfChannels: 2, sampleRate: this.sampleRate }
   }
 }

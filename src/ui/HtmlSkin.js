@@ -27,11 +27,12 @@ export function parseHtml (text, DOMParserClass = globalThis.DOMParser) {
 }
 
 const ATTRIBUTES = new Set(['class', 'id', 'lang', 'title', 'aria-hidden', 'data-param', 'data-param-name', 'data-param-text', 'data-param-help'])
-const PER_ELEMENT = { input: ['type'], label: ['for'] }
+// A button's type is allowed because authors write it, and the host makes it type=button whatever it said.
+const PER_ELEMENT = { input: ['type'], label: ['for'], button: ['type'] }
 const BOUND = ['data-param', 'data-param-name', 'data-param-text']
 
 // Where a port's shape says it belongs. The control follows the port (contract section 5.3), never the other way round.
-const KIND = { range: 'dial', checkbox: 'switch', select: 'selector' }
+const KIND = { range: 'dial', checkbox: 'switch', select: 'selector', button: 'button' }
 
 /** `div[2] > section[1] > input[1]`: the element and where it is, as SkinArtwork's errors name theirs. */
 function where (el) {
@@ -46,6 +47,7 @@ function where (el) {
 function kindOf (el) {
   const tag = el.tagName.toLowerCase()
   if (tag === 'select') return 'select'
+  if (tag === 'button') return 'button'
   if (tag === 'input') return el.getAttribute('type')
   return null
 }
@@ -88,7 +90,8 @@ export function checkHtmlSkin (doc, ports, { prefix = '' } = {}) {
       const type = el.getAttribute('type')
       if (type !== 'range' && type !== 'checkbox') problems.push(`${at}: <input type=${type}> is not allowed`)
     }
-    if ((tag === 'input' || tag === 'select') && !el.hasAttribute('data-param')) problems.push(`${at}: <${tag}> without data-param is not allowed`)
+    // A button is a trigger's control (contract section 5.6) and nothing else: one that is not bound to a port does nothing.
+    if ((tag === 'input' || tag === 'select' || tag === 'button') && !el.hasAttribute('data-param')) problems.push(`${at}: <${tag}> without data-param is not allowed`)
     if (tag === 'select' && el.querySelector('option')) problems.push(`${at}: <select> has option children, which the host makes`)
     for (const attribute of BOUND) {
       const symbol = el.getAttribute(attribute)
@@ -151,6 +154,8 @@ export function buildHtmlSkin (doc, profile, { document, prefix, size = 0 }) {
       if (dropped.has(at) && child.hasAttribute('data-param')) continue
       const made = document.createElement(tag)
       copyAttributes(child, made, prefix)
+      // Never a submit button, whatever the author wrote: a skin has no form to send.
+      if (tag === 'button') made.setAttribute('type', 'button')
       if (dropped.has(at)) for (const a of BOUND) made.removeAttribute(a)
       into.append(made)
       const symbol = child.getAttribute('data-param')

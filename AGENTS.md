@@ -5,7 +5,7 @@ identified by a dereferenceable IRI, and the signal processing is usually WebAss
 `jig:module` is optional, for a plugin simple enough that its AudioWorklet processor is
 plain JavaScript.
 
-The specification is complete and normative, and **Jiggy**, a browser host, implements it: 32
+The specification is complete and normative, and **Jiggy**, a browser host, implements it: 39
 worked plugins, undo and redo, a catalogue search, a WebMCP surface, sessions that save and
 reopen as RDF. A second host, a native VST3/CLAP/LV2 adapter, implements it independently. Read
 [docs/architecture.md](docs/architecture.md) for the shape of the thing, then
@@ -159,6 +159,16 @@ and real-time processing.
 - Keyboard before pointer. Anything reachable by mouse is reachable by tab, and the focus
   indicator is visible against the panel background.
 - Do not signal state by colour alone.
+- **Keys are Reaper's, then Ableton's.** Reaper's default binding for an action wins. Where Reaper has none, or its key
+  cannot work in a browser (Chrome keeps Ctrl+T, Ctrl+N and Ctrl+W), use Ableton Live's. Only where neither has one does
+  Jiggy choose, and [docs/key-bindings.md](docs/key-bindings.md) says so beside the key. Read Reaper's bindings from a running
+  REAPER (`CountActionShortcuts` and `GetActionShortcutDesc` through reapy), never from memory: an earlier note guessed that R
+  records, and Reaper's R toggles repeat. Every key is a row in `src/ui/KeyTable.js`, and `tests/ui/KeyTable.test.js` fires it
+  at the real control and holds the keys a context menu shows to the same list.
+- **Buttons are icons, loosely as Reaper draws them.** A toolbar, transport or tool button shows an icon from
+  `src/ui/Icons.js` (`setIcon`, or `data-icon` in the page), and its words are its accessible name and tooltip, not visible
+  text. Words stay where an icon would be a guess: a menu item, a choice in a dialog, an action with no common glyph
+  (Quantize, Humanize, Legato). A new icon is a path on a 24-unit grid in `ICONS`.
 - **Gestures on an item in a rich view** follow one default, and every gesture is a second way to do something a control or
   key already does, never the only way ([docs/jiggy-features.md](docs/jiggy-features.md) lists what is built):
   single click selects or opens the item's main view; double click opens or edits where that is the obvious default (a name

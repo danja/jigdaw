@@ -4,6 +4,7 @@
 // on a track (the master's level and pan, and the tempo) and a way to add one. A row of its own rather than a track, because the master is not on any track
 // and nothing plays into it from a lane. The form is left out when both lanes exist, not shown empty.
 import { createEnvelopeLanes } from './EnvelopeLanes.js'
+import { setIcon } from './Icons.js'
 
 export function createMasterRow (document, { onChange, onRemove, onAutomate, view }) {
   if (typeof onAutomate !== 'function') throw new Error('createMasterRow needs onAutomate')
@@ -25,7 +26,7 @@ export function createMasterRow (document, { onChange, onRemove, onAutomate, vie
   label.append(select)
   const go = document.createElement('button')
   go.type = 'submit'
-  go.textContent = 'Add lane'
+  setIcon(document, go, 'addLane', 'Add lane')
   head.append(title, label, go)
   const lanes = createEnvelopeLanes(document, { onChange, onRemove, view })
   element.append(head, lanes.element)

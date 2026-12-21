@@ -36,7 +36,7 @@ describe('what a skin may contain', () => {
 })
 
 describe('markup refused', () => {
-  const elements = ['script', 'link', 'meta', 'base', 'iframe', 'object', 'embed', 'img', 'picture', 'video', 'audio', 'canvas', 'form', 'button', 'a', 'template', 'noscript', 'math', 'svg', 'table', 'textarea']
+  const elements = ['script', 'link', 'meta', 'base', 'iframe', 'object', 'embed', 'img', 'picture', 'video', 'audio', 'canvas', 'form', 'a', 'template', 'noscript', 'math', 'svg', 'table', 'textarea']
   for (const tag of elements) it(`refuses <${tag}>`, () => expectProblem(`<${tag}></${tag}>`, new RegExp(`<${tag}> is not an allowed element`)))
 
   it('refuses a custom element', () => expectProblem('<my-knob></my-knob>', /<my-knob> is not an allowed element/))
@@ -49,6 +49,14 @@ describe('markup refused', () => {
     expectProblem('<input type="file" data-param="tone">', /<input type=file> is not allowed/)
     expectProblem('<input type="range">', /<input> without data-param is not allowed/)
     expectProblem('<select></select>', /<select> without data-param is not allowed/)
+    // A button is allowed only as a trigger's control: one bound to nothing would do nothing.
+    expectProblem('<button>Go</button>', /<button> without data-param is not allowed/)
+  })
+
+  it('leaves out a button bound to a port that is not a trigger, as any control of the wrong kind is', () => {
+    const checked = checkHtmlSkin(page('<button data-param="tone">Tone</button>'), PORTS)
+    expect(checked.problems).toEqual([])
+    expect(checked.omitted.map(o => o.reason)).toEqual(['a button cannot set tone, which is a dial'])
   })
 
   it('refuses options the author wrote, since the host makes them from the scale points', () => {

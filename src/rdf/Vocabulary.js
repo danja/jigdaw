@@ -186,6 +186,7 @@ export const vocabulary = Object.freeze({
     outputChannels: `${JIG}outputChannels`,
     renderQuantum: `${JIG}renderQuantum`,
     latencyFrames: `${JIG}latencyFrames`,
+    latencySeconds: `${JIG}latencySeconds`,
     tailFrames: `${JIG}tailFrames`,
 
     // Parameters
@@ -383,7 +384,10 @@ export const vocabulary = Object.freeze({
   pprops: Object.freeze({
     displayPriority: `${PPROPS}displayPriority`,
     // A port whose range is better read as ratios than as steps, such as a frequency: a panel places it on a log scale.
-    logarithmic: `${PPROPS}logarithmic`
+    logarithmic: `${PPROPS}logarithmic`,
+    // A port that is an action rather than a state, such as a meter's Reset: a press holds its maximum for one render
+    // quantum and then its default again (contract section 5.6). Drawn as a button, never saved, never automated.
+    trigger: `${PPROPS}trigger`
   })
 })
 

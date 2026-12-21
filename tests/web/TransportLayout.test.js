@@ -1,8 +1,8 @@
 // tests/web/TransportLayout.test.js
 //
-// The shape of the transport bar: two rows in a fixed order, the piece above and the controls that move through it below, Rewind first among them,
-// and Play and Record coloured by a token and not by a colour written into a rule. The rows are real elements and not wrapping, so the order
-// holds at every width instead of depending on how much fits on a line.
+// The shape of the transport, as Reaper has it: a bar at the top for the session as a whole (name, Show, input, edit, file), and a bar
+// at the foot of the page for playing it (Rewind first, then Play, then where the piece is and its tempo), which stays on screen
+// while the page scrolls. Play and Record are coloured by a token and not by a colour written into a rule.
 import { describe, it, expect } from 'vitest'
 import { parseHTML } from 'linkedom'
 import { readFileSync } from 'node:fs'
@@ -14,23 +14,42 @@ const html = readFileSync(resolve(root, 'web/index.html'), 'utf8')
 const app = readFileSync(resolve(root, 'web/app.js'), 'utf8')
 const { document } = parseHTML(html)
 const rows = [...document.querySelectorAll('.transport > .transport-row')]
+const labels = row => [...row.querySelectorAll('[role="group"]')].map(g => g.getAttribute('aria-label'))
+const ruleFor = selector => html.match(new RegExp(`\\n\\s*${selector.replace(/[.#]/g, m => `\\${m}`)} \\{([^}]*)\\}`))?.[1] ?? ''
 
-describe('the transport bar', () => {
-  it('is two rows, the piece first and the controls that move through it second', () => {
+describe('the transport bars', () => {
+  it('are a bar for the session at the top and a bar for playing it at the foot, one row each', () => {
     expect(rows.map(r => r.id)).toEqual(['transport-top', 'transport-bottom'])
-    const labels = row => [...row.querySelectorAll('[role="group"]')].map(g => g.getAttribute('aria-label'))
-    expect(labels(rows[0])).toEqual(['Tempo and time', 'Input', 'Edit', 'File', 'More', 'Output'])
-    expect(labels(rows[1])).toEqual(['Sounds and help', 'Play'])
+    expect(labels(rows[0])).toEqual(['Sounds and help', 'Input', 'Edit', 'File', 'More', 'Output'])
+    expect(labels(rows[1])).toEqual(['Play', 'Tempo and time'])
   })
 
-  it('has the name of the studio and the Show control at the left of the bottom row, which is the old first row moved down whole', () => {
-    expect(rows[1].querySelector('.brand')).not.toBeNull()
-    expect(rows[1].querySelector('#show-step')).not.toBeNull()
-    expect(rows[1].firstElementChild.classList.contains('brand')).toBe(true)
-    expect(rows[0].querySelector('.brand')).toBeNull()
+  it('puts the playing bar last on the page, so it never rides up over what follows it, and the keyboard reaches it in the order it is seen', () => {
+    const body = [...document.body.children].filter(el => el.tagName.toLowerCase() !== 'script')
+    expect(body.indexOf(document.getElementById('transport-head'))).toBeLessThan(body.indexOf(document.querySelector('main')))
+    expect(body.at(-1).id).toBe('transport-dock')
   })
 
-  it('has nothing in the bar outside the two rows, so no control can slip between them', () => {
+  it('keeps the playing bar on screen at the foot of the page while it scrolls', () => {
+    expect(ruleFor('.transport-dock')).toMatch(/(^|[;{\s])bottom:0/)
+    expect(ruleFor('.transport-dock')).toMatch(/top:auto/)
+    expect(ruleFor('.transport')).toMatch(/position:sticky/)
+  })
+
+  it('says where the piece is first, after Play, and the tempo and signature after it', () => {
+    const time = [...document.getElementById('group-time').children].map(el => el.id)
+    expect(time.slice(0, 2)).toEqual(['position', 'clock'])
+    expect(time.indexOf('tempo-group')).toBeGreaterThan(1)
+    expect(time.indexOf('signature-group')).toBeGreaterThan(1)
+  })
+
+  it('has the name of the studio and the Show control at the left of the top bar', () => {
+    expect(rows[0].firstElementChild.classList.contains('brand')).toBe(true)
+    expect(rows[0].querySelector('#show-step')).not.toBeNull()
+    expect(rows[1].querySelector('.brand')).toBeNull()
+  })
+
+  it('has nothing in either bar outside its row, so no control can slip between them', () => {
     const outside = [...document.querySelectorAll('.transport > *')].filter(el => !el.classList.contains('transport-row'))
     expect(outside).toEqual([])
   })

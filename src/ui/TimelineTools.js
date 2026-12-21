@@ -1,6 +1,6 @@
 // src/ui/TimelineTools.js
 //
-// The controls above the lanes: Zoom out, Zoom in, Fit, Follow, Routing, the zoom
+// The controls above the lanes: Zoom out, Zoom in, Fit, Add track, Loops, Marker, Region, Follow, Routing, the zoom
 // read-out, Snap and Go to bar. They are built once and sit outside the lanes, so a
 // redraw never takes the focus off one. Follow and Routing say whether they are on
 // with aria-pressed, never by colour alone.
@@ -15,8 +15,10 @@ const GRID_LABELS = { off: 'Off', bar: 'Bar', beat: 'Beat' }
  * `onRouting(on)` is told when the chain strips are shown or hidden, and once at
  * the start. `onSeek(beat)` is null when the page cannot seek, and then there is
  * no Go to bar. `onAddTrack()` likewise leaves out Add track, and `onLoops()` Loops, which opens the loop library.
+ * `onAddMarker()` adds a marker at the playhead and `onAddRegion()` a region over the loop range; without them there is no
+ * Marker or Region button, and Region is left out while no loop range is set, since it would have nothing to cover.
  */
-export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onRouting }) {
+export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRouting }) {
   const element = document.createElement('div')
   element.className = 'timeline-tools'
   element.setAttribute('role', 'group')
@@ -51,7 +53,7 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
   snapSelect.addEventListener('change', () => view.setGrid(snapSelect.value))
   snapLabel.append(snapSelect)
   let follow = true
-  const followButton = tool('Follow', () => setFollow(!follow))
+  const followButton = iconTool('follow', 'Follow', () => setFollow(!follow))
   const setFollow = on => {
     follow = on
     followButton.setAttribute('aria-pressed', String(on))
@@ -59,7 +61,7 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
   setFollow(true)
   // Whether each track's chain of plugins is drawn under its lane.
   let routing = true
-  const routingButton = tool('Routing', () => setRouting(!routing))
+  const routingButton = iconTool('routing', 'Routing', () => setRouting(!routing))
   const setRouting = on => {
     routing = on
     routingButton.setAttribute('aria-pressed', String(on))
@@ -79,12 +81,20 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
     onSeek((bar - 1) * bpb())
   })
   seekLabel.append(seekInput)
+  const markerButton = onAddMarker && iconTool('marker', 'Marker', () => onAddMarker())
+  if (markerButton) markerButton.title = 'Add a marker at the playhead (M)'
+  const regionButton = onAddRegion && iconTool('region', 'Region', () => onAddRegion())
+  if (regionButton) {
+    regionButton.title = 'Add a region over the loop range (Shift + R)'
+    regionButton.hidden = true
+  }
   element.append(
     iconTool('zoomOut', 'Zoom out', () => zoom(1 / 1.5)),
     iconTool('zoomIn', 'Zoom in', () => zoom(1.5)),
-    tool('Fit', () => fit()),
-    ...(onAddTrack ? [tool('Add track', () => onAddTrack())] : []),
-    ...(onLoops ? [tool('Loops', () => onLoops())] : []),
+    iconTool('fit', 'Fit', () => fit()),
+    ...(onAddTrack ? [iconTool('addTrack', 'Add track', () => onAddTrack())] : []),
+    ...(onLoops ? [iconTool('loops', 'Loops', () => onLoops())] : []),
+    ...(markerButton ? [markerButton] : []), ...(regionButton ? [regionButton] : []),
     followButton, routingButton, zoomStatus, snapLabel, ...(onSeek ? [seekLabel] : []))
   setRouting(true)
 
@@ -92,6 +102,8 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
     element,
     following: () => follow,
     setFollow,
+    /** Offer Region only while there is a loop range for it to cover. */
+    loopSet (set) { if (regionButton) regionButton.hidden = !set },
     /** Show the view's grid and zoom in the controls, after either has changed. */
     sync () {
       showGrid()

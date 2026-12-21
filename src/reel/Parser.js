@@ -190,6 +190,8 @@ function action (t) {
     if (name === null && !t.atEnd()) throw new LineError('expected a plugin name, or nothing to stop everything', t.pos + 1)
     return { type: 'stop', name, column }
   }
+  // `press meter.reset`: a trigger port, pressed for one quantum (contract section 5.6). It has no value to give.
+  if (t.keyword('press')) return { type: 'press', target: target(t), column }
   if (t.keyword('ramp')) {
     const tgt = target(t)
     const from = expression(t)

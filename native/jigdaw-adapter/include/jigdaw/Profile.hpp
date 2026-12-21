@@ -1,6 +1,7 @@
 // native/jigdaw-adapter/include/jigdaw/Profile.hpp
 #pragma once
 
+#include <cmath>
 #include <optional>
 #include <string>
 #include <vector>
@@ -29,6 +30,10 @@ struct Port {
     /// says nothing about whether 1 means anything on its own.
     bool toggled = false;
     bool enumeration = false;
+    /// pprops:trigger: an action such as Reset, pressed and never set (contract section 5.6). This host exposes
+    /// parameters as generic slots whose flags are fixed before a plugin loads, so a trigger is driven like a switch
+    /// here; the plugin acts on the change up to its maximum, which the contract asks of it for exactly this case.
+    bool trigger = false;
     std::vector<ScalePoint> scalePoints;   ///< sorted by value
 
     /// The label for a value, when the port names its values. Empty otherwise.
@@ -76,6 +81,16 @@ struct Profile {
     int inputChannels = 2;
     int outputChannels = 2;
     int latencyFrames = 0;
+    /// jig:latencySeconds, a delay that is a length of time (latency.md section 1). A profile declares this or
+    /// latencyFrames, never both.
+    std::optional<double> latencySeconds;
+
+    /// The declared latency in frames at a sample rate: seconds rounded to the nearest frame, or the frame count,
+    /// which is the same at every rate.
+    int declaredLatencyFrames(double sampleRate) const {
+        if (latencySeconds) return static_cast<int>(std::lround(*latencySeconds * sampleRate));
+        return latencyFrames;
+    }
 
     std::optional<Resource> module;
     std::string abi;          ///< jig:abi, empty when the module is processor-private

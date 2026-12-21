@@ -230,7 +230,9 @@ describe('a latency change through the real graph', () => {
     const dryConn = d.project.connections.find(c => c.from.node === dry.nodeId).id
     expect(d.compile().compensation).toEqual([{ connection: dryConn, delayFrames: 512 }])
     expect(context.delays).toHaveLength(1)
-    expect(context.delays[0].delayTime.scheduled).toEqual([{ value: 512 / 48000, time: fromFrame / 48000 }])
+    // One quantum has rendered, so the clock is at frame 128: a change from a frame already past takes effect now, never in the past.
+    expect(context.currentTime).toBe(128 / 48000)
+    expect(context.delays[0].delayTime.scheduled).toEqual([{ value: 512 / 48000, time: Math.max(fromFrame, 128) / 48000 }])
     expect(context.delays[0].connections[0].destination).toBe(d.engineNode(mix.nodeId).node)
     expect(engine.get(d.engineNode(dry.nodeId).id)).toBeDefined()
   })

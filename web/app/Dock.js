@@ -18,6 +18,7 @@ import { sendTargets, outputTargets } from '../../src/ui/SendsModel.js'
 import { inSignalOrder } from '../../src/ops/OpenProject.js'
 import { describeMidi } from '../../src/ui/MidiText.js'
 import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
+import { barsOf } from '../../src/model/Bars.js'
 
 export function createDockPanel (ctx) {
   const { document, window, log } = ctx
@@ -237,7 +238,7 @@ export function createDockPanel (ctx) {
     if (clip?.kind === 'audio') {
       const owner = project.track(clip.track)
       audio.show(clip, {
-        beatsPerBar: project.transport.beatsPerBar,
+        bars: barsOf(project.transport),
         label: trackLabel(owner),
         unplayable: ctx.clipPlayer?.failure(clip.source)?.message ?? null
       })

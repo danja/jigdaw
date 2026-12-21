@@ -269,14 +269,16 @@
     jig:paramIndex 14 ;
     rdfs:comment "Starts a fresh pattern." ;
     pprops:displayPriority 50 ;
-    lv2:portProperty lv2:toggled .
+    lv2:portProperty lv2:toggled ;
+    lv2:portProperty pprops:trigger .
 
 <#mutate>
     a lv2:InputPort , lv2:ControlPort ;
     lv2:symbol "mutate" ; lv2:name "Mutate" ;
     lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
     jig:paramIndex 15 ;
-    lv2:portProperty lv2:toggled .
+    lv2:portProperty lv2:toggled ;
+    lv2:portProperty pprops:trigger .
 
 <#fill>
     a lv2:InputPort , lv2:ControlPort ;
@@ -285,7 +287,8 @@
     jig:paramIndex 16 ;
     rdfs:comment "Builds a drum fill into the bar about to play." ;
     pprops:displayPriority 50 ;
-    lv2:portProperty lv2:toggled .
+    lv2:portProperty lv2:toggled ;
+    lv2:portProperty pprops:trigger .
 
 <#tom_amt>
     a lv2:InputPort , lv2:ControlPort ;

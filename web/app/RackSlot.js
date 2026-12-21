@@ -92,7 +92,14 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
         if (!result.ok) log(`${node.id}.${key}: ${result.message}`, 'error')
         else showAssetText(panel, profile, dispatcher, node.id)
         return result
-      }, { scope, skin })
+      }, {
+        scope,
+        skin,
+        onTrigger: symbol => {
+          const pressed = dispatcher.triggerParameter(node.id, symbol)
+          if (!pressed.ok) log(`${node.id}.${symbol}: ${pressed.message}`, 'error')
+        }
+      })
       cache.set(node.id, panel)
       showAssetText(panel, profile, dispatcher, node.id)
     }

@@ -548,6 +548,16 @@ describe('tracks', () => {
     expect((await call('clip_set', { clipId, loopBeats: 0 })).ok).toBe(false)
   })
 
+  it('names a clip through clip_set, on a locked clip too, takes the name away with null, and refuses one too long', async () => {
+    const { trackId } = await call('track_add', {})
+    const { clipId } = await call('clip_add', { trackId, startBeat: 0, lengthBeats: 4, notes: [] })
+    expect((await call('clip_set', { clipId, label: 'Riser' })).clip.label).toBe('Riser')
+    await call('clip_set', { clipId, locked: true })
+    expect((await call('clip_set', { clipId, label: 'Drop' })).clip.label).toBe('Drop')
+    expect('label' in (await call('clip_set', { clipId, label: null })).clip).toBe(false)
+    expect((await call('clip_set', { clipId, label: 'x'.repeat(201) })).ok).toBe(false)
+  })
+
   it('keeps a title, author and notes with the session, reads them back, and refuses what is too long', async () => {
     const revision = dispatcher.project.revision
     expect(await call('project_info', {})).toMatchObject({ ok: true, info: { title: null, author: null, notes: null } })

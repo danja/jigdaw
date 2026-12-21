@@ -33,6 +33,8 @@ export function rangeText (port) {
 
 /** The statement that sets this parameter to its default, for the Insert button. */
 export function setLine (name, port) {
+  // A trigger has no value to set, only a press (contract section 5.6), and the planner refuses an = on one.
+  if (port.trigger) return `press ${name}.${port.symbol}`
   return `${name}.${port.symbol} = ${shown(port.defaultValue)}${unitSuffix(port.unit)}`
 }
 

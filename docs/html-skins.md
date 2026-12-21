@@ -78,7 +78,8 @@ real divergence from the SVG format and is an open question below.
 
 The attributes are the ones the bridge uses (plugin-ui.md), so a page can move between an editor and a skin by
 deleting its script. Controls are native: `input type="range"` for a continuous port, `input type="checkbox"` for a
-two-position port, `select` for an enumeration, whose options the host fills from the port's scale points. The widget
+two-position port, `select` for an enumeration, whose options the host fills from the port's scale points, and
+`button` for a trigger, an action such as Reset. The widget
 follows the shape of the port (contract section 5.3), and a control of the wrong kind for its port is dropped and
 reported, not drawn disabled.
 
@@ -117,12 +118,13 @@ The host supplies everything a person or a tool relies on, and the artwork suppl
 | `section`, `div`, `span`, `header`, `footer`, `p`, `h1` to `h6`, `ul`, `ol`, `li`, `fieldset`, `legend` | Structure |
 | `label`, `output` | `for` must name an `id` in the same file |
 | `input` of type `range` or `checkbox`, and `select` | Only with `data-param`. No `option` is accepted: the host makes them |
+| `button` | Only with `data-param`, and only for a trigger port (`pprops:trigger`, contract section 5.6): a click presses it. The host makes it `type="button"`, and fills in the port's name where the button has no text. Where the host has no way to press, the button is taken out and the port is left to the generated controls |
 | `svg` and its allowlist from svg-skins.md | Not in the first build: an `svg` is refused for now, see "What was built" |
 | `style` | At most one, parsed as described under "Style" |
 | `class`, `id`, `lang`, `title`, `aria-hidden`, `data-param`, `data-param-name`, `data-param-text`, `data-param-help` | Everything else is dropped |
 
 Refused, and the whole skin with it: `script`, `link`, `meta`, `base`, `iframe`, `object`, `embed`, `img`, `picture`,
-`video`, `audio`, `canvas`, `form`, `button`, `a`, `template`, `slot`, `noscript`, `math`, any custom element, any
+`video`, `audio`, `canvas`, `form`, a `button` with no `data-param`, `a`, `template`, `slot`, `noscript`, `math`, any custom element, any
 `input` type other than `range` and `checkbox`, any `on*` attribute, any `href`, `src`, `srcset`, `action`, `style`
 attribute with a disallowed property, `is`, `contenteditable`, `draggable`, `autofocus`, `accesskey` and
 `tabindex`. A refusal names the element and its position in the tree. The host falls back to the generated panel

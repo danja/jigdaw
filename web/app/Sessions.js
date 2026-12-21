@@ -119,12 +119,14 @@ export function createSessions (ctx) {
     try {
       opened = await openProject(d, read, {
         onLoading: (iri, index, total) => { log(`GET ${iri}`); progress.loading(iri, index, total) },
-        onCleared: () => { ctx.rack.reset(); ctx.editors.closeAll(); ctx.arrangement.reset() }
+        onCleared: () => { ctx.rack.reset(); ctx.editors.closeAll(); ctx.editors.beginOpening(); ctx.arrangement.reset() }
       })
     } catch (error) {
       // A load that throws must not leave "Loading" on the screen for good.
       progress.finished({ loaded: new Set(), total: 0, errors: [error.message] })
       throw error
+    } finally {
+      ctx.editors.endOpening(d.project.nodes.map(n => n.id))
     }
     for (const message of opened.errors) log(message, 'error')
     progress.finished(opened)

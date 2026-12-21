@@ -1,7 +1,7 @@
 // tests/model/MidiTake.test.js
 import { describe, it, expect } from 'vitest'
 import { Project } from '../../src/model/Project.js'
-import { readTake, describeMidiTake } from '../../src/model/MidiTake.js'
+import { readTake, describeMidiTake, foldIntoLoop } from '../../src/model/MidiTake.js'
 
 const on = (beat, pitch, velocity = 100) => ({ beat, bytes: [0x90, pitch, velocity] })
 const off = (beat, pitch) => ({ beat, bytes: [0x80, pitch, 0] })
@@ -107,5 +107,80 @@ describe('describeMidiTake', () => {
     p.apply([{ op: 'setTransport', beatsPerBar: 3 }])
     const result = describeMidiTake(p, new Map([['track-1', [on(0, 60), off(3.5, 60)]]]), { startBeat: 0, endBeat: 1 })
     expect(result.changes[0].lengthBeats).toBe(6)
+  })
+})
+
+// Beats here are on one timeline: a recording while looping 4 to 8 that comes round writes its second pass's beat 5 as 9.
+describe('a take recorded while looping', () => {
+  const loop = { start: 4, end: 8 }
+  const keys = () => { const p = new Project(); p.apply([{ op: 'addTrack', label: 'Keys' }]); return p }
+
+  it('folds every pass into the loop, cutting a note held across its end', () => {
+    const heard = readTake([on(5, 60), off(6, 60), on(9, 62), off(9.5, 62), on(15.5, 64), off(16.5, 64), cc(10, 1, 9)], { endBeat: 17 })
+    expect(foldIntoLoop(heard, loop)).toEqual({
+      notes: [{ startBeat: 5, lengthBeats: 1, pitch: 60, velocity: 100 }, { startBeat: 5, lengthBeats: 0.5, pitch: 62, velocity: 100 }, { startBeat: 7.5, lengthBeats: 0.5, pitch: 64, velocity: 100 }],
+      controllers: [{ atBeat: 6, controller: 1, value: 9 }]
+    })
+    expect(() => foldIntoLoop(heard, { start: 4, end: 4 })).toThrow('a loop to fold into ends after it starts')
+  })
+
+  it('keeps one clip over the loop, from the loop start, or from before it if the take began there', () => {
+    const p = keys()
+    const inside = describeMidiTake(p, new Map([['track-1', [on(5, 60), off(6, 60), on(10, 62), off(11, 62)]]]), { startBeat: 6, endBeat: 13, loop })
+    expect(inside.changes).toHaveLength(1)
+    expect(inside.changes[0]).toMatchObject({ startBeat: 4, lengthBeats: 4 })
+    expect(inside.changes[0].notes.map(n => [n.startBeat, n.pitch])).toEqual([[1, 60], [2, 62]])
+    const before = describeMidiTake(p, new Map([['track-1', [on(2, 60), off(3, 60), on(9, 62), off(10, 62)]]]), { startBeat: 2, endBeat: 11, loop })
+    expect(before.changes[0]).toMatchObject({ startBeat: 2, lengthBeats: 6 })
+    expect(before.changes[0].notes.map(n => [n.startBeat, n.pitch])).toEqual([[0, 60], [3, 62]])
+  })
+})
+
+describe('overdub', () => {
+  const rig = () => {
+    const p = new Project()
+    p.apply([
+      { op: 'addTrack', label: 'Keys' }, { op: 'addTrack', label: 'Bass' },
+      { op: 'addClip', id: 'old', track: 'track-1', kind: 'midi', startBeat: 4, lengthBeats: 4, notes: [{ startBeat: 0, lengthBeats: 1, pitch: 48, velocity: 90 }], loopBeats: 2 }
+    ])
+    return p
+  }
+
+  it('writes the take into the clip it meets, growing it and writing out its repeats, as one edit', () => {
+    const p = rig()
+    const result = describeMidiTake(p, new Map([['track-1', [on(6.5, 60), off(7, 60), on(9, 62), off(9.5, 62)]]]), { startBeat: 6, endBeat: 10, overdub: true })
+    expect([result.merged, result.tracks, result.notes]).toEqual([1, 1, 2])
+    p.apply(result.changes)
+    expect(p.clips).toHaveLength(1)
+    const c = p.clip('old')
+    // The take ran from 6 for a bar, to 10; the clip was 4 to 8, so it now runs 4 to 10.
+    expect([c.startBeat, c.lengthBeats, c.loopBeats]).toEqual([4, 6, undefined])
+    expect(c.notes.map(n => [n.startBeat, n.pitch])).toEqual([[0, 48], [2, 48], [2.5, 60], [5, 62]])
+  })
+
+  it('moves the clip start back when the take began before it, keeping its notes where they sounded', () => {
+    const p = rig()
+    p.apply(describeMidiTake(p, new Map([['track-1', [on(2, 60), off(3, 60)]]]), { startBeat: 2, endBeat: 5, overdub: true }).changes)
+    const c = p.clip('old')
+    expect([c.startBeat, c.lengthBeats]).toEqual([2, 6])
+    expect(c.notes.map(n => [n.startBeat, n.pitch])).toEqual([[0, 60], [2, 48], [4, 48]])
+  })
+
+  it('makes a clip of its own without overdub, where nothing overlaps, on another track, and beside a locked clip', () => {
+    const p = rig()
+    const take = new Map([['track-1', [on(6.5, 60), off(7, 60)]]])
+    expect(describeMidiTake(p, take, { startBeat: 6, endBeat: 7 }).changes[0].op).toBe('addClip')
+    expect(describeMidiTake(p, new Map([['track-1', [on(12, 60), off(13, 60)]]]), { startBeat: 12, endBeat: 13, overdub: true }).changes[0].op).toBe('addClip')
+    expect(describeMidiTake(p, new Map([['track-2', [on(6.5, 36), off(7, 36)]]]), { startBeat: 6, endBeat: 7, overdub: true }).changes[0].op).toBe('addClip')
+    p.apply([{ op: 'setClip', id: 'old', locked: true }])
+    const locked = describeMidiTake(p, take, { startBeat: 6, endBeat: 7, overdub: true })
+    expect([locked.changes[0].op, locked.merged]).toEqual(['addClip', 0])
+  })
+
+  it('overdubs every pass of a loop into the clip under it', () => {
+    const p = rig()
+    p.apply(describeMidiTake(p, new Map([['track-1', [on(5, 60), off(5.5, 60), on(10, 62), off(10.5, 62)]]]), { startBeat: 4, endBeat: 12, loop: { start: 4, end: 8 }, overdub: true }).changes)
+    expect(p.clips).toHaveLength(1)
+    expect(p.clip('old').notes.map(n => [n.startBeat, n.pitch])).toEqual([[0, 48], [1, 60], [2, 48], [2, 62]])
   })
 })

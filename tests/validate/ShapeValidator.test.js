@@ -2,6 +2,8 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { resolve } from 'node:path'
 import { shapeValidatorFromFile, validateFile } from '../../src/validate/files.js'
+import { readFileSync } from 'node:fs'
+import { CLIP_LABEL_MAX } from '../../src/model/ProjectRules.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const at = p => resolve(root, p)
@@ -33,12 +35,12 @@ const EXPECTED = {
   'examples/reference-composite.ttl': 0,
   'examples/counterexample-composite-wiring.ttl': 0,
   'examples/reference-editor.ttl': 0,
-  'examples/counterexample-profile.ttl': 28,
-  'examples/counterexample-project.ttl': 61,
+  'examples/counterexample-profile.ttl': 31,
+  'examples/counterexample-project.ttl': 62,
   'examples/counterexample-provenance.ttl': 11,
   'examples/counterexample-foreign.ttl': 11,
   'examples/counterexample-collection.ttl': 6,
-  'examples/counterexample-composite.ttl': 19,
+  'examples/counterexample-composite.ttl': 20,
   'examples/counterexample-editor.ttl': 18
 }
 
@@ -54,6 +56,19 @@ describe('ShapeValidator', () => {
       expect(report.conforms).toBe(count === 0)
     })
   }
+
+  it('refuses a clip with two names, the case counterexample-project.ttl gives it', async () => {
+    const report = await validateFile(validator, at('examples/counterexample-project.ttl'))
+    const named = report.violations.filter(v => String(v.focusNode).endsWith('#audio-clip') && v.path === 'http://www.w3.org/2000/01/rdf-schema#label')
+    expect(named).toHaveLength(1)
+  })
+
+  it('allows the clip name the model allows, and no longer', () => {
+    // Two files say how long a clip name may be: the model refuses past CLIP_LABEL_MAX, and the shape past its maxLength.
+    const shapes = readFileSync(at('vocabs/shapes.ttl'), 'utf8')
+    const clipShape = shapes.slice(shapes.indexOf('jig:ClipShape a sh:NodeShape'), shapes.indexOf('jig:MidiClipShape'))
+    expect(clipShape).toMatch(new RegExp(`sh:path rdfs:label ;[^\\]]*sh:maxLength ${CLIP_LABEL_MAX} ;`))
+  })
 
   it('reports a graph with only warnings as conformant', async () => {
     // SHACL section 3.6. rdf-validate-shacl reports conforms: false for a

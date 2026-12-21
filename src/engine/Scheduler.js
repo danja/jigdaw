@@ -16,7 +16,8 @@
 //
 // Looping unrolls the transport's loop into the timeline the clock runs on:
 // elapsed time before the loop end plays as written, and each pass after it
-// plays the loop again. A note that runs past the loop end is cut there.
+// plays the loop again. A note that runs past the loop end is cut there. A play
+// that begins at or after the loop end does not loop (Transport `loopsFrom`).
 
 import { automationBetween } from './Automation.js'
 import { playedContent } from '../model/ClipLoop.js'
@@ -90,24 +91,25 @@ export function clipControllers (project) {
 
 /**
  * Every audio clip the project would play, with where it starts and ends in
- * beats: [{ id, track, source, offsetSeconds, on, off }]. Where it plays into
+ * beats: [{ id, track, source, offsetSeconds, on, off }], and `loopBeats` for one that repeats. Where it plays into
  * is the page's to find, from the track.
  */
 export function clipAudio (project) {
   return project.arrangementClips
     .filter(c => c.kind === 'audio' && !c.muted)
-    .map(c => ({ id: c.id, track: c.track, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats, on: c.startBeat, off: c.startBeat + c.lengthBeats }))
+    .map(c => ({ id: c.id, track: c.track, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats, on: c.startBeat, off: c.startBeat + c.lengthBeats, ...(c.loopBeats && c.loopBeats < c.lengthBeats ? { loopBeats: c.loopBeats } : {}) }))
 }
 
 /**
  * The stretches of elapsed time, and what part of the song each plays.
  * Yields { from, to, lo, hi, shift }: elapsed [from, to) plays song seconds
  * [lo, hi), and a song time t is heard at elapsed t + shift. Only the
- * stretches that overlap elapsed [start, end).
+ * stretches that overlap elapsed [start, end). `playedFrom` is where in the
+ * song, in seconds, this play began.
  */
-export function * segments (transport, start, end) {
+export function * segments (transport, start, end, { playedFrom = 0 } = {}) {
   const loop = transport.loop
-  if (!loop.enabled) {
+  if (!transport.loopsFrom(playedFrom)) {
     yield { from: 0, to: Infinity, lo: 0, hi: Infinity, shift: 0 }
     return
   }
@@ -126,15 +128,55 @@ export function * segments (transport, start, end) {
 }
 
 /**
+ * The audio clips heard in elapsed [start, end), each as the part of it a pass plays. A clip that begins before a pass
+ * (a loop's start, or where playing began) is heard from the pass's start, from the matching point in its file, as Reaper
+ * plays an item that crosses the loop start; a note is not struck late, but a recording is a recording. `passes` are the
+ * scheduler's (segments, with the pass a part-way start reads), so a seek into a clip plays the rest of it.
+ *
+ * Returns `[{ clip, when, offset, duration, fadeIn, fadeOut, part }]`: `when`, `duration` and the fades, in seconds, are the
+ * whole clip as this pass would place it, so a fade is the same curve however much of it is heard, and `part` is
+ * `{ from, to }`, the seconds of the clip to play. `when` is elapsed.
+ *
+ * A clip with `loopBeats` gives one entry a repeat, each a `part` ending where the next begins. `offset` is then where in the
+ * file the clip's own start would be for this repeat to begin at the clip's offset, so it can be below zero, and
+ * `offset + part.from` never is. Only the repeats near the window are looked at, so a long clip of short ones costs no more.
+ */
+export function audioBetween (transport, clips, passes, start, end) {
+  const found = []
+  for (const clip of clips) {
+    const onS = transport.secondsAtBeat(clip.on)
+    const offS = transport.secondsAtBeat(clip.off)
+    // Fades are beats in the file; seconds are read off the tempo map at the clip's own edges.
+    const fadeIn = clip.fadeInBeats > 0 ? transport.secondsAtBeat(clip.on + clip.fadeInBeats) - onS : 0
+    const fadeOut = clip.fadeOutBeats > 0 ? offS - transport.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0
+    const every = clip.loopBeats ?? clip.off - clip.on
+    for (const pass of passes) {
+      const nearest = Math.max(onS, pass.lo, start - pass.shift)
+      for (let k = Math.max(0, Math.floor((transport.beatAtSeconds(nearest) - clip.on) / every) - 1); clip.on + k * every < clip.off; k++) {
+        const repeatS = transport.secondsAtBeat(clip.on + k * every)
+        if (repeatS >= pass.hi || repeatS + pass.shift >= end) break
+        const lo = Math.max(repeatS, pass.lo)
+        const hi = Math.min(offS, pass.hi, transport.secondsAtBeat(clip.on + (k + 1) * every))
+        if (hi <= lo) continue
+        const heard = lo + pass.shift
+        if (heard < start || heard >= end) continue
+        found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds - (repeatS - onS), duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } })
+      }
+    }
+  }
+  return found
+}
+
+/**
  * The notes that start in elapsed [start, end), with when they start and end
  * in elapsed seconds. `notes` is one node's list from clipNotes, or the list
  * from clipAudio: anything with `on` and `off` in beats, whose other fields
- * are carried through.
+ * are carried through. `playedFrom` as for segments.
  */
-export function notesBetween (transport, notes, start, end) {
+export function notesBetween (transport, notes, start, end, { playedFrom = 0 } = {}) {
   const found = []
   const timed = notes.map(n => ({ ...n, onS: transport.secondsAtBeat(n.on), offS: transport.secondsAtBeat(n.off) }))
-  for (const seg of segments(transport, start, end)) {
+  for (const seg of segments(transport, start, end, { playedFrom })) {
     for (const note of timed) {
       if (note.onS < seg.lo || note.onS >= seg.hi) continue
       const on = note.onS + seg.shift
@@ -209,6 +251,8 @@ export class Scheduler {
   #automation
   #launcher
   #origin = null
+  // Where in the song, in seconds, this play began. Kept for the whole play, unlike the seed, which the first tick uses up.
+  #playedFrom = 0
   #until = 0
   // Started and not yet ended: { nodeId, pitch, off (elapsed), onFrame }.
   #sounding = []
@@ -223,7 +267,7 @@ export class Scheduler {
    *   edit is heard at the next one.
    * - `transport()`: the Transport as it is now.
    * - `send(nodeId, events)`: deliver events, `{ frame, bytes }`.
-   * - `audio()`, `playAudio(clip, { when, offset, duration })` and
+   * - `audio()`, `playAudio(clip, { when, offset, duration, fadeIn, fadeOut, part })` (audioBetween, `when` on the audio clock) and
    *   `stopAudio()`: the audio clips, from clipAudio, and how to start and
    *   stop them. All three or none; a host that plays no audio clips gives none.
    * - `automation`: `{ envelopes(), apply(envelope, instruction), stop() }`, or nothing for a host that
@@ -280,6 +324,7 @@ export class Scheduler {
     this.#origin = atTime
     this.#until = from
     this.#seed = from > 0 ? from : null
+    this.#playedFrom = from
     this.#sounding = []
   }
 
@@ -298,7 +343,8 @@ export class Scheduler {
 
     // The stretches of song heard in this window. Where playing began part way in, the first is a pass that reads the song from
     // there, in place of the stretch of the first pass that has already gone by.
-    const normal = [...segments(transport, start, end)]
+    const playedFrom = this.#playedFrom
+    const normal = [...segments(transport, start, end, { playedFrom })]
     const passes = this.#seed === null
       ? normal
       : [{ from: this.#seed, to: normal[0]?.to ?? Infinity, lo: this.#seed, hi: normal[0]?.hi ?? Infinity, shift: 0 }, ...normal.filter(p => p.from > 0)]
@@ -310,7 +356,7 @@ export class Scheduler {
     const playing = (nodeId, notes) => (plays.some(p => p.nodeId === nodeId) ? notes.filter(n => !covered(nodeId, n.on)) : notes)
     for (const [nodeId, listed] of this.#notes()) {
       const notes = playing(nodeId, listed)
-      for (const note of notesBetween(transport, notes, start, end)) {
+      for (const note of notesBetween(transport, notes, start, end, { playedFrom })) {
         // A note with a chance sounds or not by a draw from where and when it falls (Chance.js).
         if (!sounds(note.chance, `${nodeId}|${note.pitch}|${note.on.toFixed(6)}`)) continue
         const onFrame = this.#frame(note.on)
@@ -337,7 +383,7 @@ export class Scheduler {
     if (this.#controllers) {
       for (const [nodeId, listed] of this.#controllers()) {
         const events = playing(nodeId, listed)
-        for (const event of notesBetween(transport, events, start, end)) {
+        for (const event of notesBetween(transport, events, start, end, { playedFrom })) {
           add(nodeId, this.#frame(event.on), event.bytes, 0.5)
           if (event.bend) this.#bent.add(nodeId)
         }
@@ -359,8 +405,8 @@ export class Scheduler {
     // Audio clips start at the same stream positions, through the platform's
     // own scheduling: a source started at a context time, not an event.
     if (this.#audio) {
-      for (const clip of notesBetween(transport, this.#audio(), start, end)) {
-        this.#playAudio(clip, { when: this.#origin + clip.on, offset: clip.offsetSeconds, duration: clip.off - clip.on })
+      for (const { clip, when, ...rest } of audioBetween(transport, this.#audio(), passes, start, end)) {
+        this.#playAudio(clip, { when: this.#origin + when, ...rest })
       }
     }
     // Envelopes move a parameter on the audio clock: the same windows, looped the same way as the notes.

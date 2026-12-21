@@ -186,6 +186,7 @@ The widget follows the shape of the declaration and is never named by the author
 
 | Declaration | Control |
 |---|---|
+| `lv2:portProperty pprops:trigger`, an action such as Reset (default below maximum) | button: a press holds the maximum for one render quantum, and is never saved or automated ([contract](host-plugin-contract.md) section 5.6) |
 | `lv2:portProperty lv2:toggled`, or an enumeration with two scale points | two-position switch |
 | an enumeration with more scale points | selector, every option named |
 | anything else | dial |

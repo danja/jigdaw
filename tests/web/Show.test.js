@@ -99,7 +99,7 @@ describe('the step list and the page', () => {
 
   it('puts every transport control in a named group, so a screen reader hears where it is', () => {
     const groups = [...document.querySelectorAll('.transport [role="group"]')]
-    expect(groups.map(g => g.getAttribute('aria-label'))).toEqual(['Tempo and time', 'Input', 'Edit', 'File', 'More', 'Output', 'Sounds and help', 'Play'])
+    expect(groups.map(g => g.getAttribute('aria-label'))).toEqual(['Sounds and help', 'Input', 'Edit', 'File', 'More', 'Output', 'Play', 'Tempo and time'])
     const loose = [...document.querySelectorAll('.transport button, .transport select:not(#show-step), .transport input:not([type=file]):not(#show-step)')]
       .filter(el => !el.closest('[role="group"]'))
     expect(loose.map(el => el.id)).toEqual([])
@@ -113,9 +113,11 @@ describe('the step list and the page', () => {
     expect(more.querySelector('summary').textContent.trim()).toBe('More')
   })
 
-  it('writes the words beside the icon on the five buttons that matter first, and on no others', () => {
+  it('draws its buttons as icons, as Reaper does, with the words as the name and the tooltip', () => {
+    // Decided 2026-12-19 (AGENTS.md, "Keys and icons"): the five that once kept their words beside the icon are icons too.
     const wordy = [...document.querySelectorAll('.transport button[data-words]')].map(b => b.id)
-    expect(wordy.sort()).toEqual(['open', 'play', 'record', 'save', 'stop'])
+    expect(wordy).toEqual([])
+    for (const id of ['play', 'stop', 'record', 'save', 'open']) expect(document.getElementById(id).dataset.icon, id).toBeTruthy()
   })
 
   it('has a place to say where a tab is when the step does not draw it', () => {

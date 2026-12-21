@@ -51,7 +51,8 @@ describe('the example scripts', () => {
 
   it('between them use every kind of statement the language has', () => {
     const used = new Set()
-    for (const e of EXAMPLES) for (const s of parse(e.source).statements) used.add(s.type)
+    // A statement inside at or every is a use of it too, or a press only ever written as `every 4 bars: press ...` is uncounted.
+    for (const e of EXAMPLES) for (const s of parse(e.source).statements) { used.add(s.type); if (s.body) used.add(s.body.type) }
     // `connect` has no example yet: wiring a loaded plugin into a piece has not been heard in a browser, and an
     // example is a promise about what a person will hear. Remove the exemption when one has.
     // `launch` and `stop` have none either: no bundled piece holds a clip in a scene, so an example would launch nothing.

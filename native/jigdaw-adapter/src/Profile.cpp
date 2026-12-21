@@ -184,6 +184,8 @@ ParseResult parseProfile(const std::string& turtleText, const std::string& retri
         p.inputChannels = intOr("inputChannels", 2);
         p.outputChannels = intOr("outputChannels", 2);
         p.latencyFrames = intOr("latencyFrames", 0);
+        const auto seconds = first(p.iri, jig("latencySeconds"));
+        if (!seconds.empty()) p.latencySeconds = static_cast<double>(toFloat(seconds));
 
         const auto moduleNode = first(p.iri, jig("module"));
         if (!moduleNode.empty()) {
@@ -224,6 +226,7 @@ ParseResult parseProfile(const std::string& turtleText, const std::string& retri
             for (const auto& property : objects(portNode, lv2("portProperty"))) {
                 if (property == lv2("toggled")) port.toggled = true;
                 if (property == lv2("enumeration")) port.enumeration = true;
+                if (property == "http://lv2plug.in/ns/ext/port-props#trigger") port.trigger = true;
             }
 
             // Scale points are the one place a profile's own blank nodes are

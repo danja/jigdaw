@@ -124,7 +124,7 @@ describe('editing', () => {
     const { sent, focused, clip } = build([{ startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 100 }])
     key(focused(), 'ArrowRight')
     expect(focused().getAttribute('aria-label')).toMatch(/inside a note/)
-    key(focused(), ' ')
+    key(focused(), 'Enter')
     expect(clip().notes).toEqual([])
     expect(sent).toHaveLength(1)
   })
@@ -586,13 +586,13 @@ describe('step input', () => {
     expect([...document.querySelectorAll('.piano-roll-step-notes button')].map(b => b.getAttribute('aria-label')).slice(0, 3)).toEqual(['Enter C4', 'Enter C#4', 'Enter D4'])
   })
 
-  it('takes the keys only while on, so S still chooses a note and A does nothing', () => {
+  it('takes the keys only while on, so Ctrl+Space still chooses a note and A does nothing', () => {
     const ctx = build([{ startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 100 }])
     press('a')
     expect(pairs(ctx)).toEqual([[0, 60, 1]])
-    press('s')
+    press(' ', { ctrlKey: true })
     expect(document.querySelectorAll('.piano-roll-cell.chosen').length).toBeGreaterThan(0)
-    key(grid().querySelector('[tabindex="0"]'), 's')
+    press(' ', { ctrlKey: true })
     on()
     // Chosen cells stay as they were, and S now enters D rather than toggling.
     press('s')
@@ -830,9 +830,21 @@ describe('choosing notes', () => {
     expect(clip().notes.map(n => n.pitch)).toEqual([61, 62, 65])
   })
 
+  it('quantizes with Q, the chosen notes only when some are chosen, as the Quantize button does', () => {
+    // A fresh roll each time: the fake transform here only transposes.
+    const all = build3()
+    key(document.activeElement, 'q')
+    expect(all.asked).toEqual([null])
+    document.body.replaceChildren()
+    const some = build3()
+    key(document.activeElement, ' ', { ctrlKey: true })
+    key(document.activeElement, 'Q')
+    expect(some.asked).toEqual([[0]])
+  })
+
   it('keeps the choice on the notes it became', () => {
     const { asked } = build3()
-    key(document.activeElement, 's')
+    key(document.activeElement, ' ', { ctrlKey: true })
     click('roll-up')
     click('roll-up')
     expect(asked).toEqual([[0], [0]])
@@ -918,5 +930,94 @@ describe('a note with a chance of sounding', () => {
     expect(plain.getAttribute('aria-label')).not.toContain('chance')
     document.getElementById('roll-chance').dispatchEvent(new window.Event('click', { bubbles: true }))
     expect(asked).toEqual([['setChance', { chance: 0.5 }]])
+  })
+})
+
+// docs/key-bindings.md: the roll's keys are Reaper's MIDI editor's.
+describe("the roll's keys, as Reaper's MIDI editor", () => {
+  const note = (startBeat, pitch, lengthBeats = 1) => ({ startBeat, pitch, lengthBeats, velocity: 100 })
+  const notesOf = c => c().notes.map(n => [n.startBeat, n.pitch, n.lengthBeats])
+
+  it('moves the note under the cursor a semitone with Ctrl and Up or Down, and a step with Ctrl and Left or Right, the cursor going with it', () => {
+    const { focused, clip } = build([note(0, 60)])
+    key(focused(), 'ArrowUp', { ctrlKey: true })
+    expect(notesOf(clip)).toEqual([[0, 61, 1]])
+    key(focused(), 'ArrowRight', { ctrlKey: true })
+    expect(notesOf(clip)).toEqual([[0.25, 61, 1]])
+    // Still on the note: a second press moves it again.
+    key(focused(), 'ArrowDown', { metaKey: true })
+    expect(notesOf(clip)).toEqual([[0.25, 60, 1]])
+  })
+
+  it('moves every chosen note together, and keeps them chosen', () => {
+    const { focused, clip } = build([note(0, 60), note(1, 64), note(2, 67)])
+    key(focused(), 'a', { ctrlKey: true })
+    key(focused(), 'ArrowUp', { ctrlKey: true })
+    expect(notesOf(clip)).toEqual([[0, 61, 1], [1, 65, 1], [2, 68, 1]])
+    expect(document.querySelectorAll('.piano-roll-cell.chosen.start').length).toBe(3)
+  })
+
+  it('splits the note at the cursor with S, and says why not on its first step', () => {
+    const { focused, clip, sent } = build([note(0, 60, 1)])
+    key(focused(), 's')
+    expect(sent).toHaveLength(0)
+    key(focused(), 'ArrowRight')
+    key(focused(), 'ArrowRight')
+    key(focused(), 's')
+    expect(notesOf(clip)).toEqual([[0, 60, 0.5], [0.5, 60, 0.5]])
+  })
+
+  it('duplicates with Ctrl+D after the notes, adds with I, and deletes the chosen ones with Delete', () => {
+    const { focused, clip } = build([note(0, 60, 1)])
+    key(focused(), 'd', { ctrlKey: true })
+    expect(notesOf(clip)).toEqual([[0, 60, 1], [1, 60, 1]])
+    key(focused(), 'ArrowUp')
+    key(focused(), 'i')
+    expect(notesOf(clip)).toContainEqual([0, 61, 1])
+    // I on a note already there adds nothing.
+    key(focused(), 'i')
+    expect(clip().notes).toHaveLength(3)
+    key(focused(), 'a', { ctrlKey: true })
+    key(focused(), 'Delete')
+    expect(clip().notes).toEqual([])
+  })
+
+  it('leaves Space to the transport', () => {
+    const { focused, sent } = build([note(0, 60)])
+    const e = new window.Event('keydown', { bubbles: true, cancelable: true })
+    Object.defineProperty(e, 'key', { value: ' ' })
+    focused().dispatchEvent(e)
+    expect(e.defaultPrevented).toBe(false)
+    expect(sent).toHaveLength(0)
+  })
+})
+
+describe('following the playhead', () => {
+  // No layout here: the sizes a browser would measure are given to the elements, and the head's place is set from --at.
+  const lay = roll => {
+    const scroller = roll.element.querySelector('.piano-roll-scroll')
+    const head = roll.element.querySelector('.playhead')
+    Object.defineProperty(scroller, 'clientWidth', { value: 400 })
+    for (const key of roll.element.querySelectorAll('.piano-roll-key')) Object.defineProperty(key, 'offsetWidth', { value: 48 })
+    Object.defineProperty(head, 'offsetLeft', { get: () => 48 + 28 * Number(head.style.getPropertyValue('--at')) })
+    return scroller
+  }
+
+  it('pages along when the head leaves the visible notes, and only when following', () => {
+    const { roll } = build([])
+    roll.draw({ id: 'c', startBeat: 0, lengthBeats: 16, notes: [] })
+    const scroller = lay(roll)
+    scroller.scrollLeft = 0
+    roll.playhead(2)
+    expect(scroller.scrollLeft).toBe(0)
+    // Beat 5 is step 20, 560px in: past the 352px in view.
+    roll.playhead(5, { follow: false })
+    expect(scroller.scrollLeft).toBe(0)
+    roll.playhead(5, { follow: true })
+    expect(scroller.scrollLeft).toBeCloseTo(560 - 352 * 0.15)
+    // Inside the new view: no move.
+    const at = scroller.scrollLeft
+    roll.playhead(5.5, { follow: true })
+    expect(scroller.scrollLeft).toBe(at)
   })
 })

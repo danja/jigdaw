@@ -45,14 +45,11 @@ exists by having a `profile.ttl`. The catalogue tests (`tests/catalogue/`) check
 ## 4. The figures a new plugin falsifies
 
 `tests/docs/conventions.test.js` counts the directories that hold a `profile.ttl` and fails any markdown file that says a
-different number of "worked plugins". It reads line by line and skips `MISTAKES.md` and `docs/revisions.md`, which record what was
-true when written.
+different number of "worked plugins". It reads by paragraph, with emphasis removed, so a figure wrapped across two lines or in bold
+is read, and it skips `MISTAKES.md` and `docs/revisions.md`, which record what was true when written.
 
-It does **not** bind every phrasing, and it cannot see a figure that wraps across two lines:
-
-- "36 plugins" and similar, without "worked" (`docs/jiggy-features.md`, `docs/usp.md`), are not matched. Search for them yourself.
-- A figure at the end of a line with "worked plugins" at the start of the next is not matched. `CLAUDE.md` has one of these and it
-  is stale. It is the maintainer's file: tell them, do not edit it.
+It does **not** bind every phrasing: "36 plugins" without "worked" is not matched, so write a count of this repository's plugins as
+"N worked plugins", and search for other phrasings yourself.
 
 Take the figure from the repository, never from memory: count directories with a `profile.ttl`.
 

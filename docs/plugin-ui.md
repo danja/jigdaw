@@ -35,6 +35,8 @@ What the bridge does for a bound control, so the page does not:
 - A port with a comment gets it as the control's description, said on focus, whether or not the page has a help line.
   The help line follows the pointer and the focus, returns to the focused control when the pointer leaves, and Escape
   puts it away, as the generated panel's does.
+- A trigger port (contract section 5.6) is pressed with `{ type: 'trigger', symbol }`, never set: a `parameter` message
+  naming one is refused.
 - A drag is one `gesture` begin and end, and each move is a `parameter` request. A key press or a tap has no
   pointer to bracket it and is sent as one whole gesture.
 - The control draws the value in the host's `parameter` reply and never the one it asked for, so a clamped or

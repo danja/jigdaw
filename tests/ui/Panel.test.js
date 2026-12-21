@@ -29,6 +29,30 @@ beforeEach(() => { ({ document } = parseHTML('<!doctype html><body></body>')) })
 
 const build = (ports, onChange = () => {}) => createPanel(document, profile(ports), onChange)
 
+describe('a trigger port', () => {
+  const reset = port({ symbol: 'reset', name: 'Reset', defaultValue: 0, minimum: 0, maximum: 1, trigger: true, widget: 'button', comment: 'Forget the peak.' })
+
+  it('is a button named by the port, which presses and never sets', () => {
+    const pressed = []
+    const changed = []
+    const { element } = createPanel(document, profile([reset, port()]), (...a) => changed.push(a), null, { onTrigger: s => pressed.push(s) })
+    const button = [...element.querySelectorAll('button')].find(b => b.textContent === 'Reset')
+    expect(button.getAttribute('type')).toBe('button')
+    expect(element.querySelector(`#${button.getAttribute('aria-describedby')}`).textContent).toBe('Forget the peak.')
+    button.click()
+    button.click()
+    expect(pressed).toEqual(['reset', 'reset'])
+    expect(changed).toEqual([])
+    expect(button.closest('.control').querySelector('.value')).toBe(null)
+  })
+
+  it('is left out, not drawn disabled, where the host gives no way to press it', () => {
+    const { element } = build([reset, port()])
+    expect([...element.querySelectorAll('button')].some(b => b.textContent === 'Reset')).toBe(false)
+    expect(element.querySelectorAll('.control')).toHaveLength(1)
+  })
+})
+
 describe('createPanel accessibility', () => {
   it('names the panel with its own heading', () => {
     const { element } = build([port()])

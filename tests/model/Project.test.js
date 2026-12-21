@@ -537,6 +537,19 @@ describe('tracks', () => {
 describe('clips', () => {
   const note = (over = {}) => ({ startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 100, ...over })
 
+  it('rebuilds a named clip, MIDI and audio, from a snapshot, which is what undo replays', async () => {
+    const { changesFor } = await import('../../src/model/Project.js')
+    const p = new Project()
+    p.apply([
+      { op: 'addTrack', id: 't' },
+      { op: 'addClip', id: 'm', track: 't', kind: 'midi', startBeat: 0, lengthBeats: 4, label: 'Riser' },
+      { op: 'addClip', id: 'a', track: 't', kind: 'audio', startBeat: 4, lengthBeats: 4, source: 'https://example.org/a.wav', label: 'Vox' }
+    ])
+    const copy = new Project()
+    copy.apply(changesFor(p.snapshot()))
+    expect(copy.clips.map(c => c.label)).toEqual(['Riser', 'Vox'])
+  })
+
   it('adds a MIDI clip with its notes, sorted by start then pitch', () => {
     const { results } = project.apply([{
       op: 'addClip', track: 't', kind: 'midi', startBeat: 4, lengthBeats: 8,

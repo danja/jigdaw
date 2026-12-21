@@ -79,7 +79,9 @@
     # Neither true nor false.
     jig:muted "maybe" ;
     # Not a boolean either.
-    jig:locked 1 .
+    jig:locked 1 ;
+    # Two names, where a clip has one.
+    rdfs:label "Verse" , "Chorus" .
 
 # Starts before its clip, lasts no time, has a pitch MIDI cannot send, and a
 # velocity MIDI reads as a note off.

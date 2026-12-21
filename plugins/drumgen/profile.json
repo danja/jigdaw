@@ -300,7 +300,7 @@
       "minimum": 0,
       "maximum": 1,
       "paramIndex": 14,
-      "toggled": true,
+      "toggled": true, "trigger": true,
       "displayPriority": 50,
       "comment": "Starts a fresh pattern."
     },
@@ -311,7 +311,7 @@
       "minimum": 0,
       "maximum": 1,
       "paramIndex": 15,
-      "toggled": true
+      "toggled": true, "trigger": true
     },
     {
       "symbol": "fill",
@@ -320,7 +320,7 @@
       "minimum": 0,
       "maximum": 1,
       "paramIndex": 16,
-      "toggled": true,
+      "toggled": true, "trigger": true,
       "displayPriority": 50,
       "comment": "Builds a drum fill into the bar about to play."
     },

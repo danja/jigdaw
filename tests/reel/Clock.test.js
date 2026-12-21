@@ -272,6 +272,16 @@ describe('a loop', () => {
     expect(r.fired).toHaveLength(3)
   })
 
+  it('plays on from a start past the loop end, as the scheduler does, and fires what it passes once', () => {
+    const r = rig({ t: looped() })
+    r.clock.at(14, r.mark('on')) // beat 14 is 7 s: past the loop, reached only by playing on
+    r.clock.at(2, r.mark('loop')) // inside the loop, which this play never comes round to
+    // Begun at beat 12 (6 s), as a seek there leaves it: beat zero heard 6 s before now.
+    r.clock.start(10 - 6, { from: 6 })
+    for (const s of [0.5, 1, 1.5, 2, 3]) r.at(s)
+    expect(r.fired.map(f => f[0])).toEqual(['on'])
+  })
+
   it('fires an every on every pass, once for each beat of each', () => {
     const r = rig({ t: looped() })
     r.clock.every(1, r.mark('beat'))

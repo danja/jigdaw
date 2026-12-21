@@ -52,8 +52,8 @@ export class ChangeError extends Error {
 /** The addClip that recreates a clip from a snapshot. */
 export function clipChange (c) {
   return c.kind === 'midi'
-    ? { op: 'addClip', id: c.id, track: c.track, kind: 'midi', startBeat: c.startBeat, lengthBeats: c.lengthBeats, muted: c.muted, locked: c.locked, notes: c.notes, controllers: c.controllers ?? [], ...(c.loopBeats ? { loopBeats: c.loopBeats } : {}), ...(c.scene === undefined ? {} : { scene: c.scene }) }
-    : { op: 'addClip', id: c.id, track: c.track, kind: 'audio', startBeat: c.startBeat, lengthBeats: c.lengthBeats, muted: c.muted, locked: c.locked, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats }
+    ? { op: 'addClip', id: c.id, track: c.track, kind: 'midi', startBeat: c.startBeat, lengthBeats: c.lengthBeats, muted: c.muted, locked: c.locked, ...(c.label ? { label: c.label } : {}), notes: c.notes, controllers: c.controllers ?? [], ...(c.loopBeats ? { loopBeats: c.loopBeats } : {}), ...(c.scene === undefined ? {} : { scene: c.scene }) }
+    : { op: 'addClip', id: c.id, track: c.track, kind: 'audio', startBeat: c.startBeat, lengthBeats: c.lengthBeats, muted: c.muted, locked: c.locked, ...(c.label ? { label: c.label } : {}), source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats, ...(c.loopBeats ? { loopBeats: c.loopBeats } : {}) }
 }
 
 /**

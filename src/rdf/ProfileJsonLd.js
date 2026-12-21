@@ -46,7 +46,7 @@ export function profileAsJsonLd (profile) {
       default: p.defaultValue,
       comment: p.comment ?? undefined,
       unit: p.unit ?? undefined,
-      portProperty: [p.toggled && v.lv2.toggled, p.enumeration && v.lv2.enumeration].filter(Boolean),
+      portProperty: [p.toggled && v.lv2.toggled, p.enumeration && v.lv2.enumeration, p.trigger && v.pprops.trigger].filter(Boolean),
       scalePoint: p.scalePoints.map(sp => ({ label: sp.label, value: sp.value }))
     }))
   }

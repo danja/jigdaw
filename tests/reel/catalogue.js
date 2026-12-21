@@ -7,18 +7,20 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseText } from '../../src/rdf/parse.js'
 import { readProject } from '../../src/rdf/ProjectReader.js'
+import { readProfile } from '../../src/rdf/ProfileReader.js'
 import { existingPlugins } from '../../src/reel/Host.js'
 
 export const root = resolve(import.meta.dirname, '../..')
 const SITE = 'https://strandz.it/jigdaw/'
 
-/** The planner's view of one plugin: what createPluginValidator returns for it. */
-export function portsOfPlugin (name) {
-  const profile = JSON.parse(readFileSync(resolve(root, 'plugins', name, 'profile.json'), 'utf8'))
-  return profile.ports.map(p => ({
-    symbol: p.symbol, name: p.name, unit: p.unit ?? null, minimum: p.minimum, maximum: p.maximum, defaultValue: p.default,
-    ...(p.scalePoints ? { scalePoints: p.scalePoints } : {})
-  }))
+/**
+ * The planner's view of one plugin, read from its profile.ttl by the host's own reader. It used to shape the ports by hand
+ * from profile.json, a second reader that silently dropped what it did not copy (a trigger was planned as a setting).
+ */
+export async function portsOfPlugin (name) {
+  const iri = `${SITE}plugins/${name}/`
+  const profile = readProfile(await parseText(readFileSync(resolve(root, 'plugins', name, 'profile.ttl'), 'utf8'), iri))
+  return profile.ports
 }
 
 export const pluginNames = () => readdirSync(resolve(root, 'plugins'), { withFileTypes: true })
@@ -31,7 +33,7 @@ const nameOf = iri => iri.replace(/\/+$/, '').split('/').pop()
 /** What `load` resolves to in a test: the profile on disk for an address under the site's plugins. */
 export async function resolvePlugin (iri) {
   if (!iri.startsWith(`${SITE}plugins/`)) return { ok: false, message: `${iri} is not a bundled plugin` }
-  try { return { ok: true, ports: portsOfPlugin(nameOf(iri)) } } catch (error) { return { ok: false, message: error.message } }
+  try { return { ok: true, ports: await portsOfPlugin(nameOf(iri)) } } catch (error) { return { ok: false, message: error.message } }
 }
 
 /** A bundled piece read from disk: the names a script can use in it, by Reel's own naming rules. */
@@ -39,7 +41,7 @@ export async function pieceNames (file) {
   const text = readFileSync(resolve(root, 'web/presets', file), 'utf8')
   const read = readProject(await parseText(text, `${SITE}presets/${file}`))
   const nodes = read.changes.filter(c => c.op === 'addNode')
-  const profiles = new Map(nodes.map(n => [n.id, { ports: portsOfPlugin(nameOf(n.pluginIri)), label: n.label }]))
+  const profiles = new Map(await Promise.all(nodes.map(async n => [n.id, { ports: await portsOfPlugin(nameOf(n.pluginIri)), label: n.label }])))
   const dispatcher = {
     project: { nodes },
     engineNode: id => ({ profile: { ports: profiles.get(id).ports, label: profiles.get(id).label } })

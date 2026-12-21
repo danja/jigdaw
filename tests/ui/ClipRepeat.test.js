@@ -22,7 +22,7 @@ const event = (type, props = {}) => {
 
 const NOTE = { startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 100 }
 
-function build (clip = {}, { withRepeat = true, withStop = true, menu = null } = {}) {
+function build (clip = {}, { withRepeat = true, withStop = true, menu = null, peaks = null } = {}) {
   const calls = []
   const rec = name => (...a) => calls.push([name, ...a])
   const view = new TimeView()
@@ -32,7 +32,7 @@ function build (clip = {}, { withRepeat = true, withStop = true, menu = null } =
     ...Object.fromEntries(names.map(n => [n, rec(n.replace(/^on/, '').toLowerCase())])),
     ...(withRepeat ? { onRepeat: rec('repeat') } : {}), ...(withStop ? { onStopRepeat: rec('stop') } : {})
   })
-  const button = make({ id: 'c1', kind: 'midi', startBeat: 4, lengthBeats: 8, notes: [NOTE], ...clip }, { beatsPerBar: 4, playsIntoNothing: false, peaks: null })
+  const button = make({ id: 'c1', kind: 'midi', startBeat: 4, lengthBeats: 8, notes: [NOTE], ...clip }, { beatsPerBar: 4, playsIntoNothing: false, peaks })
   document.body.append(button)
   return { button, calls, loop: button.querySelector('.clip-loop') }
 }
@@ -42,8 +42,8 @@ describe('the loop handle', () => {
     expect(build().loop).not.toBeNull()
   })
 
-  it('is left out of an audio clip, which has no pattern', () => {
-    expect(build({ kind: 'audio', notes: undefined, source: 'a.wav' }).loop).toBeNull()
+  it('is on an audio clip too', () => {
+    expect(build({ kind: 'audio', notes: undefined, source: 'a.wav' }).loop).not.toBeNull()
   })
 
   it('is left out of a locked clip, where it could only be refused', () => {
@@ -106,29 +106,33 @@ describe('the loop handle', () => {
   })
 })
 
-describe('the R key', () => {
+// Ctrl+L, Ableton's loop: R alone is Reaper's loop on and off (docs/key-bindings.md).
+describe('the Ctrl+L key', () => {
   const press = (button, init) => button.dispatchEvent(Object.assign(new window.Event('keydown', { bubbles: true, cancelable: true }), init))
 
   it('repeats a clip that does not loop by its own length again', () => {
     const { button, calls } = build()
-    press(button, { key: 'r' })
+    press(button, { key: 'l', ctrlKey: true })
     expect(calls).toEqual([['repeat', 'c1', 16]])
   })
 
   it('adds one pattern to a clip that already loops', () => {
     const { button, calls } = build({ lengthBeats: 7, loopBeats: 2 })
-    press(button, { key: 'R' })
+    press(button, { key: 'L', metaKey: true })
     expect(calls).toEqual([['repeat', 'c1', 9]])
   })
 
-  it('does nothing on an audio clip, with a modifier, or when the page gave no way to repeat', () => {
+  it('repeats an audio clip too, and does nothing as R or L alone, with Alt or Shift too, or when the page gave no way to repeat', () => {
     const audio = build({ kind: 'audio', notes: undefined })
-    press(audio.button, { key: 'r' })
+    press(audio.button, { key: 'l', ctrlKey: true })
     const modified = build()
-    press(modified.button, { key: 'r', ctrlKey: true })
+    press(modified.button, { key: 'r' })
+    press(modified.button, { key: 'l', ctrlKey: true, altKey: true })
+    press(modified.button, { key: 'l', ctrlKey: true, shiftKey: true })
     const none = build({}, { withRepeat: false })
-    press(none.button, { key: 'r' })
-    expect([...audio.calls, ...modified.calls, ...none.calls]).toEqual([])
+    press(none.button, { key: 'l', ctrlKey: true })
+    expect(audio.calls).toEqual([['repeat', 'c1', 16]])
+    expect([...modified.calls, ...none.calls]).toEqual([])
   })
 })
 
@@ -155,14 +159,23 @@ describe('the menu', () => {
     expect(calls).toEqual([['repeat', 'c1', 10], ['stop', 'c1']])
   })
 
-  it('leaves both out of an audio clip, a locked clip, and a page that gave no way to repeat', () => {
-    expect(labels(open({ clip: { kind: 'audio', notes: undefined } }).items)).not.toContain('Repeat once more')
+  it('offers it on an audio clip, and leaves both out of a locked clip and a page that gave no way to repeat', () => {
+    expect(labels(open({ clip: { kind: 'audio', notes: undefined } }).items)).toContain('Repeat once more')
     expect(labels(open({ clip: { locked: true } }).items)).not.toContain('Repeat once more')
     expect(labels(open({ clip: {}, withRepeat: false }).items)).not.toContain('Repeat once more')
   })
 })
 
 describe('how a repeated clip is drawn', () => {
+  it('draws an audio clip\'s waveform once a repeat, the last one cut where the clip ends', () => {
+    const { button } = build({ kind: 'audio', notes: undefined, lengthBeats: 5, loopBeats: 2 }, { peaks: [0.25, 0.5] })
+    const svg = button.querySelector('.clip-wave')
+    expect(svg.getAttribute('viewBox')).toBe('0 -1 5 2')
+    expect(svg.querySelector('path').getAttribute('d')).toBe('M0.5 -0.25V0.25M1.5 -0.5V0.5M2.5 -0.25V0.25M3.5 -0.5V0.5M4.5 -0.25V0.25')
+    expect(button.classList.contains('clip-looped')).toBe(true)
+    expect(button.getAttribute('aria-label')).toContain('Audio clip, looping every 2 beats')
+  })
+
   it('draws the notes coming round again, and not only the first pattern', () => {
     const plain = build({ lengthBeats: 8 }).button.querySelector('.clip-notes path').getAttribute('d')
     const looped = build({ lengthBeats: 8, loopBeats: 2 }).button.querySelector('.clip-notes path').getAttribute('d')

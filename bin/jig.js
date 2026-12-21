@@ -30,6 +30,7 @@ import { spawnSync } from 'node:child_process'
 import { parseHTML } from 'linkedom'
 import { parseText } from '../src/rdf/parse.js'
 import { readPlugin } from '../src/rdf/PluginReader.js'
+import { declaredLatencyFrames } from '../src/rdf/ProfileReader.js'
 import { pluginDirs } from '../src/catalogue/PluginDirectories.js'
 import { createPanel } from '../src/ui/Panel.js'
 import { renderChain } from '../src/host/ReferenceHost.js'
@@ -176,7 +177,7 @@ function formatInfo (profile) {
     `accepts:  ${profile.accepts.join(', ') || '(none)'} -> produces: ${profile.produces.join(', ') || '(none)'}`,
     `requires: ${profile.requires.join(', ') || '(none)'}`,
     `audio:    ${profile.audioInputs} in, ${profile.audioOutputs} out (${profile.outputChannels}ch)`,
-    `latency:  ${profile.latencyFrames} frames, tail: ${profile.tailFrames ?? '(none)'}`,
+    `latency:  ${profile.latencySeconds != null ? `${profile.latencySeconds * 1000} ms (${declaredLatencyFrames(profile, 48000)} frames at 48 kHz)` : `${profile.latencyFrames} frames`}, tail: ${profile.tailFrames ?? '(none)'}`,
     `module:   ${profile.module?.location ?? '(none)'} [${profile.module?.integrity?.slice(0, 19) ?? '?'}...]`,
     `processor:${profile.processor?.location ?? '(none)'} [${profile.processor?.integrity?.slice(0, 19) ?? '?'}...]`,
     '',

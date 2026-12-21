@@ -21,6 +21,10 @@ const port = Number(process.env.PORT ?? 8748)
 // Loopback by default. Nothing but nginx is published, and the store this will
 // grow into exposes a SPARQL update endpoint. See docs/deployment.md.
 const host = process.env.HOST ?? '127.0.0.1'
+// Where published signing keys are read from: web/keys, unless JIGDAW_KEYS_DIR names another folder. A test publishes a
+// throwaway key there, outside the repository, because a file written into the tree for a test's length was read half
+// written, or after it was gone, by every guard that walks the tree at the same time.
+const keysDir = process.env.JIGDAW_KEYS_DIR ? resolve(process.env.JIGDAW_KEYS_DIR) : join(root, 'web/keys')
 
 const TYPES = Object.freeze({
   '.html': 'text/html; charset=utf-8',
@@ -270,8 +274,8 @@ const server = createServer(async (request, response) => {
   // replacing the IRI everything already signed with.
   const key = /^\/keys\/([A-Za-z0-9_-]+)$/.exec(path)
   if (key) {
-    const file = safeResolve(`/web/keys/${key[1]}.ttl`)
-    if (file && await serveFile(response, file)) return
+    // The name is letters, digits, _ and - only (the pattern above), so it cannot leave the folder.
+    if (await serveFile(response, join(keysDir, `${key[1]}.ttl`))) return
     return send(response, 404, `no key published at ${path}`)
   }
 

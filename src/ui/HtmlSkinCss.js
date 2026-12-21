@@ -25,7 +25,7 @@ const PROPERTY = new RegExp('^(' + [
 
 // The elements a skin may contain, which a selector may therefore name. HtmlSkin.js takes its list from here, so the
 // markup and the stylesheet cannot disagree about what exists.
-export const ELEMENTS = new Set(['section', 'div', 'span', 'header', 'footer', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'fieldset', 'legend', 'label', 'output', 'input', 'select'])
+export const ELEMENTS = new Set(['section', 'div', 'span', 'header', 'footer', 'p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'fieldset', 'legend', 'label', 'output', 'input', 'select', 'button'])
 const DISPLAY = new Set(['block', 'inline', 'inline-block', 'flex', 'grid', 'contents'])
 const POSITION = new Set(['static', 'relative', 'absolute'])
 const FAMILIES = new Set(['sans-serif', 'serif', 'monospace', 'system-ui', 'ui-monospace', 'ui-sans-serif', 'ui-serif'])

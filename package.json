@@ -15,6 +15,7 @@
     "jig": "node bin/jig.js",
     "build:gallery": "node bin/build-gallery.js",
     "check-wasm-abi": "node bin/check-wasm-abi.js",
+    "check-realtime": "node bin/check-realtime.js",
     "check-suites": "node bin/check-suites.js",
     "check:skins": "node bin/check-skins.js",
     "check:layout": "node bin/check-layout.js",

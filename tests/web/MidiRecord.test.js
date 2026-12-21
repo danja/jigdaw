@@ -6,10 +6,11 @@ import { describe, it, expect, beforeEach } from 'vitest'
 import { parseHTML } from 'linkedom'
 import { createMidiRecord } from '../../web/app/MidiRecord.js'
 import { Project } from '../../src/model/Project.js'
+import { Transport } from '../../src/engine/Transport.js'
 
 let document
 beforeEach(() => {
-  ({ document } = parseHTML('<!doctype html><body><button id="record-midi" aria-pressed="false">Rec MIDI</button></body>'))
+  ({ document } = parseHTML('<!doctype html><body><button id="record-midi" aria-pressed="false">Rec MIDI</button><button id="record-overdub" aria-pressed="false">Overdub</button></body>'))
 })
 
 function setup ({ instruments = true, playing = false } = {}) {
@@ -30,7 +31,17 @@ function setup ({ instruments = true, playing = false } = {}) {
     log: (...a) => logs.push(a),
     runtime: { ensureRunning: async () => {} },
     dispatcher: { project, apply: changes => { applied.push(changes); return project.apply(changes) && { ok: true } } },
-    transport: { playing: () => isPlaying, play: async () => { isPlaying = true }, untilStart: async () => {}, position: () => ({ beat }) }
+    // The real transport, so a take while looping sees the wrapped beat and the pass a page would. `at(b)` is how far into
+    // the play it is, as a beat had the loop not come round; at one frame a second, elapsed frames are seconds.
+    transport: {
+      playing: () => isPlaying,
+      play: async () => { isPlaying = true },
+      untilStart: async () => {},
+      position: () => {
+        const t = Transport.fromProject(project, 1)
+        return t.positionAtElapsed(t.secondsAtBeat(beat), { startBeat: 0, playedFrom: 0 })
+      }
+    }
   }
   return { ctx, project, logs, applied, record: createMidiRecord(ctx), at: b => { beat = b } }
 }
@@ -107,6 +118,71 @@ describe('the MIDI take', () => {
     await record.toggle()
     expect(applied).toHaveLength(1)
     expect(project.clips[0].controllers).toEqual([{ atBeat: 1, controller: 1, value: 90 }, { atBeat: 1, controller: 'pitchBend', value: 4096 }])
+  })
+})
+
+describe('a take while looping, and overdub', () => {
+  it('keeps every pass round the loop in one clip over it, a silent pass included', async () => {
+    const { record, at, project, logs } = setup()
+    project.apply([{ op: 'setTransport', loopEnabled: true, loopStart: 0, loopEnd: 4 }])
+    at(1)
+    await record.toggle()
+    at(2); record.capture('synth', [0x90, 60, 100])
+    at(3); record.capture('synth', [0x80, 60, 0])
+    // The second pass is silent; on the third, beat 1.5 of the loop.
+    at(9.5); record.capture('synth', [0x90, 62, 100])
+    at(10); record.capture('synth', [0x80, 62, 0])
+    at(11)
+    await record.toggle()
+    expect(project.clips).toHaveLength(1)
+    const [clip] = project.clips
+    expect([clip.startBeat, clip.lengthBeats]).toEqual([0, 4])
+    expect(clip.notes.map(n => [n.startBeat, n.lengthBeats, n.pitch])).toEqual([[1.5, 0.5, 62], [2, 1, 60]])
+    expect(logs.at(-1)[0]).toMatch(/3 passes round the loop in one clip/)
+  })
+
+  it('pairs a note held across the loop end, and folds a take whose passes after the first were all silent', async () => {
+    const { record, at, project } = setup()
+    project.apply([{ op: 'setTransport', loopEnabled: true, loopStart: 0, loopEnd: 4 }])
+    at(1)
+    await record.toggle()
+    // Struck at 3.5 and let go half a beat into the next pass: held for a beat, and cut at the loop end.
+    at(3.5); record.capture('synth', [0x90, 60, 100])
+    at(4.5); record.capture('synth', [0x80, 60, 0])
+    at(10)
+    await record.toggle()
+    const [clip] = project.clips
+    expect([clip.startBeat, clip.lengthBeats]).toEqual([0, 4])
+    expect(clip.notes.map(n => [n.startBeat, n.lengthBeats])).toEqual([[3.5, 0.5]])
+    project.apply([{ op: 'removeClip', id: clip.id }])
+    at(1)
+    await record.toggle()
+    at(2); record.capture('synth', [0x90, 62, 100])
+    at(2.5); record.capture('synth', [0x80, 62, 0])
+    at(9)
+    await record.toggle()
+    expect([project.clips[0].startBeat, project.clips[0].lengthBeats]).toEqual([0, 4])
+  })
+
+  it('writes the take into the clip it meets with Overdub pressed, and on top of it without', async () => {
+    const { record, at, project, logs } = setup()
+    project.apply([{ op: 'addClip', id: 'old', track: 'track-1', kind: 'midi', startBeat: 0, lengthBeats: 8, notes: [{ startBeat: 0, lengthBeats: 1, pitch: 48, velocity: 90 }] }])
+    const play = async () => {
+      at(2); await record.toggle()
+      at(3); record.capture('synth', [0x90, 60, 100])
+      at(4); record.capture('synth', [0x80, 60, 0])
+      at(5); await record.toggle()
+    }
+    await play()
+    expect(project.clips).toHaveLength(2)
+    project.apply([{ op: 'removeClip', id: project.clips[1].id }])
+    record.toggleOverdub()
+    expect(document.getElementById('record-overdub').getAttribute('aria-pressed')).toBe('true')
+    expect(record.overdub()).toBe(true)
+    await play()
+    expect(project.clips).toHaveLength(1)
+    expect(project.clip('old').notes.map(n => [n.startBeat, n.pitch])).toEqual([[0, 48], [3, 60]])
+    expect(logs.at(-1)[0]).toMatch(/into the clip it met/)
   })
 })
 

@@ -85,15 +85,12 @@ export async function bounce ({
   await Promise.all(sources.map(iri => clipPlayer.load(iri)))
   const errors = [...opened.errors, ...sources.filter(iri => clipPlayer.failure(iri)).map(iri => `audio ${iri}: ${clipPlayer.failure(iri).message}`)]
 
-  const playAudioClip = (clip, { when, offset, duration }) => {
+  const playAudioClip = (clip, { when, offset, duration, fadeIn, fadeOut, part }) => {
     const track = dispatcher.project.track(clip.track)
     if (!track) return
     const destination = track.audioInput ? dispatcher.engineNode(track.audioInput)?.node : engine.trackInput(track.id)
     if (!destination) return
-    const timing = dispatcher.transport()
-    const fadeIn = clip.fadeInBeats > 0 ? timing.secondsAtBeat(clip.on + clip.fadeInBeats) - timing.secondsAtBeat(clip.on) : 0
-    const fadeOut = clip.fadeOutBeats > 0 ? timing.secondsAtBeat(clip.off) - timing.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0
-    clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut })
+    clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
   }
 
   const automation = createAutomationHost({ dispatcher, engine, log: message => errors.push(message) })

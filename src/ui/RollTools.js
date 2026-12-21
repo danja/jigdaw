@@ -11,6 +11,8 @@
 //   keyOf(note)                              how a note is named in the choice
 //   now()                                    the clock, for the humanize seed
 
+import { setIcon } from './Icons.js'
+
 /** Returns `{ element, fitButton, selectAll, selectNone }`. The element is hidden by the roll until a clip has notes. */
 export function createRollTools (document, { onTransform, getClip, getChosen, setChosen, getScale, say, draw, chooseAll, keyOf, now }) {
   const tools = document.createElement('div')
@@ -113,11 +115,14 @@ export function createRollTools (document, { onTransform, getClip, getChosen, se
     ['roll-chance', 'Set chance', () => { const chance = chosenChance(); return ask('setChance', { chance }, chance === 1 ? 'Every note will always sound' : `Every note given a ${Math.round(chance * 100)}% chance of sounding each time round`)() }],
     ['roll-humanize', 'Humanize', () => ask('humanize', { timing: 0.05, velocity: 10, seed: now() }, 'Notes humanized a little in time and velocity')()]
   ]
+  // The four that move pitch are arrows, as an editor's toolbar draws them; the words stay as their name and tooltip.
+  const ICON_OF = { 'roll-up': 'semitoneUp', 'roll-down': 'semitoneDown', 'roll-octave-up': 'octaveUp', 'roll-octave-down': 'octaveDown' }
   for (const [id, text, run] of buttons) {
     const button = document.createElement('button')
     button.type = 'button'
     button.id = id
     button.textContent = text
+    if (ICON_OF[id]) setIcon(document, button, ICON_OF[id], text)
     button.addEventListener('click', run)
     tools.append(button)
   }

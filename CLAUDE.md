@@ -5,7 +5,7 @@ identified by a dereferenceable IRI, and the signal processing is usually WebAss
 `jig:module` is optional, for a plugin simple enough that its AudioWorklet processor is
 plain JavaScript.
 
-The specification is complete and normative, and **Jiggy**, a browser host, implements it: 34
+The specification is complete and normative, and **Jiggy**, a browser host, implements it: 39
 worked plugins, undo and redo, a catalogue search, a WebMCP surface, sessions that save and
 reopen as RDF. A second host, a native VST3/CLAP/LV2 adapter, implements it independently. Read
 [docs/architecture.md](docs/architecture.md) for the shape of the thing, then
@@ -129,6 +129,14 @@ and real-time processing.
 - Comments describe intent where it is not obvious, or an unusual API. Not effects.
 - Prefer deterministic offline audio tests over device-based ones. An `OfflineAudioContext`
   render is reproducible; a live context is not.
+- **Screenshots for comparison** go to `.screenshots/` (ignored) by `node bin/screenshot.js
+  reaper|jiggy|--name <title regex>|--screen [label]`. REAPER is the reference DAW; open its
+  views (mixer, MIDI editor, FX chain) with reapy from `~/github/reaper-mcp/venv/bin/python`
+  until reaper-mcp has tools for them, and record a view it cannot reach in that
+  repository's `TODO.md`. Jiggy's side is `node bin/jiggy-shot.js [--preset <label>] [--tab
+  <name>] [--width <px>] [label]`, a headless Chrome over the working tree. No system Chrome is
+  installed here, so set `CHROME_BIN=~/.cache/ms-playwright/chromium-1259/chrome-linux64/chrome`
+  for it and for every other check built on `bin/chrome-session.js`.
 - **A browser check needs the window in front.** Chrome grants no user activation to a tab
   whose `document.visibilityState` is `hidden`, so `AudioContext.resume()` never settles and a
   scripted click is not activation either. Anything needing audio then hangs with no error,
@@ -159,6 +167,16 @@ and real-time processing.
 - Keyboard before pointer. Anything reachable by mouse is reachable by tab, and the focus
   indicator is visible against the panel background.
 - Do not signal state by colour alone.
+- **Keys are Reaper's, then Ableton's.** Reaper's default binding for an action wins. Where Reaper has none, or its key
+  cannot work in a browser (Chrome keeps Ctrl+T, Ctrl+N and Ctrl+W), use Ableton Live's. Only where neither has one does
+  Jiggy choose, and [docs/key-bindings.md](docs/key-bindings.md) says so beside the key. Read Reaper's bindings from a running
+  REAPER (`CountActionShortcuts` and `GetActionShortcutDesc` through reapy), never from memory: an earlier note guessed that R
+  records, and Reaper's R toggles repeat. Every key is a row in `src/ui/KeyTable.js`, and `tests/ui/KeyTable.test.js` fires it
+  at the real control and holds the keys a context menu shows to the same list.
+- **Buttons are icons, loosely as Reaper draws them.** A toolbar, transport or tool button shows an icon from
+  `src/ui/Icons.js` (`setIcon`, or `data-icon` in the page), and its words are its accessible name and tooltip, not visible
+  text. Words stay where an icon would be a guess: a menu item, a choice in a dialog, an action with no common glyph
+  (Quantize, Humanize, Legato). A new icon is a path on a 24-unit grid in `ICONS`.
 - **Gestures on an item in a rich view** follow one default, and every gesture is a second way to do something a control or
   key already does, never the only way ([docs/jiggy-features.md](docs/jiggy-features.md) lists what is built):
   single click selects or opens the item's main view; double click opens or edits where that is the obvious default (a name
@@ -389,7 +407,9 @@ exists where there is one.
 - API keys are sacred. They must not be shared, and nor may anything that merely looks like
   one be committed. A scanner cannot tell an invented fixture from a live credential.
 - Do not run any `git` operations unless the user explicitly approves them.
-- Before creating a file, list the directory it is going into.
+- Before creating a file, list the directory it is going into with `ls -a`, since a plain
+  `ls` or `ls -R` hides dotfiles: jig-essentials lost a 149-line `.gitignore` that way.
+  Edit or append to a configuration file rather than writing it whole.
 - Run the program after any change to imports, wiring or startup. The test suite does not
   catch that class of failure.
 - When a tool that would make this easier or more certain appears unavailable, such as a
@@ -406,6 +426,11 @@ exists where there is one.
 - Log mistakes in `MISTAKES.md`, newest first: what happened, root cause, prevention.
 - Review `TODO.md` periodically and revise it. Promote anything systematic from
   `MISTAKES.md` into this file.
+- Check `~/github/jig-essentials` periodically. It builds plugins against this contract
+  from outside, so what goes wrong there is what a plugin author meets. Read its
+  `MISTAKES.md`, `AGENTS.md` and recent work, and carry any lesson that applies here into
+  this file, `INBOX.md`, the contract or a skill. Two of its findings are already in
+  `INBOX.md` (momentary ports, latency at more than one sample rate).
 
 ## Related repositories
 
@@ -417,5 +442,7 @@ JigDAW depends on none of them.
   change to that library is felt outside this repository
 - `~/github/downspout` gives 52 hand-written profiles, the format in real use
 - `~/github/valis` gives instruments as RDF, and the ontology to registry symmetry test
+- `~/github/jig-essentials` holds essential plugins in Jig format (JigComp, JigEQ,
+  JigLimit, JigMeter, JigUtil), written as an outside author would write them
 - `~/github/plugin-universe` is live at plugin-universe.com, with a public SPARQL endpoint
   and MCP endpoint over a catalogue of hundreds of plugins

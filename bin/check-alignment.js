@@ -101,7 +101,7 @@ export async function checkAlignment () {
       await send('Page.navigate', { url: `${base}/?studio` }, session)
       // The audio runtime starts on a click, as for a person: the Add track button, found by its words.
       await new Promise(done => setTimeout(done, 3500))
-      await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Add track').click()`, { gesture: true })
+      await evaluate(`[...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === 'Add track').click()`, { gesture: true })
       const ready = await evaluate(`new Promise(done => { const t = setInterval(() => { if (window.__jigdaw?.dispatcher) { clearInterval(t); done(true) } }, 100); setTimeout(() => { clearInterval(t); done(false) }, 15000) })`)
       if (!ready) return { code: 1, lines: [...lines, `${scenario.name}: the audio runtime did not start, so nothing was measured`] }
       const verdict = judge(await evaluate(measure(scenario.build)), scenario.offsets)

@@ -72,9 +72,57 @@ export function sitePlugins (origin, pluginsDir) {
   }
 }
 
+/**
+ * A k-rate AudioParam: a timeline of scheduled values, read once at the start of each render quantum. A value scheduled
+ * at time t is in effect from the first quantum that starts at or after t, which is what Chrome does (measured
+ * 2026-12-19: a value set for one quantum's length from a quantum boundary was read in that quantum and no other).
+ * It used to apply every value at once, whatever its time, so a trigger's press (contract section 5.6) and any
+ * scheduled change looked right offline however they were timed. It refuses what the real one refuses.
+ */
 class OfflineParam {
-  constructor (value) { this.value = value; this.values = new Float32Array(1) }
-  setValueAtTime (value) { this.value = value; return this }
+  #context
+  #events = []
+  #current
+
+  constructor (value, context) {
+    this.#context = context
+    this.#current = value
+    this.values = new Float32Array(1)
+  }
+
+  /** The value most recently read by a quantum, as the real getter reports the value last computed. */
+  get value () { return this.#current }
+
+  /**
+   * As the real setter: setValueAtTime at the context's current time, and the getter reads the new value at once. Only the
+   * setter does that; after setValueAtTime the getter reads the old value until a quantum renders (measured in Chrome).
+   */
+  set value (value) {
+    this.setValueAtTime(value, this.#context.currentTime)
+    this.#current = value
+  }
+
+  setValueAtTime (value, time) {
+    if (!Number.isFinite(value)) throw new TypeError(`setValueAtTime: the value ${value} is not a finite number`)
+    if (!Number.isFinite(time) || time < 0) throw new RangeError(`setValueAtTime: the time ${time} is not a finite non-negative number`)
+    // After any event at the same time, so the later call wins, as it does on a real AudioParam.
+    const at = this.#events.findIndex(e => e.time > time)
+    this.#events.splice(at === -1 ? this.#events.length : at, 0, { value, time })
+    return this
+  }
+
+  /** What a quantum starting at `time` would read, without reading it: for a test asking what was scheduled. */
+  valueAt (time) {
+    let value = this.#current
+    for (const e of this.#events) { if (e.time > time) break; value = e.value }
+    return value
+  }
+
+  /** The value a quantum starting at `time` reads: the last event at or before it. */
+  readAt (time) {
+    while (this.#events.length > 0 && this.#events[0].time <= time) this.#current = this.#events.shift().value
+    return this.#current
+  }
 }
 
 class OfflinePort {
@@ -147,12 +195,14 @@ export class OfflineWorkletNode {
 
     this.parameters = new Map()
     for (const descriptor of registered.parameterDescriptors ?? []) {
-      this.parameters.set(descriptor.name, new OfflineParam(descriptor.defaultValue))
+      this.parameters.set(descriptor.name, new OfflineParam(descriptor.defaultValue, context))
     }
 
     this.processor = new registered.ctor({ ...options, port: processorSide })
     this.connections = []
-    this.frame = 0
+    // On the context's clock, which every node in a real context shares: a node made after others have rendered starts
+    // where they are, not at frame 0, or a value scheduled for now would lie in its future.
+    this.frame = Math.round(context.currentTime * context.sampleRate)
     // As a real AudioWorkletNode does it: no output means an empty `outputs`, not one silent
     // output, so a processor that reads outputs[0] without looking gets undefined here as it
     // does in a browser. A plugin that did was silent in Chrome for weeks while every test passed.
@@ -182,20 +232,31 @@ export class OfflineWorkletNode {
       else this.inputs[0][c].fill(0)
     }
     const parameters = {}
+    // Both times are a frame count over the rate, as a host scheduling by frames writes them, so they compare exactly.
+    const start = this.frame / this.context.sampleRate
     for (const [name, param] of this.parameters) {
-      param.values[0] = param.value
+      param.values[0] = param.readAt(start)
       parameters[name] = param.values
     }
     this.processor.process(this.inputs, this.outputs, parameters)
     this.frame += QUANTUM
+    this.context.rendered(this.frame)
     return this.outputs[0] ?? []
   }
 }
 
 export class OfflineContext {
+  #renderedFrames
+
+  /** The start of the next quantum to render, as a real context's clock reads between quanta. It used to stay at 0. */
+  get currentTime () { return this.#renderedFrames / this.sampleRate }
+
+  /** Called by a node that has rendered up to `frame`: the clock is the furthest any node has reached. */
+  rendered (frame) { if (frame > this.#renderedFrames) this.#renderedFrames = frame }
+
   constructor ({ sampleRate = 48000 } = {}) {
     this.sampleRate = sampleRate
-    this.currentTime = 0
+    this.#renderedFrames = 0
     this.registry = new Map()
     this.registry.currentFrame = 0
     this.destination = { connect () {}, disconnect () {}, incoming: [] }

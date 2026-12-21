@@ -75,6 +75,8 @@ function rateLimit (limit, now) {
  * - `relayLimit`: plugin payloads per second, in each direction.
  * - `init()`: what to send when the frame reports ready,
  *   `{ profile, parameters, capabilities }`.
+ * - `onTrigger(symbol)`: press a trigger port (contract section 5.6), which has no value to set. Without it a press is
+ *   ignored, as an unknown message is.
  * - `onParameter(symbol, value)`, `onGesture(symbol, phase)`, `onRelay(payload)`:
  *   what the frame asked for. A parameter request is only a request.
  * - `onRefused(message)`: told once when a relay payload is dropped for rate.
@@ -84,7 +86,7 @@ function rateLimit (limit, now) {
  */
 export function createPluginFrame (document, {
   ui, label, hostOrigin, window, relayLimit, init,
-  onParameter, onGesture = () => {}, onRelay = () => {}, onRefused = () => {},
+  onParameter, onGesture = () => {}, onTrigger = null, onRelay = () => {}, onRefused = () => {},
   now = () => Date.now()
 }) {
   if (!ui?.location) throw new Error('createPluginFrame needs the interface location')
@@ -143,6 +145,13 @@ export function createPluginFrame (document, {
         if (!initialised) return
         if (typeof message.symbol !== 'string' || (message.phase !== 'begin' && message.phase !== 'end')) return
         onGesture(message.symbol, message.phase)
+        return
+      case 'trigger':
+        if (!initialised || !onTrigger) return
+        if (typeof message.symbol !== 'string') return
+        // Rate limited with the relay: a press is cheap, and a frame pressing in a loop is still a frame in a loop.
+        if (!inbound.take()) { refuse('from the interface'); return }
+        onTrigger(message.symbol)
         return
       case 'resize': {
         if (!Number.isFinite(message.height)) return

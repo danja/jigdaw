@@ -44,6 +44,16 @@ every 4 bars: beats.seed = round(rand(1, 999))
 `
   },
   {
+    id: 'press-for-fills',
+    title: 'Fills and a fresh pattern',
+    piece: 'acid.ttl',
+    about: 'The drums play a fill every four bars and start a new pattern at bar 17, pressed like buttons.',
+    source: `# beats.fill and beats.new are triggers: pressed, not set, and nothing is saved.
+every 4 bars: press beats.fill
+at 17:1 press beats.new
+`
+  },
+  {
     id: 'bass-moods',
     title: 'Bass moods',
     piece: 'acid.ttl',

@@ -50,6 +50,11 @@ export class ParameterOps {
    * which clamps it again to its own. Throws, before anything has changed, for a parameter that is not there.
    */
   prepareParameter (nodeId, symbol, value) {
+    // A trigger is pressed, never set: a value kept in the session would be a press held down for good (contract section 5.6).
+    const profile = this.#host.engineNode(nodeId)?.profile
+    if (profile?.ports?.find(p => p.symbol === symbol)?.trigger) {
+      throw new Error(`${profile.label}'s "${symbol}" is a trigger: press it (parameter_trigger) rather than set it`)
+    }
     const composite = this.#host.composites.get(nodeId)
     if (composite) {
       const port = composite.entry.profile.ports.find(p => p.symbol === symbol)
@@ -64,6 +69,34 @@ export class ParameterOps {
     const engineId = this.#host.nodeIds.get(nodeId)
     const applied = engineId && this.#host.engine ? this.#host.engine.clampParameter(engineId, symbol, value) : value
     return { applied, push: () => { if (engineId && this.#host.engine) this.#host.engine.setParameter(engineId, symbol, applied) } }
+  }
+
+  /**
+   * Press a trigger port, such as a meter's Reset (contract section 5.6). An action and not an edit: the model, the
+   * revision and the undo history are untouched, as for a note played on the keys. Refused for a port that is a setting.
+   * A composite's exposed trigger presses every real parameter it drives.
+   */
+  triggerParameter (nodeId, symbol) {
+    try {
+      const engine = this.#host.engine
+      if (!engine) throw new Error('nothing is running to press it in')
+      const composite = this.#host.composites.get(nodeId)
+      if (composite) {
+        const port = composite.entry.profile.ports.find(p => p.symbol === symbol)
+        if (!port) throw new Error(`${composite.entry.profile.label} has no parameter "${symbol}"`)
+        if (!port.trigger) throw new Error(`${composite.entry.profile.label}'s "${symbol}" is a setting, not a trigger, so it is set rather than pressed`)
+        for (const target of parameterTargets(composite.entry.tree, symbol)) {
+          engine.pulseParameter(this.#host.memberIds.get(flatIdOf(nodeId, target.path)), target.symbol)
+        }
+        return { ok: true }
+      }
+      const engineId = this.#host.nodeIds.get(nodeId)
+      if (!engineId) throw new Error(`no node "${nodeId}" is loaded`)
+      engine.pulseParameter(engineId, symbol)
+      return { ok: true }
+    } catch (error) {
+      return { ok: false, kind: 'change', message: error.message }
+    }
   }
 
   /**

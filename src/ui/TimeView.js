@@ -6,17 +6,21 @@
 // zooms all of them. Beats are the unit throughout, as in the project: the
 // tempo map turns beats into seconds and this file never does.
 
-export const MIN_PIXELS_PER_BEAT = 2
+// Low enough that Fit shows a whole piece on a phone: ten minutes at 120 bpm is 1200 beats, in about 190px of lane beside the
+// track headers at 390px wide (measured in Chrome, 2026-12-19). The ruler's labels and the lanes' bar lines thin out to suit.
+export const MIN_PIXELS_PER_BEAT = 0.1
 export const MAX_PIXELS_PER_BEAT = 240
 export const DEFAULT_PIXELS_PER_BEAT = 24
 
 /** Grid choices: a fraction of a beat, or the bar. `off` snaps to nothing. */
 export const GRIDS = Object.freeze(['bar', 'beat', '1/2', '1/4', '1/8', 'off'])
+/** The grid a new view snaps to, and the one snap comes back on to when it was off from the start. */
+export const DEFAULT_GRID = 'beat'
 
 export class TimeView {
   #pixelsPerBeat = DEFAULT_PIXELS_PER_BEAT
   #scrollBeat = 0
-  #grid = 'beat'
+  #grid = DEFAULT_GRID
   #listeners = new Set()
 
   get pixelsPerBeat () { return this.#pixelsPerBeat }
@@ -67,9 +71,17 @@ export class TimeView {
     }
   }
 
-  /** Nearest grid line, never before zero. `bypass` is the modifier key held. */
-  snap (beat, beatsPerBar, { bypass = false } = {}) {
-    const step = bypass ? null : this.step(beatsPerBar)
+  /**
+   * Nearest grid line, never before zero. `bypass` is the modifier key held. `bars` is a number of beats in every bar, or
+   * the project's bar map (src/model/Bars.js), so the bar grid lands on bar lines through a signature change.
+   */
+  snap (beat, bars, { bypass = false } = {}) {
+    if (!bypass && this.#grid === 'bar' && typeof bars !== 'number') {
+      const at = bars.at(Math.max(0, beat))
+      const next = bars.startOf(at.bar + 1)
+      return Math.max(0, beat - at.start <= next - beat ? at.start : next)
+    }
+    const step = bypass ? null : this.step(typeof bars === 'number' ? bars : bars.at(Math.max(0, beat)).beatsPerBar)
     const snapped = step === null ? beat : Math.round(beat / step) * step
     return Math.max(0, snapped)
   }

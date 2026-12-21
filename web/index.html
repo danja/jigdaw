@@ -182,6 +182,12 @@
   /* A group of related controls, named for a screen reader and kept together when the bar wraps. */
   .tgroup { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .transport-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  /* The bar at the foot of the page, as Reaper has it: it stays on screen at the bottom while the page scrolls, with
+     where the piece is in large figures beside Play, and its tempo and signature at the right. */
+  .transport-dock { top:auto; bottom:0; border-bottom:0; border-top:1px solid var(--line); }
+  .transport-dock #group-time { flex:1 1 auto; gap:6px 16px; }
+  .transport-dock .position { font-size:22px; color:var(--fg); }
+  .transport-dock #clock { margin-right:auto; }
   /* The two icons a person looks for first: Play in green and Record in red, the shape saying which and the colour helping. While it is on, the
      button is filled and its icon turns white, so it is never a green icon on a blue fill. */
   .transport #play .icon { color:var(--play-ink); }
@@ -235,7 +241,7 @@
   /* minmax(0, 1fr), not 1fr: a 1fr track grows to the widest thing in it,
      and a timeline or a piano roll is as wide as the music. They scroll in
      their own boxes, so the column must be allowed to be narrower than they are. */
-  main { display:grid; grid-template-columns: 240px minmax(0, 1fr); gap:0; min-height:calc(100vh - 62px); }
+  main { display:grid; grid-template-columns: 240px minmax(0, 1fr); gap:0; min-height:calc(100vh - 130px); }
   /* The browser closed: it is hidden, and the stage has the whole width. */
   main.no-browser { grid-template-columns: minmax(0, 1fr); }
   .browser[hidden] { display:none; }
@@ -249,6 +255,15 @@
   #close-browser:hover { color:var(--fg); border-color:var(--accent); }
   .transport button[aria-expanded=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .stage { padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .stage-main { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  /* An open editor goes beside the arrangement, held in view while the page
+     scrolls, rather than above it pushing the lanes off the screen. */
+  @media (min-width:1200px) {
+    .stage { flex-direction:row; align-items:flex-start; }
+    .stage-main { flex:1 1 0; }
+    .stage > .editors { flex:0 1 40%; min-width:360px; position:sticky; top:14px;
+      max-height:calc(100vh - 28px); overflow:auto; }
+  }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 10px; }
 
   /* Tabs. src/ui/Tabs.js builds the buttons; this only draws them. The
@@ -380,6 +395,10 @@
   .playhead { position:absolute; top:0; width:2px; height:100%; background:var(--hilite); z-index:3; pointer-events:none; }
   .piano-roll .playhead { left:calc(var(--key) + var(--cell) * var(--at)); }
   .timeline-scroll:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  /* Empty space under the tracks: a drag here draws a box that chooses clips (src/ui/Marquee.js). */
+  .timeline-space { min-height:4rem; cursor:crosshair; }
+  .clip-ghost { position:absolute; top:2px; bottom:2px; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
+  .marquee { position:absolute; z-index:3; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
   .timeline-ruler { position:sticky; top:0; z-index:2; height:22px; margin-left:var(--head); color:var(--dim); font-size:11px; background:var(--lane); }
   .clip-colors { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .clip-colors button { min-width:44px; min-height:44px; padding:0; border:1px solid var(--line, var(--rule)); border-radius:6px; background:var(--control); color:var(--fg); font:inherit; }
@@ -393,6 +412,8 @@
   #carry[hidden] { display:none; }
   #carry-text { flex:1 1 14rem; }
   #carry button { min-height:44px; padding:0 14px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; }
+  /* As tall as the row of clip buttons, which is a button and its 6px margin (tests/web/ClipActionsSlot.test.js). */
+  .clip-actions-slot { min-height:calc(44px + 6px); }
   .clip-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
   .clip-actions button { min-height:44px; min-width:44px; padding:0 12px; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; font:inherit; }
   .timeline-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px; }
@@ -481,9 +502,28 @@
   .align { margin:0 0 10px; }
   .align label { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:14px; }
   .align input { width:24px; height:24px; }
+  /* Markers and regions above the ruler, a lane of each (src/ui/MarkerRow.js LANE_PX high), with the ruler and the loop
+     stuck under them at --marks, which the timeline sets to their height. */
+  .timeline-marks { position:sticky; top:0; z-index:3; width:max-content; margin-left:var(--head); background:var(--lane); }
+  .tempo-lane { position:relative; height:22px; margin:0; padding:0; list-style:none; color:var(--dim); font-size:11px;
+    border-bottom:1px solid var(--line); box-sizing:border-box; }
+  .tempo-lane li { position:absolute; top:4px; padding-left:3px; border-left:2px solid var(--dim); white-space:nowrap; }
+  .marker-lane, .region-lane { position:relative; height:28px; border-bottom:1px solid var(--line); box-sizing:border-box; }
+  .timeline-markers .region, .timeline-markers .marker { position:absolute; top:2px; height:24px; min-width:24px; padding:0 6px;
+    font-size:12px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; color:var(--fg); }
+  .timeline-markers .region { background:var(--control); border:1px solid var(--accent); border-radius:3px; box-sizing:border-box; }
+  .timeline-markers .marker { max-width:12rem; background:var(--lane); border:0; border-left:2px solid var(--accent); }
+  .timeline-markers button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; z-index:1; }
+  button.position { background:none; border:1px solid transparent; border-radius:4px; padding:0 4px; cursor:text; text-align:left; }
+  button.position:hover { border-color:var(--line); }
+  .goto-field { font-family:ui-monospace,monospace; font-size:16px; width:12ch; min-height:30px; box-sizing:border-box; }
+  .goto-field[aria-invalid="true"] { outline:2px solid var(--err-ink); }
+  .rename-field { position:absolute; height:28px; font-size:16px; box-sizing:border-box; z-index:4; }
+  .timeline-scroll .timeline-ruler { top:var(--marks, 0px); }
+  .timeline-scroll .timeline-loop { top:calc(var(--marks, 0px) + 22px); }
   .timeline-loop { position:sticky; top:22px; z-index:2; background:var(--lane); height:44px; margin-left:var(--head); cursor:crosshair; touch-action:none; }
   .loop-brace { position:absolute; top:6px; height:32px; box-sizing:border-box; border:1px dashed var(--dim);
-    border-radius:4px; background:rgba(127,179,255,.08); pointer-events:none; }
+    border-radius:4px; background:rgba(127,179,255,.08); cursor:grab; }
   .loop-brace.on { border:2px solid var(--accent); background:rgba(127,179,255,.18); }
   .loop-brace span { display:block; padding:0 6px; font-size:11px; color:var(--dim); overflow:hidden; white-space:nowrap; }
   .loop-brace.on span { color:var(--fg); }
@@ -543,9 +583,11 @@
   .clip-colored { border-color:var(--clip-color); border-top-width:5px; }
   .clip-muted { opacity:.5; border-style:dotted; }
   .clip-locked { cursor:not-allowed; }
-  .clip-wave { position:absolute; inset:0 12px 0 0; width:calc(100% - 12px); height:100%; pointer-events:none; }
+  /* The clip's whole width, under the resize handle, so what is drawn at a beat is at that beat (tests/web/ClipDrawing.test.js). */
+  .clip-wave { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .clip-wave path { stroke:var(--ok); stroke-width:0.6; vector-effect:non-scaling-stroke; opacity:.7; }
-  .clip-notes { position:absolute; inset:0 12px 0 0; width:calc(100% - 12px); height:100%; pointer-events:none; }
+  .clip-text { position:relative; z-index:1; padding:0 3px; border-radius:2px; background:var(--lane); white-space:nowrap; }
+  .clip-notes { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .clip-notes path { stroke:var(--fg); stroke-width:2; vector-effect:non-scaling-stroke; opacity:.75; fill:none; }
   .clip:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
   /* The corner that repeats a MIDI clip: a loop mark at the top right, above the resize edge, which still runs the whole height. */
@@ -554,6 +596,8 @@
   .clip-loop:hover { background:var(--veil-strong); }
   .clip-resize { position:absolute; right:0; top:0; bottom:0; width:12px; cursor:ew-resize;
     border-left:1px solid var(--accent); }
+  .clip-trim { position:absolute; left:0; top:0; bottom:0; width:8px; cursor:ew-resize;
+    border-right:1px solid var(--accent); }
 
   .dock { margin-top:14px; border:1px solid var(--accent); border-radius:7px; background:var(--panel); }
   .dock h2 { margin:0; padding:6px 12px 0; font-size:14px; }
@@ -594,7 +638,10 @@
   .track-panel button:not(.swatch), .bulk-panel button:not(.swatch) { min-height:44px; padding:0 14px; background:var(--control); color:var(--fg);
     border:1px solid var(--line); border-radius:6px; cursor:pointer; }
   .track-panel .danger { border-color:var(--err); }
-  .timeline-row { border-left:4px solid var(--track-color, transparent); }
+  /* The track's colour as a stripe inside its sticky header: drawn as a shadow, it takes no width, so the lanes start where the
+     ruler, the loop row and the playhead do (--head), and it stays in view when the lanes scroll. A border on the row once
+     put every lane 4px right of the ruler (tests/web/TrackStripe.test.js). */
+  .timeline-row > .timeline-body > .timeline-head { box-shadow:inset 4px 0 0 var(--track-color, transparent); }
   /* The grip along a lane's bottom edge, dragged to make the lane taller or shorter (src/ui/LaneResize.js). Quiet until the pointer is over it. */
   .lane-resize { position:absolute; left:0; right:0; bottom:0; height:8px; cursor:row-resize; z-index:3; touch-action:none; }
   .lane-resize::after { content:''; position:absolute; left:50%; bottom:2px; width:36px; height:3px; margin-left:-18px; border-radius:2px; background:var(--rule); opacity:.6; }
@@ -620,8 +667,12 @@
   .timeline-head[data-size="small"] .head-mix { flex-wrap:nowrap; }
   /* A small track is one row: the name takes what the Mute and Solo buttons leave. */
   .timeline-head[data-size="small"] { align-items:center; align-content:center; flex-wrap:nowrap; }
-  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; }
-  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:0; }
+  /* One row: the name keeps room for a few letters and ends in an ellipsis,
+     rather than being the one thing that shrinks and wrapping a letter a line. */
+  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:6rem; }
+  /* What Arm records, without the Arm button, which a small lane leaves out. */
+  .timeline-head[data-size="small"] .head-arm-source-row { display:none; }
   .timeline-head[data-size="small"] > .head-title > .head-grip { min-width:28px; min-height:28px; padding:0 4px; }
   .timeline-head[data-size="small"] .head-mix { flex:0 0 auto; }
   .timeline-head[data-size="small"] .head-mix .strip-toggle { flex:0 0 auto; }
@@ -706,7 +757,9 @@
   .desk > #mixer { flex:1 1 280px; min-width:0; }
   .desk > #master-mount { flex:none; }
   .mixer-channel { width:96px; flex:none; text-align:center; background:var(--panel); border:1px solid var(--line); border-radius:7px; overflow:hidden; }
-  .mixer-channel h3 { margin:0; padding:10px 8px 0; font-size:14px; overflow-wrap:anywhere; }
+  /* One line, so every strip's controls start at the same height and the faders line up across the mixer; a long
+     name ends in an ellipsis, is whole in the hover text, and is read whole by a screen reader. */
+  .mixer-channel h3 { margin:0; padding:10px 8px 0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .mixer-channel .strip { border-bottom:0; }
   .fx { padding:0 8px 10px; }
   .fx-toggle, .fx-add { width:100%; min-height:44px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; font-size:13px; }
@@ -784,9 +837,9 @@
        need the room, and they take the full width rather than two cells. */
     .control-selector { grid-column:1 / -1; }
     .control-asset { grid-column:1 / -1; }
-    /* Wrapped onto several rows the bar is a third of a phone's height, so it scrolls away
-       with the page rather than staying put. */
-    .transport { position:static; }
+    /* Wrapped onto several rows the top bar is a third of a phone's height, so it scrolls away
+       with the page rather than staying put. The playing bar stays at the foot, or Play would be at the end of a long page. */
+    #transport-head { position:static; }
     /* Four tabs must fit a phone's width without the page scrolling sideways. */
     .tab { padding:10px 10px; }
     /* The lanes get the width: a narrower header, and the empty state uses all of it. */
@@ -829,32 +882,31 @@
     .fx-toggle:not(#compact), .fx-add:not(#compact), .fx-actions button:not(#compact) { min-height:28px; min-width:30px; }
     .mono-button:not(#compact) { min-height:28px; }
     .swatch:not(#compact) { width:30px; height:30px; }
+    .clip-actions-slot { min-height:calc(30px + 6px); }
   }
 </style>
 </head>
 <body>
 
-<div class="transport">
-  <!-- Two rows, in this order: the piece (tempo, time, input, edit, file) above, and below it the name, the Show control and the controls that move through it (Play and the rest). -->
+<div class="transport" id="transport-head">
+  <!-- The studio's name, how much it shows, and what acts on the session as a whole: input, edit, file. Playing it is in the bar at the foot of the page. -->
   <div class="transport-row" id="transport-top">
-  <div class="tgroup" id="group-time" role="group" aria-label="Tempo and time">
-      <span class="tempo" id="tempo-group">
-        <label for="tempo" class="visually-hidden">Tempo in beats per minute</label>
-        <input type="number" id="tempo" value="120" min="20" max="300" step="0.1">
-        <span style="color:var(--dim);font-size:12px">BPM</span>
-        <button id="tap-tempo" data-icon="tap" title="Tap this to the beat, four or five times, to set the tempo">Tap</button>
-        <span id="tap-said" class="visually-hidden" role="status"></span>
-      </span>
-      <span id="tempo-note" role="status" hidden style="color:var(--dim);font-size:13px">Tempo follows its lane</span>
-      <span class="tempo" id="signature-group">
-        <label for="signature" class="visually-hidden">Time signature, beats per bar over beat unit</label>
-        <input type="text" id="signature" value="4/4" size="4" inputmode="numeric" autocomplete="off" spellcheck="false">
-      </span>
-      <span class="position" id="position" aria-live="off" title="Bar and beat">1 . 1</span>
-      <span class="position" id="clock" aria-live="off" title="Minutes, seconds and tenths, from the tempo map">0:00.0</span>
+  <span class="brand">Jiggy</span>
+    <span class="tempo" id="show-group">
+      <label for="show-step">Show</label>
+      <select id="show-step" title="How much of the studio is drawn. Nothing is locked: choose any step at any time">
+        <option value="simple">Simple</option>
+        <option value="standard">Standard</option>
+        <option value="advanced">Advanced</option>
+      </select>
+    </span>
+  <div class="tgroup" id="group-view" role="group" aria-label="Sounds and help">
+      <button id="toggle-browser" data-icon="browser" type="button" aria-expanded="false" aria-controls="browser" title="Find and load plugins, open presets">Browser</button>
+      <button id="toggle-keys" data-icon="keys" type="button" title="List the keyboard shortcuts (F1)">Keys</button>
     </div>
   <div class="tgroup" id="group-input" role="group" aria-label="Input">
       <button id="record-midi" data-icon="recordMidi" aria-pressed="false" title="Play and keep what you play on a MIDI keyboard or the on-screen keys as MIDI clips, on the armed tracks or the selected one">Rec MIDI</button>
+      <button id="record-overdub" type="button" aria-pressed="false" title="Record MIDI into the clip a take meets, instead of a new clip on top of it, as Reaper's MIDI overdub">Overdub</button>
       <button id="midi-in" data-icon="midiIn" type="button" aria-pressed="false" title="Play a MIDI controller into the armed or selected track">MIDI in</button>
       <span id="midi-state" class="midi-state" role="status"></span>
       <button id="mic-in" data-icon="mic" type="button" aria-pressed="false" hidden title="Play a microphone into the selected track. Mute the track to record it without hearing it">Mic in</button>
@@ -865,8 +917,8 @@
       <button id="redo" data-icon="redo" title="Redo the last undone edit" disabled>Redo</button>
     </div>
   <div class="tgroup" id="group-file" role="group" aria-label="File">
-      <button id="save" data-icon="save" data-words title="Save this session as RDF">Save</button>
-      <button id="open" data-icon="open" data-words title="Open a saved session">Open</button>
+      <button id="save" data-icon="save" title="Save this session as RDF">Save</button>
+      <button id="open" data-icon="open" title="Open a saved session">Open</button>
       <button id="export" data-icon="download" title="Render the mix to a WAV file (the loop, when the loop is on)">Export</button>
       <button id="export-midi" data-icon="midiExport" title="Save the notes of every MIDI clip to a Standard MIDI file, one track each">Export MIDI</button>
       <button id="import-midi" data-icon="midiImport" title="Add the parts of a Standard MIDI file as new tracks">Import MIDI</button>
@@ -885,39 +937,7 @@
   <span id="net-state" class="midi-state" role="status"></span>
     <span class="level" role="group" aria-label="Output"><span class="meter" id="meter" role="img" aria-label="Output level"></span> <button type="button" id="clip" class="clip" hidden aria-label="The output clipped. Press to clear" title="The output clipped. Press to clear">Clip</button></span>
   </div>
-  <div class="transport-row" id="transport-bottom">
-  <span class="brand">Jiggy</span>
-    <span class="tempo" id="show-group">
-      <label for="show-step">Show</label>
-      <select id="show-step" title="How much of the studio is drawn. Nothing is locked: choose any step at any time">
-        <option value="simple">Simple</option>
-        <option value="standard">Standard</option>
-        <option value="advanced">Advanced</option>
-      </select>
-    </span>
-  <div class="tgroup" id="group-view" role="group" aria-label="Sounds and help">
-      <button id="toggle-browser" data-icon="browser" type="button" aria-expanded="false" aria-controls="browser" title="Find and load plugins, open presets">Browser</button>
-      <button id="toggle-keys" data-icon="keys" type="button" title="List the keyboard shortcuts (F1)">Keys</button>
-    </div>
-  <div class="tgroup" id="group-play" role="group" aria-label="Play">
-      <button id="rewind" data-icon="rewind" type="button" title="Go back to the start">Rewind</button>
-      <button id="play" data-icon="play" data-words aria-pressed="false">Play</button>
-      <button id="stop" data-icon="stop" data-words>Stop</button>
-      <button id="record" data-icon="record" data-words aria-pressed="false" title="Play and keep each track as an audio clip">Record</button>
-      <button id="loop" data-icon="loop" aria-pressed="false" title="Repeat the loop range while playing">Loop</button>
-      <button id="metronome" data-icon="click" type="button" aria-pressed="false" title="Click on every beat, louder on the first of a bar. Heard by you only: never in an export">Click</button>
-      <span class="tempo" id="count-in-group">
-        <label for="count-in" class="visually-hidden">Count-in before play, in bars</label>
-        <select id="count-in" title="Bars of click before the music starts">
-          <option value="0">No count-in</option>
-          <option value="1">Count in 1 bar</option>
-          <option value="2">Count in 2 bars</option>
-        </select>
-      </span>
-    </div>
-  </div>
 </div>
-
 <div id="recover" class="carry" role="status" hidden>
   <span id="recover-text"></span>
   <button id="recover-open" type="button">Recover it</button>
@@ -985,11 +1005,8 @@
   </section>
 
   <section class="stage" aria-label="Tracks and mixer">
+    <div class="stage-main">
     <p id="update-notice" class="note" role="status" hidden></p>
-    <!-- Plugin editors, a plugin's own interface in a sandboxed frame. Outside
-         the tabs and never rebuilt, because moving a frame in the document
-         reloads it, and the rack is rebuilt on every edit. -->
-    <section class="editors" id="editors" aria-label="Plugin editors" hidden></section>
     <p id="show-note" class="note" role="status" hidden>
       <span id="show-note-text"></span>
       <button type="button" id="show-note-raise"></button>
@@ -1098,6 +1115,13 @@
   <p class="note" id="bridge-status" role="status">Not connected.</p>
 </details>
     </div>
+    </div>
+    <!-- Plugin editors, a plugin's own interface in a sandboxed frame. Outside
+         the tabs and never rebuilt, because moving a frame in the document
+         reloads it, and the rack is rebuilt on every edit. After the tabs, so
+         the arrangement keeps the top of the page: beside it on a wide screen,
+         as a DAW floats a plugin window, and under it on a narrow one. -->
+    <section class="editors" id="editors" aria-label="Plugin editors" hidden></section>
   </section>
 </main>
 
@@ -1120,6 +1144,44 @@
     <a href="https://github.com/danja/jigdaw">GitHub</a>
   </nav>
 </footer>
+
+<div class="transport transport-dock" id="transport-dock">
+  <!-- At the foot of the page, as in Reaper: the controls that move through the piece, where it is, and its tempo and signature. -->
+  <div class="transport-row" id="transport-bottom">
+  <div class="tgroup" id="group-play" role="group" aria-label="Play">
+      <button id="rewind" data-icon="rewind" type="button" title="Go back to the start">Rewind</button>
+      <button id="play" data-icon="play" aria-pressed="false">Play</button>
+      <button id="stop" data-icon="stop">Stop</button>
+      <button id="record" data-icon="record" aria-pressed="false" title="Play and keep each track as an audio clip">Record</button>
+      <button id="loop" data-icon="loop" aria-pressed="false" title="Repeat the loop range while playing">Loop</button>
+      <button id="metronome" data-icon="click" type="button" aria-pressed="false" title="Click on every beat, louder on the first of a bar. Heard by you only: never in an export">Click</button>
+      <span class="tempo" id="count-in-group">
+        <label for="count-in" class="visually-hidden">Count-in before play, in bars</label>
+        <select id="count-in" title="Bars of click before the music starts">
+          <option value="0">No count-in</option>
+          <option value="1">Count in 1 bar</option>
+          <option value="2">Count in 2 bars</option>
+        </select>
+      </span>
+    </div>
+  <div class="tgroup" id="group-time" role="group" aria-label="Tempo and time">
+      <button type="button" class="position" id="position" title="Bar and beat. Click, or Ctrl or Cmd + J, to go to a position">1 . 1</button>
+      <span class="position" id="clock" aria-live="off" title="Minutes, seconds and tenths, from the tempo map">0:00.0</span>
+      <span class="tempo" id="tempo-group">
+        <label for="tempo" class="visually-hidden">Tempo in beats per minute</label>
+        <input type="number" id="tempo" value="120" min="20" max="300" step="0.1">
+        <span style="color:var(--dim);font-size:12px">BPM</span>
+        <button id="tap-tempo" data-icon="tap" title="Tap this to the beat, four or five times, to set the tempo">Tap</button>
+        <span id="tap-said" class="visually-hidden" role="status"></span>
+      </span>
+      <span id="tempo-note" role="status" hidden style="color:var(--dim);font-size:13px">Tempo follows its lane</span>
+      <span class="tempo" id="signature-group">
+        <label for="signature" class="visually-hidden">Time signature, beats per bar over beat unit</label>
+        <input type="text" id="signature" value="4/4" size="4" inputmode="numeric" autocomplete="off" spellcheck="false">
+      </span>
+    </div>
+  </div>
+</div>
 
 <script type="module" src="./app.bundle.js"></script>
 </body>

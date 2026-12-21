@@ -160,6 +160,18 @@ async function reopen (turtle, baseIRI = IRI) {
 }
 
 describe('a project survives being written and read back', () => {
+  it('keeps a clip\'s name, quotes and all, and writes none for a clip with no name', async () => {
+    const original = builtProject()
+    const clip = original.clips.find(c => c.kind === 'midi')
+    expect(writeProject(original, { iri: IRI })).not.toMatch(new RegExp(`<#${clip.id}>[^.]*rdfs:label`))
+    original.apply([{ op: 'setClip', id: clip.id, label: 'Drop "Johnny" Todd' }])
+    const turtle = writeProject(original, { iri: IRI })
+    const { project } = await reopen(turtle)
+    expect(project.clip(clip.id).label).toBe('Drop "Johnny" Todd')
+    const report = await (await shapeValidatorFromFile(resolve(root, 'vocabs/shapes.ttl'))).validate(await parseText(turtle, IRI))
+    expect(report.violations).toEqual([])
+  })
+
   it('keeps a clip\'s loop length, and writes nothing for a clip that does not loop', async () => {
     const original = builtProject()
     const clip = original.clips.find(c => c.kind === 'midi')
@@ -170,6 +182,16 @@ describe('a project survives being written and read back', () => {
     expect(project.clip(clip.id).loopBeats).toBe(1.5)
     original.apply([{ op: 'setClip', id: clip.id, loopBeats: null }])
     expect(writeProject(original, { iri: IRI })).not.toContain('loopBeats')
+  })
+
+  it('keeps an audio clip\'s loop length, which the shapes accept, and refuse at zero', async () => {
+    const original = builtProject()
+    original.apply([{ op: 'setClip', id: 'clip-3', loopBeats: 1.5 }])
+    const turtle = writeProject(original, { iri: IRI })
+    expect((await reopen(turtle)).project.clip('clip-3').loopBeats).toBe(1.5)
+    const validator = await shapeValidatorFromFile(resolve(root, 'vocabs/shapes.ttl'))
+    expect((await validator.validate(await parseText(turtle, IRI))).violations).toEqual([])
+    expect((await validator.validate(await parseText(turtle.replace('jig:loopBeats 1.5', 'jig:loopBeats 0.0'), IRI))).violations).toHaveLength(1)
   })
 
   it('keeps a launcher clip\'s scene, and writes none for a clip on the timeline', async () => {

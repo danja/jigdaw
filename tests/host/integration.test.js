@@ -127,6 +127,8 @@ suite('loading a real plugin end to end', () => {
 
     const before = entry.node.port.posted.length
     engine.setParameter(entry.id, 'mix', 0.75)
+    // Scheduled on the AudioParam, and read by the next quantum, as a real one is.
+    entry.node.render()
     expect(entry.node.parameters.get('mix').value).toBe(0.75)
     expect(entry.node.port.posted.length, 'a parameter was sent as a message').toBe(before)
   })
