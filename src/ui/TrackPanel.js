@@ -29,7 +29,7 @@ export function colorName (value) {
   return COLORS.find(c => c.value === value)?.name ?? (value ? value : 'None')
 }
 
-export function createTrackPanel (document, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
+export function createTrackPanel (document, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, onRender = null, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
   for (const [name, fn] of Object.entries({ onRename, onColor, onFolder, onMove, onDelete, onFreeze })) {
     if (typeof fn !== 'function') throw new Error(`createTrackPanel needs ${name}`)
   }
@@ -122,6 +122,10 @@ export function createTrackPanel (document, { onRename, onColor, onFolder, onMov
   freeze.textContent = 'Freeze track'
   freeze.title = 'Render this track as heard to an audio clip on a new track, and mute this one'
   freeze.addEventListener('click', () => onFreeze(trackId))
+  const render = document.createElement('button')
+  render.type = 'button'
+  render.textContent = 'Render to audio'
+  if (onRender) render.addEventListener('click', () => onRender(trackId))
 
   // A bus or folder's own level for its members: each moves by the same decibels (src/model/GroupChannel.js).
   // Left out unless the track has members, and unless the host can act on it.
@@ -167,7 +171,7 @@ export function createTrackPanel (document, { onRename, onColor, onFolder, onMov
 
   const actions = document.createElement('div')
   actions.className = 'track-actions track-main-actions'
-  actions.append(position, up, down, freeze, ...(onExportMidi ? [exportMidi] : []), remove)
+  actions.append(position, up, down, freeze, ...(onRender ? [render] : []), ...(onExportMidi ? [exportMidi] : []), remove)
   // Name and folder share one row, wrapping on a narrow dock; the actions follow, with Delete at the far end.
   const fields = document.createElement('div')
   fields.className = 'track-fields'

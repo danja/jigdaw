@@ -260,7 +260,7 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     const hasEditor = Boolean(profile?.ui && frameableOrigin(profile.ui.location, window.location.origin).ok)
     // The editor is the interface a person is shown first (contract 9.4 lets a host do that), and the generated panel is one
     // control away rather than a second copy of the same knobs beside it.
-    if (hasEditor && ctx.editors.firstOffer(node.id)) ctx.editors.open(node.id, profile, labelFor(node.id))
+    if (hasEditor && ctx.editors.firstOffer(node.id) && !ctx.document.querySelector('dialog.fx-editor[open]')) ctx.editors.open(node.id, profile, labelFor(node.id))
     if (hasEditor) {
       const open = ctx.editors.isOpen(node.id)
       const toggle = document.createElement('button')

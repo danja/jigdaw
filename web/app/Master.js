@@ -35,6 +35,7 @@ export function createMaster (ctx) {
   summary.element.hidden = true
   const fx = createFxList(ctx.document, {
     id: 'strip-master',
+    openEditor: true,
     onAdd: () => ctx.rack.addPluginTo(MASTER_TRACK),
     onRemove: nodeId => ctx.rack.removePlugin(nodeId),
     // The rack is built after the master, so each is looked up when pressed.

@@ -3,6 +3,7 @@
 // Loading a plugin from the page: by IRI, from search results or from a
 // collection, onto the track the Load onto menu names. A foreign plugin is
 // asked about first (contract section 12.4).
+import { inSignalOrder } from '../../src/ops/OpenProject.js'
 import { outputsOf, inputsOf, compatible } from '../../src/model/Endpoints.js'
 import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
 
@@ -74,7 +75,7 @@ export function createLoading (ctx) {
    * track with that id, after what is already on it, joined to it as any second plugin loaded onto a track is. Returns
    * `{ trackId, nodeId }` for what it loaded, or nothing when it did not load.
    */
-  async function loadPlugin (input, { newTrack = false, onto = null } = {}) {
+  async function loadPlugin (input, { newTrack = false, onto = null, replace = null, onError = null } = {}) {
     const d = await ctx.runtime.ensureRunning()
     const iri = new URL(input, document.baseURI).href
     log(`GET ${iri}`)
@@ -94,16 +95,16 @@ export function createLoading (ctx) {
     // pressed while this one fetches does not change where this one lands.
     const track = newTrack ? null : (onto ?? ctx.rack.targetTrack())
     // A Replace asked for first: this load swaps the plugin in, and is the end of that mode whether it works or not.
-    const replacing = newTrack || onto ? null : ctx.swap.target()
+    const replacing = replace ?? (newTrack || onto ? null : ctx.swap.target())
     if (replacing) {
-      ctx.swap.end()
+      if (!replace) ctx.swap.end()
       const swapped = await d.swapPlugin(replacing, iri)
-      if (!swapped.ok) { log(`${swapped.step ? `[${swapped.step}] ` : ''}${swapped.message}`, 'error'); return }
+      if (!swapped.ok) { onError?.(swapped.message); log(`${swapped.step ? `[${swapped.step}] ` : ''}${swapped.message}`, 'error'); return }
       log(`replaced with ${d.engineNode(swapped.nodeId)?.profile?.label ?? iri}`, 'ok')
       for (const note of swapped.dropped) log(note, 'info')
       ctx.rack.draw()
       ctx.expose()
-      return
+      return { nodeId: swapped.nodeId, trackId: track, dropped: swapped.dropped }
     }
     const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track } : {}) }
     let result = await d.addPlugin(iri, where)
@@ -122,6 +123,7 @@ export function createLoading (ctx) {
     }
 
     if (!result.ok) {
+      onError?.(result.message)
       log(`${result.step ? `[${result.step}] ` : ''}${result.message}`, 'error')
       return
     }
@@ -142,8 +144,9 @@ export function createLoading (ctx) {
     // Web Audio as an IndexSizeError in the middle of loading and left the slot
     // half drawn. Not chaining is the ordinary case here rather than a failure,
     // so it is not logged as one.
-    const nodes = d.project.nodes.filter(n => n.track === trackId)
-    const previous = nodes[nodes.length - 2]
+    // After a move the last node created may be in the middle of the chain.
+    const nodes = d.project.nodes.filter(n => n.track === trackId && n.id !== nodeId)
+    const previous = inSignalOrder(nodes, d.project.connections).at(-1)
     if (previous) {
       const from = outputsOf(d.engineNode(previous.id)?.profile)[0]
       const to = inputsOf(entry.profile).find(port => port.portSymbol === undefined)

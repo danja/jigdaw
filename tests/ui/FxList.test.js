@@ -165,3 +165,17 @@ describe('the menu on a plugin in the FX list', () => {
     expect(event.defaultPrevented).toBe(false)
   })
 })
+
+it('opens the editor even for an empty channel and reports the chain size after edits', () => {
+  let opened = 0
+  const fx = createFxList(document, {
+    id: 'master', openEditor: true, onAdd: () => { opened++ }, onRemove: () => {}
+  })
+  fx.update({ label: 'Master', plugins: [] })
+  expect(fx.toggle.getAttribute('aria-haspopup')).toBe('dialog')
+  click(fx.toggle)
+  expect(opened).toBe(1)
+  fx.update({ label: 'Master', plugins: [plugin('eq'), plugin('delay')] })
+  expect(fx.toggle.textContent).toBe('FX 2')
+  expect(fx.element.querySelectorAll('button')).toHaveLength(1)
+})

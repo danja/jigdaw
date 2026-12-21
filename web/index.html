@@ -73,6 +73,9 @@
              background:var(--raised); color:var(--fg,var(--fg)); padding:1.25rem; box-sizing:border-box; }
   .chooser::backdrop { background:rgba(0,0,0,.6); }
   .chooser h2 { font-size:1.1rem; margin:0 0 .5rem; }
+  .render-progress canvas { display:block; width:100%; height:auto; background:var(--bg); color:var(--accent); }
+  .render-progress button { min-height:44px; min-width:44px; }
+
   .sound-scroll { max-height:50vh; overflow:auto; margin:.5rem 0 1rem; }
   .sound-scroll h3 { margin:12px 0 0; font-size:13px; font-weight:600; letter-spacing:.4px; color:var(--dim); }
   .sound-list { list-style:none; margin:0; padding:0; }
@@ -185,6 +188,7 @@
   /* A group of related controls, named for a screen reader and kept together when the bar wraps. */
   .tgroup { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .transport-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  .selected-track-title { min-width:0; max-width:18rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
   /* The bar at the foot of the page, as Reaper has it: it stays on screen at the bottom while the page scrolls, with
      where the piece is in large figures beside Play, and its tempo and signature at the right. */
   .transport-dock { top:auto; bottom:0; border-bottom:0; border-top:1px solid var(--line); }
@@ -913,6 +917,44 @@
     html[data-step="simple"] .timeline-tools { gap:5px; }
     html[data-step="simple"] .timeline-tools button { padding:0 6px; }
   }
+  .fx-editor { width:min(66rem,96vw); max-width:96vw; padding:0; color:var(--fg); background:var(--panel);
+    border:1px solid var(--rule); border-radius:12px; box-shadow:0 12px 60px #0005; overflow:hidden; }
+  .fx-editor::backdrop { background:rgba(0,0,0,.6); }
+  .fx-heading, .fx-body, .fx-status { padding:1rem; }
+  .fx-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); }
+  .fx-editor h2, .fx-editor h3 { margin:0; text-transform:none; letter-spacing:normal; overflow-wrap:anywhere; }
+  .fx-editor h2 { font-size:1.2rem; color:var(--fg); }
+  .fx-editor h3 { margin-bottom:.75rem; font-size:1rem; }
+  .fx-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.25rem; background:var(--bg); }
+  .fx-chain, .fx-side { overflow:auto; max-height:60dvh; min-width:0; }
+  .fx-editor ol { padding:0; margin:0; list-style:decimal inside; }
+  .fx-editor ol li { background:var(--panel); padding:.75rem; border-radius:8px; }
+  .fx-editor li.current { border-color:var(--accent); }
+  .fx-editor .fx-name { display:inline; font-size:1rem; font-weight:600; }
+  .fx-editor .fx-actions { margin-top:.65rem; gap:.4rem; }
+  .fx-editor .fx-actions button { gap:3px; flex:none; }
+  .fx-editor .fx-actions .icon { width:1.1rem; }
+  .fx-editor .fx-actions :is(.fx-move-earlier,.fx-move-later) .icon { transform:rotate(90deg); }
+  .fx-editor .fx-remove { color:var(--err-ink); }
+  .fx-editor :is(.fx-done,.fx-choice,.fx-search,.fx-kind) { background:var(--panel); border:1px solid var(--line);
+    padding:.5rem .75rem; color:var(--fg); border-radius:6px; font:inherit; min-width:0; min-height:44px; }
+  .fx-editor :is(.fx-done,.fx-add,.fx-bypass[aria-pressed=true]) { background:var(--accent); color:var(--on-accent); font-weight:600; }
+  .fx-editor .fx-add { min-height:44px; }
+  .fx-editor .fx-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; }
+  .fx-editor :is(.fx-search,.fx-kind) { font-size:1rem; }
+  .fx-results { grid-column:1/-1; display:grid; gap:.35rem; }
+  .fx-choice { display:flex; justify-content:space-between; text-align:left; align-items:center; gap:1rem; overflow-wrap:anywhere; }
+  .fx-choice .fx-verb { font-weight:600; }
+  .fx-editor button:hover { border-color:var(--focus); cursor:pointer; }
+  .fx-editor :focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
+  .fx-editor .fx-status { padding-block:.6rem; color:var(--fg); overflow-wrap:anywhere; max-height:12dvh; overflow:auto; }
+  .fx-editor .fx-status:empty { display:none; }
+  @media (max-width:720px) {
+    .fx-body { grid-template-columns:minmax(0,1fr); max-height:65dvh; overflow:auto; padding:.75rem; gap:.75rem; }
+    .fx-chain, .fx-side { max-height:none; overflow:visible; }
+    .fx-editor .fx-picker { grid-template-columns:minmax(0,1fr); }
+    .fx-editor .fx-actions button { min-height:44px; }
+  }
 </style>
 </head>
 <body>
@@ -945,6 +987,7 @@
       <button id="undo" data-icon="undo" title="Undo the last edit" disabled>Undo</button>
       <button id="redo" data-icon="redo" title="Redo the last undone edit" disabled>Redo</button>
     </div>
+  <span id="selected-track-title" class="selected-track-title" aria-live="polite"></span>
   <div class="tgroup" id="group-file" role="group" aria-label="File">
       <button id="save" data-icon="save" title="Save this session as RDF">Save</button>
       <button id="open" data-icon="open" title="Open a saved session">Open</button>

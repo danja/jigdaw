@@ -95,3 +95,20 @@ describe('swapping neighbours in an audio chain', () => {
     expect(() => chainSwapChanges(p, 'fx1', 1, { passesAudio })).toThrow(/one track/)
   })
 })
+
+it.each(['t', 'master'])('keeps the input of %s on the first effect after moving and removing it', track => {
+  const p = new Project()
+  p.apply([
+    { op: 'addTrack', id: 't' },
+    ...['fx1', 'fx2'].map(id => ({ op: 'addNode', id, track, pluginIri: IRI })),
+    { op: 'addConnection', from: { node: 'fx1', portIndex: 0 }, to: { node: 'fx2', portIndex: 0 }, signalKind: AUDIO },
+    track === 'master' ? { op: 'setMaster', audioInput: 'fx1' } : { op: 'setTrack', id: track, audioInput: 'fx1' }
+  ])
+  const input = () => (track === 'master' ? p.master : p.track(track)).audioInput
+  p.apply(chainSwapChanges(p, 'fx2', -1, { passesAudio }))
+  expect(input()).toBe('fx2')
+  p.apply([{ op: 'removeNode', id: 'fx2', heal: true }])
+  expect(input()).toBe('fx1')
+  p.apply([{ op: 'removeNode', id: 'fx1', heal: true }])
+  expect(input()).toBeNull()
+})

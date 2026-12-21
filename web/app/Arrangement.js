@@ -72,6 +72,7 @@ export function createArrangement (ctx) {
 
   // Each is a request for one clip; the keys and the buttons below both make them.
   const handlers = {
+    onEditFx: trackId => ctx.rack.addPluginTo(trackId),
     // The loop handle on a clip, the Ctrl+L key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
     onRepeat: (id, lengthBeats) => edit([repeatClip(ctx.dispatcher.project.clip(id), lengthBeats)]),
     onStopRepeat: id => edit([{ op: 'setClip', id, loopBeats: null }]),
@@ -215,6 +216,7 @@ export function createArrangement (ctx) {
       field?.focus()
       field?.select()
     },
+    onRenderTrack: trackId => ctx.bounce.renderTrack(trackId),
     onDeleteTrack: trackId => ctx.dock.deleteTrack(trackId),
     // The same Op as Remove on the Plugins tab, healing the chain where the plugin stood.
     onRemoveNode: nodeId => {

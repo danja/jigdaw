@@ -10,6 +10,7 @@
 // both plugins take audio and give audio. Anything else has no single right rewiring and is refused
 // with the reason, since guessing would silently rewire a graph somebody built (the same restriction
 // Project.reorderNode and removeNode's heal keep).
+import { MASTER_TRACK } from '../model/ArrangementOps.js'
 import { isMidi } from '../engine/EventRouter.js'
 
 const audioOnly = connection => !isMidi(connection.signalKind)
@@ -57,5 +58,9 @@ export function chainSwapChanges (project, nodeId, delta, { passesAudio }) {
   if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b, middle.to.portIndex ?? 0, p.signalKind))
   additions.push(link(b, n ? n.from.portIndex ?? 0 : 0, a, p ? p.to.portIndex ?? 0 : 0, middle.signalKind))
   if (n) additions.push(link(a, middle.from.portIndex ?? 0, n.to.node, n.to.portIndex ?? 0, n.signalKind))
+  // The mix input is an endpoint too, although it is not an audio connection.
+  const track = project.node(a).track
+  if (track === MASTER_TRACK && project.master.audioInput === a) additions.push({ op: 'setMaster', audioInput: b })
+  if (project.track(track)?.audioInput === a) additions.push({ op: 'setTrack', id: track, audioInput: b })
   return [...removals, ...additions]
 }

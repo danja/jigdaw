@@ -24221,6 +24221,15 @@ var OPERATIONS = {
           outgoing.set(connection.signalKind, list);
         }
       }
+      const track = state.nodes.get(change.id).track;
+      const owner = track === MASTER_TRACK ? state.master : state.tracks.get(track);
+      if (owner?.audioInput === change.id) {
+        const audio = [...outgoing.values()].flat().filter((edge) => !isMidiSignal(edge.signalKind));
+        const next = audio[0]?.to;
+        if (audio.length === 1 && !next.portIndex && !next.portSymbol && !audio[0].from.portIndex && state.nodes.get(next.node)?.track === track) {
+          owner.audioInput = next.node;
+        }
+      }
       for (const [signalKind, before] of incoming) {
         const after = outgoing.get(signalKind) ?? [];
         if (before.length !== 1 || after.length !== 1) continue;
@@ -28942,6 +28951,9 @@ function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
   if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b, middle.to.portIndex ?? 0, p.signalKind));
   additions.push(link(b, n2 ? n2.from.portIndex ?? 0 : 0, a2, p ? p.to.portIndex ?? 0 : 0, middle.signalKind));
   if (n2) additions.push(link(a2, middle.from.portIndex ?? 0, n2.to.node, n2.to.portIndex ?? 0, n2.signalKind));
+  const track = project.node(a2).track;
+  if (track === MASTER_TRACK && project.master.audioInput === a2) additions.push({ op: "setMaster", audioInput: b });
+  if (project.track(track)?.audioInput === a2) additions.push({ op: "setTrack", id: track, audioInput: b });
   return [...removals, ...additions];
 }
 

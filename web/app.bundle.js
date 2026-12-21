@@ -21887,6 +21887,15 @@ var OPERATIONS = {
           outgoing.set(connection.signalKind, list);
         }
       }
+      const track2 = state.nodes.get(change.id).track;
+      const owner = track2 === MASTER_TRACK ? state.master : state.tracks.get(track2);
+      if (owner?.audioInput === change.id) {
+        const audio = [...outgoing.values()].flat().filter((edge) => !isMidiSignal(edge.signalKind));
+        const next = audio[0]?.to;
+        if (audio.length === 1 && !next.portIndex && !next.portSymbol && !audio[0].from.portIndex && state.nodes.get(next.node)?.track === track2) {
+          owner.audioInput = next.node;
+        }
+      }
       for (const [signalKind, before] of incoming) {
         const after = outgoing.get(signalKind) ?? [];
         if (before.length !== 1 || after.length !== 1) continue;
@@ -25137,6 +25146,8 @@ async function bounce({
   seconds,
   sampleRate = 48e3,
   onlyTrack = null,
+  directTrack = false,
+  onWaveform = null,
   alignTracks = true,
   OfflineContext = globalThis.OfflineAudioContext,
   AudioWorkletNode = globalThis.AudioWorkletNode,
@@ -25151,11 +25162,24 @@ async function bounce({
   if (onlyTrack !== null && !snapshot.tracks.some((t) => t.id === onlyTrack)) throw new Error(`no such track: ${onlyTrack}`);
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM;
   const context = new OfflineContext({ numberOfChannels: 2, length: frames, sampleRate });
-  const engine = new Engine({ context, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
+  const output = directTrack ? context.createGain() : null;
+  const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
   const dispatcher = new OpDispatcher({ engine, alignTracks });
   const opened = await openProject(dispatcher, { changes: changesFor(snapshot) });
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join("; ")}`);
-  if (onlyTrack !== null) {
+  if (directTrack) {
+    const done = dispatcher.apply([
+      ...dispatcher.project.tracks.map((t) => ({
+        op: "setTrackChannel",
+        track: t.id,
+        soloed: false,
+        muted: t.id === onlyTrack ? false : t.channel.muted
+      })),
+      { op: "setTransport", loopEnabled: false }
+    ]);
+    if (!done.ok) throw new Error(done.message);
+    engine.trackTap(onlyTrack).connect(context.destination);
+  } else if (onlyTrack !== null) {
     const edits = [
       ...dispatcher.project.tracks.map((t) => ({ op: "setTrackChannel", track: t.id, muted: t.id !== onlyTrack ? true : false })),
       { op: "setMaster", gain: 1, pan: 0, muted: false },
@@ -25196,15 +25220,51 @@ async function bounce({
   scheduler.start(0);
   tick(0);
   const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1e3, sampleRate);
+  const preview = onWaveform && waveformPreview(context, engine.trackTap(onlyTrack), frames, onWaveform);
+  let progressError;
   for (const time of times) {
     context.suspend(time).then(() => {
-      tick(time);
-      onProgress(time / (frames / sampleRate));
-      context.resume();
+      try {
+        tick(time);
+        if (!progressError) {
+          if (preview) preview(Math.round(time * sampleRate));
+          onProgress(time / (frames / sampleRate));
+        }
+      } catch (error2) {
+        progressError ??= error2;
+      } finally {
+        context.resume();
+      }
     });
   }
   const buffer = await context.startRendering();
+  if (progressError) throw progressError;
   return { buffer, seconds: frames / sampleRate, errors };
+}
+function waveformPreview(context, tap, total, report) {
+  const splitter = context.createChannelSplitter(2);
+  tap.connect(splitter);
+  const analysers = [0, 1].map((channel) => {
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 32768;
+    splitter.connect(analyser, channel);
+    return analyser;
+  });
+  const bins = new Float32Array(400);
+  const samples = new Float32Array(analysers[0].fftSize);
+  let previous = 0;
+  return (frame) => {
+    const count = Math.min(samples.length, frame - previous);
+    for (const analyser of analysers) {
+      analyser.getFloatTimeDomainData(samples);
+      for (let i2 = 0; i2 < count; i2++) {
+        const bin = Math.floor((frame - count + i2) * bins.length / total);
+        bins[bin] = Math.max(bins[bin], Math.abs(samples[samples.length - count + i2]));
+      }
+    }
+    previous = frame;
+    report(bins, frame / total);
+  };
 }
 function bounceSeconds(project, transport2, { tailSeconds = 2, minimumBars = 4 } = {}) {
   const beatsPerBar = project.transport.beatsPerBar;
@@ -25388,6 +25448,78 @@ async function readZip(input) {
   return files;
 }
 
+// web/app/RenderProgress.js
+function openRenderProgress(document2, label) {
+  const dialog = document2.createElement("dialog");
+  dialog.className = "chooser render-progress";
+  dialog.setAttribute("aria-labelledby", "render-heading");
+  const heading = document2.createElement("h2");
+  heading.id = "render-heading";
+  heading.textContent = `Render ${label} to audio`;
+  heading.tabIndex = -1;
+  const canvas = document2.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 144;
+  canvas.setAttribute("aria-hidden", "true");
+  const status = document2.createElement("p");
+  status.setAttribute("role", "status");
+  status.textContent = "Preparing offline render\u2026";
+  const done = document2.createElement("button");
+  done.type = "button";
+  done.textContent = "Done";
+  done.hidden = true;
+  done.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => {
+    if (done.hidden) event.preventDefault();
+  });
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.append(heading, canvas, status, done);
+  document2.body.append(dialog);
+  dialog.showModal();
+  heading.focus();
+  const drawing = canvas.getContext("2d");
+  const accent = document2.defaultView.getComputedStyle(canvas).color;
+  let percent = -1;
+  function draw2(peaks, ratio) {
+    const { width, height } = canvas;
+    const rendered = width * ratio;
+    drawing.clearRect(0, 0, width, height);
+    drawing.fillStyle = accent;
+    drawing.fillRect(0, height / 2, rendered, 1);
+    const step = width / peaks.length;
+    for (let i2 = 0; i2 * step < rendered; i2++) {
+      const amplitude = Math.min(1, peaks[i2]) * (height / 2 - 2);
+      drawing.fillRect(i2 * step, height / 2 - amplitude, step, amplitude * 2);
+    }
+  }
+  return {
+    update(peaks, ratio) {
+      draw2(peaks, ratio);
+      const next = Math.floor(ratio * 10) * 10;
+      if (next !== percent) {
+        percent = next;
+        status.textContent = `Rendering\u2026 ${percent}%`;
+      }
+    },
+    finish(message, buffer = null) {
+      if (buffer) {
+        const peaks = new Float32Array(400);
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+          const samples = buffer.getChannelData(channel);
+          for (let i2 = 0; i2 < samples.length; i2++) {
+            const bin = Math.floor(i2 * peaks.length / samples.length);
+            peaks[bin] = Math.max(peaks[bin], Math.abs(samples[i2]));
+          }
+        }
+        draw2(peaks, 1);
+      }
+      status.textContent = message;
+      done.hidden = false;
+      done.focus();
+    }
+  };
+}
+
 // web/app/Bounce.js
 var TAIL_SECONDS = 2;
 async function sha256hex(bytes) {
@@ -25410,7 +25542,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
       getChannelData: (channel) => buffer.getChannelData(channel).subarray(start)
     };
   }
-  async function render({ onlyTrack = null, announce = true, range = null } = {}) {
+  async function render({ onlyTrack = null, announce = true, range = null, directTrack = false, onWaveform = null } = {}) {
     if (busy) throw new Error("a render is already running");
     busy = true;
     try {
@@ -25428,6 +25560,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
         seconds,
         sampleRate: ctx2.engine.context.sampleRate,
         onlyTrack,
+        directTrack,
+        onWaveform,
         alignTracks: d.alignTracks ?? true,
         onProgress: (ratio) => {
           const percent = Math.floor(ratio * 10) * 10;
@@ -25513,7 +25647,52 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
     log2(`froze ${label} into "${label} (frozen)"; the original is muted, not removed. Undo brings it back`, "ok");
     return { frozen, iri: iri5, seconds };
   }
-  return { render, exportWav, exportStems, freezeTrack, get busy() {
+  async function renderTrack(trackId) {
+    const project = ctx2.dispatcher?.project;
+    const track2 = project?.track(trackId);
+    if (!track2 || busy || stemming) {
+      log2(track2 ? "A render is already running." : "The track is no longer available.", "error");
+      return;
+    }
+    const label = ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2));
+    const progress = openRenderProgress(ctx2.document, label);
+    const revision = project.revision;
+    const timing = ctx2.dispatcher.transport();
+    try {
+      const { buffer, seconds, errors } = await render({
+        onlyTrack: trackId,
+        directTrack: true,
+        announce: false,
+        onWaveform: progress.update
+      });
+      if (errors.length) throw new Error(errors[0]);
+      const bytes = wavOf(buffer);
+      const iri5 = ctx2.media.iriFor(await sha256hex(bytes), "wav");
+      if (ctx2.dispatcher.project !== project || project.revision !== revision) {
+        throw new Error("The project changed during rendering. Render the track again to use the new version.");
+      }
+      ctx2.media.put(iri5, bytes, "audio/wav");
+      const id = project.nextId("track");
+      const renderedLabel = `${label} (audio)`;
+      const result = ctx2.dispatcher.apply([
+        { op: "addTrack", id, label: renderedLabel, channel: { soloed: track2.channel.soloed } },
+        { op: "addClip", track: id, kind: "audio", startBeat: 0, lengthBeats: timing.beatAtSeconds(seconds), source: iri5, offsetSeconds: 0 },
+        { op: "setTrackChannel", track: trackId, muted: true, soloed: false }
+      ]);
+      if (!result.ok) throw new Error(result.message);
+      const order = project.orderedTracks;
+      const after = order.findIndex((t) => t.id === trackId) + 1;
+      project.moveTrack(id, after - order.findIndex((t) => t.id === id));
+      const { folder } = project.trackLayout(trackId);
+      if (folder) project.setTrackLayout(id, { folder });
+      progress.finish(`Added ${renderedLabel} below ${label} and muted the original.`, buffer);
+    } catch (error2) {
+      const message = `Render failed. ${error2.message}`;
+      log2(message, "error");
+      progress.finish(message);
+    }
+  }
+  return { render, exportWav, exportStems, freezeTrack, renderTrack, get busy() {
     return busy || stemming;
   } };
 }
@@ -31583,6 +31762,9 @@ function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
   if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b, middle.to.portIndex ?? 0, p.signalKind));
   additions.push(link(b, n2 ? n2.from.portIndex ?? 0 : 0, a2, p ? p.to.portIndex ?? 0 : 0, middle.signalKind));
   if (n2) additions.push(link(a2, middle.from.portIndex ?? 0, n2.to.node, n2.to.portIndex ?? 0, n2.signalKind));
+  const track2 = project.node(a2).track;
+  if (track2 === MASTER_TRACK && project.master.audioInput === a2) additions.push({ op: "setMaster", audioInput: b });
+  if (project.track(track2)?.audioInput === a2) additions.push({ op: "setTrack", id: track2, audioInput: b });
   return [...removals, ...additions];
 }
 
@@ -33275,7 +33457,7 @@ function createMeter(document2, { label, bars = 12 } = {}) {
 }
 
 // src/ui/FxList.js
-function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = null }) {
+function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = null, embedded = false, openEditor = false }) {
   const { onBypass = null, onMove = null, onReplace = null, onShow = null } = actions;
   if (typeof onAdd !== "function") throw new Error("createFxList needs onAdd");
   if (typeof onRemove !== "function") throw new Error("createFxList needs onRemove");
@@ -33288,12 +33470,28 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
   toggle.textContent = "FX";
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", `${id}-fx-list`);
+  if (openEditor) {
+    toggle.removeAttribute("aria-expanded");
+    toggle.removeAttribute("aria-controls");
+    toggle.setAttribute("aria-haspopup", "dialog");
+    toggle.addEventListener("click", onAdd);
+    element.append(toggle);
+    return {
+      element,
+      toggle,
+      update({ label, plugins }) {
+        toggle.textContent = plugins.length ? `FX ${plugins.length}` : "FX";
+        toggle.setAttribute("aria-label", `Edit FX chain for ${label}, ${plugins.length} plugins`);
+        toggle.title = toggle.getAttribute("aria-label");
+      }
+    };
+  }
   const region = document2.createElement("div");
   region.className = "fx-list";
   region.id = `${id}-fx-list`;
   region.setAttribute("role", "group");
-  region.hidden = true;
-  const list = document2.createElement("ul");
+  region.hidden = !embedded;
+  const list = document2.createElement(embedded ? "ol" : "ul");
   const add = document2.createElement("button");
   add.type = "button";
   add.className = "fx-add";
@@ -33308,7 +33506,9 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
     toggle.setAttribute("aria-expanded", String(open));
     region.hidden = !open;
   });
-  element.append(toggle, region);
+  if (embedded) element.append(region);
+  else element.append(toggle, region);
+  const focusList = () => (embedded ? add : toggle).focus();
   return {
     element,
     toggle,
@@ -33323,6 +33523,8 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
       toggle.textContent = plugins.length > 0 ? `FX ${plugins.length}` : "FX";
       list.replaceChildren(...plugins.map((plugin) => {
         const item = document2.createElement("li");
+        item.dataset.node = plugin.id;
+        if (embedded) item.tabIndex = -1;
         const name2 = document2.createElement("span");
         name2.className = "fx-name";
         name2.textContent = plugin.label;
@@ -33349,7 +33551,8 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
             const b = button(`move-${text}`, `Move ${text}`, () => {
               onMove(plugin.id, delta);
               const again = region.querySelector(`#${id}-fx-move-${text}-${plugin.id}`) ?? region.querySelector(`#${id}-fx-move-${text === "earlier" ? "later" : "earlier"}-${plugin.id}`);
-              (again ?? toggle).focus();
+              if (again) again.focus();
+              else focusList();
             });
             setIcon(document2, b, icon, `Move ${plugin.label} ${text} on ${label}`);
           }
@@ -33364,9 +33567,18 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
         }
         const remove = button("remove", "Remove", () => {
           onRemove(plugin.id);
-          toggle.focus();
+          focusList();
         });
         remove.setAttribute("aria-label", `Remove ${plugin.label} from ${label}`);
+        if (embedded) {
+          for (const b of buttons) {
+            if (b.dataset.icon) {
+              const words2 = document2.createElement("span");
+              words2.textContent = { bypass: "Bypass", earlier: "Up", later: "Down", replace: "Replace" }[b.dataset.icon];
+              b.append(words2);
+            }
+          }
+        }
         const row = document2.createElement("div");
         row.className = "fx-actions";
         row.append(...buttons);
@@ -33386,7 +33598,7 @@ function createFxList(document2, { id, onAdd, onRemove, actions = {}, menu = nul
             "-",
             { label: "Remove", danger: true, run: () => {
               onRemove(plugin.id);
-              toggle.focus();
+              focusList();
             } }
           ]);
         }
@@ -33403,7 +33615,7 @@ function mixable(track2, nodes, audioOutputsOf) {
   if (onTrack.length === 0) return true;
   return onTrack.some((n2) => (audioOutputsOf(n2.id) ?? 1) > 0);
 }
-function createMixer(document2, { onChange, onAddPlugin, onRemovePlugin, fxActions = {}, menu = null }) {
+function createMixer(document2, { onChange, onAddPlugin, onRemovePlugin, fxActions = {}, menu = null, editFx = false }) {
   if (typeof onChange !== "function") throw new Error("createMixer needs an onChange");
   if (typeof onAddPlugin !== "function") throw new Error("createMixer needs an onAddPlugin");
   if (typeof onRemovePlugin !== "function") throw new Error("createMixer needs an onRemovePlugin");
@@ -33442,6 +33654,7 @@ function createMixer(document2, { onChange, onAddPlugin, onRemovePlugin, fxActio
           onAdd: () => onAddPlugin(track2.id),
           onRemove: onRemovePlugin,
           actions: fxActions,
+          openEditor: editFx,
           menu
         });
         wrapper.append(heading, strip.element, fx.element);
@@ -35031,7 +35244,7 @@ function createSlots(ctx2, { panels, keyboards, redraw: slots_redraw, forgetNode
       header.append(move);
     }
     const hasEditor = Boolean(profile?.ui && frameableOrigin(profile.ui.location, window2.location.origin).ok);
-    if (hasEditor && ctx2.editors.firstOffer(node.id)) ctx2.editors.open(node.id, profile, labelFor(node.id));
+    if (hasEditor && ctx2.editors.firstOffer(node.id) && !ctx2.document.querySelector("dialog.fx-editor[open]")) ctx2.editors.open(node.id, profile, labelFor(node.id));
     if (hasEditor) {
       const open = ctx2.editors.isOpen(node.id);
       const toggle = document2.createElement("button");
@@ -35185,6 +35398,7 @@ function kindOf3(connection) {
 var kindsOf = (ports) => [...new Set(ports.filter((p) => p.portSymbol === void 0).map((p) => isMidiSignal(p.kind) ? "MIDI" : "audio"))];
 var join = (list) => list.length <= 1 ? list.join("") : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
 function describeChain(project, trackId, { profileOf, labelOf, failedOf, trackLabelOf }) {
+  const nameOfTrack = (id) => id === MASTER_TRACK ? "Master" : trackLabelOf(id);
   const track2 = project.track(trackId);
   const onTrack = project.nodes.filter((n2) => n2.track === trackId);
   const ids = new Set(onTrack.map((n2) => n2.id));
@@ -35199,7 +35413,7 @@ function describeChain(project, trackId, { profileOf, labelOf, failedOf, trackLa
         toNode: c3.to.node,
         toLabel: labelOf(c3.to.node),
         toTrack: target2?.track ?? null,
-        toTrackLabel: target2 ? trackLabelOf(target2.track) : null,
+        toTrackLabel: target2 ? nameOfTrack(target2.track) : null,
         other: Boolean(target2) && target2.track !== trackId,
         parameter: c3.to.portSymbol ?? null
       };
@@ -35212,7 +35426,7 @@ function describeChain(project, trackId, { profileOf, labelOf, failedOf, trackLa
         fromNode: c3.from.node,
         fromLabel: labelOf(c3.from.node),
         fromTrack: source?.track ?? null,
-        fromTrackLabel: source ? trackLabelOf(source.track) : null
+        fromTrackLabel: source ? nameOfTrack(source.track) : null
       };
     });
     return {
@@ -35288,6 +35502,7 @@ function createRack(ctx2) {
       if (!result.ok) log2(result.message, "error");
     },
     menu: ctx2.menu,
+    editFx: true,
     onAddPlugin: (trackId) => addPluginTo(trackId),
     onRemovePlugin: (nodeId) => removePlugin(nodeId),
     fxActions
@@ -35303,9 +35518,10 @@ function createRack(ctx2) {
         const profile = ctx2.dispatcher.engineNode(id)?.profile;
         return (profile?.audioInputs ?? 0) > 0 && (profile?.audioOutputs ?? 0) > 0;
       };
-      editNode(chainSwapChanges(ctx2.dispatcher.project, nodeId, delta, { passesAudio }));
+      return editNode(chainSwapChanges(ctx2.dispatcher.project, nodeId, delta, { passesAudio }));
     } catch (error2) {
       log2(error2.message, "error");
+      return { ok: false, message: error2.message };
     }
   }
   function showPlugin(nodeId) {
@@ -35338,6 +35554,7 @@ function createRack(ctx2) {
       forgetNode(nodeId);
       log2(`removed ${node?.label ?? nodeId}`);
     }
+    return result;
   }
   const dockPanels = /* @__PURE__ */ new Map();
   const forgetNode = (id) => {
@@ -35591,9 +35808,9 @@ function createRack(ctx2) {
       loadTarget = null;
     },
     /** The control panel of a node for the dock, a second one beside the Plugins tab's own; null where the plugin has no profile. */
-    panelFor(node) {
+    panelFor(node, cache = dockPanels, scope = `dock-panel-${node.id}`) {
       const profile = ctx2.dispatcher.engineNode(node.id)?.profile;
-      return profile ? slots.panelFor(node, profile, dockPanels, `dock-panel-${node.id}`).element : null;
+      return profile ? slots.panelFor(node, profile, cache, scope).element : null;
     },
     /** The track the Load onto menu names, or null for a new one. */
     targetTrack() {
@@ -36530,7 +36747,7 @@ function trackKind(project, track2, profileOf) {
 var TRACK_KIND_LABELS = Object.freeze({ bus: "Bus", instrument: "Instrument", midi: "MIDI", audio: "Audio" });
 
 // src/ui/TrackHeader.js
-function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, onDeleteTrack = null, menu = null }) {
+function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, onRenderTrack = null, onDeleteTrack = null, menu = null }) {
   for (const [name3, fn] of Object.entries({ onSelect, onAdd, onAddAudio, onChannel, onMove, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTrackHeader needs ${name3}`);
   }
@@ -36600,6 +36817,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
         ...onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: "Taller lane", hint: "Page Up", run: () => onSizeStep(id, 1) }] : [],
         ...onSizeStep && sizeAt > 0 ? [{ label: "Shorter lane", hint: "Page Down", run: () => onSizeStep(id, -1) }] : [],
         ...onDuplicateTrack ? ["-", { label: "Duplicate track", hint: "Ctrl+D", run: () => onDuplicateTrack(id) }] : [],
+        ...onRenderTrack ? [{ label: "Render to audio", run: () => onRenderTrack(id) }] : [],
         ...onDeleteTrack ? [{ label: "Delete track", danger: true, run: () => onDeleteTrack(id) }] : []
       ];
     });
@@ -36680,7 +36898,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
   fx.className = "strip-toggle head-fx";
   fx.id = `head-${id}-fx`;
   fx.textContent = "FX";
-  fx.setAttribute("aria-pressed", "false");
+  if (fxDialog) fx.setAttribute("aria-haspopup", "dialog");
   fx.hidden = true;
   fx.addEventListener("click", () => onFx(id));
   const routing = document2.createElement("p");
@@ -36730,7 +36948,10 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
       add.setAttribute("aria-label", `Add a MIDI clip to ${label} at ${where2}`);
       addAudio.setAttribute("aria-label", `Add an audio file to ${label} at ${where2}`);
       duplicate.setAttribute("aria-label", `Duplicate ${label} with its plugins`);
-      mix.hidden = !mixable2;
+      mix.hidden = !mixable2 && !fxDialog;
+      if (fxDialog) {
+        for (const control of [mute, solo, level.label, pan.label]) control.hidden = !mixable2;
+      }
       mute.setAttribute("aria-pressed", String(Boolean(channel.muted)));
       solo.setAttribute("aria-pressed", String(Boolean(channel.soloed)));
       mute.setAttribute("aria-label", `Mute ${label}`);
@@ -36742,11 +36963,14 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
         control.show(channel[key]);
         control.input.setAttribute("aria-label", `${key === "gain" ? "Level" : "Pan"}, ${label}`);
       }
-      fx.hidden = fxCount === 0;
-      fx.setAttribute("aria-pressed", String(fxShown));
-      fx.setAttribute("aria-label", `${fxShown ? "Hide" : "Show"} the plugins of ${label}`);
+      fx.hidden = !fxDialog && fxCount === 0;
+      if (fxDialog) fx.setAttribute("aria-label", `Edit FX chain for ${label}, ${fxCount} plugins`);
+      else {
+        fx.setAttribute("aria-pressed", String(fxShown));
+        fx.setAttribute("aria-label", `${fxShown ? "Hide" : "Show"} the plugins of ${label}`);
+      }
       fx.title = fx.getAttribute("aria-label");
-      silent.hidden = !isSilent;
+      silent.hidden = !isSilent || !mixable2;
       routing.hidden = routed === null;
       routing.textContent = routed ?? "";
       arm.hidden = !canArm;
@@ -37446,7 +37670,7 @@ var COLORS = Object.freeze([
 function colorName(value2) {
   return COLORS.find((c3) => c3.value === value2)?.name ?? (value2 ? value2 : "None");
 }
-function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
+function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, onRender = null, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
   for (const [name3, fn] of Object.entries({ onRename, onColor, onFolder, onMove, onDelete, onFreeze })) {
     if (typeof fn !== "function") throw new Error(`createTrackPanel needs ${name3}`);
   }
@@ -37539,6 +37763,10 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
   freeze.textContent = "Freeze track";
   freeze.title = "Render this track as heard to an audio clip on a new track, and mute this one";
   freeze.addEventListener("click", () => onFreeze(trackId));
+  const render = document2.createElement("button");
+  render.type = "button";
+  render.textContent = "Render to audio";
+  if (onRender) render.addEventListener("click", () => onRender(trackId));
   const group = document2.createElement("div");
   group.className = "track-actions";
   group.setAttribute("role", "group");
@@ -37577,7 +37805,7 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
   exportMidi.hidden = true;
   const actions = document2.createElement("div");
   actions.className = "track-actions track-main-actions";
-  actions.append(position2, up, down, freeze, ...onExportMidi ? [exportMidi] : [], remove);
+  actions.append(position2, up, down, freeze, ...onRender ? [render] : [], ...onExportMidi ? [exportMidi] : [], remove);
   const fields = document2.createElement("div");
   fields.className = "track-fields";
   fields.append(nameLabel, folderLabel);
@@ -38664,7 +38892,7 @@ function createLaneResize(document2, { lane, onCommit, onReset }) {
 
 // src/ui/Timeline.js
 var MIN_BAR_LINE_GAP_PX = 8;
-function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onRenameClip = null, onDrawCopy = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, onRenderTrack = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onRenameClip = null, onDrawCopy = null, onEditFx = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name2, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTimeline needs ${name2}`);
   }
@@ -38928,11 +39156,13 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
           onArmSource,
           onDuplicateTrack,
           onGrip: dragTrack,
-          onFx: toggleFx,
+          onFx: onEditFx ?? toggleFx,
+          fxDialog: Boolean(onEditFx),
           onExpand: onExpandTrack,
           onSizeStep,
           onExtend: extendTrackSelection,
           onEdit: onEditTrack,
+          onRenderTrack,
           onDeleteTrack,
           menu,
           onSelect: (id, { toggle }) => {
@@ -40653,6 +40883,7 @@ function createArrangement(ctx2) {
   let pendingAudio = null;
   const waveformsRequested = /* @__PURE__ */ new Set();
   const handlers = {
+    onEditFx: (trackId) => ctx2.rack.addPluginTo(trackId),
     // The loop handle on a clip, the Ctrl+L key and the menu: the same one change (src/model/ClipLoop.js), so one undo takes back a repeat.
     onRepeat: (id, lengthBeats) => edit([repeatClip(ctx2.dispatcher.project.clip(id), lengthBeats)]),
     onStopRepeat: (id) => edit([{ op: "setClip", id, loopBeats: null }]),
@@ -40821,6 +41052,7 @@ function createArrangement(ctx2) {
       field?.focus();
       field?.select();
     },
+    onRenderTrack: (trackId) => ctx2.bounce.renderTrack(trackId),
     onDeleteTrack: (trackId) => ctx2.dock.deleteTrack(trackId),
     // The same Op as Remove on the Plugins tab, healing the chain where the plugin stood.
     onRemoveNode: (nodeId) => {
@@ -42059,6 +42291,7 @@ function createDockPanel(ctx2) {
     onGroupPan: (id, amount) => shift(describePanShift, amount, groupMembers(ctx2.dispatcher.project, id)),
     onExportMidi: (id) => exportMidi([id]),
     onMove: (id, delta) => ctx2.dispatcher.project.moveTrack(id, delta),
+    onRender: (id) => ctx2.bounce.renderTrack(id),
     onFreeze: (id) => {
       ctx2.bounce.freezeTrack(id).catch((error2) => log2(error2.message, "error"));
     },
@@ -42087,6 +42320,8 @@ function createDockPanel(ctx2) {
     const only = selection.size === 1 ? selection.ids[0] : null;
     const clip = selection.kind === "clip" && only ? project?.clip(only) : null;
     const track2 = selection.kind === "track" && only ? project?.track(only) : null;
+    const title = document2.getElementById("selected-track-title");
+    if (title) title.textContent = track2 ? trackLabel(track2) : "";
     if (clip?.kind === "midi") {
       if (arrangement.rollClipId !== clip.id) arrangement.showInRoll(clip.id);
       dock.show("midi", `Editor: MIDI clip on ${trackLabel(project.track(clip.track))}`);
@@ -42485,7 +42720,7 @@ function askConsent(document2, request) {
 }
 function createLoading(ctx2) {
   const { document: document2, log: log2 } = ctx2;
-  async function loadPlugin(input, { newTrack = false, onto = null } = {}) {
+  async function loadPlugin(input, { newTrack = false, onto = null, replace = null, onError = null } = {}) {
     const d = await ctx2.runtime.ensureRunning();
     const iri5 = new URL(input, document2.baseURI).href;
     log2(`GET ${iri5}`);
@@ -42496,11 +42731,12 @@ function createLoading(ctx2) {
       foreign = seen?.kind === "foreign";
     }
     const track2 = newTrack ? null : onto ?? ctx2.rack.targetTrack();
-    const replacing = newTrack || onto ? null : ctx2.swap.target();
+    const replacing = replace ?? (newTrack || onto ? null : ctx2.swap.target());
     if (replacing) {
-      ctx2.swap.end();
+      if (!replace) ctx2.swap.end();
       const swapped = await d.swapPlugin(replacing, iri5);
       if (!swapped.ok) {
+        onError?.(swapped.message);
         log2(`${swapped.step ? `[${swapped.step}] ` : ""}${swapped.message}`, "error");
         return;
       }
@@ -42508,7 +42744,7 @@ function createLoading(ctx2) {
       for (const note of swapped.dropped) log2(note, "info");
       ctx2.rack.draw();
       ctx2.expose();
-      return;
+      return { nodeId: swapped.nodeId, trackId: track2, dropped: swapped.dropped };
     }
     const where2 = { ...foreign ? { foreign: true } : {}, ...track2 ? { track: track2 } : {} };
     let result = await d.addPlugin(iri5, where2);
@@ -42521,14 +42757,15 @@ function createLoading(ctx2) {
       result = await d.addPlugin(iri5, { ...where2, foreign: true });
     }
     if (!result.ok) {
+      onError?.(result.message);
       log2(`${result.step ? `[${result.step}] ` : ""}${result.message}`, "error");
       return;
     }
     const { nodeId, entry, trackId } = result;
     log2(`loaded ${entry.profile.label}`, "ok");
     ctx2.rack.loadedOnto(trackId);
-    const nodes = d.project.nodes.filter((n2) => n2.track === trackId);
-    const previous = nodes[nodes.length - 2];
+    const nodes = d.project.nodes.filter((n2) => n2.track === trackId && n2.id !== nodeId);
+    const previous = inSignalOrder(nodes, d.project.connections).at(-1);
     if (previous) {
       const from = outputsOf(d.engineNode(previous.id)?.profile)[0];
       const to = inputsOf(entry.profile).find((port) => port.portSymbol === void 0);
@@ -43264,6 +43501,215 @@ function createLoops(ctx2) {
   return { open, isOpen };
 }
 
+// web/app/FxEditor.js
+function openFxEditor(ctx2, trackId) {
+  const { document: document2, dispatcher, rack, menu } = ctx2;
+  const { project } = dispatcher;
+  const make = (tag, cls, text) => {
+    const el = document2.createElement(tag);
+    el.className = cls;
+    if (text) el.textContent = text;
+    return el;
+  };
+  const dialog = make("dialog", "fx-editor");
+  const header = make("header", "fx-heading");
+  const title = make("h2", "fx-title");
+  title.id = "fx-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+  const close = make("button", "fx-done", "Done");
+  close.onclick = () => dialog.close();
+  header.append(title, close);
+  const body = make("div", "fx-body");
+  const chain = make("section", "fx-chain");
+  const empty = make("p", "note", "No plugins on this track.");
+  const side = make("section", "fx-side");
+  const heading = make("h3", "fx-mode");
+  const picker = make("div", "fx-picker");
+  const input = make("input", "fx-search");
+  input.type = "search";
+  input.placeholder = "Search plugins";
+  input.setAttribute("aria-label", input.placeholder);
+  const kind = make("select", "fx-kind");
+  kind.setAttribute("aria-label", "Plugin type");
+  for (const [value2, label] of [["AudioEffect", "Effects"], ["Instrument", "Instruments"], ["", "All plugins"]]) {
+    const option = make("option", "", label);
+    option.value = value2;
+    kind.append(option);
+  }
+  const results = make("div", "fx-results");
+  const controls = make("div", "fx-controls");
+  const status = make("div", "fx-status");
+  status.setAttribute("role", "status");
+  const panels = /* @__PURE__ */ new Map();
+  let selected = null;
+  let replacing = null;
+  let request = 0;
+  let busy = false;
+  let previous = "";
+  let timer;
+  function report(result, message) {
+    status.textContent = result.ok ? message : result.message;
+  }
+  const list = createFxList(document2, {
+    id: "editor",
+    embedded: true,
+    menu,
+    onAdd: () => choose(null),
+    onRemove: (id) => report(rack.removePlugin(id), "Plugin removed"),
+    actions: {
+      onMove: (id, delta) => report(rack.fxActions.onMove(id, delta), delta < 0 ? "Moved up" : "Moved down"),
+      onBypass: (id, value2) => report(rack.fxActions.onBypass(id, value2), value2 ? "Bypassed" : "Enabled"),
+      onReplace: (id) => choose(id),
+      onShow: (id) => {
+        selected = id;
+        replacing = null;
+        draw2();
+        heading.focus();
+      }
+    }
+  });
+  heading.tabIndex = -1;
+  chain.append(make("h3", "", "Signal order"), empty, list.element);
+  picker.append(input, kind, results);
+  const cancel = make("button", "fx-cancel", "Cancel replacement");
+  cancel.onclick = () => choose(null);
+  side.append(heading, cancel, picker, controls);
+  body.append(chain, side);
+  dialog.append(header, body, status);
+  document2.body.append(dialog);
+  function draw2() {
+    const track2 = project.track(trackId);
+    if (!track2 && trackId !== MASTER_TRACK) {
+      dialog.close();
+      return;
+    }
+    const label = track2 ? rack.trackLabel(track2, project.tracks.indexOf(track2)) : "Master";
+    title.textContent = `FX chain \xB7 ${label}`;
+    const plugins = rack.fxPluginsOf(trackId);
+    for (const plugin of plugins) {
+      const name2 = dispatcher.engineNode(plugin.id)?.profile?.label;
+      if (name2 && name2 !== plugin.label) plugin.label += " \xB7 " + name2;
+    }
+    const signature = JSON.stringify(plugins);
+    if (signature !== previous) {
+      const restore = preserveFocus(list.element);
+      list.update({ label, plugins });
+      empty.hidden = plugins.length > 0;
+      previous = signature;
+      restore();
+    }
+    const current = plugins.find((p) => p.id === selected);
+    const target2 = plugins.find((p) => p.id === replacing);
+    if (!current) selected = null;
+    if (!target2) replacing = null;
+    for (const item of chain.querySelectorAll("li")) {
+      item.classList.toggle("current", item.dataset.node === (selected ?? replacing));
+    }
+    heading.textContent = current ? current.label : target2 ? `Replace ${target2.label}` : "Add plugin";
+    cancel.hidden = !target2;
+    picker.hidden = Boolean(current);
+    controls.hidden = !current;
+    if (current) {
+      const panel = rack.panelFor(project.node(selected), panels, "fx-panel-" + selected);
+      if (panel && controls.firstChild !== panel) controls.replaceChildren(panel);
+    } else controls.replaceChildren();
+  }
+  async function load(row) {
+    if (busy) return;
+    busy = true;
+    body.inert = true;
+    status.textContent = `Loading ${row.label}\u2026`;
+    let failure;
+    try {
+      const loaded = await ctx2.loading.loadPlugin(row.homepage ?? row.iri, {
+        onto: trackId,
+        replace: replacing,
+        onError: (message) => {
+          failure = message;
+        }
+      });
+      if (!dialog.open) return;
+      if (!loaded) {
+        status.textContent = failure ?? "Plugin was not loaded.";
+        return;
+      }
+      status.textContent = [`${row.label} loaded`, ...loaded.dropped ?? []].join(". ");
+      choose(null);
+    } catch (error2) {
+      status.textContent = error2.message;
+    } finally {
+      busy = false;
+      body.inert = false;
+      if (dialog.open) input.focus();
+    }
+  }
+  async function search() {
+    clearTimeout(timer);
+    const token = ++request;
+    results.textContent = "Searching\u2026";
+    try {
+      const { results: rows, upstreamError } = await ctx2.browser.catalogue().search({
+        text: input.value.trim(),
+        role: kind.value,
+        limit: MAX_RESULTS
+      });
+      if (token !== request || !dialog.open) return;
+      results.replaceChildren();
+      for (const row of rows) {
+        if (!row.web || replacing && project.node(replacing)?.pluginIri === row.iri) continue;
+        const button = make("button", "fx-choice");
+        const action2 = replacing ? "Replace with" : "Add";
+        button.setAttribute("aria-label", `${action2} ${row.label}`);
+        button.title = row.comment ?? row.label;
+        button.append(make("span", "", row.label), make("span", "fx-verb", replacing ? "Replace" : "Add"));
+        button.onclick = () => load(row);
+        results.append(button);
+      }
+      if (!results.childElementCount) results.textContent = upstreamError || "No matching plugins.";
+    } catch (error2) {
+      if (token === request) results.textContent = error2.message;
+    }
+  }
+  function choose(id, focus = true) {
+    selected = null;
+    replacing = id;
+    input.value = "";
+    const profile = id && dispatcher.engineNode(id)?.profile;
+    kind.value = profile ? profile.audioInputs ? "AudioEffect" : "" : "AudioEffect";
+    draw2();
+    search();
+    if (focus) input.focus();
+  }
+  input.oninput = () => {
+    clearTimeout(timer);
+    ++request;
+    timer = setTimeout(search, 150);
+  };
+  input.onkeydown = (event) => {
+    if (event.key === "Enter" || event.key === "ArrowDown") {
+      event.preventDefault();
+      results.querySelector("button")?.focus();
+    }
+  };
+  kind.onchange = search;
+  const unsubscribe = dispatcher.subscribe((event) => {
+    if (event.type === "changed") draw2();
+  });
+  dialog.addEventListener("close", () => {
+    unsubscribe();
+    clearTimeout(timer);
+    if (menu.element.parentNode === dialog) {
+      menu.close({ restore: false });
+      document2.body.append(menu.element);
+    }
+    dialog.remove();
+  });
+  dialog.showModal();
+  dialog.append(menu.element);
+  choose(null, false);
+  return dialog;
+}
+
 // src/rdf/CollectionReader.js
 init_env();
 init_Vocabulary();
@@ -43818,66 +44264,7 @@ function createBrowser(ctx2) {
       log2(`search failed: ${error2.message}`, "error");
     }
   }
-  function openModal(trackId) {
-    if (trackId !== void 0 && trackId !== null) ctx2.rack.loadedOnto(trackId);
-    const dialog = document2.createElement("dialog");
-    dialog.className = "plugin-browser-modal";
-    const box = document2.createElement("div");
-    box.className = "plugin-browser";
-    const input = document2.createElement("input");
-    input.type = "search";
-    input.placeholder = "Search plugins";
-    input.setAttribute("aria-label", "Search plugins");
-    const results = document2.createElement("div");
-    results.className = "results";
-    box.append(input, results);
-    dialog.append(box);
-    document2.body.append(dialog);
-    async function runSearch() {
-      const text = input.value.trim();
-      try {
-        const body = await catalogue.search({ text, limit: MAX_RESULTS });
-        results.textContent = "";
-        for (const r of body.results) {
-          if (!r.web) continue;
-          const row = document2.createElement("div");
-          row.className = "result";
-          const name2 = document2.createElement("button");
-          name2.type = "button";
-          name2.textContent = (r.label ?? r.iri) + (r.installed ? " \xB7 Installed" : "");
-          name2.addEventListener("click", async () => {
-            await ctx2.loading.loadPlugin(r.homepage ?? r.iri).catch(() => {
-            });
-            dialog.close();
-          });
-          row.append(name2);
-          results.append(row);
-        }
-        if (results.children.length === 0) {
-          const empty = document2.createElement("p");
-          empty.className = "note";
-          empty.textContent = `Nothing matched ${text}.`;
-          results.append(empty);
-        }
-      } catch (error2) {
-        results.textContent = error2.message;
-      }
-    }
-    input.addEventListener("input", () => {
-      clearTimeout(input._t);
-      input._t = setTimeout(runSearch, 200);
-    });
-    input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
-        clearTimeout(input._t);
-        runSearch();
-      }
-    });
-    dialog.addEventListener("close", () => dialog.remove());
-    dialog.showModal();
-    input.focus();
-    runSearch();
-  }
+  const openModal = (trackId) => openFxEditor(ctx2, trackId);
   return { search, openCollection, loadCollection, openModal, directory, catalogue: () => catalogue };
 }
 
@@ -46373,6 +46760,7 @@ function createMaster(ctx2) {
   summary.element.hidden = true;
   const fx = createFxList(ctx2.document, {
     id: "strip-master",
+    openEditor: true,
     onAdd: () => ctx2.rack.addPluginTo(MASTER_TRACK),
     onRemove: (nodeId) => ctx2.rack.removePlugin(nodeId),
     // The rack is built after the master, so each is looked up when pressed.

@@ -5,9 +5,9 @@ Actions only you can take. Everything else is in [AGENTS.md](AGENTS.md) and
 
 Ordered by what blocks most.
 
-## Publish the Night Shift opening song on strandz.it
+## Publish the FX chain editor on strandz.it
 
-Run `ssh -t hyperdata 'cd ~/jiggy-opening-t66zAZyw && sudo bash install-opening.sh'`.
+Run `ssh -t hyperdata 'cd ~/jiggy-fx-IRNR7iDR && sudo bash install-fx.sh'`.
 The staged files passed their checksum checks. Installing them needs an interactive sudo password.
 
 ## 0. Rebuild the adapter and try Mop in Reaper

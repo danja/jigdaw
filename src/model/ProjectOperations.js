@@ -254,6 +254,17 @@ export const OPERATIONS = {
           outgoing.set(connection.signalKind, list)
         }
       }
+      // The track input is implicit, so it has no incoming edge to rejoin.
+      const track = state.nodes.get(change.id).track
+      const owner = track === MASTER_TRACK ? state.master : state.tracks.get(track)
+      if (owner?.audioInput === change.id) {
+        const audio = [...outgoing.values()].flat().filter(edge => !isMidiSignal(edge.signalKind))
+        const next = audio[0]?.to
+        if (audio.length === 1 && !next.portIndex && !next.portSymbol &&
+            !audio[0].from.portIndex && state.nodes.get(next.node)?.track === track) {
+          owner.audioInput = next.node
+        }
+      }
       for (const [signalKind, before] of incoming) {
         const after = outgoing.get(signalKind) ?? []
         if (before.length !== 1 || after.length !== 1) continue

@@ -5,6 +5,12 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Editing the master chain lost its input (2026-12-21)
+
+Adding a second master effect tried to read a track label for the master. Moving or removing
+the first effect also left the mix pointing at the old first node or at nothing. The master has
+its own label and its input is implicit. Test the input after each edit on both a track and the master.
+
 ## The Essentials snapshot went stale (2026-12-21)
 
 I copied plugin files into Jiggy when the public origin returned 404. The source checkout changed while

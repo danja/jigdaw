@@ -27,7 +27,7 @@ starts on the simple page.
 - Web MIDI input plays into the armed track, or the selected one when none is armed, with a note
   stamp located by stream position.
 - A microphone can be recorded into a new track from the simple page.
-- Each channel's FX list on the Mixer tab has, for every plugin, Bypass, Move earlier and later, Replace, Controls and Remove, and a
+- Each channel's FX editor on the Mixer tab has, for every plugin, Bypass, Move earlier and later, Replace, Controls and Remove, and a
   right-click or Shift+F10 menu with the same actions. The master has the same list and a Listen in mono switch, a listening aid
   that is not saved and not in an export.
 - In the studio, Mic in feeds the selected track from a microphone, chosen from a list when the browser has more than one.
@@ -38,7 +38,7 @@ starts on the simple page.
 
 ## The track view
 
-- **Tracks.** Rename, colour, lane sizes (set by Page Up and Page Down on the track name, the lane menu or Expand, or drag the bottom edge of a lane to any height; Escape cancels the drag), Level and Pan as small knobs in the row with Mute and Solo, an FX button after Solo that shows that lane's plugins under it (there only for a lane that has some), reorder (Alt with Up or Down on a name), select several
+- **Tracks.** Rename, colour, lane sizes (set by Page Up and Page Down on the track name, the lane menu or Expand, or drag the bottom edge of a lane to any height; Escape cancels the drag), Level and Pan as small knobs in the row with Mute and Solo, an FX button that opens the chain editor even on an empty track, reorder (Alt with Up or Down on a name), select several
   and edit them together, delete with their plugins in one undoable step. A track says its own latency
   and how much it was delayed to line up with the others.
 - **Go to a position.** A click on the bar and beat readout, or Ctrl or Cmd + J anywhere (Reaper's Jump to time), opens a
@@ -134,10 +134,16 @@ starts on the simple page.
   and the value in decibels are the platform's), then Mute over Solo. A channel is 96px wide. Channels sit side by side and wrap, with
   the master at the right end. Seen in Chrome on 2026-10-24: a click above the
   middle of the master fader raised it to +2.2 dB and Down lowered it a step each press.
-  An FX button under each channel (FX 2 when two plugins are on it) opens a list of that track's plugins in signal order. Remove
-  takes one off, healing the chain as Remove on the Plugins tab does, and Add plugin opens the Browser with that track as the place
-  the next Load goes. Seen in Chrome on 2026-10-24: Add then Load put a plugin on the first track, and Remove took it off and left
-  the focus on FX.
+  **FX** opens the same chain editor in the arrangement, mixer and master. The number beside FX counts the plugins.
+  Search by name and choose Add to append a plugin. The list starts with effects. Choose Instruments or All plugins to widen it.
+  The chain runs from top to bottom. Use Up and Down to swap neighbouring effects, or Controls to edit a plugin.
+  Replace keeps the slot in the chain. Remove reconnects neighbours where the route is unambiguous.
+  Edits take effect immediately. Done or Escape closes the editor.
+- **Render to audio.** Right click a track header or press Shift+F10 on it and choose **Render to audio**.
+  Jiggy renders from the start of the arrangement with the track's plugins, level and pan, followed by two seconds
+  for effects to ring out. The dialog draws the waveform as it renders. The result appears as an audio clip on a
+  new track immediately below the source. Jiggy mutes the original after a successful render.
+  If the original was soloed, the new track takes over as solo. Undo removes the new track and restores the original's channel settings.
 - **Mouse gestures and context menus.** Right click on a clip, a track's header, an empty stretch of lane, a plugin in a chain or a
   mixer channel opens a menu of the actions that thing already has on buttons and keys; the Menu key or Shift+F10 opens the same menu
   for whatever has the focus. A menu follows the ARIA menu pattern (Up, Down, Home, End, Enter, Escape, focus back where it came from),

@@ -156,6 +156,7 @@ export function createDockPanel (ctx) {
     onGroupPan: (id, amount) => shift(describePanShift, amount, groupMembers(ctx.dispatcher.project, id)),
     onExportMidi: id => exportMidi([id]),
     onMove: (id, delta) => ctx.dispatcher.project.moveTrack(id, delta),
+    onRender: id => ctx.bounce.renderTrack(id),
     onFreeze: id => {
       ctx.bounce.freezeTrack(id).catch(error => log(error.message, 'error'))
     },
@@ -189,6 +190,8 @@ export function createDockPanel (ctx) {
     const only = selection.size === 1 ? selection.ids[0] : null
     const clip = selection.kind === 'clip' && only ? project?.clip(only) : null
     const track = selection.kind === 'track' && only ? project?.track(only) : null
+    const title = document.getElementById('selected-track-title')
+    if (title) title.textContent = track ? trackLabel(track) : '' 
 
     if (clip?.kind === 'midi') {
       if (arrangement.rollClipId !== clip.id) arrangement.showInRoll(clip.id)

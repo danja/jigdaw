@@ -9,6 +9,7 @@ import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
 import { encodeWav } from '../../src/host/Wav.js'
 import { writeZip } from '../../src/host/Zip.js'
+import { openRenderProgress } from './RenderProgress.js'
 
 // How long reverbs and delays are given to ring out past the end of what is rendered.
 const TAIL_SECONDS = 2
@@ -44,7 +45,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * render still starts at beat zero, so everything is in the state it would be in playing, and what comes
    * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept.
    */
-  async function render ({ onlyTrack = null, announce = true, range = null } = {}) {
+  async function render ({ onlyTrack = null, announce = true, range = null, directTrack = false, onWaveform = null } = {}) {
     if (busy) throw new Error('a render is already running')
     busy = true
     try {
@@ -62,6 +63,8 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         seconds,
         sampleRate: ctx.engine.context.sampleRate,
         onlyTrack,
+        directTrack,
+        onWaveform,
         alignTracks: d.alignTracks ?? true,
         onProgress: ratio => {
           const percent = Math.floor(ratio * 10) * 10
@@ -157,7 +160,52 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     return { frozen, iri, seconds }
   }
 
-  return { render, exportWav, exportStems, freezeTrack, get busy () { return busy || stemming } }
+  async function renderTrack (trackId) {
+    const project = ctx.dispatcher?.project
+    const track = project?.track(trackId)
+    if (!track || busy || stemming) {
+      log(track ? 'A render is already running.' : 'The track is no longer available.', 'error')
+      return
+    }
+
+    const label = ctx.rack.trackLabel(track, project.tracks.indexOf(track))
+    const progress = openRenderProgress(ctx.document, label)
+    const revision = project.revision
+    const timing = ctx.dispatcher.transport()
+    try {
+      const { buffer, seconds, errors } = await render({
+        onlyTrack: trackId, directTrack: true, announce: false, onWaveform: progress.update
+      })
+      if (errors.length) throw new Error(errors[0])
+      const bytes = wavOf(buffer)
+      const iri = ctx.media.iriFor(await sha256hex(bytes), 'wav')
+      if (ctx.dispatcher.project !== project || project.revision !== revision) {
+        throw new Error('The project changed during rendering. Render the track again to use the new version.')
+      }
+
+      ctx.media.put(iri, bytes, 'audio/wav')
+      const id = project.nextId('track')
+      const renderedLabel = `${label} (audio)`
+      const result = ctx.dispatcher.apply([
+        { op: 'addTrack', id, label: renderedLabel, channel: { soloed: track.channel.soloed } },
+        { op: 'addClip', track: id, kind: 'audio', startBeat: 0, lengthBeats: timing.beatAtSeconds(seconds), source: iri, offsetSeconds: 0 },
+        { op: 'setTrackChannel', track: trackId, muted: true, soloed: false }
+      ])
+      if (!result.ok) throw new Error(result.message)
+      const order = project.orderedTracks
+      const after = order.findIndex(t => t.id === trackId) + 1
+      project.moveTrack(id, after - order.findIndex(t => t.id === id))
+      const { folder } = project.trackLayout(trackId)
+      if (folder) project.setTrackLayout(id, { folder })
+      progress.finish(`Added ${renderedLabel} below ${label} and muted the original.`, buffer)
+    } catch (error) {
+      const message = `Render failed. ${error.message}`
+      log(message, 'error')
+      progress.finish(message)
+    }
+  }
+
+  return { render, exportWav, exportStems, freezeTrack, renderTrack, get busy () { return busy || stemming } }
 }
 
 /** Hand bytes to the person as a file, the way a link with a download name does. */

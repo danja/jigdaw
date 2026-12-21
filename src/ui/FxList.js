@@ -19,7 +19,7 @@ import { attachMenu } from './ContextMenu.js'
 /**
  * `id` is the stem of the control ids, so two channels do not share them.
  */
-export function createFxList (document, { id, onAdd, onRemove, actions = {}, menu = null }) {
+export function createFxList (document, { id, onAdd, onRemove, actions = {}, menu = null, embedded = false, openEditor = false }) {
   const { onBypass = null, onMove = null, onReplace = null, onShow = null } = actions
   if (typeof onAdd !== 'function') throw new Error('createFxList needs onAdd')
   if (typeof onRemove !== 'function') throw new Error('createFxList needs onRemove')
@@ -34,13 +34,29 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
   toggle.setAttribute('aria-expanded', 'false')
   toggle.setAttribute('aria-controls', `${id}-fx-list`)
 
+  if (openEditor) {
+    toggle.removeAttribute('aria-expanded')
+    toggle.removeAttribute('aria-controls')
+    toggle.setAttribute('aria-haspopup', 'dialog')
+    toggle.addEventListener('click', onAdd)
+    element.append(toggle)
+    return {
+      element, toggle,
+      update ({ label, plugins }) {
+        toggle.textContent = plugins.length ? `FX ${plugins.length}` : 'FX'
+        toggle.setAttribute('aria-label', `Edit FX chain for ${label}, ${plugins.length} plugins`)
+        toggle.title = toggle.getAttribute('aria-label')
+      }
+    }
+  }
+
   const region = document.createElement('div')
   region.className = 'fx-list'
   region.id = `${id}-fx-list`
   region.setAttribute('role', 'group')
-  region.hidden = true
+  region.hidden = !embedded
 
-  const list = document.createElement('ul')
+  const list = document.createElement(embedded ? 'ol' : 'ul')
   const add = document.createElement('button')
   add.type = 'button'
   add.className = 'fx-add'
@@ -59,7 +75,9 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
     toggle.setAttribute('aria-expanded', String(open))
     region.hidden = !open
   })
-  element.append(toggle, region)
+  if (embedded) element.append(region)
+  else element.append(toggle, region)
+  const focusList = () => (embedded ? add : toggle).focus()
 
   return {
     element,
@@ -75,6 +93,8 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
       toggle.textContent = plugins.length > 0 ? `FX ${plugins.length}` : 'FX'
       list.replaceChildren(...plugins.map(plugin => {
         const item = document.createElement('li')
+        item.dataset.node = plugin.id
+        if (embedded) item.tabIndex = -1
         const name = document.createElement('span')
         name.className = 'fx-name'
         name.textContent = plugin.label
@@ -103,7 +123,8 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
               // The plugin has moved and the list is drawn again. Where it can still move that way the same button is there;
               // at the end of the chain the other way is, and failing that the list's own button.
               const again = region.querySelector(`#${id}-fx-move-${text}-${plugin.id}`) ?? region.querySelector(`#${id}-fx-move-${text === 'earlier' ? 'later' : 'earlier'}-${plugin.id}`)
-              ;(again ?? toggle).focus()
+              if (again) again.focus()
+              else focusList()
             })
             setIcon(document, b, icon, `Move ${plugin.label} ${text} on ${label}`)
           }
@@ -119,9 +140,18 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
         const remove = button('remove', 'Remove', () => {
           onRemove(plugin.id)
           // The button has gone with its plugin; the focus goes to the list's own button rather than to the page.
-          toggle.focus()
+          focusList()
         })
         remove.setAttribute('aria-label', `Remove ${plugin.label} from ${label}`)
+        if (embedded) {
+          for (const b of buttons) {
+            if (b.dataset.icon) {
+              const words = document.createElement('span')
+              words.textContent = { bypass: 'Bypass', earlier: 'Up', later: 'Down', replace: 'Replace' }[b.dataset.icon]
+              b.append(words)
+            }
+          }
+        }
         const row = document.createElement('div')
         row.className = 'fx-actions'
         row.append(...buttons)
@@ -139,7 +169,7 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
             ...(onMove && usable && plugin.canLater ? [{ label: 'Move later', run: () => onMove(plugin.id, 1) }] : []),
             ...(onShow && usable ? [{ label: 'Show controls', run: () => onShow(plugin.id) }] : []),
             '-',
-            { label: 'Remove', danger: true, run: () => { onRemove(plugin.id); toggle.focus() } }
+            { label: 'Remove', danger: true, run: () => { onRemove(plugin.id); focusList() } }
           ])
         }
         return item

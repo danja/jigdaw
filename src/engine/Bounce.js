@@ -50,6 +50,7 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
+  directTrack = false, onWaveform = null,
   alignTracks = true, OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
 }) {
   if (!(seconds > 0)) throw new Error('a bounce needs a length above zero')
@@ -61,13 +62,25 @@ export async function bounce ({
 
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM
   const context = new OfflineContext({ numberOfChannels: 2, length: frames, sampleRate })
-  const engine = new Engine({ context, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
+  const output = directTrack ? context.createGain() : null
+  const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
   const dispatcher = new OpDispatcher({ engine, alignTracks })
 
   const opened = await openProject(dispatcher, { changes: changesFor(snapshot) })
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
 
-  if (onlyTrack !== null) {
+  if (directTrack) {
+    // Listen directly to the fader, before output routing and latency alignment.
+    // Other strips can still feed its inputs and sidechains.
+    const done = dispatcher.apply([
+      ...dispatcher.project.tracks.map(t => ({
+        op: 'setTrackChannel', track: t.id, soloed: false, muted: t.id === onlyTrack ? false : t.channel.muted
+      })),
+      { op: 'setTransport', loopEnabled: false }
+    ])
+    if (!done.ok) throw new Error(done.message)
+    engine.trackTap(onlyTrack).connect(context.destination)
+  } else if (onlyTrack !== null) {
     // Others silenced, this one heard whatever its own mute says: a freeze of a muted track is still its sound.
     // The master is made neutral and its envelopes dropped: the frozen audio goes through the live master again,
     // so what the master does to it must not be baked in as well.
@@ -115,15 +128,53 @@ export async function bounce ({
   scheduler.start(0)
   tick(0)
   const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1000, sampleRate)
+  const preview = onWaveform && waveformPreview(context, engine.trackTap(onlyTrack), frames, onWaveform)
+  let progressError
   for (const time of times) {
     context.suspend(time).then(() => {
-      tick(time)
-      onProgress(time / (frames / sampleRate))
-      context.resume()
+      try {
+        tick(time)
+        if (!progressError) {
+          if (preview) preview(Math.round(time * sampleRate))
+          onProgress(time / (frames / sampleRate))
+        }
+      } catch (error) {
+        progressError ??= error
+      } finally {
+        context.resume()
+      }
     })
   }
   const buffer = await context.startRendering()
+  if (progressError) throw progressError
   return { buffer, seconds: frames / sampleRate, errors }
+}
+
+// Read the samples rendered since the previous suspension, on the message thread.
+function waveformPreview (context, tap, total, report) {
+  const splitter = context.createChannelSplitter(2)
+  tap.connect(splitter)
+  const analysers = [0, 1].map(channel => {
+    const analyser = context.createAnalyser()
+    analyser.fftSize = 32768
+    splitter.connect(analyser, channel)
+    return analyser
+  })
+  const bins = new Float32Array(400)
+  const samples = new Float32Array(analysers[0].fftSize)
+  let previous = 0
+  return frame => {
+    const count = Math.min(samples.length, frame - previous)
+    for (const analyser of analysers) {
+      analyser.getFloatTimeDomainData(samples)
+      for (let i = 0; i < count; i++) {
+        const bin = Math.floor((frame - count + i) * bins.length / total)
+        bins[bin] = Math.max(bins[bin], Math.abs(samples[samples.length - count + i]))
+      }
+    }
+    previous = frame
+    report(bins, frame / total)
+  }
 }
 
 /**

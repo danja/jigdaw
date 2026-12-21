@@ -18,7 +18,7 @@ import { TRACK_KIND_LABELS } from '../model/TrackKind.js'
 import { DEFAULT_LANE_SIZE, LANE_SIZES } from '../model/EditorState.js'
 import { attachMenu } from './ContextMenu.js'
 
-export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, onDeleteTrack = null, menu = null }) {
+export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, onRenderTrack = null, onDeleteTrack = null, menu = null }) {
   for (const [name, fn] of Object.entries({ onSelect, onAdd, onAddAudio, onChannel, onMove, onArm })) {
     if (typeof fn !== 'function') throw new Error(`createTrackHeader needs ${name}`)
   }
@@ -104,6 +104,7 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
         ...(onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: 'Taller lane', hint: 'Page Up', run: () => onSizeStep(id, 1) }] : []),
         ...(onSizeStep && sizeAt > 0 ? [{ label: 'Shorter lane', hint: 'Page Down', run: () => onSizeStep(id, -1) }] : []),
         ...(onDuplicateTrack ? ['-', { label: 'Duplicate track', hint: 'Ctrl+D', run: () => onDuplicateTrack(id) }] : []),
+        ...(onRenderTrack ? [{ label: 'Render to audio', run: () => onRenderTrack(id) }] : []),
         ...(onDeleteTrack ? [{ label: 'Delete track', danger: true, run: () => onDeleteTrack(id) }] : [])
       ]
     })
@@ -191,13 +192,13 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
   const level = slider('Level', 'gain', 0, 2, 1, n => `${decibels(n)} dB`, n => `${decibels(n)} decibels`)
   const pan = slider('Pan', 'pan', -1, 1, 0, panPosition, panPosition)
 
-  // FX: shows or hides the plugins on this track under its lane. Left out where the page cannot, and for a track with no plugins.
+  // A dialog can add the first plugin. A disclosure needs something to show.
   const fx = document.createElement('button')
   fx.type = 'button'
   fx.className = 'strip-toggle head-fx'
   fx.id = `head-${id}-fx`
   fx.textContent = 'FX'
-  fx.setAttribute('aria-pressed', 'false')
+  if (fxDialog) fx.setAttribute('aria-haspopup', 'dialog')
   fx.hidden = true
   fx.addEventListener('click', () => onFx(id))
 
@@ -259,7 +260,10 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
       addAudio.setAttribute('aria-label', `Add an audio file to ${label} at ${where}`)
       duplicate.setAttribute('aria-label', `Duplicate ${label} with its plugins`)
 
-      mix.hidden = !mixable
+      mix.hidden = !mixable && !fxDialog
+      if (fxDialog) {
+        for (const control of [mute, solo, level.label, pan.label]) control.hidden = !mixable
+      }
       mute.setAttribute('aria-pressed', String(Boolean(channel.muted)))
       solo.setAttribute('aria-pressed', String(Boolean(channel.soloed)))
       mute.setAttribute('aria-label', `Mute ${label}`)
@@ -273,11 +277,14 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
         control.show(channel[key])
         control.input.setAttribute('aria-label', `${key === 'gain' ? 'Level' : 'Pan'}, ${label}`)
       }
-      fx.hidden = fxCount === 0
-      fx.setAttribute('aria-pressed', String(fxShown))
-      fx.setAttribute('aria-label', `${fxShown ? 'Hide' : 'Show'} the plugins of ${label}`)
+      fx.hidden = !fxDialog && fxCount === 0
+      if (fxDialog) fx.setAttribute('aria-label', `Edit FX chain for ${label}, ${fxCount} plugins`)
+      else {
+        fx.setAttribute('aria-pressed', String(fxShown))
+        fx.setAttribute('aria-label', `${fxShown ? 'Hide' : 'Show'} the plugins of ${label}`)
+      }
       fx.title = fx.getAttribute('aria-label')
-      silent.hidden = !isSilent
+      silent.hidden = !isSilent || !mixable
       routing.hidden = routed === null
       routing.textContent = routed ?? ''
       arm.hidden = !canArm

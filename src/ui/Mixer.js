@@ -49,7 +49,7 @@ export function mixable (track, nodes, audioOutputsOf) {
  * to read a node's audio outputs, and `pluginsOf(trackId)`, the track's plugins
  * as `[{ id, label }]` in signal order, with the fields src/ui/FxModel.js adds where `fxActions` is given.
  */
-export function createMixer (document, { onChange, onAddPlugin, onRemovePlugin, fxActions = {}, menu = null }) {
+export function createMixer (document, { onChange, onAddPlugin, onRemovePlugin, fxActions = {}, menu = null, editFx = false }) {
   if (typeof onChange !== 'function') throw new Error('createMixer needs an onChange')
   if (typeof onAddPlugin !== 'function') throw new Error('createMixer needs an onAddPlugin')
   if (typeof onRemovePlugin !== 'function') throw new Error('createMixer needs an onRemovePlugin')
@@ -94,6 +94,7 @@ export function createMixer (document, { onChange, onAddPlugin, onRemovePlugin, 
           onAdd: () => onAddPlugin(track.id),
           onRemove: onRemovePlugin,
           actions: fxActions,
+          openEditor: editFx,
           menu
         })
         wrapper.append(heading, strip.element, fx.element)

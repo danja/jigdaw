@@ -53,6 +53,7 @@ export function createRack (ctx) {
       if (!result.ok) log(result.message, 'error')
     },
     menu: ctx.menu,
+    editFx: true,
     onAddPlugin: trackId => addPluginTo(trackId),
     onRemovePlugin: nodeId => removePlugin(nodeId),
     fxActions
@@ -71,8 +72,11 @@ export function createRack (ctx) {
         const profile = ctx.dispatcher.engineNode(id)?.profile
         return (profile?.audioInputs ?? 0) > 0 && (profile?.audioOutputs ?? 0) > 0
       }
-      editNode(chainSwapChanges(ctx.dispatcher.project, nodeId, delta, { passesAudio }))
-    } catch (error) { log(error.message, 'error') }
+      return editNode(chainSwapChanges(ctx.dispatcher.project, nodeId, delta, { passesAudio }))
+    } catch (error) {
+      log(error.message, 'error')
+      return { ok: false, message: error.message }
+    }
   }
 
   /** The FX list's Controls: the Plugins tab, at the plugin's track. */
@@ -106,6 +110,7 @@ export function createRack (ctx) {
     const result = ctx.dispatcher.apply([{ op: 'removeNode', id: nodeId, heal: true }])
     if (!result.ok) log(result.message, 'error')
     else { forgetNode(nodeId); log(`removed ${node?.label ?? nodeId}`) }
+    return result
   }
 
   /** Drop everything cached for one node: its panel. */
@@ -435,9 +440,9 @@ export function createRack (ctx) {
     /** Drop every cache, for reopening a session over whatever was there before. */
     reset () { panels.clear(); dockPanels.clear(); loadTarget = null },
     /** The control panel of a node for the dock, a second one beside the Plugins tab's own; null where the plugin has no profile. */
-    panelFor (node) {
+    panelFor (node, cache = dockPanels, scope = `dock-panel-${node.id}`) {
       const profile = ctx.dispatcher.engineNode(node.id)?.profile
-      return profile ? slots.panelFor(node, profile, dockPanels, `dock-panel-${node.id}`).element : null
+      return profile ? slots.panelFor(node, profile, cache, scope).element : null
     },
     /** The track the Load onto menu names, or null for a new one. */
     targetTrack () { return $('target').value === NEW_TRACK ? null : $('target').value },

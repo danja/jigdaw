@@ -27,6 +27,7 @@ const join = list => (list.length <= 1 ? list.join('') : `${list.slice(0, -1).jo
  * or null; `trackLabelOf(trackId)` a track's display name.
  */
 export function describeChain (project, trackId, { profileOf, labelOf, failedOf, trackLabelOf }) {
+  const nameOfTrack = id => id === MASTER_TRACK ? 'Master' : trackLabelOf(id)
   const track = project.track(trackId)
   const onTrack = project.nodes.filter(n => n.track === trackId)
   const ids = new Set(onTrack.map(n => n.id))
@@ -40,7 +41,7 @@ export function describeChain (project, trackId, { profileOf, labelOf, failedOf,
         const target = project.node(c.to.node)
         return {
           id: c.id, kind: kindOf(c), toNode: c.to.node, toLabel: labelOf(c.to.node),
-          toTrack: target?.track ?? null, toTrackLabel: target ? trackLabelOf(target.track) : null,
+          toTrack: target?.track ?? null, toTrackLabel: target ? nameOfTrack(target.track) : null,
           other: Boolean(target) && target.track !== trackId, parameter: c.to.portSymbol ?? null
         }
       })
@@ -50,7 +51,7 @@ export function describeChain (project, trackId, { profileOf, labelOf, failedOf,
         const source = project.node(c.from.node)
         return {
           id: c.id, kind: kindOf(c), fromNode: c.from.node, fromLabel: labelOf(c.from.node),
-          fromTrack: source?.track ?? null, fromTrackLabel: source ? trackLabelOf(source.track) : null
+          fromTrack: source?.track ?? null, fromTrackLabel: source ? nameOfTrack(source.track) : null
         }
       })
     return {

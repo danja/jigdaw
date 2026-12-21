@@ -24276,6 +24276,15 @@ var OPERATIONS = {
           outgoing.set(connection.signalKind, list);
         }
       }
+      const track = state.nodes.get(change.id).track;
+      const owner = track === MASTER_TRACK ? state.master : state.tracks.get(track);
+      if (owner?.audioInput === change.id) {
+        const audio = [...outgoing.values()].flat().filter((edge) => !isMidiSignal(edge.signalKind));
+        const next = audio[0]?.to;
+        if (audio.length === 1 && !next.portIndex && !next.portSymbol && !audio[0].from.portIndex && state.nodes.get(next.node)?.track === track) {
+          owner.audioInput = next.node;
+        }
+      }
       for (const [signalKind, before] of incoming) {
         const after = outgoing.get(signalKind) ?? [];
         if (before.length !== 1 || after.length !== 1) continue;
@@ -28997,6 +29006,9 @@ function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
   if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b, middle.to.portIndex ?? 0, p.signalKind));
   additions.push(link(b, n2 ? n2.from.portIndex ?? 0 : 0, a2, p ? p.to.portIndex ?? 0 : 0, middle.signalKind));
   if (n2) additions.push(link(a2, middle.from.portIndex ?? 0, n2.to.node, n2.to.portIndex ?? 0, n2.signalKind));
+  const track = project.node(a2).track;
+  if (track === MASTER_TRACK && project.master.audioInput === a2) additions.push({ op: "setMaster", audioInput: b });
+  if (project.track(track)?.audioInput === a2) additions.push({ op: "setTrack", id: track, audioInput: b });
   return [...removals, ...additions];
 }
 
@@ -32196,6 +32208,8 @@ async function bounce({
   seconds,
   sampleRate = 48e3,
   onlyTrack = null,
+  directTrack = false,
+  onWaveform = null,
   alignTracks = true,
   OfflineContext = globalThis.OfflineAudioContext,
   AudioWorkletNode = globalThis.AudioWorkletNode,
@@ -32210,11 +32224,24 @@ async function bounce({
   if (onlyTrack !== null && !snapshot.tracks.some((t) => t.id === onlyTrack)) throw new Error(`no such track: ${onlyTrack}`);
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM;
   const context = new OfflineContext({ numberOfChannels: 2, length: frames, sampleRate });
-  const engine = new Engine({ context, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
+  const output = directTrack ? context.createGain() : null;
+  const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
   const dispatcher = new OpDispatcher({ engine, alignTracks });
   const opened = await openProject(dispatcher, { changes: changesFor(snapshot) });
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join("; ")}`);
-  if (onlyTrack !== null) {
+  if (directTrack) {
+    const done = dispatcher.apply([
+      ...dispatcher.project.tracks.map((t) => ({
+        op: "setTrackChannel",
+        track: t.id,
+        soloed: false,
+        muted: t.id === onlyTrack ? false : t.channel.muted
+      })),
+      { op: "setTransport", loopEnabled: false }
+    ]);
+    if (!done.ok) throw new Error(done.message);
+    engine.trackTap(onlyTrack).connect(context.destination);
+  } else if (onlyTrack !== null) {
     const edits = [
       ...dispatcher.project.tracks.map((t) => ({ op: "setTrackChannel", track: t.id, muted: t.id !== onlyTrack ? true : false })),
       { op: "setMaster", gain: 1, pan: 0, muted: false },
@@ -32255,15 +32282,51 @@ async function bounce({
   scheduler.start(0);
   tick(0);
   const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1e3, sampleRate);
+  const preview = onWaveform && waveformPreview(context, engine.trackTap(onlyTrack), frames, onWaveform);
+  let progressError;
   for (const time of times) {
     context.suspend(time).then(() => {
-      tick(time);
-      onProgress(time / (frames / sampleRate));
-      context.resume();
+      try {
+        tick(time);
+        if (!progressError) {
+          if (preview) preview(Math.round(time * sampleRate));
+          onProgress(time / (frames / sampleRate));
+        }
+      } catch (error2) {
+        progressError ??= error2;
+      } finally {
+        context.resume();
+      }
     });
   }
   const buffer = await context.startRendering();
+  if (progressError) throw progressError;
   return { buffer, seconds: frames / sampleRate, errors };
+}
+function waveformPreview(context, tap, total, report) {
+  const splitter = context.createChannelSplitter(2);
+  tap.connect(splitter);
+  const analysers = [0, 1].map((channel) => {
+    const analyser = context.createAnalyser();
+    analyser.fftSize = 32768;
+    splitter.connect(analyser, channel);
+    return analyser;
+  });
+  const bins = new Float32Array(400);
+  const samples = new Float32Array(analysers[0].fftSize);
+  let previous = 0;
+  return (frame) => {
+    const count = Math.min(samples.length, frame - previous);
+    for (const analyser of analysers) {
+      analyser.getFloatTimeDomainData(samples);
+      for (let i2 = 0; i2 < count; i2++) {
+        const bin = Math.floor((frame - count + i2) * bins.length / total);
+        bins[bin] = Math.max(bins[bin], Math.abs(samples[samples.length - count + i2]));
+      }
+    }
+    previous = frame;
+    report(bins, frame / total);
+  };
 }
 function bounceSeconds(project, transport, { tailSeconds = 2, minimumBars = 4 } = {}) {
   const beatsPerBar = project.transport.beatsPerBar;
@@ -32271,6 +32334,78 @@ function bounceSeconds(project, transport, { tailSeconds = 2, minimumBars = 4 } 
   const lastClip = Math.max(0, ...project.arrangementClips.map((c3) => c3.startBeat + c3.lengthBeats));
   const beats = Math.max(loop, lastClip, minimumBars * beatsPerBar);
   return transport.secondsAtBeat(Math.ceil(beats / beatsPerBar) * beatsPerBar) + tailSeconds;
+}
+
+// web/app/RenderProgress.js
+function openRenderProgress(document2, label) {
+  const dialog = document2.createElement("dialog");
+  dialog.className = "chooser render-progress";
+  dialog.setAttribute("aria-labelledby", "render-heading");
+  const heading = document2.createElement("h2");
+  heading.id = "render-heading";
+  heading.textContent = `Render ${label} to audio`;
+  heading.tabIndex = -1;
+  const canvas = document2.createElement("canvas");
+  canvas.width = 800;
+  canvas.height = 144;
+  canvas.setAttribute("aria-hidden", "true");
+  const status = document2.createElement("p");
+  status.setAttribute("role", "status");
+  status.textContent = "Preparing offline render\u2026";
+  const done = document2.createElement("button");
+  done.type = "button";
+  done.textContent = "Done";
+  done.hidden = true;
+  done.onclick = () => dialog.close();
+  dialog.addEventListener("cancel", (event) => {
+    if (done.hidden) event.preventDefault();
+  });
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  dialog.append(heading, canvas, status, done);
+  document2.body.append(dialog);
+  dialog.showModal();
+  heading.focus();
+  const drawing = canvas.getContext("2d");
+  const accent = document2.defaultView.getComputedStyle(canvas).color;
+  let percent = -1;
+  function draw2(peaks, ratio) {
+    const { width, height } = canvas;
+    const rendered = width * ratio;
+    drawing.clearRect(0, 0, width, height);
+    drawing.fillStyle = accent;
+    drawing.fillRect(0, height / 2, rendered, 1);
+    const step = width / peaks.length;
+    for (let i2 = 0; i2 * step < rendered; i2++) {
+      const amplitude = Math.min(1, peaks[i2]) * (height / 2 - 2);
+      drawing.fillRect(i2 * step, height / 2 - amplitude, step, amplitude * 2);
+    }
+  }
+  return {
+    update(peaks, ratio) {
+      draw2(peaks, ratio);
+      const next = Math.floor(ratio * 10) * 10;
+      if (next !== percent) {
+        percent = next;
+        status.textContent = `Rendering\u2026 ${percent}%`;
+      }
+    },
+    finish(message, buffer = null) {
+      if (buffer) {
+        const peaks = new Float32Array(400);
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+          const samples = buffer.getChannelData(channel);
+          for (let i2 = 0; i2 < samples.length; i2++) {
+            const bin = Math.floor(i2 * peaks.length / samples.length);
+            peaks[bin] = Math.max(peaks[bin], Math.abs(samples[i2]));
+          }
+        }
+        draw2(peaks, 1);
+      }
+      status.textContent = message;
+      done.hidden = false;
+      done.focus();
+    }
+  };
 }
 
 // web/app/Bounce.js
@@ -32295,7 +32430,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
       getChannelData: (channel) => buffer.getChannelData(channel).subarray(start)
     };
   }
-  async function render({ onlyTrack = null, announce = true, range = null } = {}) {
+  async function render({ onlyTrack = null, announce = true, range = null, directTrack = false, onWaveform = null } = {}) {
     if (busy) throw new Error("a render is already running");
     busy = true;
     try {
@@ -32313,6 +32448,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
         seconds,
         sampleRate: ctx2.engine.context.sampleRate,
         onlyTrack,
+        directTrack,
+        onWaveform,
         alignTracks: d.alignTracks ?? true,
         onProgress: (ratio) => {
           const percent = Math.floor(ratio * 10) * 10;
@@ -32398,7 +32535,52 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
     log2(`froze ${label} into "${label} (frozen)"; the original is muted, not removed. Undo brings it back`, "ok");
     return { frozen, iri: iri4, seconds };
   }
-  return { render, exportWav, exportStems, freezeTrack, get busy() {
+  async function renderTrack(trackId) {
+    const project = ctx2.dispatcher?.project;
+    const track = project?.track(trackId);
+    if (!track || busy || stemming) {
+      log2(track ? "A render is already running." : "The track is no longer available.", "error");
+      return;
+    }
+    const label = ctx2.rack.trackLabel(track, project.tracks.indexOf(track));
+    const progress = openRenderProgress(ctx2.document, label);
+    const revision = project.revision;
+    const timing = ctx2.dispatcher.transport();
+    try {
+      const { buffer, seconds, errors } = await render({
+        onlyTrack: trackId,
+        directTrack: true,
+        announce: false,
+        onWaveform: progress.update
+      });
+      if (errors.length) throw new Error(errors[0]);
+      const bytes = wavOf(buffer);
+      const iri4 = ctx2.media.iriFor(await sha256hex2(bytes), "wav");
+      if (ctx2.dispatcher.project !== project || project.revision !== revision) {
+        throw new Error("The project changed during rendering. Render the track again to use the new version.");
+      }
+      ctx2.media.put(iri4, bytes, "audio/wav");
+      const id = project.nextId("track");
+      const renderedLabel = `${label} (audio)`;
+      const result = ctx2.dispatcher.apply([
+        { op: "addTrack", id, label: renderedLabel, channel: { soloed: track.channel.soloed } },
+        { op: "addClip", track: id, kind: "audio", startBeat: 0, lengthBeats: timing.beatAtSeconds(seconds), source: iri4, offsetSeconds: 0 },
+        { op: "setTrackChannel", track: trackId, muted: true, soloed: false }
+      ]);
+      if (!result.ok) throw new Error(result.message);
+      const order = project.orderedTracks;
+      const after = order.findIndex((t) => t.id === trackId) + 1;
+      project.moveTrack(id, after - order.findIndex((t) => t.id === id));
+      const { folder } = project.trackLayout(trackId);
+      if (folder) project.setTrackLayout(id, { folder });
+      progress.finish(`Added ${renderedLabel} below ${label} and muted the original.`, buffer);
+    } catch (error2) {
+      const message = `Render failed. ${error2.message}`;
+      log2(message, "error");
+      progress.finish(message);
+    }
+  }
+  return { render, exportWav, exportStems, freezeTrack, renderTrack, get busy() {
     return busy || stemming;
   } };
 }
