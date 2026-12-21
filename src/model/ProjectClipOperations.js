@@ -23,12 +23,11 @@ export const CLIP_OPERATIONS = {
       if (change.startBeat !== 0) throw new Error('a launcher clip has no place on the timeline, so its start is 0')
       clip.scene = checkScene(state, change.track, change.scene)
     }
+    if (change.loopBeats !== undefined && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats)
     if (change.kind === 'midi') {
       clip.notes = checkNotes(change.notes ?? [])
       clip.controllers = checkControllers(change.controllers ?? [])
-      if (change.loopBeats !== undefined && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats)
     } else {
-      if (change.loopBeats !== undefined && change.loopBeats !== null) throw new Error('only a MIDI clip can loop')
       // Absolute: a reader resolves a relative jig:source against the session
       // document before it gets here, so anything relative is a mistake.
       if (typeof change.source !== 'string' || !URL.canParse(change.source)) {
@@ -74,7 +73,6 @@ export const CLIP_OPERATIONS = {
       clip[key] = checkFade(key, change[key])
     }
     if (change.loopBeats !== undefined) {
-      if (clip.kind !== 'midi') throw new Error('only a MIDI clip can loop')
       refuseIfLocked(clip, change, 'looped')
       // Kept only while set, so a clip that never looped is the same object it always was.
       if (change.loopBeats === null) delete clip.loopBeats

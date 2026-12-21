@@ -23911,12 +23911,11 @@ var CLIP_OPERATIONS = {
       if (change.startBeat !== 0) throw new Error("a launcher clip has no place on the timeline, so its start is 0");
       clip.scene = checkScene(state, change.track, change.scene);
     }
+    if (change.loopBeats !== void 0 && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats);
     if (change.kind === "midi") {
       clip.notes = checkNotes(change.notes ?? []);
       clip.controllers = checkControllers(change.controllers ?? []);
-      if (change.loopBeats !== void 0 && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats);
     } else {
-      if (change.loopBeats !== void 0 && change.loopBeats !== null) throw new Error("only a MIDI clip can loop");
       if (typeof change.source !== "string" || !URL.canParse(change.source)) {
         throw new Error("an audio clip needs a source, the absolute IRI of the file it plays");
       }
@@ -23958,7 +23957,6 @@ var CLIP_OPERATIONS = {
       clip[key] = checkFade(key, change[key]);
     }
     if (change.loopBeats !== void 0) {
-      if (clip.kind !== "midi") throw new Error("only a MIDI clip can loop");
       refuseIfLocked(clip, change, "looped");
       if (change.loopBeats === null) delete clip.loopBeats;
       else clip.loopBeats = checkLoopBeats(change.loopBeats);
@@ -24394,7 +24392,7 @@ var ChangeError = class extends Error {
   }
 };
 function clipChange(c3) {
-  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
+  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
 }
 function changesFor(snapshot) {
   return [
@@ -28239,6 +28237,35 @@ function partitionControllers(events, at) {
   }
   return { left, right };
 }
+function audioFrom(clip, cut, transport) {
+  const end = clip.startBeat + clip.lengthBeats;
+  const at = clip.startBeat + cut;
+  const loop = clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.loopBeats : null;
+  const round2 = loop === null ? 0 : Math.floor(cut / loop + 1e-9);
+  const repeat = clip.startBeat + round2 * (loop ?? 0);
+  const into = at - repeat > 1e-9 ? transport.secondsAtBeat(at) - transport.secondsAtBeat(repeat) : 0;
+  const next = loop === null ? end : Math.min(end, repeat + loop);
+  const looped = (startBeat, lengthBeats) => ({ startBeat, lengthBeats, offsetSeconds: clip.offsetSeconds, ...lengthBeats > loop ? { loopBeats: loop } : {} });
+  if (loop !== null && into === 0) return [looped(at, end - at)];
+  const first3 = { startBeat: at, lengthBeats: next - at, offsetSeconds: clip.offsetSeconds + into };
+  return end - next > 1e-9 ? [first3, looped(next, end - next)] : [first3];
+}
+function audioPieces(clip, pieces, { firstId } = {}) {
+  return pieces.map((piece, i2) => ({
+    op: "addClip",
+    ...i2 === 0 && firstId ? { id: firstId } : {},
+    track: clip.track,
+    kind: "audio",
+    startBeat: piece.startBeat,
+    lengthBeats: piece.lengthBeats,
+    muted: clip.muted,
+    ...clip.label ? { label: clip.label } : {},
+    source: clip.source,
+    offsetSeconds: piece.offsetSeconds,
+    fadeOutBeats: i2 === pieces.length - 1 ? clip.fadeOutBeats : 0,
+    ...piece.loopBeats ? { loopBeats: piece.loopBeats } : {}
+  }));
+}
 function partition(notes, at) {
   const left = [];
   const right = [];
@@ -28273,10 +28300,9 @@ function splitClip(project, id, atBeat, { transport = null, newId = project.next
     ];
   }
   if (!transport) throw new Error("splitting an audio clip needs the transport, to turn beats into seconds");
-  const offsetSeconds = clip.offsetSeconds + (transport.secondsAtBeat(atBeat) - transport.secondsAtBeat(clip.startBeat));
   return [
-    { op: "setClip", id, lengthBeats: first3, fadeOutBeats: 0 },
-    { op: "addClip", id: newId, track: clip.track, kind: "audio", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
+    { op: "setClip", id, lengthBeats: first3, fadeOutBeats: 0, ...clip.loopBeats && clip.loopBeats >= first3 ? { loopBeats: null } : {} },
+    ...audioPieces(clip, audioFrom(clip, first3, transport), { firstId: newId })
   ];
 }
 function duplicateClip(project, id, { track, startBeat } = {}) {
@@ -28284,7 +28310,7 @@ function duplicateClip(project, id, { track, startBeat } = {}) {
   if (!clip) throw new Error(`no such clip: ${id}`);
   const at = startBeat ?? clip.startBeat + clip.lengthBeats;
   const where2 = track ?? clip.track;
-  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }];
+  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
 }
 function trimClip(project, id, { from, to } = {}, { transport = null } = {}) {
   const clip = project.clip(id);
@@ -28302,7 +28328,12 @@ function trimClip(project, id, { from, to } = {}, { transport = null } = {}) {
     if (to !== void 0 && to < end) change.fadeOutBeats = 0;
     if (cut > 0) {
       if (!transport) throw new Error("trimming the start of an audio clip needs the transport, to turn beats into seconds");
-      change.offsetSeconds = clip.offsetSeconds + (transport.secondsAtBeat(start) - transport.secondsAtBeat(clip.startBeat));
+      const [kept, ...rest] = audioFrom({ ...clip, lengthBeats: stop - clip.startBeat }, cut, transport);
+      Object.assign(change, { lengthBeats: kept.lengthBeats, offsetSeconds: kept.offsetSeconds });
+      if (clip.loopBeats && !kept.loopBeats) change.loopBeats = null;
+      if (rest.length === 0) return [change];
+      const fadeOutBeats = change.fadeOutBeats ?? clip.fadeOutBeats;
+      return [{ ...change, fadeOutBeats: 0 }, ...audioPieces({ ...clip, fadeOutBeats }, rest)];
     }
     return [change];
   }
@@ -28327,7 +28358,7 @@ function copyClips(project, ids) {
     lengthBeats: c3.lengthBeats,
     muted: c3.muted,
     ...c3.label ? { label: c3.label } : {},
-    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats }
+    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} }
   }));
 }
 function pasteClips(project, copied, { startBeat, track = null } = {}) {
@@ -28336,7 +28367,7 @@ function pasteClips(project, copied, { startBeat, track = null } = {}) {
     const where2 = track ?? c3.track;
     if (!project.track(where2)) throw new Error(`the track this was copied from is gone: ${where2}`);
     const common = { op: "addClip", track: where2, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted, ...c3.label ? { label: c3.label } : {} };
-    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
+    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
   });
 }
 
@@ -28742,7 +28773,7 @@ function clipTools({ dispatcher }) {
     },
     {
       name: "clip_set",
-      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played). scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty string takes the name away); a locked clip can still be renamed.",
+      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played), and an audio clip play its file again from its offset every that many beats. scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty string takes the name away); a locked clip can still be renamed.",
       inputSchema: {
         type: "object",
         properties: {
@@ -29799,7 +29830,7 @@ function clipControllers(project) {
   return byNode;
 }
 function clipAudio(project) {
-  return project.arrangementClips.filter((c3) => c3.kind === "audio" && !c3.muted).map((c3) => ({ id: c3.id, track: c3.track, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, on: c3.startBeat, off: c3.startBeat + c3.lengthBeats }));
+  return project.arrangementClips.filter((c3) => c3.kind === "audio" && !c3.muted).map((c3) => ({ id: c3.id, track: c3.track, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, on: c3.startBeat, off: c3.startBeat + c3.lengthBeats, ...c3.loopBeats && c3.loopBeats < c3.lengthBeats ? { loopBeats: c3.loopBeats } : {} }));
 }
 function* segments(transport, start, end, { playedFrom = 0 } = {}) {
   const loop = transport.loop;
@@ -29825,13 +29856,19 @@ function audioBetween(transport, clips, passes, start, end) {
     const offS = transport.secondsAtBeat(clip.off);
     const fadeIn = clip.fadeInBeats > 0 ? transport.secondsAtBeat(clip.on + clip.fadeInBeats) - onS : 0;
     const fadeOut = clip.fadeOutBeats > 0 ? offS - transport.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0;
+    const every = clip.loopBeats ?? clip.off - clip.on;
     for (const pass of passes) {
-      const lo = Math.max(onS, pass.lo);
-      const hi = Math.min(offS, pass.hi);
-      if (hi <= lo) continue;
-      const heard = lo + pass.shift;
-      if (heard < start || heard >= end) continue;
-      found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds, duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } });
+      const nearest2 = Math.max(onS, pass.lo, start - pass.shift);
+      for (let k = Math.max(0, Math.floor((transport.beatAtSeconds(nearest2) - clip.on) / every) - 1); clip.on + k * every < clip.off; k++) {
+        const repeatS = transport.secondsAtBeat(clip.on + k * every);
+        if (repeatS >= pass.hi || repeatS + pass.shift >= end) break;
+        const lo = Math.max(repeatS, pass.lo);
+        const hi = Math.min(offS, pass.hi, transport.secondsAtBeat(clip.on + (k + 1) * every));
+        if (hi <= lo) continue;
+        const heard = lo + pass.shift;
+        if (heard < start || heard >= end) continue;
+        found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds - (repeatS - onS), duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } });
+      }
     }
   }
   return found;
@@ -30650,13 +30687,13 @@ function writeProject(project, { iri: iri4, created = null } = {}) {
     if (clip.label) statements.push(`rdfs:label ${string(clip.label)}`);
     if (clip.muted) statements.push(`${term3(jig4.muted)} true`);
     if (clip.locked) statements.push(`${term3(jig4.locked)} true`);
+    if (clip.loopBeats) statements.push(`${term3(jig4.loopBeats)} ${decimal(clip.loopBeats)}`);
     if (clip.kind === "audio") {
       statements.push(`${term3(jig4.source)} <${relativeTo(clip.source, iri4)}>`);
       if (clip.offsetSeconds !== 0) statements.push(`${term3(jig4.offsetSeconds)} ${decimal(clip.offsetSeconds)}`);
       if (clip.fadeInBeats > 0) statements.push(`${term3(jig4.fadeInBeats)} ${decimal(clip.fadeInBeats)}`);
       if (clip.fadeOutBeats > 0) statements.push(`${term3(jig4.fadeOutBeats)} ${decimal(clip.fadeOutBeats)}`);
     } else {
-      if (clip.loopBeats) statements.push(`${term3(jig4.loopBeats)} ${decimal(clip.loopBeats)}`);
       if (clip.scene !== void 0) statements.push(`${term3(jig4.scene)} ${clip.scene}`);
       if (clip.notes.length > 0) statements.push(`${term3(jig4.note)} ${clip.notes.map((_, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
       const events = clip.controllers ?? [];
@@ -31097,9 +31134,9 @@ function readProject(dataset2) {
       if (muted !== null) clip.muted = muted.value === "true";
       const locked = one2(dataset2, clipIri, jig6.locked);
       if (locked !== null) clip.locked = locked.value === "true";
+      const loopBeats = number3(one2(dataset2, clipIri, jig6.loopBeats), `loopBeats of clip ${id}`);
+      if (loopBeats !== null) clip.loopBeats = loopBeats;
       if (kind === "midi") {
-        const loopBeats = number3(one2(dataset2, clipIri, jig6.loopBeats), `loopBeats of clip ${id}`);
-        if (loopBeats !== null) clip.loopBeats = loopBeats;
         const scene = number3(one2(dataset2, clipIri, jig6.scene), `scene of clip ${id}`);
         if (scene !== null) clip.scene = scene;
         clip.notes = objects3(dataset2, clipIri, jig6.note).map((t) => t.value).map((noteIri) => ({

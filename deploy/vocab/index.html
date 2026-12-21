@@ -534,7 +534,8 @@
   <dt id="loopBeats"><code>jig:loopBeats</code> <span class="label">loop length, in beats</span></dt>
   <dd>The first this many beats of the clip's notes and events repeat to fill the clip's length. A note that
         starts inside the pattern is cut at its end; one that starts after it is not played while the loop is set.
-        Absent means no loop.</dd>
+        On an audio clip, the file is played again from the clip's offset every this many beats, cut at each
+        repeat, and the clip's fades stay at its two ends. Absent means no loop.</dd>
   <dt id="loopEnabled"><code>jig:loopEnabled</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="loopEnd"><code>jig:loopEnd</code></dt>

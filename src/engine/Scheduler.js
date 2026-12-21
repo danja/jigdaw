@@ -91,13 +91,13 @@ export function clipControllers (project) {
 
 /**
  * Every audio clip the project would play, with where it starts and ends in
- * beats: [{ id, track, source, offsetSeconds, on, off }]. Where it plays into
+ * beats: [{ id, track, source, offsetSeconds, on, off }], and `loopBeats` for one that repeats. Where it plays into
  * is the page's to find, from the track.
  */
 export function clipAudio (project) {
   return project.arrangementClips
     .filter(c => c.kind === 'audio' && !c.muted)
-    .map(c => ({ id: c.id, track: c.track, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats, on: c.startBeat, off: c.startBeat + c.lengthBeats }))
+    .map(c => ({ id: c.id, track: c.track, source: c.source, offsetSeconds: c.offsetSeconds, fadeInBeats: c.fadeInBeats, fadeOutBeats: c.fadeOutBeats, on: c.startBeat, off: c.startBeat + c.lengthBeats, ...(c.loopBeats && c.loopBeats < c.lengthBeats ? { loopBeats: c.loopBeats } : {}) }))
 }
 
 /**
@@ -136,6 +136,10 @@ export function * segments (transport, start, end, { playedFrom = 0 } = {}) {
  * Returns `[{ clip, when, offset, duration, fadeIn, fadeOut, part }]`: `when`, `duration` and the fades, in seconds, are the
  * whole clip as this pass would place it, so a fade is the same curve however much of it is heard, and `part` is
  * `{ from, to }`, the seconds of the clip to play. `when` is elapsed.
+ *
+ * A clip with `loopBeats` gives one entry a repeat, each a `part` ending where the next begins. `offset` is then where in the
+ * file the clip's own start would be for this repeat to begin at the clip's offset, so it can be below zero, and
+ * `offset + part.from` never is. Only the repeats near the window are looked at, so a long clip of short ones costs no more.
  */
 export function audioBetween (transport, clips, passes, start, end) {
   const found = []
@@ -145,13 +149,19 @@ export function audioBetween (transport, clips, passes, start, end) {
     // Fades are beats in the file; seconds are read off the tempo map at the clip's own edges.
     const fadeIn = clip.fadeInBeats > 0 ? transport.secondsAtBeat(clip.on + clip.fadeInBeats) - onS : 0
     const fadeOut = clip.fadeOutBeats > 0 ? offS - transport.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0
+    const every = clip.loopBeats ?? clip.off - clip.on
     for (const pass of passes) {
-      const lo = Math.max(onS, pass.lo)
-      const hi = Math.min(offS, pass.hi)
-      if (hi <= lo) continue
-      const heard = lo + pass.shift
-      if (heard < start || heard >= end) continue
-      found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds, duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } })
+      const nearest = Math.max(onS, pass.lo, start - pass.shift)
+      for (let k = Math.max(0, Math.floor((transport.beatAtSeconds(nearest) - clip.on) / every) - 1); clip.on + k * every < clip.off; k++) {
+        const repeatS = transport.secondsAtBeat(clip.on + k * every)
+        if (repeatS >= pass.hi || repeatS + pass.shift >= end) break
+        const lo = Math.max(repeatS, pass.lo)
+        const hi = Math.min(offS, pass.hi, transport.secondsAtBeat(clip.on + (k + 1) * every))
+        if (hi <= lo) continue
+        const heard = lo + pass.shift
+        if (heard < start || heard >= end) continue
+        found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds - (repeatS - onS), duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } })
+      }
     }
   }
   return found

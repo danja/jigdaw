@@ -18,12 +18,7 @@ correctness of what is already built comes first, then the editing a person meet
 section is not ordered. What only a person can do (hearing, a real phone, a screen reader, Reaper) is in HUMANS.md and is not
 repeated here.
 
-1. **Watch Reaper draw a copy longer than its item.** Ctrl with a drag on an empty lane draws a copy of the one chosen
-   clip (built 2026-12-19, with the box selection from the empty space below the tracks and the reserved row for the clip
-   buttons, so the lanes no longer jump when a choice begins). A MIDI copy drawn longer than its clip repeats it, on the
-   belief that a Reaper item loops its source; nobody has watched REAPER do it. Confirm, and if an audio item loops too,
-   audio clips need a loop (`loopBeats` is MIDI only).
-2. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
+1. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 
 ## Decisions for the maintainer
 
@@ -262,6 +257,9 @@ Workflow alongside from Routing, and the launcher last.
       bars over a lighter grid, with the cursor cell kept at full size. Write that design first; a grid choice (1/8, 1/32,
       triplets) for the cursor and drawing comes with it.
 - [ ] **Zoom and snap.** Pinch on touch, zoom to selection, seconds as an alternative ruler, snapping to other clips' edges.
+- [ ] **An audio clip's waveform is its whole file.** `peaksFor` (web/app/Arrangement.js) draws every sample of the source across
+      the clip whatever its offset and length, so a trimmed clip, or a repeat shorter than the file, shows sound it does not play.
+      Draw from `offsetSeconds` for the clip's length, or its `loopBeats` when it repeats.
 - [ ] **Dock.** A dock view for an envelope; keyboard selection of a track other than by its name.
 - [ ] **First run and narrow layout.** A guided tour and a hint for the second step; collapse the header to icons at phone
       width; "Load onto" following the selected track.

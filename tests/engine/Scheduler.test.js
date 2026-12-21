@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { Project } from '../../src/model/Project.js'
 import { Transport } from '../../src/engine/Transport.js'
-import { Scheduler, clipNotes, clipAudio, notesBetween } from '../../src/engine/Scheduler.js'
+import { Scheduler, clipNotes, clipAudio, notesBetween, audioBetween } from '../../src/engine/Scheduler.js'
 
 const RATE = 48000
 const QUANTUM = 128
@@ -212,6 +212,37 @@ describe('audio clips', () => {
     advance(6.2)
     expect(started.map(s => [s.when + s.part.from, s.part.from, s.part.to])).toEqual([[1, 0, 2], [4, 1, 2], [6, 1, 2]])
     expect(started.every(s => s.offset === 0.5 && s.duration === 2)).toBe(true)
+  })
+
+  it('plays a repeating clip again from its offset each time round, cut at the clip end, fades along the whole of it', () => {
+    // Beats 2 to 7 (1 s to 3.5 s) repeating every 2 beats: whole repeats at 1 s and 2 s, and half of one at 3 s.
+    const { scheduler, started, advance } = audioRig({ clips: [{ startBeat: 2, lengthBeats: 5, loopBeats: 2, offsetSeconds: 0.25, fadeInBeats: 1, fadeOutBeats: 1 }] })
+    scheduler.start(0)
+    advance(5)
+    expect(started.map(s => [s.when + s.part.from, s.offset + s.part.from, s.part.to - s.part.from])).toEqual([[1, 0.25, 1], [2, 0.25, 1], [3, 0.25, 0.5]])
+    expect(started.every(s => s.when === 1 && s.duration === 2.5 && s.fadeIn === 0.5 && s.fadeOut === 0.5)).toBe(true)
+  })
+
+  it('starts inside a repeat from the matching place in it, on a seek and on every pass of the transport loop', () => {
+    const clips = [{ startBeat: 0, lengthBeats: 16, loopBeats: 4 }]
+    const seek = audioRig({ clips })
+    seek.scheduler.start(-2.5, { from: 2.5 }) // beat 5, one beat into the second repeat
+    seek.advance(1)
+    expect(seek.started.map(s => [s.offset + s.part.from, s.part.to - s.part.from])).toEqual([[0.5, 1.5]])
+    const round = audioRig({ t: transport({ loopStart: 6, loopEnd: 10, loopEnabled: true }), clips })
+    round.scheduler.start(-3, { from: 3 }) // passes of beats 6 to 10: half of one repeat, then half of the next
+    round.advance(3.5)
+    expect(round.started.map(s => [s.when + s.part.from, s.offset + s.part.from, s.part.to - s.part.from])).toEqual([[0, 1, 1], [1, 0, 1], [2, 1, 1], [3, 0, 1]])
+  })
+
+  it('looks only at the repeats near the window, however many the clip has', () => {
+    const t = transport()
+    let asked = 0
+    const counted = { secondsAtBeat: b => { asked += 1; return t.secondsAtBeat(b) }, beatAtSeconds: s => t.beatAtSeconds(s) }
+    const clip = { on: 0, off: 100000, loopBeats: 0.25, offsetSeconds: 0 }
+    const found = audioBetween(counted, [clip], [{ lo: 0, hi: Infinity, shift: 0 }], 40000, 40000.1)
+    expect(found).toHaveLength(1)
+    expect(asked).toBeLessThan(30)
   })
 
   it('plays the rest of a clip a start lands inside, rather than leaving it silent', () => {

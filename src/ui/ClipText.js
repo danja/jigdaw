@@ -18,8 +18,9 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** What a clip says about itself to a screen reader, and on hover. */
 export function describeClip (clip, { bars, playsIntoNothing = false, color = null }) {
-  const what = clip.kind === 'midi' ? `MIDI clip, ${plural(clip.notes.length, 'note')}${clip.loopBeats ? `, looping every ${plural(clip.loopBeats, 'beat')}` : ''}` : 'Audio clip'
+  const what = clip.kind === 'midi' ? `MIDI clip, ${plural(clip.notes.length, 'note')}` : 'Audio clip'
+  const loops = clip.loopBeats ? `, looping every ${plural(clip.loopBeats, 'beat')}` : ''
   const where = `${barBeat(clip.startBeat, bars)}, ${plural(clip.lengthBeats, 'beat')}`
   // The name first, as a person calls the clip by it; a clip with none is described by what it holds.
-  return `${clip.label ? `${clip.label}, ` : ''}${what}${clip.muted ? ', muted' : ''}${clip.locked ? ', locked' : ''}${color ? `, coloured ${colorName(color)}` : ''}, ${where}${playsIntoNothing ? ', plays into nothing: this track has no MIDI input' : ''}`
+  return `${clip.label ? `${clip.label}, ` : ''}${what}${loops}${clip.muted ? ', muted' : ''}${clip.locked ? ', locked' : ''}${color ? `, coloured ${colorName(color)}` : ''}, ${where}${playsIntoNothing ? ', plays into nothing: this track has no MIDI input' : ''}`
 }

@@ -20322,7 +20322,6 @@ function playedContent(clip) {
   return out;
 }
 function repeatClip(clip, lengthBeats) {
-  if (clip.kind !== "midi") throw new Error("only a MIDI clip can repeat");
   if (!(typeof lengthBeats === "number" && Number.isFinite(lengthBeats) && lengthBeats > 0)) throw new Error("a clip must be longer than zero beats");
   const change = { op: "setClip", id: clip.id, lengthBeats };
   if (lengthBeats > clip.lengthBeats && !clip.loopBeats) change.loopBeats = clip.lengthBeats;
@@ -20395,7 +20394,7 @@ function clipControllers(project) {
   return byNode;
 }
 function clipAudio(project) {
-  return project.arrangementClips.filter((c3) => c3.kind === "audio" && !c3.muted).map((c3) => ({ id: c3.id, track: c3.track, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, on: c3.startBeat, off: c3.startBeat + c3.lengthBeats }));
+  return project.arrangementClips.filter((c3) => c3.kind === "audio" && !c3.muted).map((c3) => ({ id: c3.id, track: c3.track, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, on: c3.startBeat, off: c3.startBeat + c3.lengthBeats, ...c3.loopBeats && c3.loopBeats < c3.lengthBeats ? { loopBeats: c3.loopBeats } : {} }));
 }
 function* segments(transport2, start, end, { playedFrom = 0 } = {}) {
   const loop = transport2.loop;
@@ -20421,13 +20420,19 @@ function audioBetween(transport2, clips, passes, start, end) {
     const offS = transport2.secondsAtBeat(clip.off);
     const fadeIn = clip.fadeInBeats > 0 ? transport2.secondsAtBeat(clip.on + clip.fadeInBeats) - onS : 0;
     const fadeOut = clip.fadeOutBeats > 0 ? offS - transport2.secondsAtBeat(clip.off - clip.fadeOutBeats) : 0;
+    const every = clip.loopBeats ?? clip.off - clip.on;
     for (const pass of passes) {
-      const lo = Math.max(onS, pass.lo);
-      const hi = Math.min(offS, pass.hi);
-      if (hi <= lo) continue;
-      const heard = lo + pass.shift;
-      if (heard < start || heard >= end) continue;
-      found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds, duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } });
+      const nearest2 = Math.max(onS, pass.lo, start - pass.shift);
+      for (let k = Math.max(0, Math.floor((transport2.beatAtSeconds(nearest2) - clip.on) / every) - 1); clip.on + k * every < clip.off; k++) {
+        const repeatS = transport2.secondsAtBeat(clip.on + k * every);
+        if (repeatS >= pass.hi || repeatS + pass.shift >= end) break;
+        const lo = Math.max(repeatS, pass.lo);
+        const hi = Math.min(offS, pass.hi, transport2.secondsAtBeat(clip.on + (k + 1) * every));
+        if (hi <= lo) continue;
+        const heard = lo + pass.shift;
+        if (heard < start || heard >= end) continue;
+        found.push({ clip, when: onS + pass.shift, offset: clip.offsetSeconds - (repeatS - onS), duration: offS - onS, fadeIn, fadeOut, part: { from: lo - onS, to: hi - onS } });
+      }
     }
   }
   return found;
@@ -21500,12 +21505,11 @@ var CLIP_OPERATIONS = {
       if (change.startBeat !== 0) throw new Error("a launcher clip has no place on the timeline, so its start is 0");
       clip.scene = checkScene(state, change.track, change.scene);
     }
+    if (change.loopBeats !== void 0 && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats);
     if (change.kind === "midi") {
       clip.notes = checkNotes(change.notes ?? []);
       clip.controllers = checkControllers(change.controllers ?? []);
-      if (change.loopBeats !== void 0 && change.loopBeats !== null) clip.loopBeats = checkLoopBeats(change.loopBeats);
     } else {
-      if (change.loopBeats !== void 0 && change.loopBeats !== null) throw new Error("only a MIDI clip can loop");
       if (typeof change.source !== "string" || !URL.canParse(change.source)) {
         throw new Error("an audio clip needs a source, the absolute IRI of the file it plays");
       }
@@ -21547,7 +21551,6 @@ var CLIP_OPERATIONS = {
       clip[key] = checkFade(key, change[key]);
     }
     if (change.loopBeats !== void 0) {
-      if (clip.kind !== "midi") throw new Error("only a MIDI clip can loop");
       refuseIfLocked(clip, change, "looped");
       if (change.loopBeats === null) delete clip.loopBeats;
       else clip.loopBeats = checkLoopBeats(change.loopBeats);
@@ -21983,7 +21986,7 @@ var ChangeError = class extends Error {
   }
 };
 function clipChange(c3) {
-  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
+  return c3.kind === "midi" ? { op: "addClip", id: c3.id, track: c3.track, kind: "midi", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, notes: c3.notes, controllers: c3.controllers ?? [], ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {}, ...c3.scene === void 0 ? {} : { scene: c3.scene } } : { op: "addClip", id: c3.id, track: c3.track, kind: "audio", startBeat: c3.startBeat, lengthBeats: c3.lengthBeats, muted: c3.muted, locked: c3.locked, ...c3.label ? { label: c3.label } : {}, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
 }
 function changesFor(snapshot) {
   return [
@@ -30772,6 +30775,35 @@ function partitionControllers(events, at) {
   }
   return { left, right };
 }
+function audioFrom(clip, cut, transport2) {
+  const end = clip.startBeat + clip.lengthBeats;
+  const at = clip.startBeat + cut;
+  const loop = clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.loopBeats : null;
+  const round3 = loop === null ? 0 : Math.floor(cut / loop + 1e-9);
+  const repeat = clip.startBeat + round3 * (loop ?? 0);
+  const into = at - repeat > 1e-9 ? transport2.secondsAtBeat(at) - transport2.secondsAtBeat(repeat) : 0;
+  const next = loop === null ? end : Math.min(end, repeat + loop);
+  const looped = (startBeat, lengthBeats) => ({ startBeat, lengthBeats, offsetSeconds: clip.offsetSeconds, ...lengthBeats > loop ? { loopBeats: loop } : {} });
+  if (loop !== null && into === 0) return [looped(at, end - at)];
+  const first4 = { startBeat: at, lengthBeats: next - at, offsetSeconds: clip.offsetSeconds + into };
+  return end - next > 1e-9 ? [first4, looped(next, end - next)] : [first4];
+}
+function audioPieces(clip, pieces, { firstId } = {}) {
+  return pieces.map((piece, i2) => ({
+    op: "addClip",
+    ...i2 === 0 && firstId ? { id: firstId } : {},
+    track: clip.track,
+    kind: "audio",
+    startBeat: piece.startBeat,
+    lengthBeats: piece.lengthBeats,
+    muted: clip.muted,
+    ...clip.label ? { label: clip.label } : {},
+    source: clip.source,
+    offsetSeconds: piece.offsetSeconds,
+    fadeOutBeats: i2 === pieces.length - 1 ? clip.fadeOutBeats : 0,
+    ...piece.loopBeats ? { loopBeats: piece.loopBeats } : {}
+  }));
+}
 function partition(notes, at) {
   const left = [];
   const right = [];
@@ -30806,10 +30838,9 @@ function splitClip(project, id, atBeat, { transport: transport2 = null, newId = 
     ];
   }
   if (!transport2) throw new Error("splitting an audio clip needs the transport, to turn beats into seconds");
-  const offsetSeconds = clip.offsetSeconds + (transport2.secondsAtBeat(atBeat) - transport2.secondsAtBeat(clip.startBeat));
   return [
-    { op: "setClip", id, lengthBeats: first4, fadeOutBeats: 0 },
-    { op: "addClip", id: newId, track: clip.track, kind: "audio", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds, fadeOutBeats: clip.fadeOutBeats }
+    { op: "setClip", id, lengthBeats: first4, fadeOutBeats: 0, ...clip.loopBeats && clip.loopBeats >= first4 ? { loopBeats: null } : {} },
+    ...audioPieces(clip, audioFrom(clip, first4, transport2), { firstId: newId })
   ];
 }
 function duplicateClip(project, id, { track: track2, startBeat } = {}) {
@@ -30817,16 +30848,16 @@ function duplicateClip(project, id, { track: track2, startBeat } = {}) {
   if (!clip) throw new Error(`no such clip: ${id}`);
   const at = startBeat ?? clip.startBeat + clip.lengthBeats;
   const where2 = track2 ?? clip.track;
-  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats }];
+  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
 }
 function drawCopy(project, id, { track: track2, startBeat, lengthBeats }) {
   const clip = project.clip(id);
   if (!clip) throw new Error(`no such clip: ${id}`);
   if (!(lengthBeats > 0)) throw new Error("a drawn copy needs a length");
   const [add] = duplicateClip(project, id, { track: track2, startBeat });
-  if (clip.kind === "audio") return [{ ...add, lengthBeats: Math.min(lengthBeats, clip.lengthBeats), ...lengthBeats < clip.lengthBeats ? { fadeOutBeats: 0 } : {} }];
   const loop = lengthBeats > clip.lengthBeats && !clip.loopBeats ? { loopBeats: clip.lengthBeats } : {};
-  return [{ ...add, lengthBeats, ...loop }];
+  const fade = clip.kind === "audio" && lengthBeats < clip.lengthBeats ? { fadeOutBeats: 0 } : {};
+  return [{ ...add, lengthBeats, ...loop, ...fade }];
 }
 function trimClip(project, id, { from, to } = {}, { transport: transport2 = null } = {}) {
   const clip = project.clip(id);
@@ -30844,7 +30875,12 @@ function trimClip(project, id, { from, to } = {}, { transport: transport2 = null
     if (to !== void 0 && to < end) change.fadeOutBeats = 0;
     if (cut > 0) {
       if (!transport2) throw new Error("trimming the start of an audio clip needs the transport, to turn beats into seconds");
-      change.offsetSeconds = clip.offsetSeconds + (transport2.secondsAtBeat(start) - transport2.secondsAtBeat(clip.startBeat));
+      const [kept, ...rest] = audioFrom({ ...clip, lengthBeats: stop - clip.startBeat }, cut, transport2);
+      Object.assign(change, { lengthBeats: kept.lengthBeats, offsetSeconds: kept.offsetSeconds });
+      if (clip.loopBeats && !kept.loopBeats) change.loopBeats = null;
+      if (rest.length === 0) return [change];
+      const fadeOutBeats = change.fadeOutBeats ?? clip.fadeOutBeats;
+      return [{ ...change, fadeOutBeats: 0 }, ...audioPieces({ ...clip, fadeOutBeats }, rest)];
     }
     return [change];
   }
@@ -30883,7 +30919,7 @@ function copyClips(project, ids) {
     lengthBeats: c3.lengthBeats,
     muted: c3.muted,
     ...c3.label ? { label: c3.label } : {},
-    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats }
+    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} }
   }));
 }
 function pasteClips(project, copied, { startBeat, track: track2 = null } = {}) {
@@ -30892,7 +30928,7 @@ function pasteClips(project, copied, { startBeat, track: track2 = null } = {}) {
     const where2 = track2 ?? c3.track;
     if (!project.track(where2)) throw new Error(`the track this was copied from is gone: ${where2}`);
     const common = { op: "addClip", track: where2, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted, ...c3.label ? { label: c3.label } : {} };
-    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats };
+    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
   });
 }
 
@@ -31301,7 +31337,7 @@ function clipTools({ dispatcher }) {
     },
     {
       name: "clip_set",
-      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played). scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty string takes the name away); a locked clip can still be renamed.",
+      description: "Change how a clip behaves, in one edit. muted keeps it on the lane and does not play it; locked refuses later moves, edits and removal until it is unlocked (muting and unlocking still work); fadeInBeats and fadeOutBeats are straight-line fades on an audio clip. loopBeats makes a MIDI clip repeat its first that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played), and an audio clip play its file again from its offset every that many beats. scene moves a MIDI clip into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case #rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty string takes the name away); a locked clip can still be renamed.",
       inputSchema: {
         type: "object",
         properties: {
@@ -37526,9 +37562,10 @@ function barBeat(beat, bars) {
 }
 var plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
 function describeClip(clip, { bars, playsIntoNothing = false, color = null }) {
-  const what = clip.kind === "midi" ? `MIDI clip, ${plural(clip.notes.length, "note")}${clip.loopBeats ? `, looping every ${plural(clip.loopBeats, "beat")}` : ""}` : "Audio clip";
+  const what = clip.kind === "midi" ? `MIDI clip, ${plural(clip.notes.length, "note")}` : "Audio clip";
+  const loops = clip.loopBeats ? `, looping every ${plural(clip.loopBeats, "beat")}` : "";
   const where2 = `${barBeat(clip.startBeat, bars)}, ${plural(clip.lengthBeats, "beat")}`;
-  return `${clip.label ? `${clip.label}, ` : ""}${what}${clip.muted ? ", muted" : ""}${clip.locked ? ", locked" : ""}${color ? `, coloured ${colorName(color)}` : ""}, ${where2}${playsIntoNothing ? ", plays into nothing: this track has no MIDI input" : ""}`;
+  return `${clip.label ? `${clip.label}, ` : ""}${what}${loops}${clip.muted ? ", muted" : ""}${clip.locked ? ", locked" : ""}${color ? `, coloured ${colorName(color)}` : ""}, ${where2}${playsIntoNothing ? ", plays into nothing: this track has no MIDI input" : ""}`;
 }
 
 // src/ui/LoopRow.js
@@ -38207,12 +38244,12 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     words2.className = "clip-text";
     words2.textContent = text;
     button.append(words2);
-    if (clip.kind === "midi" && clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
+    if (clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
       const every = clip.loopBeats * ppb();
       button.classList.add("clip-looped");
       button.style.backgroundImage = `repeating-linear-gradient(to right, transparent 0, transparent ${every - 1}px, var(--loop-line) ${every - 1}px, var(--loop-line) ${every}px)`;
     }
-    if (peaks) button.append(waveform(peaks));
+    if (peaks) button.append(waveform(peaks, clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.lengthBeats / clip.loopBeats : 1));
     else if (clip.kind === "midi" && clip.notes.length > 0) button.append(noteGlyph(clip));
     const rename = () => renameInPlace(document2, {
       target: button,
@@ -38259,7 +38296,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
         if (which === "c") onCopy(clip.id);
         else if (which === "x") onCut(clip.id);
         else onPaste(clip.id);
-      } else if (onRepeat && clip.kind === "midi" && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "l") {
+      } else if (onRepeat && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "l") {
         event.preventDefault();
         onRepeat(clip.id, oneMoreRepeat(clip));
       } else if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key.toLowerCase() === "l") {
@@ -38294,7 +38331,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
           ...editable ? [{ label: "Cut", hint: "Ctrl+X", run: () => onCut(clip.id) }] : [],
           { label: "Paste at the playhead", hint: "Ctrl+V", run: () => onPaste(clip.id) },
           "-",
-          ...onRepeat && clip.kind === "midi" && editable ? [
+          ...onRepeat && editable ? [
             { label: "Repeat once more", hint: "Ctrl+L", run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
             ...onStopRepeat && clip.loopBeats ? [{ label: "Stop repeating", run: () => onStopRepeat(clip.id) }] : [],
             "-"
@@ -38323,7 +38360,7 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     trimHandle.setAttribute("aria-hidden", "true");
     button.append(trimHandle);
     let loopHandle = null;
-    if (onRepeat && clip.kind === "midi" && !clip.locked) {
+    if (onRepeat && !clip.locked) {
       loopHandle = document2.createElement("span");
       loopHandle.className = "clip-loop";
       loopHandle.setAttribute("aria-hidden", "true");
@@ -38398,16 +38435,16 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     });
     return button;
   }
-  function waveform(peaks) {
+  function waveform(peaks, repeats) {
     const ns2 = "http://www.w3.org/2000/svg";
     const svg = document2.createElementNS(ns2, "svg");
     svg.setAttribute("class", "clip-wave");
     svg.setAttribute("aria-hidden", "true");
-    svg.setAttribute("viewBox", `0 -1 ${peaks.length} 2`);
+    svg.setAttribute("viewBox", `0 -1 ${peaks.length * repeats} 2`);
     svg.setAttribute("preserveAspectRatio", "none");
     const path = document2.createElementNS(ns2, "path");
     let d = "";
-    for (let i2 = 0; i2 < peaks.length; i2++) d += `M${i2 + 0.5} ${-peaks[i2]}V${peaks[i2]}`;
+    for (let i2 = 0; i2 < peaks.length * repeats; i2++) d += `M${i2 + 0.5} ${-peaks[i2 % peaks.length]}V${peaks[i2 % peaks.length]}`;
     path.setAttribute("d", d);
     svg.append(path);
     return svg;
@@ -38915,7 +38952,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         bars,
         playsIntoNothing: clip.kind === "midi" && playsIntoNothing(track2),
         color: colorFor(clip),
-        peaks: clip.kind === "audio" ? peaksFor(clip, Math.max(1, Math.round(clip.lengthBeats * ppb() / 3))) : null,
+        peaks: clip.kind === "audio" ? peaksFor(clip, Math.max(1, Math.round(Math.min(clip.loopBeats ?? Infinity, clip.lengthBeats) * ppb() / 3))) : null,
         problem: clip.kind === "audio" ? unplayable(clip) : null
       })));
       if (entry.grip) entry.lane.append(entry.grip);
@@ -43699,13 +43736,13 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
     if (clip.label) statements.push(`rdfs:label ${string(clip.label)}`);
     if (clip.muted) statements.push(`${term3(jig6.muted)} true`);
     if (clip.locked) statements.push(`${term3(jig6.locked)} true`);
+    if (clip.loopBeats) statements.push(`${term3(jig6.loopBeats)} ${decimal(clip.loopBeats)}`);
     if (clip.kind === "audio") {
       statements.push(`${term3(jig6.source)} <${relativeTo(clip.source, iri5)}>`);
       if (clip.offsetSeconds !== 0) statements.push(`${term3(jig6.offsetSeconds)} ${decimal(clip.offsetSeconds)}`);
       if (clip.fadeInBeats > 0) statements.push(`${term3(jig6.fadeInBeats)} ${decimal(clip.fadeInBeats)}`);
       if (clip.fadeOutBeats > 0) statements.push(`${term3(jig6.fadeOutBeats)} ${decimal(clip.fadeOutBeats)}`);
     } else {
-      if (clip.loopBeats) statements.push(`${term3(jig6.loopBeats)} ${decimal(clip.loopBeats)}`);
       if (clip.scene !== void 0) statements.push(`${term3(jig6.scene)} ${clip.scene}`);
       if (clip.notes.length > 0) statements.push(`${term3(jig6.note)} ${clip.notes.map((_, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
       const events = clip.controllers ?? [];
@@ -44146,9 +44183,9 @@ function readProject(dataset2) {
       if (muted !== null) clip.muted = muted.value === "true";
       const locked = one2(dataset2, clipIri, jig8.locked);
       if (locked !== null) clip.locked = locked.value === "true";
+      const loopBeats = number5(one2(dataset2, clipIri, jig8.loopBeats), `loopBeats of clip ${id}`);
+      if (loopBeats !== null) clip.loopBeats = loopBeats;
       if (kind === "midi") {
-        const loopBeats = number5(one2(dataset2, clipIri, jig8.loopBeats), `loopBeats of clip ${id}`);
-        if (loopBeats !== null) clip.loopBeats = loopBeats;
         const scene = number5(one2(dataset2, clipIri, jig8.scene), `scene of clip ${id}`);
         if (scene !== null) clip.scene = scene;
         clip.notes = objects4(dataset2, clipIri, jig8.note).map((t) => t.value).map((noteIri) => ({
@@ -45181,7 +45218,7 @@ var KEY_ROWS = Object.freeze([
   { scope: "clip", keys: "Ctrl or Cmd + Space", does: "Add the clip to the selection, or take it out; Enter opens it", press: [{ key: " ", ctrlKey: true }] },
   { scope: "clip", keys: "S", does: "Split at the playhead", press: [plain("s")] },
   { scope: "clip", keys: "Ctrl or Cmd + D", does: "Duplicate", press: [{ key: "d", ctrlKey: true }] },
-  { scope: "clip", keys: "Ctrl or Cmd + L", does: "Repeat a MIDI clip once more: it gets one pattern longer, the notes coming round again", press: [{ key: "l", ctrlKey: true }] },
+  { scope: "clip", keys: "Ctrl or Cmd + L", does: "Repeat a clip once more: it gets one pattern longer, its notes or its recording coming round again", press: [{ key: "l", ctrlKey: true }] },
   { scope: "clip", keys: "Alt + M", does: "Mute or unmute", press: [{ key: "m", altKey: true }] },
   { scope: "clip", keys: "L", does: "Lock or unlock", press: [plain("l")] },
   { scope: "clip", keys: "[ and ]", does: "Trim the start or the end to the playhead", press: [plain("["), plain("]")] },

@@ -561,6 +561,10 @@ jig:ClipShape a sh:NodeShape ;
         sh:message "A clip is muted or it is not: jig:muted is one true or false."
     ] ;
     sh:property [
+        sh:path jig:loopBeats ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ;
+        sh:message "A clip's loop length is one decimal above zero, in beats."
+    ] ;
+    sh:property [
         sh:path jig:locked ;
         sh:maxCount 1 ; sh:datatype xsd:boolean ;
         sh:message "A clip is locked or it is not: jig:locked is one true or false."
@@ -576,10 +580,6 @@ jig:MidiClipShape a sh:NodeShape ;
     sh:property [
         sh:path jig:scene ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
         sh:message "A clip's launcher scene is one whole number from zero."
-    ] ;
-    sh:property [
-        sh:path jig:loopBeats ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minExclusive 0 ;
-        sh:message "A clip's loop length is one decimal above zero, in beats."
     ] ;
     sh:property [
         sh:path jig:note ;

@@ -188,10 +188,12 @@ clips and notes as `rdf:List`, and here each is a named resource on its own arc 
   the events are a step curve, and one controller has at most one event at a beat. Events are named by their place
   in the clip's events, sorted by start and then controller with pitch bend last, so the same events write the
   same names. A clip with none writes none, and a session saved before this existed reads as having none.
-- A MIDI clip may loop. `jig:loopBeats`, a decimal above zero, makes the first that many beats of its notes and
+- A clip may loop. In a MIDI clip `jig:loopBeats`, a decimal above zero, makes the first that many beats of its notes and
   events repeat to fill the clip's length. A note that starts inside the pattern is cut at its end, and one that
-  starts after it is kept in the file and not played while the loop is set. Absent means no loop, and a session
-  saved before this existed reads as having none.
+  starts after it is kept in the file and not played while the loop is set. In an audio clip, the file plays again
+  from `jig:offsetSeconds` every that many beats. Each repeat is cut where the next begins, and silent past the end of the
+  file; the clip's fades are at its two ends, not at each repeat. Repeats are placed by the tempo map and the file is
+  never stretched. Absent means no loop, and a session saved before this existed reads as having none.
 - A MIDI clip may be a launcher clip. `jig:scene`, a whole number from zero, is the row of the clip launcher it sits in
   ([clip-launcher.md](clip-launcher.md)). Such a clip has no place on the timeline: its `trn:startBeat` is 0 and the
   arrangement does not play, draw or export it. A track has at most one clip in each scene. Absent means an ordinary clip

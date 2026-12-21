@@ -63,11 +63,15 @@ describe('the model keeps the loop', () => {
     expect(() => p.apply([{ op: 'setClip', id: 'c', loopBeats: '2' }])).toThrow(/above zero/)
     expect(() => checkLoopBeats(-1)).toThrow()
   })
-  it('refuses a loop on an audio clip, and on a locked clip', () => {
+  it('takes a loop on an audio clip, checked as any other, and refuses one on a locked clip', () => {
     const p = build()
     p.apply([{ op: 'addClip', id: 'a', track: 't', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav' }])
-    expect(() => p.apply([{ op: 'setClip', id: 'a', loopBeats: 2 }])).toThrow(/only a MIDI clip/)
-    expect(() => p.apply([{ op: 'addClip', track: 't', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav', loopBeats: 2 }])).toThrow(/only a MIDI clip/)
+    p.apply([{ op: 'setClip', id: 'a', loopBeats: 2 }])
+    expect(p.clip('a').loopBeats).toBe(2)
+    const q = new Project()
+    q.apply(changesFor(p.snapshot()))
+    expect(q.clip('a').loopBeats).toBe(2)
+    expect(() => p.apply([{ op: 'addClip', track: 't', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav', loopBeats: 0 }])).toThrow(/above zero/)
     p.apply([{ op: 'setClip', id: 'c', locked: true }])
     expect(() => p.apply([{ op: 'setClip', id: 'c', loopBeats: 2 }])).toThrow(/locked/)
   })
@@ -140,8 +144,8 @@ describe('repeatClip', () => {
     expect(repeatClip(clip, 4)).toEqual({ op: 'setClip', id: 'c1', lengthBeats: 4 })
   })
 
-  it('refuses an audio clip, which has no pattern to repeat', () => {
-    expect(() => repeatClip({ id: 'a', kind: 'audio', lengthBeats: 4 }, 8)).toThrow('only a MIDI clip can repeat')
+  it('repeats an audio clip the same way', () => {
+    expect(repeatClip({ id: 'a', kind: 'audio', lengthBeats: 4 }, 8)).toEqual({ op: 'setClip', id: 'a', lengthBeats: 8, loopBeats: 4 })
   })
 
   it('refuses a length that is not a number above zero, rather than guessing one', () => {

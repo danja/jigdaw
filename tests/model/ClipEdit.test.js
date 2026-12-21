@@ -1,6 +1,8 @@
 // tests/model/ClipEdit.test.js
 import { describe, it, expect } from 'vitest'
 import { Project } from '../../src/model/Project.js'
+import { Transport } from '../../src/engine/Transport.js'
+import { audioBetween, clipAudio, segments } from '../../src/engine/Scheduler.js'
 import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
 
 const note = (startBeat, lengthBeats, pitch = 60) => ({ startBeat, lengthBeats, pitch, velocity: 90 })
@@ -272,18 +274,74 @@ describe('drawCopy', () => {
     expect(added(p).loopBeats).toBe(2)
   })
 
-  it('stops an audio copy at the clip\'s length, and drops a fade out it no longer reaches', () => {
+  it('repeats an audio clip drawn longer, and drops a fade out a shorter one no longer reaches', () => {
     const p = build()
     p.apply([{ op: 'setClip', id: 'a', fadeOutBeats: 1 }])
     p.apply(drawCopy(p, 'a', { track: 'u', startBeat: 0, lengthBeats: 9 }))
-    expect([added(p).lengthBeats, added(p).fadeOutBeats, added(p).offsetSeconds]).toEqual([4, 1, 1])
+    expect([added(p).lengthBeats, added(p).loopBeats, added(p).fadeOutBeats, added(p).offsetSeconds]).toEqual([9, 4, 1, 1])
     p.apply(drawCopy(p, 'a', { track: 'u', startBeat: 8, lengthBeats: 2 }))
-    expect([added(p).lengthBeats, added(p).fadeOutBeats]).toEqual([2, 0])
+    expect([added(p).lengthBeats, added(p).loopBeats, added(p).fadeOutBeats]).toEqual([2, undefined, 0])
   })
 
   it('refuses no length and no such clip', () => {
     const p = build()
     expect(() => drawCopy(p, 'm', { track: 't', startBeat: 0, lengthBeats: 0 })).toThrow('a drawn copy needs a length')
     expect(() => drawCopy(p, 'x', { track: 't', startBeat: 0, lengthBeats: 1 })).toThrow('no such clip: x')
+  })
+})
+
+// Cut where it is, a looped audio clip must sound as it did: at each moment, the same place in the file. Read from what the
+// scheduler would play, under a tempo that changes inside the clip, so a repeat placed in the wrong unit shows.
+describe('cutting an audio clip that loops', () => {
+  const t = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }, { atBeat: 9, bpm: 90 }], sampleRate: 48000 })
+  const rig = () => {
+    const p = new Project()
+    p.apply([{ op: 'addTrack', id: 't' }, { op: 'addClip', id: 'a', track: 't', kind: 'audio', startBeat: 2, lengthBeats: 11, loopBeats: 4, source: SRC, offsetSeconds: 0.5, fadeInBeats: 1, fadeOutBeats: 1 }])
+    return p
+  }
+  /** Where in the file is heard at each quarter beat (just after it), from beat 0 to 14; null for silence. */
+  const heard = p => {
+    const plays = audioBetween(t, clipAudio(p), [...segments(t, 0, 100)], 0, 100)
+    return Array.from({ length: 56 }, (_, i) => {
+      const at = t.secondsAtBeat(i / 4) + 0.001
+      const now = plays.filter(x => at >= x.when + x.part.from && at < x.when + x.part.to).map(x => +(x.offset + at - x.when).toFixed(6))
+      return now.length === 0 ? null : now
+    })
+  }
+
+  it('is heard as a repeat of the same four beats, which is what the cuts below are held to', () => {
+    const map = heard(rig())
+    expect(map.slice(8, 24)).toEqual(map.slice(24, 32).concat(map.slice(16, 24)).map((v, i) => (i < 8 ? map[8 + i] : v)))
+    expect([map[7], map[8], map[24], map[40], map[52]]).toEqual([null, [0.501], [0.501], [0.501], null])
+  })
+
+  it('sounds the same after a split anywhere, inside a repeat, on its edge, and in the last one', () => {
+    for (const at of [3, 6, 7.5, 10, 12]) {
+      const p = rig()
+      const before = heard(p)
+      p.apply(splitClip(p, 'a', at, { transport: t }))
+      expect(heard(p), `split at ${at}`).toEqual(before)
+      const ends = [...p.clips].sort((x, y) => x.startBeat - y.startBeat)
+      expect([ends[0].fadeInBeats, ends.at(-1).fadeOutBeats], `fades at ${at}`).toEqual([1, 1])
+      expect(ends.slice(1).every(c => c.fadeInBeats === 0) && ends.slice(0, -1).every(c => c.fadeOutBeats === 0)).toBe(true)
+    }
+  })
+
+  it('sounds the same from the cut on after its start or both ends are trimmed', () => {
+    for (const [from, to] of [[3, 13], [6, 13], [7.5, 13], [12, 13], [3, 5], [3, 12]]) {
+      const p = rig()
+      const before = heard(p)
+      p.apply(trimClip(p, 'a', { from, to }, { transport: t }))
+      expect(heard(p), `trim ${from} to ${to}`).toEqual(before.map((v, i) => (i / 4 >= from && i / 4 < to ? v : null)))
+      expect(p.clip('a').startBeat).toBe(from)
+    }
+  })
+
+  it('keeps the loop through a duplicate, a copy and paste, and a trimmed end', () => {
+    const p = rig()
+    p.apply(duplicateClip(p, 'a'))
+    p.apply(pasteClips(p, copyClips(p, ['a']), { startBeat: 40 }))
+    p.apply(trimClip(p, 'a', { to: 8 }))
+    expect(p.clips.map(c => c.loopBeats)).toEqual([4, 4, 4])
   })
 })

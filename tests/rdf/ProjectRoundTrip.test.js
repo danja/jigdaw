@@ -184,6 +184,16 @@ describe('a project survives being written and read back', () => {
     expect(writeProject(original, { iri: IRI })).not.toContain('loopBeats')
   })
 
+  it('keeps an audio clip\'s loop length, which the shapes accept, and refuse at zero', async () => {
+    const original = builtProject()
+    original.apply([{ op: 'setClip', id: 'clip-3', loopBeats: 1.5 }])
+    const turtle = writeProject(original, { iri: IRI })
+    expect((await reopen(turtle)).project.clip('clip-3').loopBeats).toBe(1.5)
+    const validator = await shapeValidatorFromFile(resolve(root, 'vocabs/shapes.ttl'))
+    expect((await validator.validate(await parseText(turtle, IRI))).violations).toEqual([])
+    expect((await validator.validate(await parseText(turtle.replace('jig:loopBeats 1.5', 'jig:loopBeats 0.0'), IRI))).violations).toHaveLength(1)
+  })
+
   it('keeps a launcher clip\'s scene, and writes none for a clip on the timeline', async () => {
     const original = builtProject()
     const clip = original.clips.find(c => c.kind === 'midi')

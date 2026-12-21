@@ -48,7 +48,7 @@ export const KEY_ROWS = Object.freeze([
   { scope: 'clip', keys: 'Ctrl or Cmd + Space', does: 'Add the clip to the selection, or take it out; Enter opens it', press: [{ key: ' ', ctrlKey: true }] },
   { scope: 'clip', keys: 'S', does: 'Split at the playhead', press: [plain('s')] },
   { scope: 'clip', keys: 'Ctrl or Cmd + D', does: 'Duplicate', press: [{ key: 'd', ctrlKey: true }] },
-  { scope: 'clip', keys: 'Ctrl or Cmd + L', does: 'Repeat a MIDI clip once more: it gets one pattern longer, the notes coming round again', press: [{ key: 'l', ctrlKey: true }] },
+  { scope: 'clip', keys: 'Ctrl or Cmd + L', does: 'Repeat a clip once more: it gets one pattern longer, its notes or its recording coming round again', press: [{ key: 'l', ctrlKey: true }] },
   { scope: 'clip', keys: 'Alt + M', does: 'Mute or unmute', press: [{ key: 'm', altKey: true }] },
   { scope: 'clip', keys: 'L', does: 'Lock or unlock', press: [plain('l')] },
   { scope: 'clip', keys: '[ and ]', does: 'Trim the start or the end to the playhead', press: [plain('['), plain(']')] },

@@ -17,7 +17,7 @@ import { playedContent, oneMoreRepeat } from '../model/ClipLoop.js'
  * (see createTimeline): onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onMute, onCopy, onCut, onPaste,
  * onLock and onTrim. `menu` is the page's context menu (ContextMenu.js), or null for none.
  *
- * A MIDI clip can be repeated to fill more time (`onRepeat(clipId, lengthBeats)`, src/model/ClipLoop.js): by dragging the loop handle
+ * A clip can be repeated to fill more time (`onRepeat(clipId, lengthBeats)`, src/model/ClipLoop.js): by dragging the loop handle
  * at its top right, by R (one more pattern), and from the menu, which can also stop the repeating (`onStopRepeat(clipId)`). Without
  * `onRepeat` there is none of it. A locked clip has no loop handle, since it would only be refused.
  *
@@ -54,12 +54,12 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
     words.textContent = text
     button.append(words)
     // Where the pattern comes round again, as a line, so a repeated clip reads as repeats and not as one long clip.
-    if (clip.kind === 'midi' && clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
+    if (clip.loopBeats && clip.loopBeats < clip.lengthBeats) {
       const every = clip.loopBeats * ppb()
       button.classList.add('clip-looped')
       button.style.backgroundImage = `repeating-linear-gradient(to right, transparent 0, transparent ${every - 1}px, var(--loop-line) ${every - 1}px, var(--loop-line) ${every}px)`
     }
-    if (peaks) button.append(waveform(peaks))
+    if (peaks) button.append(waveform(peaks, clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.lengthBeats / clip.loopBeats : 1))
     else if (clip.kind === 'midi' && clip.notes.length > 0) button.append(noteGlyph(clip))
 
     const rename = () => renameInPlace(document, {
@@ -110,7 +110,7 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
         if (which === 'c') onCopy(clip.id)
         else if (which === 'x') onCut(clip.id)
         else onPaste(clip.id)
-      } else if (onRepeat && clip.kind === 'midi' && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l') {
+      } else if (onRepeat && (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'l') {
         // Ctrl+L, Ableton's loop: R alone is Reaper's loop on and off.
         event.preventDefault()
         onRepeat(clip.id, oneMoreRepeat(clip))
@@ -146,7 +146,7 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
           ...(editable ? [{ label: 'Cut', hint: 'Ctrl+X', run: () => onCut(clip.id) }] : []),
           { label: 'Paste at the playhead', hint: 'Ctrl+V', run: () => onPaste(clip.id) },
           '-',
-          ...(onRepeat && clip.kind === 'midi' && editable
+          ...(onRepeat && editable
             ? [{ label: 'Repeat once more', hint: 'Ctrl+L', run: () => onRepeat(clip.id, oneMoreRepeat(clip)) },
                 ...(onStopRepeat && clip.loopBeats ? [{ label: 'Stop repeating', run: () => onStopRepeat(clip.id) }] : []),
                 '-']
@@ -179,7 +179,7 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
     button.append(trimHandle)
     // The corner that repeats the clip. Drawn only where it can act, and not read: R and the menu do the same for a keyboard.
     let loopHandle = null
-    if (onRepeat && clip.kind === 'midi' && !clip.locked) {
+    if (onRepeat && !clip.locked) {
       loopHandle = document.createElement('span')
       loopHandle.className = 'clip-loop'
       loopHandle.setAttribute('aria-hidden', 'true')
@@ -253,17 +253,17 @@ export function createClipButton (document, { ppb, view, selection, onMove, onRe
     return button
   }
 
-  /** A waveform, drawn and not read: the clip's own label says what it is. */
-  function waveform (peaks) {
+  /** A waveform, drawn and not read: the clip's own label says what it is. A looped clip's `peaks` are drawn `repeats` times. */
+  function waveform (peaks, repeats) {
     const ns = 'http://www.w3.org/2000/svg'
     const svg = document.createElementNS(ns, 'svg')
     svg.setAttribute('class', 'clip-wave')
     svg.setAttribute('aria-hidden', 'true')
-    svg.setAttribute('viewBox', `0 -1 ${peaks.length} 2`)
+    svg.setAttribute('viewBox', `0 -1 ${peaks.length * repeats} 2`)
     svg.setAttribute('preserveAspectRatio', 'none')
     const path = document.createElementNS(ns, 'path')
     let d = ''
-    for (let i = 0; i < peaks.length; i++) d += `M${i + 0.5} ${-peaks[i]}V${peaks[i]}`
+    for (let i = 0; i < peaks.length * repeats; i++) d += `M${i + 0.5} ${-peaks[i % peaks.length]}V${peaks[i % peaks.length]}`
     path.setAttribute('d', d)
     svg.append(path)
     return svg

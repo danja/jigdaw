@@ -434,7 +434,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
         bars,
         playsIntoNothing: clip.kind === 'midi' && playsIntoNothing(track),
         color: colorFor(clip),
-        peaks: clip.kind === 'audio' ? peaksFor(clip, Math.max(1, Math.round(clip.lengthBeats * ppb() / 3))) : null,
+        peaks: clip.kind === 'audio' ? peaksFor(clip, Math.max(1, Math.round(Math.min(clip.loopBeats ?? Infinity, clip.lengthBeats) * ppb() / 3))) : null,
         problem: clip.kind === 'audio' ? unplayable(clip) : null
       })))
       // The clips are replaced on every draw, and the grip is not one of them.
