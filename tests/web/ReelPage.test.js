@@ -28,7 +28,7 @@ describe('the Reel page markup', () => {
     for (const id of ['examples-panel', 'names-panel', 'reference-panel']) expect(html).toMatch(new RegExp(`id="${id}"[^>]*hidden`))
   })
 
-  it('does not load view.js, which sends a narrow screen to the simple page and so would bounce this one', () => {
+  it('keeps the studio opening preset out of the Reel page', () => {
     expect(html).not.toContain('view.js')
   })
 

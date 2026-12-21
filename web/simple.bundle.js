@@ -30369,6 +30369,7 @@ function createTransport(ctx2) {
     ctx2.clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
   }
   async function play({ fromBeat = null } = {}) {
+    if (ctx2.opening) await ctx2.opening;
     const d = await ctx2.runtime.ensureRunning();
     const { engine, clipPlayer, hostConfig } = ctx2;
     if (ctx2.audioContext.state !== "running") ctx2.audioContext.resume().catch((error2) => ctx2.log(`audio could not start: ${error2.message}`, "error"));

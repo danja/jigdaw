@@ -18147,6 +18147,23 @@ var init_ForeignSupport = __esm({
   }
 });
 
+// src/ui/Presets.js
+async function fetchOk(fetch2, url) {
+  const response = await fetch2(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return response;
+}
+async function listPresets({ fetch: fetch2, index }) {
+  const { presets } = await (await fetchOk(fetch2, index)).json();
+  return presets.map(({ file, label }) => {
+    if (!file || !label) throw new Error(`${index}: every preset needs a file and a label`);
+    return { url: new URL(file, index).href, label };
+  });
+}
+async function fetchPreset({ fetch: fetch2, url }) {
+  return (await fetchOk(fetch2, url)).text();
+}
+
 // src/host/PluginLoader.js
 init_ProfileReader();
 init_Integrity();
@@ -26795,7 +26812,7 @@ function createRecoveryCopy(ctx2) {
   }
   async function snapshot() {
     const d = ctx2.dispatcher;
-    if (busy || offering || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return;
+    if (busy || offering || document2.documentElement?.dataset?.opening || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return;
     busy = true;
     try {
       const packed = await ctx2.sessions.pack({ recorded: false });
@@ -26810,6 +26827,10 @@ function createRecoveryCopy(ctx2) {
   }
   return {
     snapshot,
+    // Loading the demo is not an edit to recover on the next visit.
+    markUnedited() {
+      lastRevision = ctx2.dispatcher.project.revision;
+    },
     /** Start keeping copies. */
     async start() {
       try {
@@ -32435,6 +32456,7 @@ function createTransport(ctx2) {
     ctx2.clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
   }
   async function play({ fromBeat = null } = {}) {
+    if (ctx2.opening) await ctx2.opening;
     const d = await ctx2.runtime.ensureRunning();
     const { engine, clipPlayer, hostConfig } = ctx2;
     if (ctx2.audioContext.state !== "running") ctx2.audioContext.resume().catch((error2) => ctx2.log(`audio could not start: ${error2.message}`, "error"));
@@ -39023,7 +39045,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     if (tools.following() && !head.hidden && (programmatic === null || Math.abs(scroller.scrollLeft - programmatic) > 1)) tools.setFollow(false);
     programmatic = null;
   });
-  return { element, draw: draw2, playhead, view, zoom, following: () => tools.following() };
+  return { element, draw: draw2, playhead, view, zoom, fit, following: () => tools.following() };
 }
 
 // src/ui/RollScale.js
@@ -41116,6 +41138,7 @@ function createArrangement(ctx2) {
     addMarker,
     addRegion,
     toggleSnap,
+    fit: () => timeline.fit(),
     zoom: (factor2) => timeline.zoom(factor2),
     /** Show where the transport is, as a beat, or null when it is stopped. */
     // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.
@@ -44560,23 +44583,6 @@ function readProject(dataset2) {
 // web/app/Sessions.js
 init_Vocabulary();
 
-// src/ui/Presets.js
-async function fetchOk(fetch2, url) {
-  const response = await fetch2(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return response;
-}
-async function listPresets({ fetch: fetch2, index }) {
-  const { presets } = await (await fetchOk(fetch2, index)).json();
-  return presets.map(({ file, label }) => {
-    if (!file || !label) throw new Error(`${index}: every preset needs a file and a label`);
-    return { url: new URL(file, index).href, label };
-  });
-}
-async function fetchPreset({ fetch: fetch2, url }) {
-  return (await fetchOk(fetch2, url)).text();
-}
-
 // web/app/LoadProgress.js
 function pluginName(iri5) {
   try {
@@ -44984,10 +44990,15 @@ function createProjectInfoForm(document2, { onChange, onError = () => {
 // web/app/ProjectInfo.js
 function createProjectInfo(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
+  const heading = () => {
+    const title = ctx2.dispatcher.project.info.title;
+    $2("arrangement-heading").textContent = title || "Arrangement";
+  };
   const form = createProjectInfoForm(document2, {
     // The runtime first, since the project lives in the dispatcher and that waits for the first thing needing sound.
     onChange: async (patch) => {
       (await ctx2.runtime.ensureRunning()).project.setInfo(patch);
+      heading();
     },
     onError: (error2) => log2(error2.message, "error")
   });
@@ -44997,6 +45008,7 @@ function createProjectInfo(ctx2) {
     },
     /** Fill the form from the open project, after a session opens. */
     refresh() {
+      heading();
       form.show(ctx2.dispatcher.project.info);
     }
   };
@@ -47978,8 +47990,8 @@ function drawnAt(step, from) {
 function asStep(value2) {
   return STEPS3.includes(value2) ? value2 : null;
 }
-function defaultStep({ narrow }) {
-  return narrow ? "simple" : "standard";
+function defaultStep({ narrow, opening = false }) {
+  return narrow || opening ? "simple" : "standard";
 }
 function tabsDrawnAt(step, tabs) {
   return tabs.filter((tab) => drawnAt(step, FROM[`#tab-${tab.id}`])).map((tab) => tab.id);
@@ -48045,7 +48057,7 @@ function createShow(ctx2) {
       const chosen = asStep($2("show-step").value);
       if (chosen) set(chosen, { remember: true });
     });
-    set(stored() ?? defaultStep({ narrow: window2.matchMedia(NARROW_QUERY).matches }));
+    set(stored() ?? defaultStep({ narrow: window2.matchMedia(NARROW_QUERY).matches, opening: Boolean(document2.documentElement.dataset.opening) }));
   }
   return { mount, set, allowsTab, refuseTab, get step() {
     return step;
@@ -48279,9 +48291,9 @@ ctx.arrangement.mount();
 ctx.matrix.mount();
 ctx.master.mount();
 for (const link of document.querySelectorAll('a[href="simple.html"]')) ctx.carry.carryOnClick(link);
-ctx.carry.offer();
+var carryOffer = ctx.carry.offer();
 ctx.recovery = createRecoveryCopy(ctx);
-ctx.recovery.offer();
+var recoveryOffer = ctx.recovery.offer();
 ctx.recovery.start();
 ctx.pwa.mount();
 ctx.rack.mount();
@@ -48319,9 +48331,32 @@ createShortcuts(document, shortcutActions(ctx)).mount();
 createTheme(ctx).mount();
 createHelp(ctx).mount();
 ctx.rack.draw();
-log("ready. Load the synth and press a key, or search for a plugin.");
+log("ready.");
 window.__jigdawLoad = loading.loadPlugin;
-ctx.runtime.ensureRunning().catch((error2) => log(`could not start the engine: ${error2.message}`, "error"));
+async function startStudio() {
+  const opening = document.documentElement.dataset.opening;
+  const d = await ctx.runtime.ensureRunning();
+  if (!opening) return;
+  await Promise.all([carryOffer, recoveryOffer]);
+  if (!$("recover").hidden || !$("carry").hidden || d.project.revision !== 0) return;
+  const url = new URL(`presets/${opening}.ttl`, document.baseURI).href;
+  const text = await fetchPreset({ fetch: (url2) => fetch(url2), url });
+  if (d.project.revision !== 0) return;
+  $("transport-head").inert = true;
+  const opened = await ctx.sessions.openSession(text, url);
+  if (!opened?.ok) return;
+  const colors = ["#d87345", "#248e85", "#8971cf"];
+  const laneHeight = Math.max(80, Math.min(160, Math.round(window.innerHeight * 0.14)));
+  d.project.tracks.forEach((track2, i2) => d.project.setTrackLayout(track2.id, { color: colors[i2], laneHeight }));
+  ctx.rack.draw();
+  if (window.matchMedia("(min-width: 761px)").matches) ctx.arrangement.fit();
+  else ctx.arrangement.zoom(0.5);
+  ctx.recovery.markUnedited();
+}
+ctx.opening = startStudio().catch((error2) => log(`could not open the studio: ${error2.message}`, "error")).finally(() => {
+  $("transport-head").inert = false;
+  delete document.documentElement.dataset.opening;
+});
 /*! Bundled license information:
 
 ieee754/index.js:

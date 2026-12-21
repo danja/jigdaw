@@ -62,9 +62,8 @@ Two details keep the steps honest.
 
 - **Undo, save, the Keys list and help are in every step.** A person on any step needs to get back out of a mistake and to find
   out what a key does.
-- **The default depends on the screen, decided 2026-10-26.** A phone, and any window narrow enough for the one-column layout, starts on Simple, as
-  it starts on the simple page today. A desktop starts on Standard. A person's own choice, once made, is remembered and wins over
-  both. Advanced is never a default.
+- **The opening song starts on Simple.** An empty studio starts on Standard on desktop and Simple on a phone.
+  A saved choice wins in either case.
 
 ## A first hour
 
@@ -216,8 +215,6 @@ that R records; Reaper's R turns repeat on and off and Ctrl+R records, and Jiggy
 
 ## Open questions
 
-- **Is Standard the right desktop default?** Decided: it is, and Simple on a phone. The first-hour test is where that could
-  turn out wrong, so it stays a thing to check and not a thing to argue.
 - **Where does the simple page go?** It could remain the page a link opens, as Simple on the same app. That removes a page and
   keeps the address.
 - **Which Reaper conventions are worth the cost of copying?** A track's control panel and mixer strip are the first two, and

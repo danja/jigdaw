@@ -87,6 +87,7 @@ export function createTransport (ctx) {
    * transport) needs to follow.
    */
   async function play ({ fromBeat = null } = {}) {
+    if (ctx.opening) await ctx.opening
     const d = await ctx.runtime.ensureRunning()
     const { engine, clipPlayer, hostConfig } = ctx
     // Not awaited: with no user activation (an agent's call) it stays pending, and the stream position only starts to

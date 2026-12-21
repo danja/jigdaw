@@ -89,7 +89,10 @@ The studio page keeps a recovery copy of the open session in IndexedDB every `re
 
 A piece is carried between the two pages: the link to the other page keeps the open session (the same bytes Save writes, held in IndexedDB for `handoffMinutes` from `web/host.json`, once) and the other page offers it with Open it and Not now. A piece is the session's own RDF; nothing about carrying it is in the model.
 
-A phone starts on the simple page: `web/view.js`, loaded at the top of both pages, sends a screen narrower than 720px from the studio to `simple.html`, unless the person asked for the studio (the links to it carry `?studio`, which is remembered in the browser until they next visit the simple page). On the simple page, "Change the sound" on a track takes you to a rack screen for it (its plugins as generated panels, with Back to the instruments).
+The studio opens **Night Shift** on phones and desktops. Press Play for a 16-bar techno loop at 132 BPM.
+The drums, bass and keys are MIDI clips. Choose **Start empty** (`?blank`) for the project menu.
+A collection link or an offer to recover or carry a piece takes priority. The separate player is still at `simple.html`.
+On the simple page, "Change the sound" on a track takes you to a rack screen for it (its plugins as generated panels, with Back to the instruments).
 
 The installed app opens the simple page: the manifest's `start_url` is `simple.html`, its `scope` is `./` so the studio page is inside it, and each page links to the other ("Full studio", "Simple version"); the studio is also a home-screen shortcut. Both are relative, and the app worker registers with a URL
 relative to the page, so the same files work at the root of a host and under a path such as

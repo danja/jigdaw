@@ -11,6 +11,7 @@
 // the context, reading what it needs from it at the moment it needs it: the
 // dispatcher and the engine do not exist until the first thing that needs
 // sound (web/app/Runtime.js), so nothing can hold them any earlier.
+import { fetchPreset } from '../src/ui/Presets.js'
 import { createBounce } from './app/Bounce.js'
 import { createLauncher } from './app/Launcher.js'
 import { createContextMenu } from '../src/ui/ContextMenu.js'
@@ -205,9 +206,9 @@ ctx.matrix.mount()
 ctx.master.mount()
 // The link to the simple page carries the piece with it, and the simple page offers it.
 for (const link of document.querySelectorAll('a[href="simple.html"]')) ctx.carry.carryOnClick(link)
-ctx.carry.offer()
+const carryOffer = ctx.carry.offer()
 ctx.recovery = createRecoveryCopy(ctx)
-ctx.recovery.offer()
+const recoveryOffer = ctx.recovery.offer()
 ctx.recovery.start()
 ctx.pwa.mount()
 ctx.rack.mount()
@@ -264,7 +265,31 @@ createTheme(ctx).mount()
 createHelp(ctx).mount()
 
 ctx.rack.draw()
-log('ready. Load the synth and press a key, or search for a plugin.')
+log('ready.')
 window.__jigdawLoad = loading.loadPlugin
 // Built now and not at the first click, so the agent tools are on the page as soon as it is (docs/webmcp.md).
-ctx.runtime.ensureRunning().catch(error => log(`could not start the engine: ${error.message}`, 'error'))
+async function startStudio () {
+  const opening = document.documentElement.dataset.opening
+  const d = await ctx.runtime.ensureRunning()
+  if (!opening) return
+  await Promise.all([carryOffer, recoveryOffer])
+  if (!$('recover').hidden || !$('carry').hidden || d.project.revision !== 0) return
+  const url = new URL(`presets/${opening}.ttl`, document.baseURI).href
+  const text = await fetchPreset({ fetch: url => fetch(url), url })
+  if (d.project.revision !== 0) return
+  $('transport-head').inert = true
+  const opened = await ctx.sessions.openSession(text, url)
+  if (!opened?.ok) return
+  const colors = ['#d87345', '#248e85', '#8971cf']
+  const laneHeight = Math.max(80, Math.min(160, Math.round(window.innerHeight * 0.14)))
+  d.project.tracks.forEach((track, i) => d.project.setTrackLayout(track.id, { color: colors[i], laneHeight }))
+  ctx.rack.draw()
+  if (window.matchMedia('(min-width: 761px)').matches) ctx.arrangement.fit()
+  else ctx.arrangement.zoom(0.5)
+  ctx.recovery.markUnedited()
+}
+ctx.opening = startStudio().catch(error => log(`could not open the studio: ${error.message}`, 'error'))
+  .finally(() => {
+    $('transport-head').inert = false
+    delete document.documentElement.dataset.opening
+  })

@@ -477,5 +477,5 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   })
 
   // The view is handed back so the page can snap a cut to the same grid a drag snaps to.
-  return { element, draw, playhead, view, zoom, following: () => tools.following() }
+  return { element, draw, playhead, view, zoom, fit, following: () => tools.following() }
 }

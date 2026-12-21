@@ -550,6 +550,7 @@ export function createArrangement (ctx) {
     addMarker,
     addRegion,
     toggleSnap,
+    fit: () => timeline.fit(),
     zoom: factor => timeline.zoom(factor),
     /** Show where the transport is, as a beat, or null when it is stopped. */
     // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.

@@ -43,6 +43,7 @@ describe('where a visit starts', () => {
   it('is Simple on a narrow screen and Standard on a wide one, and never Advanced', () => {
     expect(defaultStep({ narrow: true })).toBe('simple')
     expect(defaultStep({ narrow: false })).toBe('standard')
+    expect(defaultStep({ narrow: false, opening: true })).toBe('simple')
   })
 })
 

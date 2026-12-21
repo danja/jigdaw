@@ -3,7 +3,7 @@
 // The step the person is on: Simple, Standard or Advanced (docs/learning-curve.md, src/ui/Show.js).
 //
 // Mounting puts each control's first step on it as `data-from`, and the step on <html> as `data-step`; a rule in index.html does
-// the leaving out. The step is the person's own choice once made, and is remembered in this browser. Until then a phone starts
+// the leaving out. The step is the person's own choice once made, and is remembered in this browser. Until then the opening song and a phone start
 // on Simple and anything wider on Standard. It is not saved with a session, because it describes how someone likes to look at
 // the studio and not the piece.
 //
@@ -71,7 +71,7 @@ export function createShow (ctx) {
       const chosen = asStep($('show-step').value)
       if (chosen) set(chosen, { remember: true })
     })
-    set(stored() ?? defaultStep({ narrow: window.matchMedia(NARROW_QUERY).matches }))
+    set(stored() ?? defaultStep({ narrow: window.matchMedia(NARROW_QUERY).matches, opening: Boolean(document.documentElement.dataset.opening) }))
   }
 
   return { mount, set, allowsTab, refuseTab, get step () { return step } }

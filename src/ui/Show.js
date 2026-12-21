@@ -90,9 +90,9 @@ export function asStep (value) {
   return STEPS.includes(value) ? value : null
 }
 
-/** Where a visit starts when the person has not chosen: Simple on a phone, Standard on a desktop. Advanced is never a default. */
-export function defaultStep ({ narrow }) {
-  return narrow ? 'simple' : 'standard'
+/** Where a visit starts when the person has not chosen: Simple for the demo or a phone, Standard for an empty desktop. Advanced is never a default. */
+export function defaultStep ({ narrow, opening = false }) {
+  return narrow || opening ? 'simple' : 'standard'
 }
 
 /** The tab ids drawn at `step`, in the order given, from a list of `{ id }`. */

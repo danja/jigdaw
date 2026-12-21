@@ -38,7 +38,7 @@ export function createRecoveryCopy (ctx) {
   /** Keep a copy now if the session has changed since the last one. Quiet when there is nothing to keep. */
   async function snapshot () {
     const d = ctx.dispatcher
-    if (busy || offering || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return
+    if (busy || offering || document.documentElement?.dataset?.opening || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return
     busy = true
     try {
       const packed = await ctx.sessions.pack({ recorded: false })
@@ -52,6 +52,8 @@ export function createRecoveryCopy (ctx) {
 
   return {
     snapshot,
+    // Loading the demo is not an edit to recover on the next visit.
+    markUnedited () { lastRevision = ctx.dispatcher.project.revision },
     /** Start keeping copies. */
     async start () {
       try { await ready() } catch (error) { say(`Recovery copies are off: ${error.message}`); return }

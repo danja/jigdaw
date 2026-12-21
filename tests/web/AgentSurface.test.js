@@ -8,7 +8,9 @@ const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'ut
 // and does not wait for a user gesture to do it. A DOM test cannot see either, so this binds the two lines that decide it.
 describe('the studio offers its agent tools without a click', () => {
   it('builds the engine when the page loads', () => {
-    expect(read('web/app.js')).toMatch(/^ctx\.runtime\.ensureRunning\(\)\.catch/m)
+    const app = read('web/app.js')
+    expect(app).toMatch(/^ctx\.opening = startStudio\(\)/m)
+    expect(app).toMatch(/async function startStudio \(\) \{[^}]*await ctx\.runtime\.ensureRunning\(\)/)
   })
 
   it('does not wait on context.resume() unless the page has had user activation', () => {

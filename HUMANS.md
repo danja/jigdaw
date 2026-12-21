@@ -5,11 +5,10 @@ Actions only you can take. Everything else is in [AGENTS.md](AGENTS.md) and
 
 Ordered by what blocks most.
 
-## Publish Jig Essentials on strandz.it
+## Publish the Night Shift opening song on strandz.it
 
-Run `ssh -t hyperdata 'cd ~/jig-release-zPy7yDTE && sudo bash install-essentials.sh'`.
-The 40 plugins and manuals passed the private nginx check. The public route still returns 404
-and sudo needs an interactive password to install the release and reload nginx.
+Run `ssh -t hyperdata 'cd ~/jiggy-opening-t66zAZyw && sudo bash install-opening.sh'`.
+The staged files passed their checksum checks. Installing them needs an interactive sudo password.
 
 ## 0. Rebuild the adapter and try Mop in Reaper
 
