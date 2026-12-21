@@ -19,10 +19,24 @@ section is not ordered. What only a person can do (hearing, a real phone, a scre
 repeated here.
 
 1. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
+2. **Separate the Jig specification from Jiggy** (high priority, from INBOX 2026-12-21). The repo currently holds both the
+   normative format (docs, vocabs, examples, shapes, validators) and Jiggy plus the worked plugins and host code. Decide the
+   split shape (see Decisions), then do the mechanical split: keep git history where it matters, keep CI and deploy paths
+   working, and update cross-repo links and package paths. Until the split, avoid adding Jiggy-only coupling to the spec
+   documents or vocabulary packages.
 
 ## Decisions for the maintainer
 
 Each of these is blocked on a choice, not on work.
+
+- [ ] **Repo split shape (high priority, 2026-12-21).** "Jig" is the specification; "Jiggy" is the browser host. Two plausible routes:
+      (A) rename this repo to `jiggy` (or keep as `jigdaw` for history) and create a new `jig`/`jig-spec` repo containing `docs/`,
+      `vocabs/`, `examples/`, `src/rdf/`, `src/validate/`, validation/bin scripts and the spec tests; Jiggy would depend on it as a
+      package or git dependency. (B) rename this repo to `jig`/`jig-spec` and create a new `jiggy` repo for the host, plugins and web
+      app, which pulls the spec in. A favours keeping the larger working tree (host, plugins, web, native, tests) in place and extracting
+      the smaller spec surface; B favours making the spec the named, stable artefact at this repo's URL. Either way: decide the canonical
+      names, what happens to the GitHub Pages/docs URL and package name, how worked plugins are owned (`jig-essentials` already exists as a
+      separate repo), and how `plugin-universe`/`transmission` cross-links move. Do not run git renames/removals before the choice is made.
 
 - [ ] **A latency that is part frames and part time.** JigLimit's is 44 fixed frames (clipper and true-peak detector)
       plus its lookahead in milliseconds, so neither `jig:latencyFrames 140` nor `jig:latencySeconds` is right at every rate
@@ -564,6 +578,13 @@ plugins are IRIs" premise.
 
 ## Docs and cross-links
 
+- [ ] **Mirror spec/Jiggy/jig-essentials to strandz.it and script the deploys (2026-12-21).** Jiggy is already served at
+      `strandz.it/jigdaw/` and jig-essentials at `strandz.it/jig-essentials/`. The spec is published to GitHub Pages by
+      `.github/workflows/docs.yml` but has no strandz.it mirror. Add helper scripts (in `deploy/` or `bin/`) that publish the built
+      spec docs site to strandz.it, redeploy Jiggy, and redeploy jig-essentials from their release/build outputs, with the same
+      safety shape as existing deploy scripts (staged copy, checksum/curl check, explicit install step, no secrets committed).
+      Document the target paths and nginx locations; keep the existing GitHub Pages workflow as the canonical spec publish unless the
+      maintainer chooses otherwise.
 - [ ] **Cross-link the JigDAW pages, Jiggy and `~/github/plugin-universe`.** Plugin-universe's own pages should link back to
       the spec and to Jiggy at strandz.it/jigdaw (a change in that repository, made and checked there). Nothing checks that an
       external link resolves, so a moved page still passes. A check needs network access, which the offline-first test rule
@@ -573,6 +594,49 @@ plugins are IRIs" premise.
 
 - [ ] **A desktop Jiggy built on Electron** (inbox, 2026-09-25): packaging, auto-update, native audio device handling, and what
       happens to the dereferenceable-IRI premise when the host is an installed application.
+
+## Ardour review (2026-12-21, from ~/github/ardour menus/source)
+
+Reviewed Ardour 8's top-level menus (`gtk2_ardour/ardour.menus.in`) and action names to find features that make sense for Jiggy.
+Jiggy is web-native, single-page, plugin-IRI centred and agent-operable; Ardour is a native workstation. Items already tracked in
+TODO are noted rather than duplicated.
+
+Makes sense for Jiggy (additions / gaps):
+
+- [ ] **Range operations (ripple-style).** Ardour has cut/copy/delete section and ripple/preserve-gap behaviour around ranges.
+      Partly covered by Phase A "Razor areas, ripple modes, time selection ops" — keep that item as the owner; add: range select
+      across tracks with explicit gap/preserve choice, and "insert silence"/"remove time" as named Ops.
+- [ ] **Nudge and move by musical/time units.** Ardour exposes nudge forward/backward, by grid/capture offset, move playhead and
+      selection edges by grid/region boundaries. Jiggy has fine nudge partly in clips TODO; add a single nudge Op family covering
+      clips, selection edges, playhead and markers with bar/beat/ms units.
+- [ ] **Track groups and a simple VCA/bus gain control.** Ardour has edit/mix groups and VCAs. Folders/buses exist in Jiggy;
+      group edit/mute/solo/link and a lightweight gain master for a group would fit the track view. Needs a design note (editor-graph
+      shape, how it interacts with folders/buses and undo).
+- [ ] **Polarity invert and phase tools.** Ardour has polarity toggles per region/route. TODO already names phase invert under
+      "Metering and gain staging"; keep there but make per-track/per-region polarity explicit.
+- [ ] **Session snapshots/variants.** Ardour has Snapshot (stay/switch), Save As, templates. Jiggy has templates and recovery but no
+      named snapshots inside a session. Worth a small design note: snapshot as a named revision/bookmark over the same session graph
+      (fits revision model) rather than Ardour's separate session files.
+- [ ] **Import/export of track/strip settings.** Ardour has import/export track/bus strips, plugin presets and mixer settings
+      (Lua). Jiggy has FX-chain presets and plugin preset TODO items; add strip export/import as the same object (ports/settings/routing
+      for one track) once FX-chain presets exist.
+- [ ] **Select by position/range.** Ardour has select all before/after cursor, between cursors, in loop/punch range, by region
+      range. Useful keyboard/agent selection ops; add to Phase A / selection work as concrete Op names.
+- [ ] **Capture cleanup/archive.** Ardour has cleanup unused regions/sources/peaks and archive. Jiggy's Phase F has missing-media
+      and clean-unused-media; keep there, add explicit "unused takes/recordings" cleanup after recording flows mature.
+- [ ] **MIDI note transforms beyond current set.** Ardour has legatize, quantize, transpose, transform, deinterlace, remove overlap,
+      patch change insert. Some exist in Jiggy; "remove overlap", "deinterlace/split by channel/pitch", and patch/program change events
+      are still missing and fit Phase B.
+- [ ] **Source audition / region preview.** Ardour can audition regions/files. A browser-safe preview path (no graph mutation, stops on
+      navigate) would fit the browser/media panels.
+
+Not a good fit now (or already covered differently):
+
+- Video timeline/monitor/xjadeo (native/video-specific; only revisit if web video becomes a real target).
+- OSC/control-surface matrix as Ardour models it (WebMIDI/WebMCP/browser UI cover the web case; revisit only for specific hardware workflows).
+- CD markers/export details (niche; only if export formats expand).
+- Lua scripting inside the host (Reel/JS + WebMCP already cover scripting/agent control).
+- VST/AU/LV2 plugin hosting details (Jig is the native format; foreign bridges are separate).
 
 ## Before there is code
 
