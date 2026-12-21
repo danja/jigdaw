@@ -484,8 +484,9 @@ the page, it is research, not committed.
       `UndoHistory` takes.
 - [ ] **Metering and gain staging.** Phase invert, stereo width, pan law, RMS. LUFS, phase correlation and spectrum stay
       meter-only displays if built, never claims about loudness compliance.
-- [ ] **Freeze.** Freeing the original's CPU (it is muted, not unloaded), unfreeze as one action, render in place onto the same
-      track, and consolidate a range. Render in place and consolidate share the bounce path that Freeze already uses.
+- [ ] **Freeze and consolidate.** Unload the muted source's plugins to free CPU, and add an Unfreeze action that restores them.
+      Rendering onto the same track and consolidating a range still need editing actions that use the existing bounce path.
+      For rendering to an adjacent track, see [Render to audio](docs/jiggy-features.md#plugins-and-routing).
 
 ### Phase D. Plugin and effect workflows
 
