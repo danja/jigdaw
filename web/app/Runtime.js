@@ -73,7 +73,7 @@ export function createRuntime (ctx) {
     const capabilities = detectCapabilities(globalThis)
     ctx.hostCapabilities = capabilities
     // Kept, because a script's `load` is validated through the same loader a person's is, before it runs.
-    ctx.loader = new PluginLoader({ parse: parseText, validator, capabilities })
+    ctx.loader = new PluginLoader({ directory: ctx.browser?.directory, parse: parseText, validator, capabilities })
     ctx.engine = new Engine({
       context,
       loader: ctx.loader,

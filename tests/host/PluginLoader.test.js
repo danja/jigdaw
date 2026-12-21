@@ -234,6 +234,39 @@ describe('PluginLoader.instantiate', () => {
     }
   }
 
+  it('installs only after ready, rechecks cached code and refuses a bad update', async () => {
+    const iri = 'https://example.org/plugins/pulse/'
+    const dir = resolve(root, 'plugins/pulse')
+    const text = readFileSync(resolve(dir, 'profile.ttl'), 'utf8')
+    const routes = { [iri]: text }
+    for (const file of ['pulse-processor.js', 'pulse.wasm']) {
+      routes[iri + file] = new Uint8Array(readFileSync(resolve(dir, file)))
+    }
+    const installed = new Map()
+    const directory = {
+      read: async url => structuredClone(installed.get(url)),
+      install: async (url, profile, snapshot) => installed.set(url, snapshot)
+    }
+    const run = async (sources, requests = []) => {
+      const loader = new PluginLoader({ parse, directory, fetch: fakeFetch(sources, requests) })
+      const { profile, granted } = await loader.loadProfile(iri)
+      return loader.instantiate(profile, granted, fakeContext(), { AudioWorkletNode: FakeNode })
+    }
+    await expect(run({ [iri]: text })).rejects.toMatchObject({ step: STEPS.fetchResource })
+    expect(installed.size).toBe(0)
+    await run(routes)
+    expect(installed.get(iri).resources.size).toBe(2)
+    const requests = []
+    await run({}, requests)
+    expect(requests).toEqual([iri])
+    await expect(run({ [iri]: 404 })).rejects.toMatchObject({ step: STEPS.fetchProfile })
+    const changed = text.replace(installed.get(iri).resources.get(iri + 'pulse.wasm').integrity, await digestOf(bytesOf('new')))
+    await expect(run({ ...routes, [iri]: changed })).rejects.toMatchObject({ step: STEPS.integrity })
+    expect(installed.get(iri).text).toBe(text)
+    installed.get(iri).resources.get(iri + 'pulse.wasm').bytes[0] ^= 1
+    await expect(run({})).rejects.toThrow(/integrity mismatch/)
+  })
+
   it('gives a plugin with no audio ports an input, so the graph renders it', async () => {
     // Web Audio pulls from the destination. A node with no outputs and no
     // inputs is attached to nothing and its process() is never called, so a

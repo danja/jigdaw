@@ -5,6 +5,12 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## The Essentials snapshot went stale (2026-12-21)
+
+I copied plugin files into Jiggy when the public origin returned 404. The source checkout changed while
+the copy stayed put. The collection now publishes its own index and Jiggy compares profile digests before
+offering an update. The directory tests use host fixtures and consume the published index format.
+
 ## A colour stripe put every lane 4px right of the ruler (2026-12-19)
 
 **What happened.** The track colour was drawn as `border-left: 4px` on each timeline row. The ruler, the loop row, the

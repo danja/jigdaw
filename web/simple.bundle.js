@@ -18722,8 +18722,11 @@ async function resolveProcessorUrl(bytes, originalUrl, override) {
 
 // src/host/PluginLoader.js
 var PROFILE_ACCEPT = "text/turtle, application/ld+json;q=0.9";
+var mayStore = (response) => !/\bno-store\b/i.test(response.headers?.get("cache-control"));
 var PluginLoader = class {
   #fetch;
+  #directory;
+  #sources = /* @__PURE__ */ new WeakMap();
   #parse;
   #validator;
   #capabilities;
@@ -18746,10 +18749,12 @@ var PluginLoader = class {
     validator = null,
     capabilities = detectCapabilities(),
     validate = (bytes) => WebAssembly.validate(bytes),
+    directory = null,
     processorUrl = null
   } = {}) {
     if (typeof fetch2 !== "function") throw new Error("PluginLoader needs a fetch implementation");
     if (typeof parse2 !== "function") throw new Error("PluginLoader needs a parse function");
+    this.#directory = directory;
     this.#fetch = fetch2;
     this.#parse = parse2;
     this.#validator = validator;
@@ -18785,10 +18790,14 @@ var PluginLoader = class {
    * reads differently, goes through the same fetch and validation as any plugin (docs/nested-plugins.md).
    */
   async fetchDataset(iri4) {
+    const pinned = await this.#directory?.pinned?.(iri4);
+    if (pinned) return this.#parseDataset(iri4, pinned.text, true, pinned);
     let response;
     try {
       response = await this.#fetch(iri4, { headers: { accept: PROFILE_ACCEPT } });
     } catch (cause) {
+      const saved = await this.#directory?.read(iri4);
+      if (saved) return this.#parseDataset(iri4, saved.text, true);
       throw new LoadError(
         STEPS.fetchProfile,
         `could not fetch ${iri4}: ${cause?.message ?? cause}. If the profile is on another origin, it must be served with Access-Control-Allow-Origin.`,
@@ -18798,7 +18807,10 @@ var PluginLoader = class {
     if (!response.ok) {
       throw new LoadError(STEPS.fetchProfile, `${iri4} returned ${response.status}`, { iri: iri4 });
     }
-    const text = await response.text();
+    return this.#parseDataset(iri4, await response.text(), mayStore(response));
+  }
+  async #parseDataset(iri4, text, cacheable, pinned) {
+    await this.#directory?.checkProfile?.(iri4, text);
     let dataset2;
     try {
       dataset2 = await this.#parse(text, iri4);
@@ -18816,6 +18828,7 @@ var PluginLoader = class {
         );
       }
     }
+    if (cacheable && this.#directory) this.#sources.set(dataset2, { iri: iri4, text, pinned });
     return dataset2;
   }
   /** Read a fetched profile and check its capabilities before any code is fetched. Contract section 2.1. */
@@ -18823,6 +18836,7 @@ var PluginLoader = class {
     let profile;
     try {
       profile = readProfile(dataset2, { baseIRI: iri4 });
+      if (this.#sources.has(dataset2)) this.#sources.set(profile, this.#sources.get(dataset2));
     } catch (cause) {
       throw new LoadError(STEPS.parseProfile, cause.message, { cause, iri: iri4 });
     }
@@ -18840,7 +18854,7 @@ var PluginLoader = class {
     return negotiation.granted;
   }
   /** Steps 4 and 5 for one resource: fetch it and verify its digest. */
-  async fetchVerified(resource, { kind }) {
+  async fetchVerified(resource, { kind, onResponse }) {
     if (!resource?.location) {
       throw new LoadError(STEPS.fetchResource, `the profile declares no location for its ${kind}`);
     }
@@ -18857,6 +18871,7 @@ var PluginLoader = class {
     if (!response.ok) {
       throw new LoadError(STEPS.fetchResource, `the ${kind} at ${resource.location} returned ${response.status}`);
     }
+    onResponse?.(response);
     const bytes = new Uint8Array(await response.arrayBuffer());
     try {
       await verifyIntegrity(bytes, resource.integrity);
@@ -18876,14 +18891,38 @@ var PluginLoader = class {
    * caller holding an already-resolved profile can use it without pulling a
    * Turtle parser into a browser bundle. This stays the front door.
    */
-  instantiate(profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
-    return instantiate(profile, granted, context, {
-      fetchVerified: (resource, options) => this.fetchVerified(resource, options),
+  async instantiate(profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
+    const source = this.#sources.get(profile);
+    const saved = source && (source.pinned ?? await this.#directory.read(source.iri));
+    const update = source && saved?.text !== source.text;
+    let cacheable = true;
+    const resources = /* @__PURE__ */ new Map();
+    const result = await instantiate(profile, granted, context, {
+      fetchVerified: async (resource, options) => {
+        if (!source) return this.fetchVerified(resource, options);
+        const held = saved?.resources.get(resource.location);
+        let bytes;
+        if (held && held.integrity === resource.integrity) {
+          bytes = held.bytes;
+          await verifyIntegrity(bytes, resource.integrity);
+        } else {
+          bytes = await this.fetchVerified(resource, {
+            ...options,
+            onResponse: (response) => {
+              cacheable &&= mayStore(response);
+            }
+          });
+        }
+        if (update && cacheable) resources.set(resource.location, { integrity: resource.integrity, bytes: bytes.slice() });
+        return bytes;
+      },
       AudioWorkletNode,
       validate: this.#validate,
       processorUrl: this.#processorUrlFor,
       state
     });
+    if (update && cacheable) await this.#directory.install(source.iri, profile, { text: source.text, resources });
+    return result;
   }
 };
 
@@ -29544,7 +29583,7 @@ function createRuntime(ctx2) {
     ctx2.hostConfig = readHostConfig(await response.json());
     const capabilities = detectCapabilities(globalThis);
     ctx2.hostCapabilities = capabilities;
-    ctx2.loader = new PluginLoader({ parse: parseText, validator, capabilities });
+    ctx2.loader = new PluginLoader({ directory: ctx2.browser?.directory, parse: parseText, validator, capabilities });
     ctx2.engine = new Engine({
       context,
       loader: ctx2.loader,
@@ -32267,7 +32306,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
       if (announce) log2(`rendering ${seconds.toFixed(1)} seconds`);
       const result = await bounceFn({
         snapshot: d.project.snapshot(),
-        makeLoader: () => new PluginLoader({ parse: parseText, validator, capabilities: ctx2.hostCapabilities }),
+        makeLoader: () => new PluginLoader({ directory: ctx2.browser?.directory, parse: parseText, validator, capabilities: ctx2.hostCapabilities }),
         fetchBytes: (iri4) => ctx2.media.fetchBytes(iri4),
         hostConfig: ctx2.hostConfig,
         seconds,

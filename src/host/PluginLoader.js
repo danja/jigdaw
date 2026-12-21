@@ -15,8 +15,12 @@ import { instantiate } from './Instantiate.js'
 
 const PROFILE_ACCEPT = 'text/turtle, application/ld+json;q=0.9'
 
+const mayStore = response => !/\bno-store\b/i.test(response.headers?.get('cache-control'))
+
 export class PluginLoader {
   #fetch
+  #directory
+  #sources = new WeakMap()
   #parse
   #validator
   #capabilities
@@ -40,10 +44,12 @@ export class PluginLoader {
     validator = null,
     capabilities = detectCapabilities(),
     validate = bytes => WebAssembly.validate(bytes),
+    directory = null,
     processorUrl = null
   } = {}) {
     if (typeof fetch !== 'function') throw new Error('PluginLoader needs a fetch implementation')
     if (typeof parse !== 'function') throw new Error('PluginLoader needs a parse function')
+    this.#directory = directory
     this.#fetch = fetch
     this.#parse = parse
     this.#validator = validator
@@ -83,10 +89,14 @@ export class PluginLoader {
    * reads differently, goes through the same fetch and validation as any plugin (docs/nested-plugins.md).
    */
   async fetchDataset (iri) {
+    const pinned = await this.#directory?.pinned?.(iri)
+    if (pinned) return this.#parseDataset(iri, pinned.text, true, pinned)
     let response
     try {
       response = await this.#fetch(iri, { headers: { accept: PROFILE_ACCEPT } })
     } catch (cause) {
+      const saved = await this.#directory?.read(iri)
+      if (saved) return this.#parseDataset(iri, saved.text, true)
       // Report what actually happened, then the likely cause. Asserting the
       // cause outright was wrong: this message blamed a missing
       // Access-Control-Allow-Origin on a request that was same-origin, while
@@ -101,8 +111,11 @@ export class PluginLoader {
       throw new LoadError(STEPS.fetchProfile, `${iri} returned ${response.status}`, { iri })
     }
 
-    const text = await response.text()
+    return this.#parseDataset(iri, await response.text(), mayStore(response))
+  }
 
+  async #parseDataset (iri, text, cacheable, pinned) {
+    await this.#directory?.checkProfile?.(iri, text)
     let dataset
     try {
       // The syntax is determined by looking at the content, not by trusting the
@@ -123,6 +136,7 @@ export class PluginLoader {
       }
     }
 
+    if (cacheable && this.#directory) this.#sources.set(dataset, { iri, text, pinned })
     return dataset
   }
 
@@ -131,6 +145,7 @@ export class PluginLoader {
     let profile
     try {
       profile = readProfile(dataset, { baseIRI: iri })
+      if (this.#sources.has(dataset)) this.#sources.set(profile, this.#sources.get(dataset))
     } catch (cause) {
       throw new LoadError(STEPS.parseProfile, cause.message, { cause, iri })
     }
@@ -151,7 +166,7 @@ export class PluginLoader {
   }
 
   /** Steps 4 and 5 for one resource: fetch it and verify its digest. */
-  async fetchVerified (resource, { kind }) {
+  async fetchVerified (resource, { kind, onResponse }) {
     if (!resource?.location) {
       throw new LoadError(STEPS.fetchResource, `the profile declares no location for its ${kind}`)
     }
@@ -169,6 +184,7 @@ export class PluginLoader {
       throw new LoadError(STEPS.fetchResource, `the ${kind} at ${resource.location} returned ${response.status}`)
     }
 
+    onResponse?.(response)
     const bytes = new Uint8Array(await response.arrayBuffer())
 
     try {
@@ -192,14 +208,36 @@ export class PluginLoader {
    * caller holding an already-resolved profile can use it without pulling a
    * Turtle parser into a browser bundle. This stays the front door.
    */
-  instantiate (profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
-    return instantiate(profile, granted, context, {
-      fetchVerified: (resource, options) => this.fetchVerified(resource, options),
+  async instantiate (profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
+    const source = this.#sources.get(profile)
+    const saved = source && (source.pinned ?? await this.#directory.read(source.iri))
+    const update = source && saved?.text !== source.text
+    let cacheable = true
+    const resources = new Map()
+    const result = await instantiate(profile, granted, context, {
+      fetchVerified: async (resource, options) => {
+        if (!source) return this.fetchVerified(resource, options)
+        const held = saved?.resources.get(resource.location)
+        let bytes
+        if (held && held.integrity === resource.integrity) {
+          bytes = held.bytes
+          await verifyIntegrity(bytes, resource.integrity)
+        } else {
+          bytes = await this.fetchVerified(resource, {
+            ...options, onResponse: response => { cacheable &&= mayStore(response) }
+          })
+        }
+        // The worklet can take ownership of the original buffer.
+        if (update && cacheable) resources.set(resource.location, { integrity: resource.integrity, bytes: bytes.slice() })
+        return bytes
+      },
       AudioWorkletNode,
       validate: this.#validate,
       processorUrl: this.#processorUrlFor,
       state
     })
+    if (update && cacheable) await this.#directory.install(source.iri, profile, { text: source.text, resources })
+    return result
   }
 }
 

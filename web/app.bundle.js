@@ -8282,8 +8282,8 @@ var require_IdentifierIssuer = __commonJS({
        * @param existing an existing Map to use.
        * @param counter the counter to use.
        */
-      constructor(prefix, existing = /* @__PURE__ */ new Map(), counter2 = 0) {
-        this.prefix = prefix;
+      constructor(prefix2, existing = /* @__PURE__ */ new Map(), counter2 = 0) {
+        this.prefix = prefix2;
         this._existing = existing;
         this.counter = counter2;
       }
@@ -8293,8 +8293,8 @@ var require_IdentifierIssuer = __commonJS({
        * @return a copy of this IdentifierIssuer.
        */
       clone() {
-        const { prefix, _existing, counter: counter2 } = this;
-        return new IdentifierIssuer(prefix, new Map(_existing), counter2);
+        const { prefix: prefix2, _existing, counter: counter2 } = this;
+        return new IdentifierIssuer(prefix2, new Map(_existing), counter2);
       }
       /**
        * Gets the new identifier for the given old identifier, where if no old
@@ -9807,12 +9807,12 @@ async function serialize(env, dataset2, { renameBlankNodes, format, prefixes: pr
     stream = stream.pipe(new RenameBlankNodes(env));
   }
   return getStreamAsString(serializer.import(stream, {
-    prefixes: prefixes2.reduce((map, prefix) => {
-      if (Array.isArray(prefix)) {
-        return { ...map, [prefix[0]]: prefix[1] };
+    prefixes: prefixes2.reduce((map, prefix2) => {
+      if (Array.isArray(prefix2)) {
+        return { ...map, [prefix2[0]]: prefix2[1] };
       }
-      if (prefix in prefixes_default2) {
-        return { ...map, [prefix]: prefixes_default2[prefix] };
+      if (prefix2 in prefixes_default2) {
+        return { ...map, [prefix2]: prefixes_default2[prefix2] };
       }
       return map;
     }, {})
@@ -14060,7 +14060,7 @@ var init_N3Lexer = __esm({
             return this._input = input;
           }
           const line = this._line, firstChar = input[0];
-          let type = "", value2 = "", prefix = "", match = null, matchLength = 0, lexicalLength = 0, finalLineLength = 0, inconclusive = false;
+          let type = "", value2 = "", prefix2 = "", match = null, matchLength = 0, lexicalLength = 0, finalLineLength = 0, inconclusive = false;
           switch (firstChar) {
             case "^":
               if (input.length < 3)
@@ -14107,7 +14107,7 @@ var init_N3Lexer = __esm({
               break;
             case "_":
               if ((match = this._blank.exec(input)) || inputFinished && (match = this._blank.exec(`${input} `))) {
-                type = "blank", prefix = "_", value2 = match[1];
+                type = "blank", prefix2 = "_", value2 = match[1];
                 lexicalLength = match[1].length + 2;
               }
               break;
@@ -14182,7 +14182,7 @@ var init_N3Lexer = __esm({
               }
               if (match = this._number.exec(input) || inputFinished && (match = this._number.exec(`${input} `))) {
                 type = "literal", value2 = match[0];
-                prefix = typeof match[1] === "string" ? xsd2.double : typeof match[2] === "string" ? xsd2.decimal : xsd2.integer;
+                prefix2 = typeof match[1] === "string" ? xsd2.double : typeof match[2] === "string" ? xsd2.decimal : xsd2.integer;
               }
               break;
             case "B":
@@ -14201,7 +14201,7 @@ var init_N3Lexer = __esm({
             case "f":
             case "t":
               if (this._boolean.test(input))
-                type = "literal", value2 = firstChar === "t" ? "true" : "false", prefix = xsd2.boolean, matchLength = value2.length;
+                type = "literal", value2 = firstChar === "t" ? "true" : "false", prefix2 = xsd2.boolean, matchLength = value2.length;
               else
                 inconclusive = true;
               break;
@@ -14277,9 +14277,9 @@ var init_N3Lexer = __esm({
             if ((this._previousMarker === "@prefix" || this._previousMarker === "PREFIX") && (match = this._prefix.exec(input)))
               type = "prefix", value2 = match[1] || "";
             else if ((match = this._prefixed.exec(input)) || inputFinished && (match = this._prefixed.exec(`${input} `))) {
-              type = "prefixed", prefix = match[1] || "";
+              type = "prefixed", prefix2 = match[1] || "";
               value2 = this._unescape(match[2], localNameEscapeReplacements);
-              lexicalLength = prefix.length + match[2].length + 1;
+              lexicalLength = prefix2.length + match[2].length + 1;
             }
           }
           if (this._previousMarker === "^^") {
@@ -14308,7 +14308,7 @@ var init_N3Lexer = __esm({
             token = {
               type,
               value: value2,
-              prefix,
+              prefix: prefix2,
               line,
               start: currentLineLength - input.length,
               end: finalLineLength,
@@ -14316,7 +14316,7 @@ var init_N3Lexer = __esm({
             };
             callback(null, token);
           } else
-            token = emitToken(type, value2, prefix, line, lexicalLength || length);
+            token = emitToken(type, value2, prefix2, line, lexicalLength || length);
           this.previousToken = token;
           this._previousMarker = type;
           input = input.slice(length);
@@ -14334,10 +14334,10 @@ var init_N3Lexer = __esm({
             end: start + value2.length + 1
           });
         }
-        function emitToken(type, value2, prefix, line, length) {
+        function emitToken(type, value2, prefix2, line, length) {
           const start = input ? currentLineLength - input.length : currentLineLength;
           const end = start + length;
-          const token = { type, value: value2, prefix, line, start, end };
+          const token = { type, value: value2, prefix: prefix2, line, start, end };
           callback(null, token);
           return token;
         }
@@ -14356,8 +14356,8 @@ var init_N3Lexer = __esm({
         if (this._prefixed.exec(input) || this._prefixed.exec(`${input} `))
           return null;
         if (!inputFinished) {
-          const prefix = this._prefix.exec(`${input}: `);
-          if (prefix)
+          const prefix2 = this._prefix.exec(`${input}: `);
+          if (prefix2)
             return null;
         }
         return verb;
@@ -15014,10 +15014,10 @@ var init_N3Parser = __esm({
           // Read a prefixed name
           case "type":
           case "prefixed":
-            const prefix = this._prefixes[token.prefix];
-            if (prefix === void 0)
+            const prefix2 = this._prefixes[token.prefix];
+            if (prefix2 === void 0)
               return this._error(`Undefined prefix "${token.prefix}:"`, token);
-            value2 = this._factory.namedNode(prefix + token.value);
+            value2 = this._factory.namedNode(prefix2 + token.value);
             break;
           // Read a blank node
           case "blank":
@@ -17615,14 +17615,14 @@ async function openForeign(profile, {
     );
   }
   const files = await unpackContainer(bytes);
-  const origin = new ContainerOrigin(files);
-  if (!origin.resolve(profile.entryPoint)) {
+  const origin2 = new ContainerOrigin(files);
+  if (!origin2.resolve(profile.entryPoint)) {
     throw new LoadError(
       STEPS.fetchResource,
-      `the container holds no ${profile.entryPoint}. It has: ${origin.names.slice(0, 8).join(", ")}`
+      `the container holds no ${profile.entryPoint}. It has: ${origin2.names.slice(0, 8).join(", ")}`
     );
   }
-  return { adapter, origin, entryPoint: profile.entryPoint, digest: profile.container.integrity };
+  return { adapter, origin: origin2, entryPoint: profile.entryPoint, digest: profile.container.integrity };
 }
 var ADAPTERS, MEDIA_TYPES, mediaTypeFor, ContainerOrigin;
 var init_ForeignLoader = __esm({
@@ -17707,9 +17707,9 @@ var init_ForeignOrigin = __esm({
     ForeignOrigin = class _ForeignOrigin {
       #registration;
       #refusals = [];
-      constructor(registration, { prefix }) {
+      constructor(registration, { prefix: prefix2 }) {
         this.#registration = registration;
-        this.scope = prefix;
+        this.scope = prefix2;
         navigator.serviceWorker?.addEventListener("message", (event) => {
           if (event.data?.type === "jigdaw-container-refusal") {
             this.#refusals.push({ id: event.data.id, path: event.data.path });
@@ -17970,7 +17970,7 @@ async function stage(name2, step, work, ms = 2e4) {
 }
 async function loadForeignPlugin(profile, context, {
   trust = new ForeignTrust(),
-  origin = null,
+  origin: origin2 = null,
   fetch: fetchImpl = (...args) => globalThis.fetch(...args),
   adapters = ADAPTER_MODULES
 } = {}) {
@@ -17986,7 +17986,7 @@ async function loadForeignPlugin(profile, context, {
       `no adapter module for "${opened.adapter}"`
     );
   }
-  const served = origin ?? await stage(
+  const served = origin2 ?? await stage(
     "starting the container worker",
     STEPS.registerProcessor,
     ForeignOrigin.start()
@@ -18043,11 +18043,11 @@ async function loadForeignPlugin(profile, context, {
     ready: { latencyFrames: await node.getCompensationDelay?.() ?? 0 }
   };
 }
-async function hostGroupFor(context, origin) {
+async function hostGroupFor(context, origin2) {
   if (context[GROUP]) return context[GROUP];
   const { default: initializeWamHost } = await import(
     /* @vite-ignore */
-    `${origin.runtimeURL ?? "/foreign/wam-host.js"}`
+    `${origin2.runtimeURL ?? "/foreign/wam-host.js"}`
   );
   const [groupId] = await initializeWamHost(context);
   context[GROUP] = groupId;
@@ -18089,11 +18089,11 @@ var init_ForeignSupport = __esm({
         fetch: fetch2 = (...args) => globalThis.fetch(...args),
         validator = null,
         trust = new ForeignTrust(),
-        origin = null
+        origin: origin2 = null
       } = {}) {
         this.#fetch = fetch2;
         this.#validator = validator;
-        this.#origin = origin;
+        this.#origin = origin2;
         this.trust = trust;
       }
       /**
@@ -18305,8 +18305,8 @@ var WASM_FEATURE_PROBES = Object.freeze({
   )
 });
 function compact(iri5) {
-  for (const [prefix, namespace2] of PREFIXES) {
-    if (iri5.startsWith(namespace2)) return prefix + iri5.slice(namespace2.length);
+  for (const [prefix2, namespace2] of PREFIXES) {
+    if (iri5.startsWith(namespace2)) return prefix2 + iri5.slice(namespace2.length);
   }
   return iri5;
 }
@@ -18667,8 +18667,11 @@ async function resolveProcessorUrl(bytes, originalUrl, override) {
 
 // src/host/PluginLoader.js
 var PROFILE_ACCEPT = "text/turtle, application/ld+json;q=0.9";
+var mayStore = (response) => !/\bno-store\b/i.test(response.headers?.get("cache-control"));
 var PluginLoader = class {
   #fetch;
+  #directory;
+  #sources = /* @__PURE__ */ new WeakMap();
   #parse;
   #validator;
   #capabilities;
@@ -18691,10 +18694,12 @@ var PluginLoader = class {
     validator = null,
     capabilities = detectCapabilities(),
     validate = (bytes) => WebAssembly.validate(bytes),
+    directory = null,
     processorUrl = null
   } = {}) {
     if (typeof fetch2 !== "function") throw new Error("PluginLoader needs a fetch implementation");
     if (typeof parse2 !== "function") throw new Error("PluginLoader needs a parse function");
+    this.#directory = directory;
     this.#fetch = fetch2;
     this.#parse = parse2;
     this.#validator = validator;
@@ -18730,10 +18735,14 @@ var PluginLoader = class {
    * reads differently, goes through the same fetch and validation as any plugin (docs/nested-plugins.md).
    */
   async fetchDataset(iri5) {
+    const pinned = await this.#directory?.pinned?.(iri5);
+    if (pinned) return this.#parseDataset(iri5, pinned.text, true, pinned);
     let response;
     try {
       response = await this.#fetch(iri5, { headers: { accept: PROFILE_ACCEPT } });
     } catch (cause) {
+      const saved = await this.#directory?.read(iri5);
+      if (saved) return this.#parseDataset(iri5, saved.text, true);
       throw new LoadError(
         STEPS.fetchProfile,
         `could not fetch ${iri5}: ${cause?.message ?? cause}. If the profile is on another origin, it must be served with Access-Control-Allow-Origin.`,
@@ -18743,7 +18752,10 @@ var PluginLoader = class {
     if (!response.ok) {
       throw new LoadError(STEPS.fetchProfile, `${iri5} returned ${response.status}`, { iri: iri5 });
     }
-    const text = await response.text();
+    return this.#parseDataset(iri5, await response.text(), mayStore(response));
+  }
+  async #parseDataset(iri5, text, cacheable, pinned) {
+    await this.#directory?.checkProfile?.(iri5, text);
     let dataset2;
     try {
       dataset2 = await this.#parse(text, iri5);
@@ -18761,6 +18773,7 @@ var PluginLoader = class {
         );
       }
     }
+    if (cacheable && this.#directory) this.#sources.set(dataset2, { iri: iri5, text, pinned });
     return dataset2;
   }
   /** Read a fetched profile and check its capabilities before any code is fetched. Contract section 2.1. */
@@ -18768,6 +18781,7 @@ var PluginLoader = class {
     let profile;
     try {
       profile = readProfile(dataset2, { baseIRI: iri5 });
+      if (this.#sources.has(dataset2)) this.#sources.set(profile, this.#sources.get(dataset2));
     } catch (cause) {
       throw new LoadError(STEPS.parseProfile, cause.message, { cause, iri: iri5 });
     }
@@ -18785,7 +18799,7 @@ var PluginLoader = class {
     return negotiation.granted;
   }
   /** Steps 4 and 5 for one resource: fetch it and verify its digest. */
-  async fetchVerified(resource, { kind }) {
+  async fetchVerified(resource, { kind, onResponse }) {
     if (!resource?.location) {
       throw new LoadError(STEPS.fetchResource, `the profile declares no location for its ${kind}`);
     }
@@ -18802,6 +18816,7 @@ var PluginLoader = class {
     if (!response.ok) {
       throw new LoadError(STEPS.fetchResource, `the ${kind} at ${resource.location} returned ${response.status}`);
     }
+    onResponse?.(response);
     const bytes = new Uint8Array(await response.arrayBuffer());
     try {
       await verifyIntegrity(bytes, resource.integrity);
@@ -18821,14 +18836,38 @@ var PluginLoader = class {
    * caller holding an already-resolved profile can use it without pulling a
    * Turtle parser into a browser bundle. This stays the front door.
    */
-  instantiate(profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
-    return instantiate(profile, granted, context, {
-      fetchVerified: (resource, options) => this.fetchVerified(resource, options),
+  async instantiate(profile, granted, context, { AudioWorkletNode = globalThis.AudioWorkletNode, state = null } = {}) {
+    const source = this.#sources.get(profile);
+    const saved = source && (source.pinned ?? await this.#directory.read(source.iri));
+    const update = source && saved?.text !== source.text;
+    let cacheable = true;
+    const resources = /* @__PURE__ */ new Map();
+    const result = await instantiate(profile, granted, context, {
+      fetchVerified: async (resource, options) => {
+        if (!source) return this.fetchVerified(resource, options);
+        const held = saved?.resources.get(resource.location);
+        let bytes;
+        if (held && held.integrity === resource.integrity) {
+          bytes = held.bytes;
+          await verifyIntegrity(bytes, resource.integrity);
+        } else {
+          bytes = await this.fetchVerified(resource, {
+            ...options,
+            onResponse: (response) => {
+              cacheable &&= mayStore(response);
+            }
+          });
+        }
+        if (update && cacheable) resources.set(resource.location, { integrity: resource.integrity, bytes: bytes.slice() });
+        return bytes;
+      },
       AudioWorkletNode,
       validate: this.#validate,
       processorUrl: this.#processorUrlFor,
       state
     });
+    if (update && cacheable) await this.#directory.install(source.iri, profile, { text: source.text, resources });
+    return result;
   }
 };
 
@@ -19073,23 +19112,23 @@ function parameterTargets(tree, symbol) {
     return [{ path: [member.id], symbol: drive.portSymbol }];
   });
 }
-function voicing(tree, prefix = []) {
+function voicing(tree, prefix2 = []) {
   const writes = [];
   for (const member of tree.members) {
-    if (member.tree.kind === "composite") writes.push(...voicing(member.tree, [...prefix, member.id]));
+    if (member.tree.kind === "composite") writes.push(...voicing(member.tree, [...prefix2, member.id]));
   }
   for (const port of tree.composite.ports) {
     if (port.defaultValue === null || port.defaultValue === void 0) continue;
     for (const target2 of parameterTargets(tree, port.symbol)) {
-      writes.push({ path: [...prefix, ...target2.path], symbol: target2.symbol, value: port.defaultValue });
+      writes.push({ path: [...prefix2, ...target2.path], symbol: target2.symbol, value: port.defaultValue });
     }
   }
   for (const member of tree.composite.members) {
     const inner = tree.members.find((m) => m.id === member.id).tree;
     for (const setting of member.settings) {
       if (setting.value === null || setting.value === void 0) continue;
-      if (inner.kind === "plugin") writes.push({ path: [...prefix, member.id], symbol: setting.symbol, value: setting.value });
-      else for (const target2 of parameterTargets(inner, setting.symbol)) writes.push({ path: [...prefix, member.id, ...target2.path], symbol: target2.symbol, value: setting.value });
+      if (inner.kind === "plugin") writes.push({ path: [...prefix2, member.id], symbol: setting.symbol, value: setting.value });
+      else for (const target2 of parameterTargets(inner, setting.symbol)) writes.push({ path: [...prefix2, member.id, ...target2.path], symbol: target2.symbol, value: setting.value });
     }
   }
   return writes;
@@ -19159,12 +19198,12 @@ function checkTrackOutput(state, trackId, output) {
   if (!state.tracks.has(output)) throw new Error(`no such track: ${output}`);
   checkNoCycle(state, trackId, output, "an output");
 }
-function mint(state, counters, key, prefix, id, what) {
+function mint(state, counters, key, prefix2, id, what) {
   const table = state[key];
-  const minted = id ?? `${prefix}-${++counters[prefix]}`;
+  const minted = id ?? `${prefix2}-${++counters[prefix2]}`;
   if (table.has(minted)) throw new Error(`${what} already exists: ${minted}`);
-  const m = new RegExp(`^${prefix}-(\\d+)$`).exec(minted);
-  if (m) counters[prefix] = Math.max(counters[prefix], Number(m[1]));
+  const m = new RegExp(`^${prefix2}-(\\d+)$`).exec(minted);
+  if (m) counters[prefix2] = Math.max(counters[prefix2], Number(m[1]));
   return minted;
 }
 function checkPoints(points, target2) {
@@ -20466,16 +20505,16 @@ function launcherBetween(transport2, plays, start, end) {
     const first4 = Math.max(0, Math.floor((from - play.from) / play.length));
     const last = Math.floor((Math.min(until, stop) - play.from) / play.length);
     for (let pass = first4; pass <= last; pass++) {
-      const origin = play.from + pass * play.length;
-      const passEnd = Math.min(origin + play.length, stop);
+      const origin2 = play.from + pass * play.length;
+      const passEnd = Math.min(origin2 + play.length, stop);
       for (const note of play.notes) {
-        const on = origin + note.startBeat;
+        const on = origin2 + note.startBeat;
         if (on < from || on >= until || on >= passEnd) continue;
         const off = Math.min(on + note.lengthBeats, passEnd);
         push(notes, play.nodeId, { on: transport2.secondsAtBeat(on), off: transport2.secondsAtBeat(off), pitch: note.pitch, velocity: note.velocity, ...note.chance === void 0 ? {} : { chance: note.chance } });
       }
       for (const event of play.controllers) {
-        const on = origin + event.atBeat;
+        const on = origin2 + event.atBeat;
         if (on < from || on >= until || on >= passEnd) continue;
         const bend = event.controller === "pitchBend";
         const bytes = bend ? Uint8Array.from([PITCH_BEND, event.value + 8192 & 127, event.value + 8192 >> 7]) : Uint8Array.from([CONTROL_CHANGE, event.controller, event.value]);
@@ -20486,10 +20525,10 @@ function launcherBetween(transport2, plays, start, end) {
   }
   return { notes, controllers };
 }
-var onClock = (instruction, origin) => ({
+var onClock = (instruction, origin2) => ({
   ...instruction,
-  at: origin + instruction.at,
-  ...instruction.end !== void 0 ? { end: origin + instruction.end } : {}
+  at: origin2 + instruction.at,
+  ...instruction.end !== void 0 ? { end: origin2 + instruction.end } : {}
 });
 var Scheduler = class {
   #now;
@@ -21200,8 +21239,8 @@ function checkEndpoint(state, endpoint2, what) {
     throw new Error(`${what} has a portIndex that is not a non-negative integer`);
   }
 }
-function noteExplicitId(counters, prefix, counterKey, id) {
-  const minted = new RegExp(`^${prefix}-(\\d+)$`).exec(id);
+function noteExplicitId(counters, prefix2, counterKey, id) {
+  const minted = new RegExp(`^${prefix2}-(\\d+)$`).exec(id);
   if (minted) counters[counterKey] = Math.max(counters[counterKey], Number(minted[1]));
 }
 function isLoadableIRI(value2) {
@@ -23350,14 +23389,14 @@ function writeComposite(spec) {
   const end = (e) => e.node === null ? BOUNDARY : frag(e.node);
   line(`@base <${spec.iri}> .`);
   line("");
-  for (const [prefix, iri5] of [
+  for (const [prefix2, iri5] of [
     ["jig", "http://purl.org/stuff/jigdaw/"],
     ["trn", "http://purl.org/stuff/transmissions/"],
     ["lv2", "http://lv2plug.in/ns/lv2core#"],
     ["rdfs", "http://www.w3.org/2000/01/rdf-schema#"],
     ["foaf", "http://xmlns.com/foaf/0.1/"]
   ]) {
-    line(`@prefix ${`${prefix}:`.padEnd(6)} <${iri5}> .`);
+    line(`@prefix ${`${prefix2}:`.padEnd(6)} <${iri5}> .`);
   }
   line("");
   const connectionIds = spec.connections.map((_, i2) => `c${i2 + 1}`);
@@ -25366,7 +25405,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce } = 
       if (announce) log2(`rendering ${seconds.toFixed(1)} seconds`);
       const result = await bounceFn({
         snapshot: d.project.snapshot(),
-        makeLoader: () => new PluginLoader({ parse: parseText, validator, capabilities: ctx2.hostCapabilities }),
+        makeLoader: () => new PluginLoader({ directory: ctx2.browser?.directory, parse: parseText, validator, capabilities: ctx2.hostCapabilities }),
         fetchBytes: (iri5) => ctx2.media.fetchBytes(iri5),
         hostConfig: ctx2.hostConfig,
         seconds,
@@ -29265,8 +29304,8 @@ function nodeLabel(constraint, param) {
     if (constraint.nodeSet) {
       const limit = 3;
       if (constraint.nodeSet.size > limit) {
-        const prefix = Array.from(take(limit, constraint.nodeSet)).map((x) => x.value);
-        return prefix.join(", ") + ` ... (and ${constraint.nodeSet.size - limit} more)`;
+        const prefix2 = Array.from(take(limit, constraint.nodeSet)).map((x) => x.value);
+        return prefix2.join(", ") + ` ... (and ${constraint.nodeSet.size - limit} more)`;
       } else {
         return Array.from(constraint.nodeSet).map((x) => x.value).join(", ");
       }
@@ -30122,6 +30161,7 @@ var FACETS = Object.freeze({
 });
 var FACET_NAMES = Object.freeze(Object.keys(FACETS));
 var expandTerm = (value2) => String(value2).startsWith("http") ? String(value2) : `${TRN3}${value2}`;
+var compactTerm = (value2) => value2?.startsWith(TRN3) ? value2.slice(TRN3.length) : value2;
 
 // src/mcp/tools/Result.js
 var ok = (data) => ({ ok: true, ...data });
@@ -32108,7 +32148,7 @@ function createRuntime(ctx2) {
     ctx2.hostConfig = readHostConfig(await response.json());
     const capabilities = detectCapabilities(globalThis);
     ctx2.hostCapabilities = capabilities;
-    ctx2.loader = new PluginLoader({ parse: parseText, validator, capabilities });
+    ctx2.loader = new PluginLoader({ directory: ctx2.browser?.directory, parse: parseText, validator, capabilities });
     ctx2.engine = new Engine({
       context,
       loader: ctx2.loader,
@@ -32936,7 +32976,7 @@ function createDial(document2, port, id, { input: adopted = null, begin = null, 
   const track2 = arc("dial-track");
   setSweep(track2, 0, 1);
   const value2 = arc("dial-value");
-  const origin = !log2 && port.minimum < 0 && port.maximum > 0 ? -port.minimum / (port.maximum - port.minimum) : 0;
+  const origin2 = !log2 && port.minimum < 0 && port.maximum > 0 ? -port.minimum / (port.maximum - port.minimum) : 0;
   const pointer = document2.createElementNS(SVG_NS2, "line");
   pointer.setAttribute("class", "dial-pointer");
   pointer.setAttribute("x1", String(CENTRE));
@@ -32946,7 +32986,7 @@ function createDial(document2, port, id, { input: adopted = null, begin = null, 
   function render(current) {
     const span = port.maximum - port.minimum;
     const fraction = log2 ? toPosition(current) : span === 0 ? 0 : Math.min(1, Math.max(0, (current - port.minimum) / span));
-    setSweep(value2, origin, fraction);
+    setSweep(value2, origin2, fraction);
     const [x, y] = facePoint(fraction, RADIUS);
     pointer.setAttribute("x2", String(x));
     pointer.setAttribute("y2", String(y));
@@ -34436,7 +34476,7 @@ function createPluginFrame(document2, {
   }
   const allowed = frameableOrigin(ui.location, hostOrigin);
   if (!allowed.ok) throw new Error(allowed.message);
-  const origin = allowed.origin;
+  const origin2 = allowed.origin;
   const element = document2.createElement("iframe");
   element.setAttribute("sandbox", "allow-scripts allow-same-origin");
   element.setAttribute("title", `${label} editor`);
@@ -34449,7 +34489,7 @@ function createPluginFrame(document2, {
   const inbound = rateLimit(relayLimit, now);
   const outbound = rateLimit(relayLimit, now);
   const post = (message) => {
-    element.contentWindow?.postMessage(message, origin);
+    element.contentWindow?.postMessage(message, origin2);
   };
   const refuse = (direction) => {
     if (warned) return;
@@ -34457,7 +34497,7 @@ function createPluginFrame(document2, {
     onRefused(`${label}: plugin messages ${direction} are arriving faster than ${relayLimit} a second, and the excess is dropped`);
   };
   const listener = (event) => {
-    if (event.source !== element.contentWindow || event.origin !== origin) return;
+    if (event.source !== element.contentWindow || event.origin !== origin2) return;
     const message = event.data;
     if (!message || typeof message !== "object") return;
     switch (message.type) {
@@ -35816,8 +35856,8 @@ function checkValue(value2, where2) {
 function pathOf(stack) {
   return stack.join(" > ");
 }
-function buildArtwork(doc, { document: document2, prefix, limits = SKIN_LIMITS, size = 0 }) {
-  if (typeof prefix !== "string" || prefix === "") throw new TypeError("buildArtwork needs an id prefix, or two skins on one page can collide");
+function buildArtwork(doc, { document: document2, prefix: prefix2, limits = SKIN_LIMITS, size = 0 }) {
+  if (typeof prefix2 !== "string" || prefix2 === "") throw new TypeError("buildArtwork needs an id prefix, or two skins on one page can collide");
   if (size > limits.bytes) throw new SkinError(`the artwork is ${size} bytes; the limit is ${limits.bytes}`);
   const root = doc.documentElement;
   if (!root || root.namespaceURI !== SVG_NS3 || root.localName !== "svg") {
@@ -35828,7 +35868,7 @@ function buildArtwork(doc, { document: document2, prefix, limits = SKIN_LIMITS, 
   let count = 0;
   const rename = (value2) => value2.replace(URL_REFERENCE, (all, ref) => {
     const m = FRAGMENT.exec(ref.replace(/^['"]|['"]$/g, ""));
-    return m ? `url(#${prefix}${m[1]})` : all;
+    return m ? `url(#${prefix2}${m[1]})` : all;
   });
   function copy(source, stack) {
     const name2 = source.localName;
@@ -35845,7 +35885,7 @@ function buildArtwork(doc, { document: document2, prefix, limits = SKIN_LIMITS, 
       if (attrName === "href") {
         const m = FRAGMENT.exec(value2);
         if (!m) throw new SkinError(`href "${value2.slice(0, 40)}" leaves the file`, pathOf(stack));
-        target2.setAttribute("href", `#${prefix}${m[1]}`);
+        target2.setAttribute("href", `#${prefix2}${m[1]}`);
         continue;
       }
       if (attrName === "style") {
@@ -35864,7 +35904,7 @@ function buildArtwork(doc, { document: document2, prefix, limits = SKIN_LIMITS, 
         if (ids.has(value2)) throw new SkinError(`the id "${value2}" is used twice`, pathOf(stack));
         ids.set(value2, 0);
         elements.set(value2, target2);
-        value2 = prefix + value2;
+        value2 = prefix2 + value2;
       } else value2 = rename(value2);
       target2.setAttribute(attrName, value2);
     }
@@ -36027,7 +36067,7 @@ function declarations(selector, body, problems) {
   }
   return kept;
 }
-function selectorOf(selector, prefix, problems) {
+function selectorOf(selector, prefix2, problems) {
   const refusedPseudo = selector.match(/(?<!:):([a-z-]+)/g)?.map((p) => p.slice(1)).find((name2) => !/^(hover|focus-visible|checked|first-child)$/.test(name2));
   if (refusedPseudo) {
     problems.push(`${selector}: :${refusedPseudo} is not allowed`);
@@ -36052,9 +36092,9 @@ function selectorOf(selector, prefix, problems) {
     problems.push(`${selector}: ${part} is not an allowed selector`);
     return null;
   }
-  return selector.trim().replace(/#([A-Za-z_-][\w-]*)/g, (_, id) => `#${prefix}${id}`);
+  return selector.trim().replace(/#([A-Za-z_-][\w-]*)/g, (_, id) => `#${prefix2}${id}`);
 }
-function rules(text, prefix, problems, insideLayer, counter2) {
+function rules(text, prefix2, problems, insideLayer, counter2) {
   const parsed = blocks(text);
   if (parsed.error) {
     problems.push(parsed.error);
@@ -36074,7 +36114,7 @@ function rules(text, prefix, problems, insideLayer, counter2) {
           problems.push(`@layer ${argument} is not the one skin layer`);
           continue;
         }
-        out += rules(body, prefix, problems, true, counter2);
+        out += rules(body, prefix2, problems, true, counter2);
       } else if (name2 === "media" || name2 === "container") {
         if (!insideLayer) {
           problems.push(`@${name2} sits outside @layer skin`);
@@ -36084,7 +36124,7 @@ function rules(text, prefix, problems, insideLayer, counter2) {
           problems.push(`@${name2} ${argument}: only width and height conditions are allowed`);
           continue;
         }
-        out += `@${name2} ${argument}{${rules(body, prefix, problems, true, counter2)}}`;
+        out += `@${name2} ${argument}{${rules(body, prefix2, problems, true, counter2)}}`;
       } else problems.push(`@${name2} is refused`);
       continue;
     }
@@ -36093,17 +36133,17 @@ function rules(text, prefix, problems, insideLayer, counter2) {
       problems.push(`${prelude}: a rule outside @layer skin`);
       continue;
     }
-    const selectors = prelude.split(",").map((s) => selectorOf(s.trim(), prefix, problems));
+    const selectors = prelude.split(",").map((s) => selectorOf(s.trim(), prefix2, problems));
     const kept = declarations(prelude, body ?? "", problems);
     if (selectors.every(Boolean) && kept.length) out += `${selectors.join(",")}{${kept.join(";")}}`;
   }
   return out;
 }
-function checkCss(text, prefix) {
+function checkCss(text, prefix2) {
   const problems = [];
   if (text.length > CSS_LIMITS.bytes) return { css: "", problems: [`the stylesheet is ${text.length} bytes, over the ${CSS_LIMITS.bytes} limit`] };
   const counter2 = { rules: 0 };
-  const inner = rules(text.replace(/\/\*[\s\S]*?\*\//g, ""), prefix, problems, false, counter2);
+  const inner = rules(text.replace(/\/\*[\s\S]*?\*\//g, ""), prefix2, problems, false, counter2);
   if (counter2.rules > CSS_LIMITS.rules) problems.push(`${counter2.rules} rules, over the ${CSS_LIMITS.rules} limit`);
   return { css: problems.length || !inner ? "" : `@layer skin{${inner}}`, problems };
 }
@@ -36139,7 +36179,7 @@ function kindOf4(el) {
   if (tag === "input") return el.getAttribute("type");
   return null;
 }
-function checkHtmlSkin(doc, ports, { prefix = "" } = {}) {
+function checkHtmlSkin(doc, ports, { prefix: prefix2 = "" } = {}) {
   const problems = [];
   const omitted = [];
   const bySymbol = new Map(ports.map((p) => [p.symbol, p]));
@@ -36189,21 +36229,21 @@ function checkHtmlSkin(doc, ports, { prefix = "" } = {}) {
   }
   let css = "";
   if (styles.length === 1) {
-    const checked = checkCss(styles[0].textContent, prefix);
+    const checked = checkCss(styles[0].textContent, prefix2);
     css = checked.css;
     for (const p of checked.problems) problems.push(`style: ${p}`);
   }
   return { problems, omitted, css };
 }
-var copyAttributes = (from, to, prefix) => {
+var copyAttributes = (from, to, prefix2) => {
   for (const name2 of from.getAttributeNames()) {
-    if (name2 === "id" || name2 === "for") to.setAttribute(name2, `${prefix}${from.getAttribute(name2)}`);
+    if (name2 === "id" || name2 === "for") to.setAttribute(name2, `${prefix2}${from.getAttribute(name2)}`);
     else to.setAttribute(name2, from.getAttribute(name2));
   }
 };
-function buildHtmlSkin(doc, profile, { document: document2, prefix, size = 0 }) {
+function buildHtmlSkin(doc, profile, { document: document2, prefix: prefix2, size = 0 }) {
   if (size > HTML_SKIN_LIMITS.bytes) throw new HtmlSkinError([`the skin is ${size} bytes, over the ${HTML_SKIN_LIMITS.bytes} limit`]);
-  const { problems, omitted, css } = checkHtmlSkin(doc, profile.ports, { prefix });
+  const { problems, omitted, css } = checkHtmlSkin(doc, profile.ports, { prefix: prefix2 });
   if (problems.length) throw new HtmlSkinError(problems);
   const bySymbol = new Map(profile.ports.map((p) => [p.symbol, p]));
   const dropped = new Set(omitted.map((o2) => o2.element));
@@ -36224,7 +36264,7 @@ function buildHtmlSkin(doc, profile, { document: document2, prefix, size = 0 }) 
       const at = where(child);
       if (dropped.has(at) && child.hasAttribute("data-param")) continue;
       const made = document2.createElement(tag);
-      copyAttributes(child, made, prefix);
+      copyAttributes(child, made, prefix2);
       if (tag === "button") made.setAttribute("type", "button");
       if (dropped.has(at)) for (const a2 of BOUND) made.removeAttribute(a2);
       into.append(made);
@@ -36394,12 +36434,12 @@ async function loadSkin(profile, { fetchVerified, parseTurtle, parseSvg: parseSv
   }
   return { skin, artwork: { doc, size: artBytes.byteLength } };
 }
-function prepareSkin(loaded, profile, { document: document2, prefix }) {
+function prepareSkin(loaded, profile, { document: document2, prefix: prefix2 }) {
   if (loaded.kind === "html") {
-    const built2 = buildHtmlSkin(loaded.document, profile, { document: document2, prefix, size: loaded.size });
+    const built2 = buildHtmlSkin(loaded.document, profile, { document: document2, prefix: prefix2, size: loaded.size });
     return { ...built2, kind: "html", omitted: built2.omitted.map((o2) => ({ control: o2.element, reason: o2.reason })) };
   }
-  const built = buildArtwork(loaded.artwork.doc, { document: document2, prefix, size: loaded.artwork.size });
+  const built = buildArtwork(loaded.artwork.doc, { document: document2, prefix: prefix2, size: loaded.artwork.size });
   const { keep, omitted } = checkSkin(loaded.skin, { ids: built.ids }, profile.ports);
   return { svg: built.svg, elements: built.elements, controls: keep, omitted };
 }
@@ -36932,7 +36972,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
     });
     button.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
-      const origin = { x: event.clientX, y: event.clientY };
+      const origin2 = { x: event.clientX, y: event.clientY };
       const rect = body.getBoundingClientRect();
       let moved = false;
       let landed = { atBeat: point.atBeat, value: point.value };
@@ -36944,7 +36984,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
         button.style.top = `${yOfValue(landed.value) - 22}px`;
       };
       const move = (e) => {
-        if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < DRAG_SLOP) return;
+        if (!moved && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < DRAG_SLOP) return;
         moved = true;
         place(e);
       };
@@ -38487,14 +38527,14 @@ function attachMarquee(space, { document: document2, container, selection, clips
     event.preventDefault();
     const adding = event.shiftKey;
     const before = { kind: selection.kind, ids: selection.ids };
-    const origin = { x: event.clientX, y: event.clientY };
+    const origin2 = { x: event.clientX, y: event.clientY };
     let box = null;
     let moved = false;
     const rectOf = (e) => ({
-      left: Math.min(origin.x, e.clientX),
-      right: Math.max(origin.x, e.clientX),
-      top: Math.min(origin.y, e.clientY),
-      bottom: Math.max(origin.y, e.clientY)
+      left: Math.min(origin2.x, e.clientX),
+      right: Math.max(origin2.x, e.clientX),
+      top: Math.min(origin2.y, e.clientY),
+      bottom: Math.max(origin2.y, e.clientY)
     });
     const touched = (r) => clips().filter((button) => {
       const c3 = button.getBoundingClientRect();
@@ -38505,7 +38545,7 @@ function attachMarquee(space, { document: document2, container, selection, clips
       else selection.set("clip", ids);
     };
     const move = (e) => {
-      if (!moved && Math.hypot(e.clientX - origin.x, e.clientY - origin.y) < MIN_DRAG_PX) return;
+      if (!moved && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < MIN_DRAG_PX) return;
       moved = true;
       const r = rectOf(e);
       if (!box) {
@@ -42428,7 +42468,7 @@ function createLoading(ctx2) {
     log2(`GET ${iri5}`);
     let foreign = false;
     const support = d.foreignSupport;
-    if (support) {
+    if (support && !await ctx2.browser?.directory?.pinned?.(iri5)) {
       const seen = await support.classify(iri5).catch(() => null);
       foreign = seen?.kind === "foreign";
     }
@@ -43351,7 +43391,148 @@ var CollectionLoader = class {
 
 // web/app/Browser.js
 init_parse();
-function browserCatalogue(document2) {
+
+// src/catalogue/Essentials.js
+init_Integrity();
+var origin = "https://strandz.it/jig-essentials/";
+var prefix = origin + "plugins/";
+var isEssential = (iri5) => typeof iri5 === "string" && iri5.startsWith(prefix) && /^[a-z0-9-]+\/$/.test(iri5.slice(prefix.length));
+async function publishedEntries(fetch2) {
+  const response = await fetch2(origin + "index.json", { cache: "no-cache", credentials: "omit" });
+  if (!response.ok) throw Error("Jig Essentials index returned " + response.status);
+  const rows = await response.json();
+  if (!Array.isArray(rows) || !rows.length) throw Error("Empty Jig Essentials index");
+  const seen = /* @__PURE__ */ new Set();
+  return rows.map((row) => {
+    if (!isEssential(row.iri) || seen.has(row.iri) || typeof row.label !== "string" || !/^sha384-[a-zA-Z0-9+/]{64}$/.test(row.digest) || !["roles", "formats", "accepts", "produces", "requires"].every((key) => Array.isArray(row[key]))) {
+      throw Error("Invalid Jig Essentials listing");
+    }
+    seen.add(row.iri);
+    return { ...row, homepage: row.iri, web: true, installed: false };
+  });
+}
+function mergeDirectory(installed, published) {
+  const rows = new Map(installed.map((row) => [row.homepage, { ...row, essentials: isEssential(row.homepage) }]));
+  for (const entry of published) {
+    const current = rows.get(entry.iri);
+    const update = current && current.digest !== entry.digest ? entry.digest : null;
+    rows.set(entry.iri, { ...current || entry, essentials: true, update });
+  }
+  return [...rows.values()];
+}
+async function updateEssential(row, directory, makeLoader, context) {
+  if (!isEssential(row.iri) || !row.update) throw Error("No update selected");
+  let replacement;
+  const loader = makeLoader({
+    checkProfile: async (iri5, text) => verifyIntegrity(new TextEncoder().encode(text), row.update),
+    read: async () => void 0,
+    install: async (iri5, profile2, snapshot) => {
+      replacement = snapshot;
+    }
+  });
+  const { profile, granted } = await loader.loadProfile(row.iri);
+  if (profile.iri !== row.iri) throw Error("Updated plugin has a different identity");
+  const { node } = await loader.instantiate(profile, granted, context);
+  node.disconnect();
+  node.port.close();
+  if (!replacement) throw Error("The new version cannot be cached");
+  await directory.replace(row, profile, replacement);
+}
+
+// src/catalogue/PluginDirectory.js
+init_Integrity();
+function listing(profile, homepage) {
+  const { iri: iri5, label, vendor, comment, roles, formats, accepts, produces, requires, ports, cautions } = profile;
+  return {
+    iri: iri5,
+    homepage,
+    label,
+    vendor,
+    comment,
+    web: true,
+    local: true,
+    roles: roles.map(compactTerm),
+    formats: formats.map(compactTerm),
+    accepts: accepts.map(compactTerm),
+    produces: produces.map(compactTerm),
+    requires: requires.map(compactTerm),
+    parameters: ports.map((p) => p.symbol),
+    cautions
+  };
+}
+function searchDirectory(entries, text, facets) {
+  const needle = text.trim().toLowerCase();
+  return entries.filter((entry) => FACET_NAMES.every((name2) => {
+    const field = name2 === "role" || name2 === "format" ? name2 + "s" : name2;
+    return !facets[name2] || entry[field].includes(compactTerm(facets[name2]));
+  }) && [entry.label, entry.vendor, entry.comment, entry.iri].some((s) => s?.toLowerCase().includes(needle)));
+}
+function createDirectory(report, indexedDB = globalThis.indexedDB) {
+  async function run(mode, action2) {
+    const db = await new Promise((resolve, reject) => {
+      const open = indexedDB.open("jiggy-plugins", 1);
+      open.onupgradeneeded = () => {
+        open.result.createObjectStore("entries");
+        open.result.createObjectStore("files");
+      };
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(["entries", "files"], mode);
+        tx.onabort = () => reject(tx.error);
+        const request = action2(tx.objectStore("entries"), tx.objectStore("files"));
+        tx.oncomplete = () => resolve(request.result);
+      });
+    } finally {
+      db.close();
+    }
+  }
+  const active = /* @__PURE__ */ new Map();
+  const read = async (iri5) => active.has(iri5) ? structuredClone(active.get(iri5)) : run("readonly", (_, files) => files.get(iri5)).catch((error2) => {
+    report(error2);
+  });
+  async function save(iri5, profile, snapshot) {
+    const digest = await digestOf(new TextEncoder().encode(snapshot.text));
+    const entry = { ...listing(profile, iri5), installed: true, digest };
+    await run("readwrite", (entries, files) => {
+      files.put(snapshot, iri5);
+      return entries.put(entry, iri5);
+    });
+  }
+  return {
+    list: () => run("readonly", (entries) => entries.getAll()).catch((error2) => {
+      report(error2);
+      return [];
+    }),
+    read,
+    pinned: (iri5) => isEssential(iri5) ? read(iri5) : void 0,
+    install: (iri5, profile, snapshot) => save(iri5, profile, snapshot).catch(report),
+    async replace(row, profile, snapshot) {
+      const current = await read(row.iri);
+      if (!current) throw Error("Plugin is no longer installed");
+      await save(row.iri, profile, snapshot);
+      active.set(row.iri, current);
+    }
+  };
+}
+
+// web/app/Browser.js
+function browserCatalogue(document2, directory, log2) {
+  let published = [];
+  let pending;
+  async function refresh() {
+    pending = publishedEntries((...args) => globalThis.fetch(...args)).then((rows) => {
+      published = rows;
+    }).catch((error2) => log2(`Could not refresh Jig Essentials: ${error2.message}`, "error"));
+    await pending;
+  }
+  async function entries() {
+    if (!pending) await refresh();
+    else await pending;
+    return mergeDirectory(await directory.list(), published);
+  }
   const ask = async (path, params) => {
     const response = await fetch(new URL(`catalogue/${path}?${params}`, document2.baseURI));
     const isJson = (response.headers.get("content-type") ?? "").includes("json");
@@ -43363,21 +43544,65 @@ function browserCatalogue(document2) {
     return body;
   };
   return {
-    async search({ text = "", limit = 25, loadable = true, ...facets } = {}) {
+    refresh,
+    async search({ text = "", limit = 25, loadable = true, installed, essentials, ...facets } = {}) {
       const params = new URLSearchParams();
       if (text) params.set("q", text);
       for (const [k, v] of Object.entries(facets)) if (v) params.set(k, v);
       params.set("limit", String(limit));
       if (!loadable) params.set("loadable", "false");
-      return ask("search", params);
+      const local = searchDirectory(await entries(), text, facets).filter((row) => (!installed || row.installed) && (!essentials || row.essentials));
+      const body = installed || essentials ? { results: [] } : await ask("search", params).catch((error2) => ({ results: [], upstreamError: error2.message }));
+      const seen = new Set(local.map((row) => row.iri));
+      const results = [...local, ...body.results.filter((row) => !seen.has(row.iri))].slice(0, limit);
+      return { ...body, results, loadable: results.filter((row) => row.web).length, loadableOnly: loadable };
     },
     async describe(iri5) {
-      return ask("describe", new URLSearchParams({ iri: iri5 }));
+      const row = (await entries()).find((entry) => entry.iri === iri5 || entry.homepage === iri5);
+      if (!row) return ask("describe", new URLSearchParams({ iri: iri5 }));
+      return { iri: iri5, properties: {
+        label: [row.label],
+        comment: [row.comment],
+        vendor: [row.vendor],
+        role: row.roles,
+        accepts: row.accepts,
+        produces: row.produces,
+        requires: row.requires,
+        caution: row.cautions,
+        parameter: row.parameters
+      } };
     }
   };
 }
 function createBrowser(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
+  const directory = createDirectory((error2) => log2(`Plugin storage unavailable: ${error2.message}`, "error"));
+  const catalogue = browserCatalogue(document2, directory, log2);
+  $2("check-essentials").addEventListener("click", async () => {
+    await catalogue.refresh();
+    $2("facet").value = "essentials=yes";
+    $2("q").value = "";
+    await search();
+  });
+  async function update(row, button) {
+    button.hidden = true;
+    try {
+      const validator = await ctx2.runtime.shapeValidator();
+      const context = new OfflineAudioContext(2, 128, 48e3);
+      await updateEssential(row, directory, (staging) => new PluginLoader({
+        directory: staging,
+        validator,
+        parse: parseText,
+        capabilities: detectCapabilities(globalThis),
+        fetch: (url, init2) => fetch(url, { ...init2, cache: "reload" })
+      }), context);
+      log2(`Updated ${row.label}. Save your work and reload Jiggy to use it.`, "ok");
+      await search();
+    } catch (error2) {
+      button.hidden = false;
+      log2(`Could not update ${row.label}: ${error2.message}`, "error");
+    }
+  }
   function renderResults(results, query) {
     const box = $2("results");
     box.textContent = "";
@@ -43410,10 +43635,17 @@ function createBrowser(ctx2) {
         button.addEventListener("click", () => ctx2.loading.loadPlugin(result.homepage ?? result.iri).catch(() => {
         }));
         head.append(button);
+        if (result.update) {
+          const install = document2.createElement("button");
+          install.type = "button";
+          setIcon(document2, install, "download", `Update ${result.label}`);
+          install.addEventListener("click", () => update(result, install));
+          head.append(install);
+        }
       }
       const meta2 = document2.createElement("div");
       meta2.className = "meta";
-      meta2.textContent = [result.vendor, result.roles.join(", ")].filter(Boolean).join(" \xB7 ");
+      meta2.textContent = [result.update && "Update available", result.installed && "Installed", result.essentials && "Jig Essentials", result.vendor, result.roles.join(", ")].filter(Boolean).join(" \xB7 ");
       row.append(meta2);
       if (!result.web) {
         const why = document2.createElement("div");
@@ -43427,7 +43659,7 @@ function createBrowser(ctx2) {
   async function loadCollection(input) {
     const url = new URL(input, document2.baseURI).href;
     const validator = await ctx2.runtime.shapeValidator();
-    const verifier = new PluginLoader({ parse: parseText, validator, capabilities: detectCapabilities(globalThis) });
+    const verifier = new PluginLoader({ directory, parse: parseText, validator, capabilities: detectCapabilities(globalThis) });
     return new CollectionLoader({
       parse: parseText,
       validator,
@@ -43435,6 +43667,7 @@ function createBrowser(ctx2) {
     }).load(url);
   }
   async function openCollection(input) {
+    ++latest;
     log2(`GET ${new URL(input, document2.baseURI).href}`);
     const box = $2("results");
     box.textContent = "";
@@ -43510,6 +43743,7 @@ function createBrowser(ctx2) {
     buttons[i2].focus();
   }
   let debounce = null;
+  $2("facet").addEventListener("change", () => search());
   $2("q").addEventListener("input", () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => search(), 200);
@@ -43536,15 +43770,18 @@ function createBrowser(ctx2) {
       buttons[current].click();
     }
   });
+  let latest = 0;
   async function search() {
+    const request = ++latest;
     const text = $2("q").value.trim();
     const facet = $2("facet").value;
     try {
-      const body = await browserCatalogue(document2).search({
+      const body = await catalogue.search({
         text,
         limit: MAX_RESULTS,
         ...facet ? { [facet.split("=")[0]]: facet.split("=")[1] } : {}
       });
+      if (request !== latest) return;
       renderResults(body.results, text || facet);
       requestAnimationFrame(() => focusResult(0));
       if (body.upstreamError) {
@@ -43576,7 +43813,7 @@ function createBrowser(ctx2) {
     async function runSearch() {
       const text = input.value.trim();
       try {
-        const body = await browserCatalogue(document2).search({ text, limit: MAX_RESULTS });
+        const body = await catalogue.search({ text, limit: MAX_RESULTS });
         results.textContent = "";
         for (const r of body.results) {
           if (!r.web) continue;
@@ -43584,7 +43821,7 @@ function createBrowser(ctx2) {
           row.className = "result";
           const name2 = document2.createElement("button");
           name2.type = "button";
-          name2.textContent = r.label ?? r.iri;
+          name2.textContent = (r.label ?? r.iri) + (r.installed ? " \xB7 Installed" : "");
           name2.addEventListener("click", async () => {
             await ctx2.loading.loadPlugin(r.homepage ?? r.iri).catch(() => {
             });
@@ -43618,7 +43855,7 @@ function createBrowser(ctx2) {
     input.focus();
     runSearch();
   }
-  return { search, openCollection, loadCollection, openModal, catalogue: () => browserCatalogue(document2) };
+  return { search, openCollection, loadCollection, openModal, directory, catalogue: () => catalogue };
 }
 
 // web/app/Sessions.js
@@ -43635,8 +43872,8 @@ var PREFIXES2 = [
   ["xsd", "http://www.w3.org/2001/XMLSchema#"]
 ];
 function term3(iri5) {
-  for (const [prefix, namespace2] of PREFIXES2) {
-    if (iri5.startsWith(namespace2)) return `${prefix}:${iri5.slice(namespace2.length)}`;
+  for (const [prefix2, namespace2] of PREFIXES2) {
+    if (iri5.startsWith(namespace2)) return `${prefix2}:${iri5.slice(namespace2.length)}`;
   }
   return `<${iri5}>`;
 }
@@ -43677,7 +43914,7 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
   const lines = [];
   lines.push(`@base <${iri5}> .`);
   lines.push("");
-  for (const [prefix, namespace2] of PREFIXES2) lines.push(`@prefix ${prefix}: <${namespace2}> .`);
+  for (const [prefix2, namespace2] of PREFIXES2) lines.push(`@prefix ${prefix2}: <${namespace2}> .`);
   lines.push("");
   lines.push("<>");
   lines.push(`    a ${term3(jig6.Project)} ;`);

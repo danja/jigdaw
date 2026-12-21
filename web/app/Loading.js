@@ -85,7 +85,7 @@ export function createLoading (ctx) {
     // supports foreign plugins at all.
     let foreign = false
     const support = d.foreignSupport
-    if (support) {
+    if (support && !await ctx.browser?.directory?.pinned?.(iri)) {
       const seen = await support.classify(iri).catch(() => null)
       foreign = seen?.kind === 'foreign'
     }

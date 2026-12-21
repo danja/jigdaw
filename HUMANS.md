@@ -5,6 +5,12 @@ Actions only you can take. Everything else is in [AGENTS.md](AGENTS.md) and
 
 Ordered by what blocks most.
 
+## Publish Jig Essentials on strandz.it
+
+Run `ssh -t hyperdata 'cd ~/jig-release-zPy7yDTE && sudo bash install-essentials.sh'`.
+The 40 plugins and manuals passed the private nginx check. The public route still returns 404
+and sudo needs an interactive password to install the release and reload nginx.
+
 ## 0. Rebuild the adapter and try Mop in Reaper
 
 The Mop glitch fix is built and measured (Mop 1.46x to 0.046x realtime, TODO.md). Reconfigure so `native/build` picks up the

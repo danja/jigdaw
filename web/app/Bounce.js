@@ -56,7 +56,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       if (announce) log(`rendering ${seconds.toFixed(1)} seconds`)
       const result = await bounceFn({
         snapshot: d.project.snapshot(),
-        makeLoader: () => new PluginLoader({ parse: parseText, validator, capabilities: ctx.hostCapabilities }),
+        makeLoader: () => new PluginLoader({ directory: ctx.browser?.directory, parse: parseText, validator, capabilities: ctx.hostCapabilities }),
         fetchBytes: iri => ctx.media.fetchBytes(iri),
         hostConfig: ctx.hostConfig,
         seconds,

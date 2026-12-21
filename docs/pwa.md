@@ -26,6 +26,27 @@ call `fetch`, for paths outside the prefix only.
 `ForeignOrigin` registers `/sw.js`, the same script the page registers, so both routes land on
 one registration.
 
+## The plugin directory
+
+In the studio Browser, choose **Jig Essentials** to list the [published collection](https://strandz.it/jig-essentials/)
+or **Installed** for Jigs this browser has loaded. An ordinary search also includes the server catalogue.
+The first search reads the [Essentials index](https://strandz.it/jig-essentials/index.json).
+Only loading a plugin fetches its code. Loading a Jig by IRI also adds it to Installed.
+
+Choose **Check Jig Essentials for updates** to fetch a fresh list. If the published profile digest differs,
+the row shows **Update available**. Press its download button to try the new version in an isolated audio context.
+The installation changes only when the profile matches the selected digest, the resources verify and the processor
+reports ready. Save your work and reload Jiggy to use the update. A running session keeps its existing processor.
+
+Jiggy stores the listing, profile, processor, module and audio assets together in
+[IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) under the URL used to load it.
+Installed Essentials use that copy until updated. Other Jigs request the profile on each load and use the saved
+copy on network failure. Resource digests are checked on every load. Clearing site data removes installations.
+Optional interfaces, foreign containers and composite wrappers are outside this cache.
+
+The `jig-essentials` repository owns the plugins, their manuals and the publication command `npm run site`.
+Publishing a new release updates the directory without a Jiggy rebuild.
+
 ## What is cached, and how
 
 - **The shell is precached.** The page, the bundle, `host.json`, the manifest and icons, the

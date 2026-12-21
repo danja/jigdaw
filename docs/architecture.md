@@ -83,9 +83,7 @@ reasoning, and the designs it replaced, are in [nested-plugins.md](nested-plugin
 
 ## The catalogue
 
-**What runs today has no store.** `src/catalogue/LocalCatalogue.js` indexes the plugins this
-host serves by reading the same `profile.ttl` files it serves them from, in process, with no
-database and nothing to crawl. It searches its own plugins first and, by default, only those:
+The studio keeps a [browser-local plugin directory](pwa.md#the-plugin-directory) alongside the server catalogue. `src/catalogue/LocalCatalogue.js` indexes the plugins under `plugins/` from the generated `plugins/index.json`. It searches its own plugins first and, by default, only those:
 a browser listing hundreds of plugins that none of them can run is a list rather than a browser.
 
 The rest of the catalogue is one checkbox away, dimmed and labelled, because hiding it

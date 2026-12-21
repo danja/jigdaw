@@ -288,7 +288,7 @@
   .result .head { display:flex; align-items:center; gap:8px; }
   .result .name { flex:1 1 auto; min-width:0; font-weight:600; font-size:13px; overflow-wrap:anywhere; }
   .result .meta { color:var(--dim); font-size:11px; margin-top:1px; }
-  .result button { flex:none; min-height:28px; padding:1px 8px; font-size:11px;
+  .result button { flex:none; min-width:44px; min-height:44px; padding:1px 8px; font-size:11px;
     background:var(--accent); color:#fff; border:0; border-radius:4px; cursor:pointer; }
   .result .native { color:var(--dim); font-size:11px; font-style:italic; }
   .note { color:var(--dim); font-size:11px; margin:6px 0; }
@@ -973,11 +973,14 @@
       <label class="visually-hidden" for="facet">Filter by kind</label>
       <select id="facet">
         <option value="">Anything</option>
+        <option value="installed=yes">Installed</option>
+        <option value="essentials=yes">Jig Essentials</option>
         <option value="role=Instrument">Instruments</option>
         <option value="role=AudioEffect">Effects</option>
         <option value="accepts=Midi">Accepts MIDI</option>
       </select>
       <button type="submit">Search</button>
+      <button type="button" id="check-essentials">Check Jig Essentials for updates</button>
     </form>
     <div id="results" aria-live="polite"></div>
     <h2 style="margin-top:18px">Load by IRI</h2>

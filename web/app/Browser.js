@@ -13,8 +13,24 @@ import { MAX_RESULTS } from '../../src/catalogue/limits.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { detectCapabilities, compact } from '../../src/host/Capabilities.js'
 
-/** The catalogue, as reached from the page: the host's own endpoint, not SPARQL. */
-function browserCatalogue (document) {
+import { publishedEntries, mergeDirectory, updateEssential } from '../../src/catalogue/Essentials.js'
+import { setIcon } from '../../src/ui/Icons.js'
+import { createDirectory, searchDirectory } from '../../src/catalogue/PluginDirectory.js'
+
+function browserCatalogue (document, directory, log) {
+  let published = []
+  let pending
+  async function refresh () {
+    pending = publishedEntries((...args) => globalThis.fetch(...args))
+      .then(rows => { published = rows })
+      .catch(error => log(`Could not refresh Jig Essentials: ${error.message}`, 'error'))
+    await pending
+  }
+  async function entries () {
+    if (!pending) await refresh()
+    else await pending
+    return mergeDirectory(await directory.list(), published)
+  }
   const ask = async (path, params) => {
     const response = await fetch(new URL(`catalogue/${path}?${params}`, document.baseURI))
     const isJson = (response.headers.get('content-type') ?? '').includes('json')
@@ -28,20 +44,60 @@ function browserCatalogue (document) {
     return body
   }
   return {
-    async search ({ text = '', limit = 25, loadable = true, ...facets } = {}) {
+    refresh,
+    async search ({ text = '', limit = 25, loadable = true, installed, essentials, ...facets } = {}) {
       const params = new URLSearchParams()
       if (text) params.set('q', text)
       for (const [k, v] of Object.entries(facets)) if (v) params.set(k, v)
       params.set('limit', String(limit))
       if (!loadable) params.set('loadable', 'false')
-      return ask('search', params)
+      const local = searchDirectory(await entries(), text, facets)
+        .filter(row => (!installed || row.installed) && (!essentials || row.essentials))
+      const body = installed || essentials ? { results: [] } : await ask('search', params)
+        .catch(error => ({ results: [], upstreamError: error.message }))
+      const seen = new Set(local.map(row => row.iri))
+      const results = [...local, ...body.results.filter(row => !seen.has(row.iri))].slice(0, limit)
+      return { ...body, results, loadable: results.filter(row => row.web).length, loadableOnly: loadable }
     },
-    async describe (iri) { return ask('describe', new URLSearchParams({ iri })) }
+    async describe (iri) {
+      const row = (await entries()).find(entry => entry.iri === iri || entry.homepage === iri)
+      if (!row) return ask('describe', new URLSearchParams({ iri }))
+      return { iri, properties: {
+        label: [row.label], comment: [row.comment], vendor: [row.vendor], role: row.roles,
+        accepts: row.accepts, produces: row.produces, requires: row.requires,
+        caution: row.cautions, parameter: row.parameters
+      } }
+    }
   }
 }
 
 export function createBrowser (ctx) {
   const { document, $, log } = ctx
+  const directory = createDirectory(error => log(`Plugin storage unavailable: ${error.message}`, 'error'))
+  const catalogue = browserCatalogue(document, directory, log)
+  $('check-essentials').addEventListener('click', async () => {
+    await catalogue.refresh()
+    $('facet').value = 'essentials=yes'
+    $('q').value = ''
+    await search()
+  })
+
+  async function update (row, button) {
+    button.hidden = true
+    try {
+      const validator = await ctx.runtime.shapeValidator()
+      const context = new OfflineAudioContext(2, 128, 48000)
+      await updateEssential(row, directory, staging => new PluginLoader({
+        directory: staging, validator, parse: parseText, capabilities: detectCapabilities(globalThis),
+        fetch: (url, init) => fetch(url, { ...init, cache: 'reload' })
+      }), context)
+      log(`Updated ${row.label}. Save your work and reload Jiggy to use it.`, 'ok')
+      await search()
+    } catch (error) {
+      button.hidden = false
+      log(`Could not update ${row.label}: ${error.message}`, 'error')
+    }
+  }
 
   function renderResults (results, query) {
     const box = $('results')
@@ -82,11 +138,18 @@ export function createBrowser (ctx) {
         button.textContent = 'Load'
         button.addEventListener('click', () => ctx.loading.loadPlugin(result.homepage ?? result.iri).catch(() => {}))
         head.append(button)
+        if (result.update) {
+          const install = document.createElement('button')
+          install.type = 'button'
+          setIcon(document, install, 'download', `Update ${result.label}`)
+          install.addEventListener('click', () => update(result, install))
+          head.append(install)
+        }
       }
 
       const meta = document.createElement('div')
       meta.className = 'meta'
-      meta.textContent = [result.vendor, result.roles.join(', ')].filter(Boolean).join(' · ')
+      meta.textContent = [result.update && 'Update available', result.installed && 'Installed', result.essentials && 'Jig Essentials', result.vendor, result.roles.join(', ')].filter(Boolean).join(' · ')
       row.append(meta)
 
       if (!result.web) {
@@ -109,7 +172,7 @@ export function createBrowser (ctx) {
   async function loadCollection (input) {
     const url = new URL(input, document.baseURI).href
     const validator = await ctx.runtime.shapeValidator()
-    const verifier = new PluginLoader({ parse: parseText, validator, capabilities: detectCapabilities(globalThis) })
+    const verifier = new PluginLoader({ directory, parse: parseText, validator, capabilities: detectCapabilities(globalThis) })
     return new CollectionLoader({
       parse: parseText,
       validator,
@@ -118,6 +181,7 @@ export function createBrowser (ctx) {
   }
 
   async function openCollection (input) {
+    ++latest
     log(`GET ${new URL(input, document.baseURI).href}`)
     const box = $('results')
     box.textContent = ''
@@ -222,6 +286,7 @@ export function createBrowser (ctx) {
   // fast typist does not fire a request per keystroke. Enter still runs
   // immediately.
   let debounce = null
+  $('facet').addEventListener('change', () => search())
   $('q').addEventListener('input', () => {
     clearTimeout(debounce)
     debounce = setTimeout(() => search(), 200)
@@ -238,17 +303,20 @@ export function createBrowser (ctx) {
     else if (event.key === 'Enter' && current >= 0) { event.preventDefault(); buttons[current].click() }
   })
 
+  let latest = 0
   async function search () {
+    const request = ++latest
     const text = $('q').value.trim()
     const facet = $('facet').value
     // Only what this host can run: a native plugin the catalogue knows about
     // is nothing a person here can load. An empty search lists all of it,
     // which answers "what have I got" without being asked twice.
     try {
-      const body = await browserCatalogue(document).search({
+      const body = await catalogue.search({
         text, limit: MAX_RESULTS,
         ...(facet ? { [facet.split('=')[0]]: facet.split('=')[1] } : {})
       })
+      if (request !== latest) return
       renderResults(body.results, text || facet)
       // Keep the keyboard flow going: after a search, the first loadable
       // result is focused, so Enter loads it without reaching for the mouse.
@@ -290,7 +358,7 @@ export function createBrowser (ctx) {
     async function runSearch () {
       const text = input.value.trim()
       try {
-        const body = await browserCatalogue(document).search({ text, limit: MAX_RESULTS })
+        const body = await catalogue.search({ text, limit: MAX_RESULTS })
         results.textContent = ''
         for (const r of body.results) {
           if (!r.web) continue
@@ -298,7 +366,7 @@ export function createBrowser (ctx) {
           row.className = 'result'
           const name = document.createElement('button')
           name.type = 'button'
-          name.textContent = r.label ?? r.iri
+          name.textContent = (r.label ?? r.iri) + (r.installed ? ' · Installed' : '')
           name.addEventListener('click', async () => {
             await ctx.loading.loadPlugin(r.homepage ?? r.iri).catch(() => {})
             dialog.close()
@@ -322,5 +390,5 @@ export function createBrowser (ctx) {
     runSearch()
   }
 
-  return { search, openCollection, loadCollection, openModal, catalogue: () => browserCatalogue(document) }
+  return { search, openCollection, loadCollection, openModal, directory, catalogue: () => catalogue }
 }
