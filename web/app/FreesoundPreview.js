@@ -25,6 +25,8 @@ export function createFreesoundPlayer ({ audio, section, label, timeoutMs }) {
     const request = generation
     label.textContent = `${sound.title} by ${sound.author}`
     section.hidden = false
+    const details = section.closest('details')
+    if (details) details.open = true
     audio.src = url
     let timer
     try {

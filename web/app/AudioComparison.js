@@ -35,7 +35,7 @@ export function createAudioComparison (ctx, dispatcher) {
     playing = null
   }
 
-  async function compare ({ trackId, fromBeat, toBeat, gain, changes, expectedRevision }) {
+  async function run ({ trackId, fromBeat, toBeat, gain, changes, expectedRevision }, measureOnly) {
     if (pending || ctx.bounce.busy) throw new Error('A render is already running')
     const project = dispatcher.project
     const revision = project.revision
@@ -45,7 +45,7 @@ export function createAudioComparison (ctx, dispatcher) {
     if (expectedRevision !== undefined && expectedRevision !== revision) throw new Error('Stale project revision')
     const track = project.track(trackId)
     if (!track) throw new Error('Unknown track: ' + trackId)
-    const edits = channelChanges(project, trackId, gain, changes)
+    const edits = measureOnly ? null : channelChanges(project, trackId, gain, changes)
     if (!Number.isFinite(fromBeat) || !Number.isFinite(toBeat) || fromBeat < 0 || toBeat <= fromBeat) {
       throw new Error('Choose a finite, increasing beat range starting at or after zero')
     }
@@ -57,8 +57,10 @@ export function createAudioComparison (ctx, dispatcher) {
     const controller = new AbortController()
     const { signal } = controller
     pending = controller
-    stop()
-    previews = null
+    if (!measureOnly) {
+      stop()
+      previews = null
+    }
     function check () {
       signal.throwIfAborted()
       if (dispatcher.project !== project || project.revision !== revision || dispatcher.alignTracks !== align ||
@@ -90,12 +92,16 @@ export function createAudioComparison (ctx, dispatcher) {
             track: baselineVariation(before.track, track, reference, buffer, 2)
           }
           reference = null
-        } else if (!master.nonFinite && !track.nonFinite) {
+        } else if (!measureOnly && !master.nonFinite && !track.nonFinite) {
           const preview = context.createBuffer(2, frames, sampleRate)
           for (let channel = 0; channel < 2; channel++) preview.copyToChannel(buffer.getChannelData(channel), channel)
           audio[name] = preview
         }
         return { track, master }
+      }
+      if (measureOnly) {
+        const levels = await pass('measure', { trackId })
+        return { revision, trackId, fromBeat, toBeat, sampleRate, frames, ...levels }
       }
       const before = await pass('before', { trackId })
       const repeat = await pass('repeat', { trackId })
@@ -135,5 +141,5 @@ export function createAudioComparison (ctx, dispatcher) {
     playing = source
   }
 
-  return { compare, audition }
+  return { compare: options => run(options, false), measure: options => run(options, true), audition }
 }

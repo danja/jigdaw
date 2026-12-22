@@ -27,7 +27,7 @@ describe('the staged app', () => {
   afterAll(async () => { await rm(work, { recursive: true, force: true }) })
 
   it('holds the page, its three entry points and the server', () => {
-    for (const path of ['web/index.html', 'web/simple.html', 'web/reel.html', 'web/app.bundle.js', 'web/sw.js', 'bin/serve.js', 'package.json', 'README.txt', 'LICENSE']) {
+    for (const path of ['web/index.html', 'web/simple.html', 'web/reel.html', 'web/app.bundle.js', 'web/sw.js', 'bin/serve.js', 'bin/render-video.js', 'package.json', 'README.txt', 'LICENSE']) {
       expect(has(out, path), path).toBe(true)
     }
   })
@@ -89,7 +89,7 @@ describe('the staged app', () => {
 
     it('reuses the running instance and leaves the bridge opt-in', async () => {
       const readiness = await fetch(base + '/_jiggy/desktop').then(r => r.json())
-      expect(readiness).toEqual({ app: 'jiggy-desktop', ready: true, bridge: false, freesound: false })
+      expect(readiness).toEqual({ app: 'jiggy-desktop', ready: true, bridge: false, freesound: false, video: false })
       const second = spawnSync(process.execPath, ['bin/desktop.js', '--no-open'], {
         cwd: out, env: { ...process.env, PORT: new URL(base).port }, encoding: 'utf8', timeout: 5000
       })
@@ -133,8 +133,10 @@ describe('the staged app', () => {
       const configPath = join(out, 'web/host.json')
       const original = readFileSync(configPath, 'utf8')
       await writeFile(configPath, JSON.stringify({ ...JSON.parse(original), bridgePort }))
-      const launcher = spawn(process.execPath, ['bin/desktop.js', '--no-open', '--bridge', ...(freesound ? ['--freesound'] : [])], {
-        cwd: out, env: { ...process.env, PORT: String(port), JIGGY_FREESOUND_MCP_URL: 'http://127.0.0.1:8000/mcp' }, stdio: 'ignore'
+      const launcher = spawn(process.execPath, ['bin/desktop.js', '--no-open', '--bridge', ...(freesound ? ['--freesound', '--video'] : [])], {
+        cwd: out, env: {
+          ...process.env, PORT: String(port), JIGGY_FREESOUND_MCP_URL: 'http://127.0.0.1:8000/mcp', JIGGY_VIDEO_DIR: work
+        }, stdio: 'ignore'
       })
       const exited = once(launcher, 'exit')
       const mcp = `http://127.0.0.1:${bridgePort}/mcp`
@@ -151,7 +153,9 @@ describe('the staged app', () => {
         expect(rpc.status).toBe(200)
         const { tools } = (await rpc.json()).result
         expect(tools.some(tool => tool.name === 'audio_compare')).toBe(true)
-        expect(tools.some(tool => tool.name === 'freesound_search')).toBe(freesound)
+        for (const name of ['freesound_search', 'freesound_preview', 'freesound_import', 'video_export', 'video_status', 'video_cancel']) {
+          expect(tools.some(tool => tool.name === name), name).toBe(freesound)
+        }
       } finally {
         launcher.kill()
         await exited

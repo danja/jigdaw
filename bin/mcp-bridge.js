@@ -23,13 +23,17 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const settings = readHostConfig(JSON.parse(await readFile(resolve(root, 'web/host.json'), 'utf8')))
 const args = new Set(process.argv.slice(2))
 const freesound = args.delete('--freesound')
-if (args.size) throw new Error('Usage: npm run mcp-bridge -- [--freesound]')
+const video = args.delete('--video')
+if (args.size) throw new Error('Usage: npm run mcp-bridge -- [--freesound] [--video]')
 const freesoundEndpoint = freesound ? process.env.JIGGY_FREESOUND_MCP_URL : null
 if (freesound && !freesoundEndpoint) throw new Error('Set JIGGY_FREESOUND_MCP_URL to use --freesound')
+const videoDirectory = video ? process.env.JIGGY_VIDEO_DIR : null
+if (video && !videoDirectory) throw new Error('Set JIGGY_VIDEO_DIR to the local video folder when using --video')
 
 const bridge = createBridge({
   callTimeoutMs: settings.bridgeCallTimeoutMs,
   freesoundEndpoint,
+  videoDirectory,
   log: message => console.log(`[bridge] ${message}`)
 })
 const port = await bridge.listen(settings.bridgePort)

@@ -23,7 +23,7 @@ const isTab = selector => selector.startsWith('#tab-')
 
 describe('the step list and the page', () => {
   it('finds the tabs the page builds, so the walk below is not empty', () => {
-    expect(tabIds).toEqual(['arrangement', 'tracks', 'routing', 'mixer', 'launcher', 'script', 'settings'])
+    expect(tabIds).toEqual(['arrangement', 'tracks', 'routing', 'mixer', 'launcher', 'script', 'chat', 'settings'])
   })
 
   it('names, for every selector that is not a tab, exactly one element in index.html', () => {
@@ -45,7 +45,7 @@ describe('the step list and the page', () => {
   })
 
   it('places every details block with an id that holds the log, an agent or the history', () => {
-    for (const id of ['history', 'log-details', 'local-agent', 'bridge']) {
+    for (const id of ['history', 'log-details', 'bridge']) {
       expect(FROM[`#${id}`], id).toBeDefined()
     }
   })

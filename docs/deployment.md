@@ -290,22 +290,53 @@ Run `npm run check:desktop-recovery` with the bridge port free and Chrome availa
 (`CHROME_BIN` can point to its executable). The check records audio, waits for autosave,
 crashes the renderer and checks the recovered audio through the re-paired bridge.
 
-### Enable or disable Freesound search
+### Make a video from a rendered mix
 
-Freesound is off by default. To enable it, run the [Freesound MCP server](https://github.com/danja/freesound-mcp-server)
-on loopback with Streamable HTTP. Configure the API key only for that server. Jiggy
-needs its local endpoint in `JIGGY_FREESOUND_MCP_URL`, for example
-`http://127.0.0.1:8000/mcp`.
+With FFmpeg and its `libx264` encoder on PATH, run the optional local utility
+after exporting a stereo WAV. It fits the supplied PNG or JPEG inside a 1080p
+frame without cropping and encodes H.264 and 48 kHz stereo AAC in a fast-start MP4.
+These settings follow [YouTube's upload encoding guidance](https://support.google.com/youtube/answer/1722171).
+Use a new output filename and upload the finished file yourself.
+
+```sh
+node bin/render-video.js "My mix.wav" "Cover image.png" "My mix.mp4"
+```
+
+### Enable or disable Freesound
+
+From the Jiggy checkout, run `./jiggy`. It starts the studio and HTTP MCP bridge,
+opens the default browser and pairs the new tab. It starts the
+[Freesound MCP server](https://github.com/danja/freesound-mcp-server) on loopback
+from the sibling `../freesound-mcp-server` checkout. Run `uv sync` there once
+and configure the API key there. Set `JIGGY_FREESOUND_DIR` if that checkout
+lives elsewhere. The launcher stops the sidecar it started when you press Ctrl+C.
+
+To reuse a running sidecar, set `JIGGY_FREESOUND_MCP_URL` to its Streamable HTTP
+endpoint, for example `http://127.0.0.1:8000/mcp/`. The launcher leaves that external
+process running on exit.
 
 Start the standalone bridge with `npm run mcp-bridge -- --freesound` or run the desktop
-launcher with `--bridge --freesound`. This adds `freesound_search` to the HTTP MCP tool
-list for that run. It sends search text to the configured service and returns CC0 and
-CC BY results with credits and preview links. Jiggy does not start the service or
-collect its API key.
+launcher with `--bridge --freesound` if starting those entry points directly. They
+leave Freesound off unless requested. Search sends text to the service and returns
+CC0 and CC BY results with credits and preview links. Jiggy does not collect its API key.
 
-To disable it, stop the running bridge or launcher with Ctrl+C and restart without
-`--freesound`. The endpoint setting can stay in place. Stop the separate Freesound
-server as well if you no longer need it.
+Call `freesound_search` with `query` and an optional `limit` from 1 to 10. Use
+`minSeconds` and `maxSeconds` to fit a particular spot in the arrangement. To play a
+result from the latest search, call `freesound_preview` with `action: "play"` and
+its numeric ID in `soundId`. Jiggy opens a player in the paired browser's Agent
+bridge section and streams the public preview from Freesound. If autoplay is
+blocked, press Play there. Use the player's controls to pause, or send
+`action: "stop"` to clear the preview. Disconnecting also clears it.
+
+To keep a sample, call `freesound_import` with `soundId`, `trackId`, `startBeat`
+and `expectedRevision` from the current project. Jiggy downloads the public preview
+up to 4 MiB and places it as an audio clip. A saved session ZIP carries the sample
+and a Turtle credit file with the author, licence, source and SHA-256 digest.
+Import uses the preview quality available on Freesound.
+
+To disable it, stop the running launcher with Ctrl+C and run `./jiggy --no-freesound`.
+For the standalone bridge or desktop entry point, restart without `--freesound`.
+The endpoint setting can stay in place.
 
 ### Replace a desktop installation
 

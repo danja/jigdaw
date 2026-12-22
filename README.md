@@ -29,6 +29,10 @@ npm install --omit=dev
 npm start              # http://127.0.0.1:8748/
 ```
 
+From a checkout with the dependencies installed, run `./jiggy` to open the studio
+with its HTTP MCP bridge and Freesound enabled. Run `./jiggy --no-freesound` to use
+the bridge without Freesound. [Freesound setup](docs/deployment.md#enable-or-disable-freesound)
+
 Get the zip from the **App zip** workflow on this repository's Actions tab (every push to `main`
 leaves one as an artifact), or from the Releases page for a tagged version. To build it yourself:
 

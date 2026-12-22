@@ -5,6 +5,14 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## An MCP master plugin received no mix
+
+The studio added a master input after loading its first effect. The MCP path used
+the raw loader, which added the node without connecting incoming tracks. A −6 dB
+parameter edit therefore made no difference to the WAV. The dispatcher now has a
+shared master insertion option. The song trial measures two master effects in the
+exported signal.
+
 ## Recovery skipped sessions with only audio tracks
 
 The autosave guard counted plugin nodes to decide if a session was empty. After printing

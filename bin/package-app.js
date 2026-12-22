@@ -66,7 +66,7 @@ export function stage (out, { repository = root } = {}) {
   }
   if (missing.length) throw new Error(`a profile names files that are not there: ${missing.join(', ')}`)
 
-  for (const name of ['desktop.js', 'serve.js', 'is-main.js']) {
+  for (const name of ['desktop.js', 'desktop-freesound.js', 'serve.js', 'is-main.js', 'render-video.js']) {
     copyFile(join(repository, 'bin', name), join(out, 'bin', name))
   }
   copyFile(join(repository, 'LICENSE'), join(out, 'LICENSE'))

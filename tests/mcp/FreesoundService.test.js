@@ -1,35 +1,12 @@
 // tests/mcp/FreesoundService.test.js
-import { createServer } from 'node:http'
-import { once } from 'node:events'
 import { describe, expect, it } from 'vitest'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
-import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
-import { CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { createBridge } from '../../src/mcp/BridgeServer.js'
 import { freesoundSearchTool } from '../../src/mcp/FreesoundService.js'
+import { freesoundImportTool } from '../../src/mcp/FreesoundImport.js'
 
-async function sidecar (answer) {
-  const http = createServer(async (request, response) => {
-    const server = new Server({ name: 'Freesound fixture', version: '1' }, { capabilities: { tools: {} } })
-    server.setRequestHandler(CallToolRequestSchema, answer)
-    const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
-    response.on('close', () => { transport.close(); server.close() })
-    await server.connect(transport)
-    await transport.handleRequest(request, response)
-  })
-  http.listen(0, '127.0.0.1')
-  await once(http, 'listening')
-  return {
-    endpoint: `http://127.0.0.1:${http.address().port}/mcp`,
-    async close () {
-      const closed = new Promise(resolve => http.close(resolve))
-      http.closeAllConnections()
-      await closed
-    }
-  }
-}
+import { serveFreesoundSidecar as sidecar } from '../../src/testing/FreesoundSidecar.js'
 
 describe('the optional Freesound MCP service', () => {
   it('uses the real bridge and forwards only the permitted search arguments', async () => {
@@ -55,9 +32,9 @@ describe('the optional Freesound MCP service', () => {
       const invalid = await client.callTool({ name: 'freesound_search', arguments: { query: '  ' } })
       expect(invalid.isError).toBe(true)
       expect(seen).toHaveLength(0)
-      const result = await client.callTool({ name: 'freesound_search', arguments: { query: ' rain ', limit: 2 } })
+      const result = await client.callTool({ name: 'freesound_search', arguments: { query: ' rain ', limit: 2, minSeconds: 0.1, maxSeconds: 4 } })
       expect(result.isError).toBe(false)
-      expect(seen).toEqual([{ name: 'search_sounds', arguments: { query: 'rain', max_results: 2, licenses: ['cc0', 'by'] } }])
+      expect(seen).toEqual([{ name: 'search_sounds', arguments: { query: 'rain', max_results: 2, licenses: ['cc0', 'by'], min_duration: 0.1, max_duration: 4 } }])
       expect(JSON.parse(result.content[0].text).sounds).toEqual([{
         id: 19, title: 'Rain', author: 'recordist', durationSeconds: 1.5,
         license: 'https://creativecommons.org/licenses/by/4.0/',
@@ -90,5 +67,19 @@ describe('the optional Freesound MCP service', () => {
     const result = await freesoundSearchTool('http://127.0.0.1:1/mcp', { timeoutMs: 1000 })
       .handler({ query: 'rain' }, { signal: controller.signal })
     expect(result).toEqual({ ok: false, error: 'Freesound search was cancelled' })
+  })
+
+  it('rejects a preview that exceeds the byte limit even without a length header', async () => {
+    let delivered = false
+    const sound = { preview: 'https://cdn.freesound.org/previews/sample.ogg' }
+    const tool = freesoundImportTool(() => sound, () => { delivered = true }, {
+      timeoutMs: 1000,
+      fetchPreview: async () => new Response(new Uint8Array(4 * 1024 * 1024 + 1), {
+        headers: { 'content-type': 'audio/ogg' }
+      })
+    })
+    const result = await tool.handler({ soundId: 1, trackId: 't1', startBeat: 0, expectedRevision: 1 })
+    expect(result).toEqual({ ok: false, error: 'Freesound preview exceeds 4 MiB' })
+    expect(delivered).toBe(false)
   })
 })

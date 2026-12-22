@@ -36,6 +36,15 @@ export function createMedia (document) {
     /** The files a saved session carries: held here, and under its base. */
     heldUnderBase (iris) { return iris.filter(iri => files.has(iri) && iri.startsWith(base)) },
 
+    /** Credit documents travel with the referenced audio, including after a reopen. */
+    creditsFor (iris) {
+      const audio = new Set(iris)
+      return [...files.keys()].filter(iri => {
+        const match = /^(.*)\.freesound-\d+\.ttl$/.exec(iri)
+        return match && audio.has(match[1])
+      })
+    },
+
     /** A file's bytes, from what is held or else the network. */
     async fetchBytes (iri, { signal } = {}) {
       signal?.throwIfAborted()

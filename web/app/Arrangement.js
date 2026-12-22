@@ -23,6 +23,7 @@ import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, d
 
 import { createArrangementRoll } from './ArrangementRoll.js'
 import { automationLanes, masterLanes } from './ArrangementAutomation.js'
+import { importAudioClip } from './AudioImport.js'
 
 export function createArrangement (ctx) {
   const { document, $, log } = ctx
@@ -395,18 +396,9 @@ export function createArrangement (ctx) {
     await ctx.runtime.ensureRunning()
     if (!file.type.startsWith('audio/')) { log(`${file.name} is not an audio file`, 'error'); return }
     const bytes = new Uint8Array(await file.arrayBuffer())
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))
-    const hex = [...digest].map(b => b.toString(16).padStart(2, '0')).join('')
     const extension = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'audio').toLowerCase()
-    const iri = ctx.media.iriFor(hex, extension)
-    ctx.media.put(iri, bytes, file.type)
-    const buffer = await ctx.clipPlayer.load(iri)
-    if (!buffer) { log(`${file.name}: ${ctx.clipPlayer.failure(iri).message}`, 'error'); return }
-    const transport = ctx.dispatcher.transport()
-    const from = transport.secondsAtBeat(startBeat)
-    const lengthBeats = transport.beatAtSeconds(from + buffer.duration) - startBeat
-    const result = edit([{ op: 'addClip', track: trackId, kind: 'audio', startBeat, lengthBeats, source: iri, offsetSeconds: 0 }])
-    if (result.ok) log(`added ${file.name}, ${buffer.duration.toFixed(2)} seconds`, 'ok')
+    const { duration } = await importAudioClip(ctx, { bytes, type: file.type, extension, trackId, startBeat })
+    log(`added ${file.name}, ${duration.toFixed(2)} seconds`, 'ok')
   }
 
   /** Wire the file picker and put the timeline and piano roll on the page. */

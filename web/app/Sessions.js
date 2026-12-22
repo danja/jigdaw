@@ -59,7 +59,7 @@ export function createSessions (ctx) {
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: held.map(iri => ({ name: iri.slice(media.base.length), bytes: media.get(iri).bytes }))
+      media: [...held, ...media.creditsFor(held)].map(iri => ({ name: iri.slice(media.base.length), bytes: media.get(iri).bytes }))
     })
     return {
       kind: packed.kind,

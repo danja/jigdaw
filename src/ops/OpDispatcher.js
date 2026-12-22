@@ -129,6 +129,7 @@ export class OpDispatcher {
       expand: (nodes, connections, options) => self.#expand(nodes, connections, options)
     })
     this.#loading = new PluginLoading({
+      engineNode: id => self.engineNode(id),
       get engine () { return self.#engine },
       get project () { return self.#project },
       get router () { return self.#router },

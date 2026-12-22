@@ -68,11 +68,11 @@ export const FROM = Object.freeze({
   '#tab-tracks': 'standard',
   '#tab-routing': 'advanced',
   '#tab-script': 'advanced',
+  '#tab-chat': 'advanced',
   // Below the stage.
   '#history': 'standard',
   '#log-details': 'advanced',
   // In the Settings tab.
-  '#local-agent': 'advanced',
   '#bridge': 'advanced'
 })
 

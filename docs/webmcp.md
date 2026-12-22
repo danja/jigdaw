@@ -111,7 +111,17 @@ Only the latest pair is kept. A project change invalidates it. After acceptance,
 returned `changes` to `graph_apply_changes` with the returned revision as `expectedRevision`.
 Use `history_undo` to undo the whole group.
 
-## Export stems from the paired browser
+Use `audio_measure` when you only need levels. It takes `trackId`, `fromBeat`,
+`toBeat` and an optional `expectedRevision`. It returns track and master measurements
+from one render. Use comparison when you also need baseline variation or audition.
+
+## Export audio from the paired browser
+
+Call `audio_export_mix` to download a stereo WAV. The default scope is the whole
+project. Use `scope: "loop"` for the time selection or `scope: "region"` with a
+`regionId` for one region. Supply `expectedRevision` to guard the export. The
+response includes the filename, frame count, sample rate, byte count and revision,
+plus sample peak, RMS, silence and full-scale counts from the mix before PCM encoding.
 
 Call `audio_export_stems` with an optional `expectedRevision`. It uses the studio's
 Export stems command and returns the ZIP filename, WAV entry names and the rendered
@@ -219,6 +229,10 @@ a whole. `node_unpack` turns it back into its members as ordinary nodes, and `co
 | `node_move_to_track` | `nodeId`, `trackId` | |
 
 ### Master, sends, markers and regions
+
+Loading an audio effect with `track: "master"` inserts it into the master signal
+path. The stereo WAV export uses that path and the master fader, including its
+automation. Stem export leaves the master effects out.
 
 | Tool | Arguments | Returns |
 |---|---|---|

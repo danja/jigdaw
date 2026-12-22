@@ -614,13 +614,23 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
 - [x] Add an opt-in Freesound search tool through a configured loopback MCP sidecar.
       Keep its API key in the sidecar and require the launch flag each time.
 - [ ] Connect an external MCP service with explicit permissions, credential storage, cancellation and timeouts.
-- [ ] Search and preview Freesound, import a licensed sample and place it on a track. Check attribution,
-      offline reopening and transfer to another machine.
+- [x] Play and stop results from the latest Freesound search in the paired browser. Check
+      playback, disconnect and project revision with `npm run check:freesound-preview`.
+- [x] Import a licensed Freesound preview onto a track with Turtle attribution. Reopen
+      and re-save from a different browser origin without access to the sample URL.
+- [ ] Try a live Freesound import and transfer the archive to another machine.
+- [x] Add an optional FFmpeg utility that combines a rendered stereo WAV and a still
+      image into an MP4 for manual upload to YouTube.
+- [ ] Consider exposing still-image video export as a desktop service with progress and cancellation.
 
 ### 5. Add Chat
 
-- [ ] Run the same tools from a Chat tab with local and remote models. Show context and outgoing data,
-      stream progress, and test cancel, audition, apply, undo and optional project history.
+- [x] Put the Ollama tool loop in an Advanced Chat tab. Show the starting project revision,
+      outgoing data, tool progress and a stop control. Check a tool call and cancel in Chromium.
+- [x] Audition the latest comparison in Chat, review proposed calls and apply or skip them.
+      Verify undo and refusal of a stale proposal in Chromium.
+- [ ] Add provider support with local credential handling, selection and range context, token
+      streaming and optional project history.
 
 ### 6. Work on a song remotely
 

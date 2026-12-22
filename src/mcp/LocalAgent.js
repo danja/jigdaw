@@ -44,13 +44,16 @@ function argumentsOf (call) {
  * or MAX_TURNS is reached. `onStep` is called for every user-visible event in
  * order, so a caller can render a transcript live rather than only at the end.
  */
-export async function runAgentTurn ({ surface, chat, model, prompt, onStep = () => {} }) {
+export async function runAgentTurn ({ surface, chat, model, prompt, signal, onStep = () => {} }) {
+  signal?.throwIfAborted()
   const tools = toolSchema(surface.tools)
   const messages = [{ role: 'user', content: prompt }]
   onStep({ role: 'user', content: prompt })
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const response = await chat({ model, messages, tools })
+    signal?.throwIfAborted()
+    const response = await chat({ model, messages, tools, signal })
+    signal?.throwIfAborted()
     const message = response.message
     messages.push(message)
 
@@ -62,10 +65,13 @@ export async function runAgentTurn ({ surface, chat, model, prompt, onStep = () 
     if (message.content) onStep({ role: 'assistant', content: message.content })
 
     for (const call of message.tool_calls) {
+      signal?.throwIfAborted()
       const args = argumentsOf(call)
       onStep({ role: 'tool_call', name: call.function.name, arguments: args })
+      signal?.throwIfAborted()
       const result = await surface.call(call.function.name, args)
       onStep({ role: 'tool_result', name: call.function.name, result })
+      signal?.throwIfAborted()
       messages.push({ role: 'tool', content: JSON.stringify(result) })
     }
   }
@@ -78,16 +84,18 @@ export async function runAgentTurn ({ surface, chat, model, prompt, onStep = () 
  * The network call against Ollama's native chat endpoint, kept apart from the
  * loop above so a test injects a fake instead of this.
  *
- * Loopback only, by construction: `endpoint` is typed by a person into the
- * page, so this reaches wherever they pointed it and nowhere it decides for
- * itself. A page served over `https:` (the strandz.it deployment) cannot
- * reach an `http:` endpoint at all, mixed content, measured rather than
- * assumed: this only works against a host the page itself was loaded from
- * insecurely, such as the local dev server `npm run serve` starts.
+ * The person sets the endpoint. Reject redirects so the request stays at
+ * the address they chose.
  */
-export async function ollamaChat ({ endpoint, model, messages, tools }) {
+export async function ollamaChat ({ endpoint, model, messages, tools, signal }) {
+  const url = new URL(endpoint)
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error('Use an HTTP or HTTPS model endpoint without credentials or URL parameters')
+  }
   const response = await fetch(`${endpoint.replace(/\/+$/, '')}/api/chat`, {
     method: 'POST',
+    signal,
+    redirect: 'error',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model, messages, tools, stream: false })
   })

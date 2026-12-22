@@ -239,6 +239,17 @@ describe('a range, and stems', () => {
     expect(downloads).toHaveLength(0)
   })
 
+  it('reports the exported stereo levels and refuses a stale revision', async () => {
+    const { bounce, downloads, project } = setup()
+    await expect(bounce.exportWav({ expectedRevision: project.revision + 1 })).rejects.toThrow(/stale project revision/i)
+    expect(downloads).toHaveLength(0)
+    const mix = await bounce.exportWav({ expectedRevision: project.revision })
+    expect(mix.revision).toBe(project.revision)
+    expect(mix.levels.fullScale).toBe(0)
+    expect(mix.levels.peakDbFS).toBeLessThan(0)
+    expect(downloads).toHaveLength(1)
+  })
+
   it('renders each track that makes sound alone, leaves out one that is silent, and zips the rest', async () => {
     const { bounce, project, calls, downloads } = setup({ renderFor: track => (track === 't1' ? buffer(tone(48000)) : buffer(new Float32Array(48000))) })
     project.apply([{ op: 'addNode', id: 'n1', track: 't1', pluginIri: 'https://example.org/p/' }, { op: 'addNode', id: 'n2', track: 't2', pluginIri: 'https://example.org/p/' }])

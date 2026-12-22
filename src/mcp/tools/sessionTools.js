@@ -203,7 +203,7 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
       name: 'plugin_load',
       description:
         'Fetch, validate and instantiate a plugin by IRI, adding it to the session. ' +
-        'Without a track it gets a new track of its own, named after it; the track "master" puts it on the master bus. ' +
+        'Without a track it gets a new track of its own, named after it. An audio effect on "master" is inserted into the master signal path. ' +
         'This is the only tool that reaches the network. Reports which step failed if it does.',
       inputSchema: {
         type: 'object',
@@ -216,7 +216,7 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
       async handler ({ iri, track } = {}) {
         if (!iri) return failed('plugin_load needs an iri')
         if (!loadPlugin) return failed('this host cannot load plugins')
-        const result = await loadPlugin(iri, track ? { track } : {})
+        const result = await loadPlugin(iri, track ? { track, ...(track === 'master' ? { appendMaster: true } : {}) } : {})
         if (!result.ok) return failed(result.message, { step: result.step ?? null })
         return ok({
           nodeId: result.nodeId,

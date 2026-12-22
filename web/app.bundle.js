@@ -13179,6 +13179,10 @@ var init_Vocabulary = __esm({
         created: `${DCTERMS}created`,
         modified: `${DCTERMS}modified`,
         creator: `${DCTERMS}creator`,
+        title: `${DCTERMS}title`,
+        license: `${DCTERMS}license`,
+        identifier: `${DCTERMS}identifier`,
+        description: `${DCTERMS}description`,
         // A collection's members. docs/plugin-collections.md.
         hasPart: `${DCTERMS}hasPart`
       }),
@@ -23678,6 +23682,80 @@ var PluginEdits = class {
   }
 };
 
+// src/ops/OpenProject.js
+function inSignalOrder(nodes, connections) {
+  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
+  for (const c3 of connections) {
+    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
+      feeding.get(c3.to.node).add(c3.from.node);
+    }
+  }
+  const placed = /* @__PURE__ */ new Set();
+  const ordered = [];
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const node of nodes) {
+      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
+      placed.add(node.id);
+      ordered.push(node);
+      progress = true;
+      break;
+    }
+  }
+  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
+}
+function openProject(dispatcher, read, options = {}) {
+  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
+}
+async function loadProject(dispatcher, read, { onLoading = () => {
+}, onCleared = () => {
+} }) {
+  const existing = [
+    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
+    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
+  ];
+  if (existing.length > 0) {
+    const cleared = dispatcher.apply(existing);
+    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
+  }
+  onCleared();
+  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
+  if (tracks.length > 0) {
+    const added = dispatcher.apply(tracks);
+    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
+  }
+  const errors = [];
+  const loaded = /* @__PURE__ */ new Set();
+  const additions = inSignalOrder(
+    read.changes.filter((c3) => c3.op === "addNode"),
+    read.changes.filter((c3) => c3.op === "addConnection")
+  );
+  for (const [at, change] of additions.entries()) {
+    onLoading(change.pluginIri, at + 1, additions.length);
+    const { op, pluginIri, ...node } = change;
+    const result = await dispatcher.addPlugin(pluginIri, node);
+    if (!result.ok) {
+      errors.push(`${change.id}: ${result.message}`);
+      continue;
+    }
+    loaded.add(change.id);
+    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
+      const set = dispatcher.setParameter(change.id, symbol, value2);
+      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
+    }
+  }
+  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
+  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
+  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
+  if (rest.length > 0) {
+    const applied = dispatcher.apply(rest);
+    if (!applied.ok) errors.push(applied.message);
+  }
+  dispatcher.clearHistory();
+  return { ok: true, loaded, total: additions.length, errors };
+}
+
 // src/ops/PluginLoading.js
 var PluginLoading = class {
   #host;
@@ -23704,7 +23782,7 @@ var PluginLoading = class {
    * input, since it is the only node there for notes to go to. On an existing
    * track nothing is guessed: which node takes the notes is a person's call.
    */
-  async addPlugin(iri5, { position: position2, foreign = false, ...node } = {}) {
+  async addPlugin(iri5, { position: position2, foreign = false, appendMaster = false, ...node } = {}) {
     if (!this.#host.engine) throw new Error("no engine: this dispatcher can edit a project but not play it");
     let entry;
     try {
@@ -23728,6 +23806,28 @@ var PluginLoading = class {
     changes.push({ op: "addNode", ...node, id: nodeId, track: node.track ?? newTrack, pluginIri: iri5, label });
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId });
+    }
+    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
+      const { project } = this.#host;
+      if (project.master.audioInput === null) changes.push({ op: "setMaster", audioInput: nodeId });
+      else {
+        const nodes = project.nodes.filter((existing) => existing.track === MASTER_TRACK);
+        const ids = new Set(nodes.map((existing) => existing.id));
+        const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
+        const active = /* @__PURE__ */ new Set([project.master.audioInput]);
+        for (const id of active) {
+          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
+        }
+        const previous = inSignalOrder(nodes.filter((existing) => active.has(existing.id)), connections).at(-1);
+        const from = outputsOf(this.#host.engineNode(previous?.id)?.profile).find((port) => !isMidiSignal(port.kind));
+        const to = inputsOf(entry.profile).find((port) => port.portSymbol === void 0 && from && compatible(from, port));
+        if (to) changes.push({
+          op: "addConnection",
+          from: { node: previous.id, portIndex: from.portIndex },
+          to: { node: nodeId, portIndex: to.portIndex },
+          signalKind: from.kind
+        });
+      }
     }
     const result = this.#host.apply(changes);
     if (!result.ok) {
@@ -24716,6 +24816,7 @@ var OpDispatcher = class {
       expand: (nodes, connections, options) => self2.#expand(nodes, connections, options)
     });
     this.#loading = new PluginLoading({
+      engineNode: (id) => self2.engineNode(id),
       get engine() {
         return self2.#engine;
       },
@@ -25098,80 +25199,6 @@ var OpDispatcher = class {
   }
 };
 
-// src/ops/OpenProject.js
-function inSignalOrder(nodes, connections) {
-  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
-  for (const c3 of connections) {
-    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
-      feeding.get(c3.to.node).add(c3.from.node);
-    }
-  }
-  const placed = /* @__PURE__ */ new Set();
-  const ordered = [];
-  let progress = true;
-  while (progress) {
-    progress = false;
-    for (const node of nodes) {
-      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
-      placed.add(node.id);
-      ordered.push(node);
-      progress = true;
-      break;
-    }
-  }
-  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
-}
-function openProject(dispatcher, read, options = {}) {
-  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
-}
-async function loadProject(dispatcher, read, { onLoading = () => {
-}, onCleared = () => {
-} }) {
-  const existing = [
-    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
-    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
-  ];
-  if (existing.length > 0) {
-    const cleared = dispatcher.apply(existing);
-    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
-  }
-  onCleared();
-  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
-  if (tracks.length > 0) {
-    const added = dispatcher.apply(tracks);
-    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
-  }
-  const errors = [];
-  const loaded = /* @__PURE__ */ new Set();
-  const additions = inSignalOrder(
-    read.changes.filter((c3) => c3.op === "addNode"),
-    read.changes.filter((c3) => c3.op === "addConnection")
-  );
-  for (const [at, change] of additions.entries()) {
-    onLoading(change.pluginIri, at + 1, additions.length);
-    const { op, pluginIri, ...node } = change;
-    const result = await dispatcher.addPlugin(pluginIri, node);
-    if (!result.ok) {
-      errors.push(`${change.id}: ${result.message}`);
-      continue;
-    }
-    loaded.add(change.id);
-    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
-      const set = dispatcher.setParameter(change.id, symbol, value2);
-      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
-    }
-  }
-  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
-  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
-  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
-  if (rest.length > 0) {
-    const applied = dispatcher.apply(rest);
-    if (!applied.ok) errors.push(applied.message);
-  }
-  dispatcher.clearHistory();
-  return { ok: true, loaded, total: additions.length, errors };
-}
-
 // src/engine/TrackCapture.js
 async function connectTrackCapture(context, tap, moduleUrl, WorkletNode) {
   await context.audioWorklet.addModule(moduleUrl);
@@ -25354,133 +25381,145 @@ async function bounce({
   const output = directTrack || comparison ? context.createGain() : null;
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
   const dispatcher = new OpDispatcher({ engine, alignTracks });
-  function discard() {
-    dispatcher.apply([
-      ...dispatcher.project.nodes.map((n2) => ({ op: "removeNode", id: n2.id })),
-      ...dispatcher.project.tracks.map((t) => ({ op: "removeTrack", id: t.id }))
-    ]);
-  }
-  function checkCancellation() {
-    if (!signal?.aborted) return;
-    discard();
-    signal.throwIfAborted();
-  }
-  let opened;
   try {
-    opened = await openProject(dispatcher, {
-      changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
-    }, { onLoading: () => signal?.throwIfAborted() });
-  } catch (error2) {
-    checkCancellation();
-    throw error2;
-  }
-  checkCancellation();
-  if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join("; ")}`);
-  let readComparison;
-  if (comparison) {
-    if (comparison.changes) {
-      const edit = dispatcher.apply(comparison.changes);
-      if (!edit.ok) throw new Error(edit.message);
+    return await renderGraph();
+  } finally {
+    engine.clearLinks();
+    for (const { id, node } of engine.nodes()) {
+      engine.remove(id);
+      node.port.onmessage = null;
+      node.port.close?.();
     }
-    const tap = engine.trackTap(comparison.trackId);
-    if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode);
-    else connectComparison(context, output, tap);
-  } else if (directTrack) {
-    const done = dispatcher.apply([
-      ...dispatcher.project.tracks.map((t) => ({
-        op: "setTrackChannel",
-        track: t.id,
-        soloed: false,
-        muted: t.id === onlyTrack ? false : t.channel.muted
-      }))
-    ]);
-    if (!done.ok) throw new Error(done.message);
-    const tap = engine.trackTap(onlyTrack, { pre: preFader });
-    if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode);
-    else tap.connect(context.destination);
+  }
+  async function renderGraph() {
+    function discard() {
+      dispatcher.apply([
+        ...dispatcher.project.nodes.map((n2) => ({ op: "removeNode", id: n2.id })),
+        ...dispatcher.project.tracks.map((t) => ({ op: "removeTrack", id: t.id }))
+      ]);
+    }
+    function checkCancellation() {
+      if (!signal?.aborted) return;
+      discard();
+      signal.throwIfAborted();
+    }
+    let opened;
+    try {
+      opened = await openProject(dispatcher, {
+        changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
+      }, { onLoading: () => signal?.throwIfAborted() });
+    } catch (error2) {
+      checkCancellation();
+      throw error2;
+    }
     checkCancellation();
-  } else if (onlyTrack !== null) {
-    const edits = [
-      ...dispatcher.project.tracks.map((t) => ({ op: "setTrackChannel", track: t.id, muted: t.id !== onlyTrack ? true : false })),
-      { op: "setMaster", gain: 1, pan: 0, muted: false },
-      ...dispatcher.project.envelopes.filter((e) => e.target.kind === "masterGain" || e.target.kind === "masterPan").map((e) => ({ op: "removeEnvelope", id: e.id }))
-    ];
-    const done = dispatcher.apply(edits);
-    if (!done.ok) throw new Error(done.message);
-  }
-  const clipPlayer = new ClipPlayer({ context, fetchBytes });
-  const sources = [...new Set(clipAudio(dispatcher.project).map((c3) => c3.source))];
-  await Promise.all(sources.map((iri5) => clipPlayer.load(iri5)));
-  checkCancellation();
-  const errors = [...opened.errors, ...sources.filter((iri5) => clipPlayer.failure(iri5)).map((iri5) => `audio ${iri5}: ${clipPlayer.failure(iri5).message}`)];
-  const playAudioClip = (clip, { when, offset, duration: duration2, fadeIn, fadeOut, part }) => {
-    const track2 = dispatcher.project.track(clip.track);
-    if (!track2) return;
-    const destination = track2.audioInput ? dispatcher.engineNode(track2.audioInput)?.node : engine.trackInput(track2.id);
-    if (!destination) return;
-    clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
-  };
-  const automation = createAutomationHost({ dispatcher, engine, log: (message) => errors.push(message) });
-  const scheduler = new Scheduler({
-    now: () => context.currentTime,
-    sampleRate,
-    lookahead: hostConfig.schedulerLookaheadMs / 1e3,
-    notes: () => clipNotes(dispatcher.project),
-    controllers: () => clipControllers(dispatcher.project),
-    transport: () => dispatcher.transport(),
-    send: (nodeId, events) => dispatcher.sendEvents(nodeId, events),
-    audio: () => clipAudio(dispatcher.project),
-    playAudio: playAudioClip,
-    stopAudio: () => clipPlayer.stopAll(),
-    automation
-  });
-  const tick = (time) => {
-    dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true });
-    scheduler.tick();
-  };
-  scheduler.start(0);
-  tick(0);
-  const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1e3, sampleRate);
-  const preview = onWaveform && waveformPreview(
-    context,
-    directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master,
-    frames,
-    onWaveform,
-    captureRange
-  );
-  const auditionSource = startEffectAudition(dispatcher, context, { when: 0, enabled: audition });
-  let progressError;
-  function fail2(error2) {
-    progressError = error2;
-    stopEffectAudition(auditionSource);
-    clipPlayer.stopAll();
-    discard();
-  }
-  function schedulePause(index) {
-    if (index >= times.length) return;
-    const time = times[index];
-    context.suspend(time).then(() => {
-      try {
-        signal?.throwIfAborted();
-        tick(time);
-        if (preview) preview(Math.round(time * sampleRate));
-        onProgress(time / (frames / sampleRate));
-        signal?.throwIfAborted();
-        schedulePause(index + 1);
-      } catch (error2) {
-        fail2(error2);
-      } finally {
-        context.resume();
+    if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join("; ")}`);
+    let readComparison;
+    if (comparison) {
+      if (comparison.changes) {
+        const edit = dispatcher.apply(comparison.changes);
+        if (!edit.ok) throw new Error(edit.message);
       }
-    }, fail2);
+      const tap = engine.trackTap(comparison.trackId);
+      if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode);
+      else connectComparison(context, output, tap);
+    } else if (directTrack) {
+      const done = dispatcher.apply([
+        ...dispatcher.project.tracks.map((t) => ({
+          op: "setTrackChannel",
+          track: t.id,
+          soloed: false,
+          muted: t.id === onlyTrack ? false : t.channel.muted
+        }))
+      ]);
+      if (!done.ok) throw new Error(done.message);
+      const tap = engine.trackTap(onlyTrack, { pre: preFader });
+      if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode);
+      else tap.connect(context.destination);
+      checkCancellation();
+    } else if (onlyTrack !== null) {
+      const edits = [
+        ...dispatcher.project.tracks.map((t) => ({ op: "setTrackChannel", track: t.id, muted: t.id !== onlyTrack ? true : false })),
+        { op: "setMaster", gain: 1, pan: 0, muted: false },
+        ...dispatcher.project.envelopes.filter((e) => e.target.kind === "masterGain" || e.target.kind === "masterPan").map((e) => ({ op: "removeEnvelope", id: e.id }))
+      ];
+      const done = dispatcher.apply(edits);
+      if (!done.ok) throw new Error(done.message);
+    }
+    const clipPlayer = new ClipPlayer({ context, fetchBytes });
+    const sources = [...new Set(clipAudio(dispatcher.project).map((c3) => c3.source))];
+    await Promise.all(sources.map((iri5) => clipPlayer.load(iri5)));
+    checkCancellation();
+    const errors = [...opened.errors, ...sources.filter((iri5) => clipPlayer.failure(iri5)).map((iri5) => `audio ${iri5}: ${clipPlayer.failure(iri5).message}`)];
+    const playAudioClip = (clip, { when, offset, duration: duration2, fadeIn, fadeOut, part }) => {
+      const track2 = dispatcher.project.track(clip.track);
+      if (!track2) return;
+      const destination = track2.audioInput ? dispatcher.engineNode(track2.audioInput)?.node : engine.trackInput(track2.id);
+      if (!destination) return;
+      clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
+    };
+    const automation = createAutomationHost({ dispatcher, engine, log: (message) => errors.push(message) });
+    const scheduler = new Scheduler({
+      now: () => context.currentTime,
+      sampleRate,
+      lookahead: hostConfig.schedulerLookaheadMs / 1e3,
+      notes: () => clipNotes(dispatcher.project),
+      controllers: () => clipControllers(dispatcher.project),
+      transport: () => dispatcher.transport(),
+      send: (nodeId, events) => dispatcher.sendEvents(nodeId, events),
+      audio: () => clipAudio(dispatcher.project),
+      playAudio: playAudioClip,
+      stopAudio: () => clipPlayer.stopAll(),
+      automation
+    });
+    const tick = (time) => {
+      dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true });
+      scheduler.tick();
+    };
+    scheduler.start(0);
+    tick(0);
+    const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1e3, sampleRate);
+    const preview = onWaveform && waveformPreview(
+      context,
+      directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master,
+      frames,
+      onWaveform,
+      captureRange
+    );
+    const auditionSource = startEffectAudition(dispatcher, context, { when: 0, enabled: audition });
+    let progressError;
+    function fail2(error2) {
+      progressError = error2;
+      stopEffectAudition(auditionSource);
+      clipPlayer.stopAll();
+      discard();
+    }
+    function schedulePause(index) {
+      if (index >= times.length) return;
+      const time = times[index];
+      context.suspend(time).then(() => {
+        try {
+          signal?.throwIfAborted();
+          tick(time);
+          if (preview) preview(Math.round(time * sampleRate));
+          onProgress(time / (frames / sampleRate));
+          signal?.throwIfAborted();
+          schedulePause(index + 1);
+        } catch (error2) {
+          fail2(error2);
+        } finally {
+          context.resume();
+        }
+      }, fail2);
+    }
+    schedulePause(0);
+    const rendered = await context.startRendering();
+    if (progressError) throw progressError;
+    checkCancellation();
+    const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? void 0) : rendered;
+    const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0;
+    return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds };
   }
-  schedulePause(0);
-  const rendered = await context.startRendering();
-  if (progressError) throw progressError;
-  checkCancellation();
-  const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? void 0) : rendered;
-  const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0;
-  return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds };
 }
 function waveformPreview(context, tap, total, report, range) {
   const splitter = context.createChannelSplitter(2);
@@ -25518,6 +25557,68 @@ function bounceSeconds(project, transport2, { tailSeconds = 2, minimumBars = 4, 
   const lastClip = Math.max(0, ...project.arrangementClips.map((c3) => c3.startBeat + c3.lengthBeats));
   const beats2 = Math.max(loop, lastClip, minimumBars * beatsPerBar);
   return transport2.secondsAtBeat(Math.ceil(beats2 / beatsPerBar) * beatsPerBar) + tailSeconds;
+}
+
+// src/engine/AudioAnalysis.js
+var db = (amplitude) => amplitude === 0 ? null : 20 * Math.log10(amplitude);
+function measureStereo(buffer, firstChannel) {
+  const left = buffer.getChannelData(firstChannel);
+  const right = buffer.getChannelData(firstChannel + 1);
+  if (!buffer.length || left?.length !== buffer.length || right?.length !== buffer.length) {
+    throw new Error("Missing or incomplete stereo capture");
+  }
+  let peak = 0;
+  let sum = 0;
+  let nonFinite = 0;
+  let fullScale = 0;
+  let silentFrames = 0;
+  let silentSpans = 0;
+  let longestSilence = 0;
+  let run = 0;
+  for (let frame = 0; frame < buffer.length; frame++) {
+    if (left[frame] === 0 && right[frame] === 0) {
+      if (run === 0) silentSpans++;
+      silentFrames++;
+      longestSilence = Math.max(longestSilence, ++run);
+      continue;
+    }
+    run = 0;
+    for (let channel = 0; channel < 2; channel++) {
+      const sample = channel === 0 ? left[frame] : right[frame];
+      if (!Number.isFinite(sample)) {
+        nonFinite++;
+        continue;
+      }
+      peak = Math.max(peak, Math.abs(sample));
+      if (Math.abs(sample) >= 1) fullScale++;
+      sum += sample * sample;
+    }
+  }
+  return {
+    peakDbFS: nonFinite ? null : db(peak),
+    rmsDbFS: nonFinite ? null : db(Math.sqrt(sum / (2 * buffer.length))),
+    fullScale,
+    nonFinite,
+    silentFrames,
+    silentSpans,
+    longestSilentFrames: longestSilence
+  };
+}
+function compareLevels(before, after) {
+  const delta = (key) => before[key] === null || after[key] === null ? null : after[key] - before[key];
+  return { peakDb: delta("peakDbFS"), rmsDb: delta("rmsDbFS") };
+}
+function baselineVariation(original, repeat, reference, buffer, firstChannel) {
+  const delta = compareLevels(original, repeat);
+  if (original.nonFinite || repeat.nonFinite) return { ...delta, status: "invalid" };
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(firstChannel + channel);
+    const saved = reference[firstChannel + channel];
+    for (let i2 = 0; i2 < samples.length; i2++) {
+      if (samples[i2] !== saved[i2]) return { ...delta, status: "variable" };
+    }
+  }
+  return { ...delta, status: "identical" };
 }
 
 // src/ui/AmountField.js
@@ -26548,7 +26649,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
   function namedRegions(project) {
     return [...project.regions].sort((a2, b) => a2.startBeat - b.startBeat || a2.id.localeCompare(b.id)).map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }));
   }
-  async function exportWav({ scope = "project", regionId } = {}) {
+  async function exportWav({ scope = "project", regionId, expectedRevision } = {}) {
     if (busy || stemming || editing) throw new Error("a render is already running");
     if (!["project", "loop", "region"].includes(scope)) throw new Error("Choose the whole project, time selection, or a region.");
     editing = true;
@@ -26558,6 +26659,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     try {
       await ctx2.runtime.ensureRunning();
       const project = ctx2.dispatcher.project;
+      const revision = project.revision;
+      if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
       let range = null;
       let label = "Whole project";
       let suffix = "";
@@ -26586,13 +26689,16 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         onWaveform: progress.update,
         signal
       });
+      if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed during mix export");
       if (errors.length) throw new Error(errors.join(". "));
+      const levels = measureStereo(buffer, 0);
+      if (levels.nonFinite) throw new Error("The stereo mix contains non-finite samples");
       const bytes = wavOf(buffer);
       download(bytes, name2, "audio/wav");
       const message = `Exported ${name2}, ${(buffer.length / buffer.sampleRate).toFixed(1)} seconds, ${(bytes.byteLength / 1048576).toFixed(1)} MB`;
       progress.finish(message, buffer);
       log2(message, "ok");
-      return { bytes, name: name2 };
+      return { bytes, name: name2, revision, frames: buffer.length, sampleRate: buffer.sampleRate, levels };
     } catch (error2) {
       if (signal.aborted) {
         progress.finish("Render cancelled.");
@@ -28284,6 +28390,14 @@ function createMedia(document2) {
     /** The files a saved session carries: held here, and under its base. */
     heldUnderBase(iris) {
       return iris.filter((iri5) => files.has(iri5) && iri5.startsWith(base));
+    },
+    /** Credit documents travel with the referenced audio, including after a reopen. */
+    creditsFor(iris) {
+      const audio = new Set(iris);
+      return [...files.keys()].filter((iri5) => {
+        const match = /^(.*)\.freesound-\d+\.ttl$/.exec(iri5);
+        return match && audio.has(match[1]);
+      });
     },
     /** A file's bytes, from what is held or else the network. */
     async fetchBytes(iri5, { signal } = {}) {
@@ -31466,68 +31580,6 @@ function readHostConfig(json) {
   return Object.freeze(settings);
 }
 
-// src/engine/AudioAnalysis.js
-var db = (amplitude) => amplitude === 0 ? null : 20 * Math.log10(amplitude);
-function measureStereo(buffer, firstChannel) {
-  const left = buffer.getChannelData(firstChannel);
-  const right = buffer.getChannelData(firstChannel + 1);
-  if (!buffer.length || left?.length !== buffer.length || right?.length !== buffer.length) {
-    throw new Error("Missing or incomplete stereo capture");
-  }
-  let peak = 0;
-  let sum = 0;
-  let nonFinite = 0;
-  let fullScale = 0;
-  let silentFrames = 0;
-  let silentSpans = 0;
-  let longestSilence = 0;
-  let run = 0;
-  for (let frame = 0; frame < buffer.length; frame++) {
-    if (left[frame] === 0 && right[frame] === 0) {
-      if (run === 0) silentSpans++;
-      silentFrames++;
-      longestSilence = Math.max(longestSilence, ++run);
-      continue;
-    }
-    run = 0;
-    for (let channel = 0; channel < 2; channel++) {
-      const sample = channel === 0 ? left[frame] : right[frame];
-      if (!Number.isFinite(sample)) {
-        nonFinite++;
-        continue;
-      }
-      peak = Math.max(peak, Math.abs(sample));
-      if (Math.abs(sample) >= 1) fullScale++;
-      sum += sample * sample;
-    }
-  }
-  return {
-    peakDbFS: nonFinite ? null : db(peak),
-    rmsDbFS: nonFinite ? null : db(Math.sqrt(sum / (2 * buffer.length))),
-    fullScale,
-    nonFinite,
-    silentFrames,
-    silentSpans,
-    longestSilentFrames: longestSilence
-  };
-}
-function compareLevels(before, after) {
-  const delta = (key) => before[key] === null || after[key] === null ? null : after[key] - before[key];
-  return { peakDb: delta("peakDbFS"), rmsDb: delta("rmsDbFS") };
-}
-function baselineVariation(original, repeat, reference, buffer, firstChannel) {
-  const delta = compareLevels(original, repeat);
-  if (original.nonFinite || repeat.nonFinite) return { ...delta, status: "invalid" };
-  for (let channel = 0; channel < 2; channel++) {
-    const samples = buffer.getChannelData(firstChannel + channel);
-    const saved = reference[firstChannel + channel];
-    for (let i2 = 0; i2 < samples.length; i2++) {
-      if (samples[i2] !== saved[i2]) return { ...delta, status: "variable" };
-    }
-  }
-  return { ...delta, status: "identical" };
-}
-
 // web/app/AudioComparison.js
 function channelChanges(project, trackId, gain, changes) {
   if (gain !== void 0 && changes !== void 0) throw new Error("Supply gain or changes, not both");
@@ -31558,7 +31610,7 @@ function createAudioComparison(ctx2, dispatcher) {
     playing?.stop();
     playing = null;
   }
-  async function compare({ trackId, fromBeat, toBeat, gain, changes, expectedRevision }) {
+  async function run({ trackId, fromBeat, toBeat, gain, changes, expectedRevision }, measureOnly) {
     if (pending || ctx2.bounce.busy) throw new Error("A render is already running");
     const project = dispatcher.project;
     const revision = project.revision;
@@ -31568,7 +31620,7 @@ function createAudioComparison(ctx2, dispatcher) {
     if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
     const track2 = project.track(trackId);
     if (!track2) throw new Error("Unknown track: " + trackId);
-    const edits = channelChanges(project, trackId, gain, changes);
+    const edits = measureOnly ? null : channelChanges(project, trackId, gain, changes);
     if (!Number.isFinite(fromBeat) || !Number.isFinite(toBeat) || fromBeat < 0 || toBeat <= fromBeat) {
       throw new Error("Choose a finite, increasing beat range starting at or after zero");
     }
@@ -31580,8 +31632,10 @@ function createAudioComparison(ctx2, dispatcher) {
     const controller = new AbortController();
     const { signal } = controller;
     pending = controller;
-    stop();
-    previews = null;
+    if (!measureOnly) {
+      stop();
+      previews = null;
+    }
     function check() {
       signal.throwIfAborted();
       if (dispatcher.project !== project || project.revision !== revision || dispatcher.alignTracks !== align || ctx2.engine.context !== context) throw new Error("Project or render settings changed during comparison");
@@ -31617,12 +31671,16 @@ function createAudioComparison(ctx2, dispatcher) {
             track: baselineVariation(before.track, track3, reference, buffer, 2)
           };
           reference = null;
-        } else if (!master.nonFinite && !track3.nonFinite) {
+        } else if (!measureOnly && !master.nonFinite && !track3.nonFinite) {
           const preview = context.createBuffer(2, frames, sampleRate);
           for (let channel = 0; channel < 2; channel++) preview.copyToChannel(buffer.getChannelData(channel), channel);
           audio[name2] = preview;
         }
         return { track: track3, master };
+      }
+      if (measureOnly) {
+        const levels = await pass("measure", { trackId });
+        return { revision, trackId, fromBeat, toBeat, sampleRate, frames, ...levels };
       }
       const before = await pass("before", { trackId });
       const repeat = await pass("repeat", { trackId });
@@ -31673,7 +31731,7 @@ function createAudioComparison(ctx2, dispatcher) {
     source.start();
     playing = source;
   }
-  return { compare, audition };
+  return { compare: (options) => run(options, false), measure: (options) => run(options, true), audition };
 }
 
 // src/catalogue/facets.js
@@ -31859,7 +31917,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
     },
     {
       name: "plugin_load",
-      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it; the track "master" puts it on the master bus. This is the only tool that reaches the network. Reports which step failed if it does.',
+      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. An audio effect on "master" is inserted into the master signal path. This is the only tool that reaches the network. Reports which step failed if it does.',
       inputSchema: {
         type: "object",
         properties: {
@@ -31871,7 +31929,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
       async handler({ iri: iri5, track: track2 } = {}) {
         if (!iri5) return failed("plugin_load needs an iri");
         if (!loadPlugin) return failed("this host cannot load plugins");
-        const result = await loadPlugin(iri5, track2 ? { track: track2 } : {});
+        const result = await loadPlugin(iri5, track2 ? { track: track2, ...track2 === "master" ? { appendMaster: true } : {} } : {});
         if (!result.ok) return failed(result.message, { step: result.step ?? null });
         return ok({
           nodeId: result.nodeId,
@@ -33214,8 +33272,30 @@ function graphTools({ dispatcher }) {
 }
 
 // src/mcp/tools/audioTools.js
-function audioTools(comparison, exportStems) {
+function audioTools(comparison, exportStems, exportMix) {
   return [
+    {
+      name: "audio_measure",
+      description: "Measure the selected track and stereo master over a beat range in one offline pass, including peak, RMS, silence and full-scale samples. Use audio_compare for before and after comparisons.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          trackId: { type: "string" },
+          fromBeat: { type: "number", minimum: 0 },
+          toBeat: { type: "number", minimum: 0 },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["trackId", "fromBeat", "toBeat"]
+      },
+      async handler(options) {
+        if (!comparison) return failed("Audio measurement requires the Jiggy studio");
+        try {
+          return ok(await comparison.measure(options));
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
     {
       name: "audio_compare",
       description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over up to 120 seconds ending within the first 600 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
@@ -33273,6 +33353,29 @@ function audioTools(comparison, exportStems) {
         try {
           comparison.audition(input);
           return ok({ action: input.action });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_export_mix",
+      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV in the paired browser.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          scope: { type: "string", enum: ["project", "loop", "region"] },
+          regionId: { type: "string" },
+          expectedRevision: { type: "integer" }
+        }
+      },
+      async handler(options = {}) {
+        if (!exportMix) return failed("Mix export requires the Jiggy studio");
+        try {
+          const result = await exportMix(options);
+          if (!result) return failed("Mix export cancelled");
+          const { name: name2, bytes, revision, frames, sampleRate, levels } = result;
+          return ok({ name: name2, byteLength: bytes.byteLength, revision, frames, sampleRate, levels });
         } catch (error2) {
           return failed(error2.message);
         }
@@ -33599,7 +33702,7 @@ function revisionTools(dispatcher) {
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, exportStems = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, exportStems = null, exportMix = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher);
   return [
@@ -33610,7 +33713,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, expor
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison, exportStems),
+    ...audioTools(comparison, exportStems, exportMix),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ];
 }
@@ -33730,6 +33833,7 @@ function createRuntime(ctx2) {
         dispatcher,
         comparison: createAudioComparison(ctx2, dispatcher),
         exportStems: (options) => ctx2.bounce.exportStems(options),
+        exportMix: (options) => ctx2.bounce.exportWav(options),
         projectFiles: {
           open: (bytes, options) => ctx2.sessions.openBytes(bytes, options),
           save: (options) => ctx2.sessions.saveSession(options)
@@ -42030,6 +42134,36 @@ function masterLanes(project) {
   };
 }
 
+// web/app/AudioImport.js
+async function importAudioClip(ctx2, { bytes, type, extension, trackId, startBeat, expectedRevision, signal }) {
+  const { dispatcher, media, clipPlayer } = ctx2;
+  const base = media.base;
+  function check() {
+    signal?.throwIfAborted();
+    if (expectedRevision !== void 0 && (ctx2.dispatcher !== dispatcher || media.base !== base || dispatcher.project.revision !== expectedRevision)) {
+      throw new Error("Stale project revision");
+    }
+  }
+  check();
+  if (!dispatcher.project.track(trackId)) throw new Error("Unknown track: " + trackId);
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  const hex2 = [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+  check();
+  const iri5 = media.iriFor(hex2, extension);
+  media.put(iri5, bytes, type);
+  const buffer = await clipPlayer.load(iri5);
+  check();
+  if (!buffer) throw new Error(clipPlayer.failure(iri5).message);
+  const transport2 = dispatcher.transport();
+  const from = transport2.secondsAtBeat(startBeat);
+  const lengthBeats = transport2.beatAtSeconds(from + buffer.duration) - startBeat;
+  const result = dispatcher.apply([
+    { op: "addClip", track: trackId, kind: "audio", startBeat, lengthBeats, source: iri5, offsetSeconds: 0 }
+  ], { expectedRevision });
+  if (!result.ok) throw new Error(result.message);
+  return { clipId: result.results[0], iri: iri5, hex: hex2, duration: buffer.duration, revision: result.revision };
+}
+
 // web/app/Arrangement.js
 function createArrangement(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
@@ -42413,21 +42547,9 @@ function createArrangement(ctx2) {
       return;
     }
     const bytes = new Uint8Array(await file.arrayBuffer());
-    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-    const hex2 = [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
     const extension = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? "audio").toLowerCase();
-    const iri5 = ctx2.media.iriFor(hex2, extension);
-    ctx2.media.put(iri5, bytes, file.type);
-    const buffer = await ctx2.clipPlayer.load(iri5);
-    if (!buffer) {
-      log2(`${file.name}: ${ctx2.clipPlayer.failure(iri5).message}`, "error");
-      return;
-    }
-    const transport2 = ctx2.dispatcher.transport();
-    const from = transport2.secondsAtBeat(startBeat);
-    const lengthBeats = transport2.beatAtSeconds(from + buffer.duration) - startBeat;
-    const result = edit([{ op: "addClip", track: trackId, kind: "audio", startBeat, lengthBeats, source: iri5, offsetSeconds: 0 }]);
-    if (result.ok) log2(`added ${file.name}, ${buffer.duration.toFixed(2)} seconds`, "ok");
+    const { duration: duration2 } = await importAudioClip(ctx2, { bytes, type: file.type, extension, trackId, startBeat });
+    log2(`added ${file.name}, ${duration2.toFixed(2)} seconds`, "ok");
   }
   function fitTimeline() {
     const box = timeline.element.querySelector?.(".timeline-scroll") ?? timeline.element;
@@ -43846,7 +43968,7 @@ function createLoading(ctx2) {
       ctx2.expose();
       return { nodeId: swapped.nodeId, trackId: track2, dropped: swapped.dropped };
     }
-    const where2 = { ...foreign ? { foreign: true } : {}, ...track2 ? { track: track2 } : {} };
+    const where2 = { ...foreign ? { foreign: true } : {}, ...track2 ? { track: track2 } : {}, appendMaster: track2 === MASTER_TRACK };
     let result = await d.addPlugin(iri5, where2);
     if (!result.ok && result.kind === "consent") {
       if (!await askConsent(document2, result.request)) {
@@ -43865,7 +43987,7 @@ function createLoading(ctx2) {
     log2(`loaded ${entry.profile.label}`, "ok");
     ctx2.rack.loadedOnto(trackId);
     const nodes = d.project.nodes.filter((n2) => n2.track === trackId && n2.id !== nodeId);
-    const previous = inSignalOrder(nodes, d.project.connections).at(-1);
+    const previous = trackId === MASTER_TRACK ? null : inSignalOrder(nodes, d.project.connections).at(-1);
     if (previous) {
       const from = outputsOf(d.engineNode(previous.id)?.profile)[0];
       const to = inputsOf(entry.profile).find((port) => port.portSymbol === void 0);
@@ -43878,10 +44000,6 @@ function createLoading(ctx2) {
         }]);
         if (!chained.ok) log2(chained.message, "error");
       }
-    }
-    if (trackId === MASTER_TRACK && d.project.master.audioInput === null && (entry.profile.audioInputs ?? 0) > 0) {
-      const routed = d.apply([{ op: "setMaster", audioInput: nodeId }]);
-      if (!routed.ok) log2(routed.message, "error");
     }
     ctx2.rack.draw();
     ctx2.expose();
@@ -46193,7 +46311,7 @@ function createSessions(ctx2) {
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: held.map((iri5) => ({ name: iri5.slice(media.base.length), bytes: media.get(iri5).bytes }))
+      media: [...held, ...media.creditsFor(held)].map((iri5) => ({ name: iri5.slice(media.base.length), bytes: media.get(iri5).bytes }))
     });
     return {
       kind: packed.kind,
@@ -46740,13 +46858,16 @@ function argumentsOf(call) {
   const raw = call.function.arguments;
   return typeof raw === "string" ? JSON.parse(raw) : raw ?? {};
 }
-async function runAgentTurn({ surface, chat, model, prompt, onStep = () => {
+async function runAgentTurn({ surface, chat, model, prompt, signal, onStep = () => {
 } }) {
+  signal?.throwIfAborted();
   const tools = toolSchema(surface.tools);
   const messages = [{ role: "user", content: prompt }];
   onStep({ role: "user", content: prompt });
   for (let turn = 0; turn < MAX_TURNS; turn++) {
-    const response = await chat({ model, messages, tools });
+    signal?.throwIfAborted();
+    const response = await chat({ model, messages, tools, signal });
+    signal?.throwIfAborted();
     const message = response.message;
     messages.push(message);
     if (!message.tool_calls?.length) {
@@ -46755,19 +46876,28 @@ async function runAgentTurn({ surface, chat, model, prompt, onStep = () => {
     }
     if (message.content) onStep({ role: "assistant", content: message.content });
     for (const call of message.tool_calls) {
+      signal?.throwIfAborted();
       const args = argumentsOf(call);
       onStep({ role: "tool_call", name: call.function.name, arguments: args });
+      signal?.throwIfAborted();
       const result = await surface.call(call.function.name, args);
       onStep({ role: "tool_result", name: call.function.name, result });
+      signal?.throwIfAborted();
       messages.push({ role: "tool", content: JSON.stringify(result) });
     }
   }
   onStep({ role: "assistant", content: `stopped after ${MAX_TURNS} turns without a final answer` });
   return { messages, turns: MAX_TURNS };
 }
-async function ollamaChat({ endpoint: endpoint2, model, messages, tools }) {
+async function ollamaChat({ endpoint: endpoint2, model, messages, tools, signal }) {
+  const url = new URL(endpoint2);
+  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+    throw new Error("Use an HTTP or HTTPS model endpoint without credentials or URL parameters");
+  }
   const response = await fetch(`${endpoint2.replace(/\/+$/, "")}/api/chat`, {
     method: "POST",
+    signal,
+    redirect: "error",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model, messages, tools, stream: false })
   });
@@ -46779,8 +46909,84 @@ async function ollamaChat({ endpoint: endpoint2, model, messages, tools }) {
 }
 
 // web/app/Agent.js
+var WITHOUT_REVIEW = /* @__PURE__ */ new Set([
+  "status",
+  "project_get",
+  "plugins_search",
+  "plugin_describe",
+  "plugin_validate_chain",
+  "revision_wait",
+  "diagnostics",
+  "launcher_state",
+  "audio_measure",
+  "audio_compare",
+  "audio_preview"
+]);
 function createAgent(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
+  let active = null;
+  let previewId = null;
+  function review(name2, args, signal) {
+    const box = $2("agent-review");
+    const apply = $2("agent-apply");
+    const skip = $2("agent-skip");
+    $2("agent-proposal").textContent = `${name2}
+${JSON.stringify(args, null, 2)}`;
+    $2("agent-status").textContent = "Review the proposed tool call.";
+    box.hidden = false;
+    return new Promise((resolve) => {
+      function finish(approved) {
+        signal.removeEventListener("abort", stopped);
+        apply.onclick = null;
+        skip.onclick = null;
+        if (box.contains(document2.activeElement)) $2("agent-cancel").focus();
+        box.hidden = true;
+        resolve(approved);
+      }
+      const stopped = () => finish(false);
+      apply.onclick = () => finish(true);
+      skip.onclick = () => finish(false);
+      if (signal.aborted) stopped();
+      else signal.addEventListener("abort", stopped, { once: true });
+    });
+  }
+  function reviewedSurface(surface, dispatcher, signal) {
+    return {
+      tools: surface.tools,
+      async call(name2, args) {
+        const tool = surface.tools.find((t) => t.name === name2);
+        if (!tool || WITHOUT_REVIEW.has(name2)) return surface.call(name2, args);
+        const project = dispatcher.project;
+        const revision = project.revision;
+        if (!await review(name2, args, signal)) return { ok: false, error: "The user did not apply this tool call" };
+        signal.throwIfAborted();
+        if (ctx2.dispatcher !== dispatcher || dispatcher.project !== project || dispatcher.project.revision !== revision) {
+          return { ok: false, error: "The project changed during review. Propose the edit again for the current revision." };
+        }
+        const guarded = Object.hasOwn(tool.inputSchema?.properties ?? {}, "expectedRevision");
+        return surface.call(name2, guarded ? { expectedRevision: revision, ...args } : args);
+      }
+    };
+  }
+  function showPreview(id) {
+    previewId = id;
+    $2("agent-preview").hidden = !id;
+  }
+  async function audition(action2) {
+    if (!previewId) return;
+    const id = previewId;
+    try {
+      if (action2 !== "stop") await ctx2.engine.context.resume();
+      if (previewId !== id) return;
+      const result = await ctx2.mcpSurface.call("audio_preview", { action: action2, previewId: id });
+      if (!result.ok) {
+        showPreview(null);
+        $2("agent-status").textContent = result.error;
+      }
+    } catch (error2) {
+      $2("agent-status").textContent = error2.message;
+    }
+  }
   function renderAgentStep(step) {
     const line = document2.createElement("div");
     line.className = `agent-step ${step.role}`;
@@ -46793,29 +46999,65 @@ function createAgent(ctx2) {
     $2("agent-log").scrollTop = $2("agent-log").scrollHeight;
   }
   async function askAgent() {
+    if (active) return;
     const prompt = $2("agent-prompt").value.trim();
     if (!prompt) return;
     const endpoint2 = $2("agent-endpoint").value.trim();
     const model = $2("agent-model").value.trim();
-    const button = $2("agentbar").querySelector("button");
-    await ctx2.runtime.ensureRunning();
+    const button = $2("agent-send");
+    const cancel2 = $2("agent-cancel");
+    const status = $2("agent-status");
+    if (!endpoint2 || !model) {
+      status.textContent = "Enter a model endpoint and name.";
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    active = controller;
     button.disabled = true;
+    cancel2.hidden = false;
+    status.textContent = "Starting chat.";
     try {
+      const dispatcher = await ctx2.runtime.ensureRunning();
+      signal.throwIfAborted();
+      const project = dispatcher.project;
+      $2("agent-context").textContent = `${project.info?.title || "Untitled project"} \xB7 revision ${project.revision}`;
+      status.textContent = "Waiting for the model.";
       await runAgentTurn({
-        surface: ctx2.mcpSurface,
+        surface: reviewedSurface(ctx2.mcpSurface, dispatcher, signal),
         chat: (args) => ollamaChat({ endpoint: endpoint2, ...args }),
         model,
         prompt,
-        onStep: renderAgentStep
+        signal,
+        onStep(step) {
+          renderAgentStep(step);
+          if (step.role === "tool_result" && step.name === "audio_compare") showPreview(step.result.previewId ?? null);
+          if (!signal.aborted) {
+            status.textContent = step.role === "tool_call" ? `Running ${step.name}.` : "Waiting for the model.";
+          }
+        }
       });
-      $2("agent-prompt").value = "";
+      if ($2("agent-prompt").value.trim() === prompt) $2("agent-prompt").value = "";
+      status.textContent = "Done.";
     } catch (error2) {
-      log2(`local agent failed: ${error2.message}`, "error");
+      if (signal.aborted) status.textContent = "Chat stopped.";
+      else {
+        status.textContent = error2.message;
+        log2(`Chat failed: ${error2.message}`, "error");
+      }
     } finally {
+      active = null;
       button.disabled = false;
+      if (document2.activeElement === cancel2) button.focus();
+      cancel2.hidden = true;
     }
   }
-  return { askAgent };
+  function cancel() {
+    if (!active) return;
+    active.abort();
+    $2("agent-status").textContent = "Stopping chat.";
+  }
+  return { askAgent, cancel, audition };
 }
 
 // src/mcp/BridgeClient.js
@@ -46873,6 +47115,91 @@ function connectBridge({ url, token, surface, EventSource, fetch: fetch2, onStat
   };
 }
 
+// src/mcp/FreesoundPreview.js
+var PLAY_FREESOUND_PREVIEW = "bridge_freesound_preview";
+var IMPORT_FREESOUND_SAMPLE = "bridge_freesound_import";
+function freesoundPreviewUrl(value2) {
+  try {
+    const url = new URL(value2);
+    if (url.origin === "https://cdn.freesound.org" && !url.username && !url.password) return url.href;
+  } catch {
+  }
+  return null;
+}
+
+// web/app/FreesoundPreview.js
+function createFreesoundPlayer({ audio, section, label, timeoutMs }) {
+  let generation = 0;
+  function stop() {
+    generation++;
+    if (section.hidden) return;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    section.hidden = true;
+    label.textContent = "";
+  }
+  async function call({ action: action2, sound } = {}) {
+    if (action2 === "stop") {
+      stop();
+      return { ok: true, action: action2 };
+    }
+    const url = freesoundPreviewUrl(sound?.preview);
+    if (action2 !== "play" || !url) return { ok: false, error: "Expected a Freesound preview" };
+    stop();
+    const request = generation;
+    label.textContent = `${sound.title} by ${sound.author}`;
+    section.hidden = false;
+    const details = section.closest("details");
+    if (details) details.open = true;
+    audio.src = url;
+    let timer;
+    try {
+      const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => reject(new Error("Preview did not start in time")), timeoutMs);
+      });
+      await Promise.race([audio.play(), timeout]);
+      if (request === generation) return { ok: true, action: action2, soundId: sound.id };
+    } catch (error2) {
+      if (request === generation && error2.name === "NotAllowedError") {
+        return { ok: false, error: "The browser blocked autoplay. Press Play in the Freesound preview player." };
+      }
+      if (request === generation) {
+        stop();
+        return { ok: false, error: `Could not play the Freesound preview. ${error2.message}` };
+      }
+    } finally {
+      clearTimeout(timer);
+    }
+    return { ok: false, error: "Freesound preview was stopped or replaced" };
+  }
+  return { call, stop };
+}
+
+// web/app/FreesoundImport.js
+init_Vocabulary();
+async function importFreesound(ctx2, { sound, data, ...placement }, signal) {
+  try {
+    const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
+    const { clipId, iri: iri5, hex: hex2, revision } = await importAudioClip(ctx2, { ...placement, bytes, signal });
+    const credits = `${iri5}.freesound-${sound.id}.ttl`;
+    const filename = new URL(iri5).pathname.split("/").at(-1);
+    const { dcterms: dcterms2, prov } = vocabulary;
+    const turtle = `<${filename}>
+  <${dcterms2.title}> ${JSON.stringify(sound.title)} ;
+  <${dcterms2.creator}> ${JSON.stringify(sound.author)} ;
+  <${dcterms2.license}> <${sound.license}> ;
+  <${prov.wasDerivedFrom}> <${sound.source}>, <${sound.preview}> ;
+  <${dcterms2.identifier}> "sha256:${hex2}" ;
+  <${dcterms2.description}> ${JSON.stringify(sound.attribution ?? "")} .
+`;
+    ctx2.media.put(credits, new TextEncoder().encode(turtle), "text/turtle");
+    return { ok: true, clipId, iri: iri5, credits, revision };
+  } catch (error2) {
+    return { ok: false, error: error2.message };
+  }
+}
+
 // web/app/Bridge.js
 var SAID = Object.freeze({
   connecting: "Connecting.",
@@ -46884,7 +47211,15 @@ var SAID = Object.freeze({
 function createBridgeLink(ctx2) {
   const { window: window2, $: $2, log: log2 } = ctx2;
   let link = null;
+  let preview = null;
+  let connection = null;
   function show(state, detail) {
+    if (state === "connected") connection ??= new AbortController();
+    else {
+      preview?.stop();
+      connection?.abort();
+      connection = null;
+    }
     $2("bridge-status").textContent = detail ? `${SAID[state]} ${detail}` : SAID[state];
     const live = state === "connecting" || state === "connected" || state === "retrying";
     $2("bridge-connect").textContent = live ? "Disconnect" : "Connect";
@@ -46897,10 +47232,25 @@ function createBridgeLink(ctx2) {
       return;
     }
     await ctx2.runtime.ensureRunning();
+    preview ??= createFreesoundPlayer({
+      section: $2("freesound-preview"),
+      audio: $2("freesound-audio"),
+      label: $2("freesound-title"),
+      timeoutMs: ctx2.hostConfig.bridgeCallTimeoutMs
+    });
     link = connectBridge({
       url: `http://127.0.0.1:${ctx2.hostConfig.bridgePort}`,
       token,
-      surface: ctx2.mcpSurface,
+      surface: {
+        call(name2, input) {
+          if (name2 === PLAY_FREESOUND_PREVIEW) return preview.call(input);
+          if (name2 === IMPORT_FREESOUND_SAMPLE) {
+            if (!connection) return { ok: false, error: "The bridge is disconnected" };
+            return importFreesound(ctx2, input, connection.signal);
+          }
+          return ctx2.mcpSurface.call(name2, input);
+        }
+      },
       EventSource: window2.EventSource,
       // Bound: a detached fetch throws "Illegal invocation" in a browser.
       fetch: window2.fetch.bind(window2),
@@ -46920,6 +47270,16 @@ function createBridgeLink(ctx2) {
         log2(`bridge: ${error2.message}`, "error");
       });
     });
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(window2.location.hostname)) return;
+    const url = new URL(window2.location.href);
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    const token = fragment.get("pair");
+    if (!token || !/^[\w-]{24}$/.test(token)) return;
+    fragment.delete("pair");
+    url.hash = fragment.toString();
+    window2.history.replaceState(window2.history.state, "", url.href);
+    $2("bridge-token").value = token;
+    queueMicrotask(() => $2("bridgebar").requestSubmit());
   }
   return { mount };
 }
@@ -49500,11 +49860,11 @@ var FROM = Object.freeze({
   "#tab-tracks": "standard",
   "#tab-routing": "advanced",
   "#tab-script": "advanced",
+  "#tab-chat": "advanced",
   // Below the stage.
   "#history": "standard",
   "#log-details": "advanced",
   // In the Settings tab.
-  "#local-agent": "advanced",
   "#bridge": "advanced"
 });
 function drawnAt(step, from) {
@@ -49738,6 +50098,10 @@ $("agentbar").addEventListener("submit", (e) => {
   e.preventDefault();
   ctx.agent.askAgent();
 });
+$("agent-cancel").addEventListener("click", () => ctx.agent.cancel());
+$("agent-before").addEventListener("click", () => ctx.agent.audition("before"));
+$("agent-after").addEventListener("click", () => ctx.agent.audition("after"));
+$("agent-preview-stop").addEventListener("click", () => ctx.agent.audition("stop"));
 $("loadbar").addEventListener("submit", (e) => {
   e.preventDefault();
   loading.loadPlugin($("iri").value.trim()).catch(() => {
@@ -49848,6 +50212,7 @@ var TABS = [
   { id: "mixer", label: "Mixer", panel: $("mixer-panel") },
   { id: "launcher", label: "Launcher", panel: $("launcher-panel") },
   { id: "script", label: "Script", panel: $("script-panel") },
+  { id: "chat", label: "Chat", panel: $("chat-panel") },
   { id: "settings", label: "Settings", panel: $("settings-panel") }
 ];
 ctx.show = createShow(ctx);

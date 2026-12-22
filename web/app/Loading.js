@@ -106,7 +106,7 @@ export function createLoading (ctx) {
       ctx.expose()
       return { nodeId: swapped.nodeId, trackId: track, dropped: swapped.dropped }
     }
-    const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track } : {}) }
+    const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track } : {}), appendMaster: track === MASTER_TRACK }
     let result = await d.addPlugin(iri, where)
 
     // The dispatcher refuses until this container has been consented to and hands
@@ -146,7 +146,7 @@ export function createLoading (ctx) {
     // so it is not logged as one.
     // After a move the last node created may be in the middle of the chain.
     const nodes = d.project.nodes.filter(n => n.track === trackId && n.id !== nodeId)
-    const previous = inSignalOrder(nodes, d.project.connections).at(-1)
+    const previous = trackId === MASTER_TRACK ? null : inSignalOrder(nodes, d.project.connections).at(-1)
     if (previous) {
       const from = outputsOf(d.engineNode(previous.id)?.profile)[0]
       const to = inputsOf(entry.profile).find(port => port.portSymbol === undefined)
@@ -159,14 +159,6 @@ export function createLoading (ctx) {
         }])
         if (!chained.ok) log(chained.message, 'error')
       }
-    }
-
-    // The first plugin loaded onto the master that takes audio becomes where the mix arrives, since a master
-    // plugin the mix never reaches would do nothing, and nobody loads one for that. A track is not done the
-    // same way: what arrives at a track is a choice about its clips, sends and buses, made in its header.
-    if (trackId === MASTER_TRACK && d.project.master.audioInput === null && (entry.profile.audioInputs ?? 0) > 0) {
-      const routed = d.apply([{ op: 'setMaster', audioInput: nodeId }])
-      if (!routed.ok) log(routed.message, 'error')
     }
 
     // Nothing here connects anything to the speakers. The dispatcher links every

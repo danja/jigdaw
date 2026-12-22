@@ -74,143 +74,158 @@ export async function bounce ({
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
   const dispatcher = new OpDispatcher({ engine, alignTracks })
 
-  // OfflineAudioContext has no abort method. Stop pulling real audio and let its
-  // outstanding render promise settle without playing or scheduling more worklets.
-  function discard () {
-    dispatcher.apply([
-      ...dispatcher.project.nodes.map(n => ({ op: 'removeNode', id: n.id })),
-      ...dispatcher.project.tracks.map(t => ({ op: 'removeTrack', id: t.id }))
-    ])
-  }
-  function checkCancellation () {
-    if (!signal?.aborted) return
-    discard()
-    signal.throwIfAborted()
-  }
-
-  // Every bounce makes one pass through the arrangement. The caller chooses what part to keep.
-  let opened
   try {
-    opened = await openProject(dispatcher, {
-      changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
-    }, { onLoading: () => signal?.throwIfAborted() })
-  } catch (error) {
-    checkCancellation()
-    throw error
-  }
-  checkCancellation()
-  if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
-
-  let readComparison
-  if (comparison) {
-    if (comparison.changes) {
-      const edit = dispatcher.apply(comparison.changes)
-      if (!edit.ok) throw new Error(edit.message)
+    return await renderGraph()
+  } finally {
+    engine.clearLinks()
+    for (const { id, node } of engine.nodes()) {
+      engine.remove(id)
+      // A completed offline context will never use its processor port again.
+      // Detach its listener and close it so consecutive renders can release their worklets.
+      node.port.onmessage = null
+      node.port.close?.()
     }
-    const tap = engine.trackTap(comparison.trackId)
-    if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode)
-    else connectComparison(context, output, tap)
-  } else if (directTrack) {
-    // Listen directly to the fader, before output routing and latency alignment.
-    // Other strips can still feed its inputs and sidechains.
-    const done = dispatcher.apply([
-      ...dispatcher.project.tracks.map(t => ({
-        op: 'setTrackChannel', track: t.id, soloed: false, muted: t.id === onlyTrack ? false : t.channel.muted
-      }))
-    ])
-    if (!done.ok) throw new Error(done.message)
-    const tap = engine.trackTap(onlyTrack, { pre: preFader })
-    if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode)
-    else tap.connect(context.destination)
+  }
+
+  async function renderGraph () {
+    // OfflineAudioContext has no abort method. Stop pulling real audio and let its
+    // outstanding render promise settle without playing or scheduling more worklets.
+    function discard () {
+      dispatcher.apply([
+        ...dispatcher.project.nodes.map(n => ({ op: 'removeNode', id: n.id })),
+        ...dispatcher.project.tracks.map(t => ({ op: 'removeTrack', id: t.id }))
+      ])
+    }
+    function checkCancellation () {
+      if (!signal?.aborted) return
+      discard()
+      signal.throwIfAborted()
+    }
+
+    // Every bounce makes one pass through the arrangement. The caller chooses what part to keep.
+    let opened
+    try {
+      opened = await openProject(dispatcher, {
+        changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
+      }, { onLoading: () => signal?.throwIfAborted() })
+    } catch (error) {
+      checkCancellation()
+      throw error
+    }
     checkCancellation()
-  } else if (onlyTrack !== null) {
-    // Others silenced, this one heard whatever its own mute says: a freeze of a muted track is still its sound.
-    // The master is made neutral and its envelopes dropped: the frozen audio goes through the live master again,
-    // so what the master does to it must not be baked in as well.
-    const edits = [
-      ...dispatcher.project.tracks.map(t => ({ op: 'setTrackChannel', track: t.id, muted: t.id !== onlyTrack ? true : false })),
-      { op: 'setMaster', gain: 1, pan: 0, muted: false },
-      ...dispatcher.project.envelopes.filter(e => e.target.kind === 'masterGain' || e.target.kind === 'masterPan').map(e => ({ op: 'removeEnvelope', id: e.id }))
-    ]
-    const done = dispatcher.apply(edits)
-    if (!done.ok) throw new Error(done.message)
-  }
+    if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
 
-  const clipPlayer = new ClipPlayer({ context, fetchBytes })
-  const sources = [...new Set(clipAudio(dispatcher.project).map(c => c.source))]
-  await Promise.all(sources.map(iri => clipPlayer.load(iri)))
-  checkCancellation()
-  const errors = [...opened.errors, ...sources.filter(iri => clipPlayer.failure(iri)).map(iri => `audio ${iri}: ${clipPlayer.failure(iri).message}`)]
-
-  const playAudioClip = (clip, { when, offset, duration, fadeIn, fadeOut, part }) => {
-    const track = dispatcher.project.track(clip.track)
-    if (!track) return
-    const destination = track.audioInput ? dispatcher.engineNode(track.audioInput)?.node : engine.trackInput(track.id)
-    if (!destination) return
-    clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
-  }
-
-  const automation = createAutomationHost({ dispatcher, engine, log: message => errors.push(message) })
-  const scheduler = new Scheduler({
-    now: () => context.currentTime,
-    sampleRate,
-    lookahead: hostConfig.schedulerLookaheadMs / 1000,
-    notes: () => clipNotes(dispatcher.project),
-    controllers: () => clipControllers(dispatcher.project),
-    transport: () => dispatcher.transport(),
-    send: (nodeId, events) => dispatcher.sendEvents(nodeId, events),
-    audio: () => clipAudio(dispatcher.project),
-    playAudio: playAudioClip,
-    stopAudio: () => clipPlayer.stopAll(),
-    automation
-  })
-
-  const tick = time => {
-    dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true })
-    scheduler.tick()
-  }
-  scheduler.start(0)
-  tick(0)
-  const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1000, sampleRate)
-  const preview = onWaveform && waveformPreview(
-    context, directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master, frames, onWaveform, captureRange
-  )
-  const auditionSource = startEffectAudition(dispatcher, context, { when: 0, enabled: audition })
-  let progressError
-  function fail (error) {
-    progressError = error
-    stopEffectAudition(auditionSource)
-    clipPlayer.stopAll()
-    discard()
-  }
-
-  // Arm only the next suspension. Once cancelled there are no queued suspensions
-  // to wake the message thread while the now silent offline context drains.
-  function schedulePause (index) {
-    if (index >= times.length) return
-    const time = times[index]
-    context.suspend(time).then(() => {
-      try {
-        signal?.throwIfAborted()
-        tick(time)
-        if (preview) preview(Math.round(time * sampleRate))
-        onProgress(time / (frames / sampleRate))
-        signal?.throwIfAborted()
-        schedulePause(index + 1)
-      } catch (error) {
-        fail(error)
-      } finally {
-        context.resume()
+    let readComparison
+    if (comparison) {
+      if (comparison.changes) {
+        const edit = dispatcher.apply(comparison.changes)
+        if (!edit.ok) throw new Error(edit.message)
       }
-    }, fail)
+      const tap = engine.trackTap(comparison.trackId)
+      if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode)
+      else connectComparison(context, output, tap)
+    } else if (directTrack) {
+      // Listen directly to the fader, before output routing and latency alignment.
+      // Other strips can still feed its inputs and sidechains.
+      const done = dispatcher.apply([
+        ...dispatcher.project.tracks.map(t => ({
+          op: 'setTrackChannel', track: t.id, soloed: false, muted: t.id === onlyTrack ? false : t.channel.muted
+        }))
+      ])
+      if (!done.ok) throw new Error(done.message)
+      const tap = engine.trackTap(onlyTrack, { pre: preFader })
+      if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode)
+      else tap.connect(context.destination)
+      checkCancellation()
+    } else if (onlyTrack !== null) {
+      // Others silenced, this one heard whatever its own mute says: a freeze of a muted track is still its sound.
+      // The master is made neutral and its envelopes dropped: the frozen audio goes through the live master again,
+      // so what the master does to it must not be baked in as well.
+      const edits = [
+        ...dispatcher.project.tracks.map(t => ({ op: 'setTrackChannel', track: t.id, muted: t.id !== onlyTrack ? true : false })),
+        { op: 'setMaster', gain: 1, pan: 0, muted: false },
+        ...dispatcher.project.envelopes.filter(e => e.target.kind === 'masterGain' || e.target.kind === 'masterPan').map(e => ({ op: 'removeEnvelope', id: e.id }))
+      ]
+      const done = dispatcher.apply(edits)
+      if (!done.ok) throw new Error(done.message)
+    }
+
+    const clipPlayer = new ClipPlayer({ context, fetchBytes })
+    const sources = [...new Set(clipAudio(dispatcher.project).map(c => c.source))]
+    await Promise.all(sources.map(iri => clipPlayer.load(iri)))
+    checkCancellation()
+    const errors = [...opened.errors, ...sources.filter(iri => clipPlayer.failure(iri)).map(iri => `audio ${iri}: ${clipPlayer.failure(iri).message}`)]
+
+    const playAudioClip = (clip, { when, offset, duration, fadeIn, fadeOut, part }) => {
+      const track = dispatcher.project.track(clip.track)
+      if (!track) return
+      const destination = track.audioInput ? dispatcher.engineNode(track.audioInput)?.node : engine.trackInput(track.id)
+      if (!destination) return
+      clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
+    }
+
+    const automation = createAutomationHost({ dispatcher, engine, log: message => errors.push(message) })
+    const scheduler = new Scheduler({
+      now: () => context.currentTime,
+      sampleRate,
+      lookahead: hostConfig.schedulerLookaheadMs / 1000,
+      notes: () => clipNotes(dispatcher.project),
+      controllers: () => clipControllers(dispatcher.project),
+      transport: () => dispatcher.transport(),
+      send: (nodeId, events) => dispatcher.sendEvents(nodeId, events),
+      audio: () => clipAudio(dispatcher.project),
+      playAudio: playAudioClip,
+      stopAudio: () => clipPlayer.stopAll(),
+      automation
+    })
+
+    const tick = time => {
+      dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true })
+      scheduler.tick()
+    }
+    scheduler.start(0)
+    tick(0)
+    const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1000, sampleRate)
+    const preview = onWaveform && waveformPreview(
+      context, directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master, frames, onWaveform, captureRange
+    )
+    const auditionSource = startEffectAudition(dispatcher, context, { when: 0, enabled: audition })
+    let progressError
+    function fail (error) {
+      progressError = error
+      stopEffectAudition(auditionSource)
+      clipPlayer.stopAll()
+      discard()
+    }
+
+    // Arm only the next suspension. Once cancelled there are no queued suspensions
+    // to wake the message thread while the now silent offline context drains.
+    function schedulePause (index) {
+      if (index >= times.length) return
+      const time = times[index]
+      context.suspend(time).then(() => {
+        try {
+          signal?.throwIfAborted()
+          tick(time)
+          if (preview) preview(Math.round(time * sampleRate))
+          onProgress(time / (frames / sampleRate))
+          signal?.throwIfAborted()
+          schedulePause(index + 1)
+        } catch (error) {
+          fail(error)
+        } finally {
+          context.resume()
+        }
+      }, fail)
+    }
+    schedulePause(0)
+    const rendered = await context.startRendering()
+    if (progressError) throw progressError
+    checkCancellation()
+    const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
+    const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0
+    return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds }
   }
-  schedulePause(0)
-  const rendered = await context.startRendering()
-  if (progressError) throw progressError
-  checkCancellation()
-  const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
-  const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0
-  return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds }
 }
 
 // Read the samples rendered since the previous suspension, on the message thread.

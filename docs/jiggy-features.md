@@ -178,7 +178,9 @@ starts on the simple page.
 - **Keyboard help.** A control with a title shows it in a small tip beside it when it takes the focus by keyboard, unless it only repeats the control's name; Escape puts it away. A plugin's own controls use the panel's help line instead.
 - **Time readout.** The transport bar shows the position as minutes, seconds and tenths (from the tempo map, so it follows tempo changes and loops) beside the bar and beat.
 - **Settings.** A Settings tab holds what is not part of playing: Line tracks up for latency, the project's title, author and notes, and
-  the Local agent and Agent bridge connections.
+  the Agent bridge connection.
+- **Chat.** In Advanced, the Chat tab sends prompts to the configured Ollama endpoint and displays the replies, tool calls
+  and their results as they arrive. Stop chat cancels the model request and prevents further tool calls.
 - **Output meter with a clip hold.** The meter beside the transport shows the level of the mix, and a Clip button appears when it
   reached full scale and stays until pressed. Every strip on the Mixer tab has a level meter of its own with the held peak in decibels
   beside it, and the Master channel lists the plugins on the master.
@@ -281,7 +283,7 @@ starts on the simple page.
 
 ## For agents
 
-- **74 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **76 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

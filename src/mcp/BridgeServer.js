@@ -30,7 +30,9 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { createTools } from './tools.js'
 import { freesoundSearchTool } from './FreesoundService.js'
-import { freesoundPreviewTool } from './FreesoundPreview.js'
+import { freesoundPreviewTool, IMPORT_FREESOUND_SAMPLE } from './FreesoundPreview.js'
+import { freesoundImportTool } from './FreesoundImport.js'
+import { createVideoService } from './VideoService.js'
 
 export const MCP_PATH = '/mcp'
 export const TAB_PATH = '/tab'
@@ -84,21 +86,25 @@ function toolList () {
  *   configuration; a plugin load can take seconds.
  * - `token`: for a test. Otherwise one is made, and `token` reports it.
  */
-export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString('base64url'), log = () => {}, freesoundEndpoint = null }) {
+export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString('base64url'), log = () => {}, freesoundEndpoint = null, fetchPreview = globalThis.fetch, videoDirectory = null }) {
   if (!Number.isInteger(callTimeoutMs) || callTimeoutMs < 1) throw new Error('createBridge needs callTimeoutMs, from configuration')
   const tools = toolList()
   const service = freesoundEndpoint ? freesoundSearchTool(freesoundEndpoint, { timeoutMs: callTimeoutMs }) : null
   let sounds = new Map()
   const preview = freesoundPreviewTool(id => sounds.get(id), callTab)
-  const advertised = service ? [...tools, ...[service, preview].map(({ name, description, inputSchema }) => ({
+  const sample = freesoundImportTool(id => sounds.get(id), input => callTab(IMPORT_FREESOUND_SAMPLE, input), { fetchPreview, timeoutMs: callTimeoutMs })
+  const video = videoDirectory ? createVideoService(videoDirectory) : null
+  const serviceTools = [...(service ? [service, preview, sample] : []), ...(video?.tools ?? [])]
+  const advertised = [...tools, ...serviceTools.map(({ name, description, inputSchema }) => ({
     name, description, inputSchema
-  }))] : tools
+  }))]
   let tab = null // { response, origin }
   const waiting = new Map() // call id -> { resolve, timer, page, name }
 
   function disconnect (page) {
     if (tab !== page) return
     tab = null
+    page.controller.abort()
     for (const [id, pending] of waiting) {
       if (pending.page !== page) continue
       clearTimeout(pending.timer)
@@ -133,10 +139,15 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: advertised }))
     server.setRequestHandler(CallToolRequestSchema, async (request, { signal }) => {
       const { name, arguments: input = {} } = request.params
-      if (service && (service.name === name || preview.name === name)) {
-        const searching = service.name === name
-        const result = await (searching ? service : preview).handler(input, { signal })
-        if (searching && result.ok) sounds = new Map(result.sounds.map(sound => [sound.id, sound]))
+      const external = serviceTools.find(tool => tool.name === name)
+      if (external) {
+        const page = tab
+        const result = external === sample && !page
+          ? await callTab(IMPORT_FREESOUND_SAMPLE, input)
+          : await external.handler(input, {
+            signal: external === sample ? AbortSignal.any([signal, page.controller.signal]) : signal
+          })
+        if (external === service && result.ok) sounds = new Map(result.sounds.map(sound => [sound.id, sound]))
         return { isError: result.ok === false, content: [{ type: 'text', text: JSON.stringify(result) }] }
       }
       if (!tools.some(t => t.name === name)) {
@@ -190,7 +201,7 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
       }
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', ...corsFor(origin) })
       response.write(`event: hello\ndata: ${JSON.stringify({ tools: tools.length })}\n\n`)
-      const mine = { response, origin }
+      const mine = { response, origin, controller: new AbortController() }
       tab = mine
       log('page connected')
       const heartbeat = setInterval(() => response.write(': still here\n\n'), 15000)
@@ -248,7 +259,7 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
         previous.response.end()
       }
       http.closeAllConnections?.()
-      return new Promise(resolve => http.close(() => resolve()))
+      return Promise.all([video?.close(), new Promise(resolve => http.close(() => resolve()))])
     }
   }
 }

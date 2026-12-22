@@ -6,6 +6,7 @@
 import { PluginLoader } from '../../src/host/PluginLoader.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
+import { measureStereo } from '../../src/engine/AudioAnalysis.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { barsOf } from '../../src/model/Bars.js'
 import { barBeat } from '../../src/ui/ClipText.js'
@@ -121,7 +122,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   }
 
   /** Export the mix from beat zero by default, or keep an exact range. */
-  async function exportWav ({ scope = 'project', regionId } = {}) {
+  async function exportWav ({ scope = 'project', regionId, expectedRevision } = {}) {
     if (busy || stemming || editing) throw new Error('a render is already running')
     if (!['project', 'loop', 'region'].includes(scope)) throw new Error('Choose the whole project, time selection, or a region.')
     editing = true
@@ -131,6 +132,8 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     try {
       await ctx.runtime.ensureRunning()
       const project = ctx.dispatcher.project
+      const revision = project.revision
+      if (expectedRevision !== undefined && expectedRevision !== revision) throw new Error('Stale project revision')
       let range = null
       let label = 'Whole project'
       let suffix = ''
@@ -154,13 +157,16 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       const { buffer, errors } = await render({
         range, exactRange: Boolean(range), includeLoop: false, announce: false, onWaveform: progress.update, signal
       })
+      if (ctx.dispatcher.project !== project || project.revision !== revision) throw new Error('The project changed during mix export')
       if (errors.length) throw new Error(errors.join('. '))
+      const levels = measureStereo(buffer, 0)
+      if (levels.nonFinite) throw new Error('The stereo mix contains non-finite samples')
       const bytes = wavOf(buffer)
       download(bytes, name, 'audio/wav')
       const message = `Exported ${name}, ${(buffer.length / buffer.sampleRate).toFixed(1)} seconds, ${(bytes.byteLength / 1048576).toFixed(1)} MB`
       progress.finish(message, buffer)
       log(message, 'ok')
-      return { bytes, name }
+      return { bytes, name, revision, frames: buffer.length, sampleRate: buffer.sampleRate, levels }
     } catch (error) {
       if (signal.aborted) {
         progress.finish('Render cancelled.')

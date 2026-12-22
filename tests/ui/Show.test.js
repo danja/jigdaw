@@ -48,7 +48,7 @@ describe('where a visit starts', () => {
 })
 
 describe('the tabs', () => {
-  const tabs = ['arrangement', 'tracks', 'routing', 'mixer', 'launcher', 'script', 'settings'].map(id => ({ id }))
+  const tabs = ['arrangement', 'tracks', 'routing', 'mixer', 'launcher', 'script', 'chat', 'settings'].map(id => ({ id }))
 
   it('are the arrangement alone in Simple, so there is nothing to switch between', () => {
     expect(tabsDrawnAt('simple', tabs)).toEqual(['arrangement'])
@@ -58,8 +58,8 @@ describe('the tabs', () => {
     expect(tabsDrawnAt('standard', tabs)).toEqual(['arrangement', 'tracks', 'mixer', 'launcher', 'settings'])
   })
 
-  it('are all seven in Advanced', () => {
-    expect(tabsDrawnAt('advanced', tabs)).toHaveLength(7)
+  it('are all eight in Advanced', () => {
+    expect(tabsDrawnAt('advanced', tabs)).toHaveLength(8)
   })
 
   it('refuse a tab the list has not placed, rather than guessing a step for it', () => {

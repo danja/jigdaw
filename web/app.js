@@ -139,6 +139,10 @@ const { loading, browser, transport } = ctx
 
 $('searchbar').addEventListener('submit', e => { e.preventDefault(); browser.search() })
 $('agentbar').addEventListener('submit', e => { e.preventDefault(); ctx.agent.askAgent() })
+$('agent-cancel').addEventListener('click', () => ctx.agent.cancel())
+$('agent-before').addEventListener('click', () => ctx.agent.audition('before'))
+$('agent-after').addEventListener('click', () => ctx.agent.audition('after'))
+$('agent-preview-stop').addEventListener('click', () => ctx.agent.audition('stop'))
 $('loadbar').addEventListener('submit', e => { e.preventDefault(); loading.loadPlugin($('iri').value.trim()).catch(() => {}) })
 $('collectionbar').addEventListener('submit', e => {
   e.preventDefault()
@@ -252,6 +256,7 @@ const TABS = [
   { id: 'mixer', label: 'Mixer', panel: $('mixer-panel') },
   { id: 'launcher', label: 'Launcher', panel: $('launcher-panel') },
   { id: 'script', label: 'Script', panel: $('script-panel') },
+  { id: 'chat', label: 'Chat', panel: $('chat-panel') },
   { id: 'settings', label: 'Settings', panel: $('settings-panel') }
 ]
 // Which tabs the step draws is Show's to say, so it is asked, and told when a tab was wanted that it does not draw.

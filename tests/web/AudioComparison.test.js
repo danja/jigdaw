@@ -31,6 +31,26 @@ it('refuses invalid ranges and stale revisions before rendering', async () => {
   }
 })
 
+it('measures track and master in one pass without applying an edit', async () => {
+  let passes = 0
+  const { call } = setup(({ comparison }) => {
+    passes++
+    expect(comparison).toEqual({ trackId: 'bass' })
+    const master = new Float32Array(24000).fill(0.5)
+    const track = new Float32Array(24000).fill(0.25)
+    return {
+      errors: [],
+      buffer: { length: 24000, sampleRate: 48000, numberOfChannels: 4, getChannelData: index => index < 2 ? master : track }
+    }
+  })
+  const { gain, ...range } = input
+  const result = await call('audio_measure', range)
+  expect(result.ok).toBe(true)
+  expect(result.master.peakDbFS).toBeCloseTo(-6.0206, 4)
+  expect(result.track.peakDbFS).toBeCloseTo(-12.0412, 4)
+  expect(passes).toBe(1)
+})
+
 it('detects performance changes even when both level measurements agree', async () => {
   const captures = []
   const { call, project } = setup(({ comparison, snapshot }) => {

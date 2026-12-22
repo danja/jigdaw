@@ -37,8 +37,10 @@ export function connect (url) {
   const socket = new WebSocket(url)
   let next = 0
   const pending = new Map()
+  const events = new Map()
   socket.addEventListener('message', event => {
     const message = JSON.parse(event.data)
+    if (message.method) events.get(message.sessionId)?.get(message.method)?.(message.params)
     const waiting = pending.get(message.id)
     if (!waiting) return
     pending.delete(message.id)
@@ -51,7 +53,11 @@ export function connect (url) {
     pending.set(id, { done, fail, method })
     socket.send(JSON.stringify({ id, method, params, sessionId }))
   })
-  return { opened, send, close: () => socket.close() }
+  function onEvent (method, sessionId, handler) {
+    if (!events.has(sessionId)) events.set(sessionId, new Map())
+    events.get(sessionId).set(method, handler)
+  }
+  return { opened, send, onEvent, close: () => socket.close() }
 }
 
 /**
@@ -111,7 +117,7 @@ export async function withChrome (check, { flags = [], desktop = false } = {}) {
       }
       return { session: sessionId, evaluate }
     }
-    try { return await check({ base, send: client.send, openTab, replaceServer, ...await openTab() }) } finally { client.close() }
+    try { return await check({ base, send: client.send, onEvent: client.onEvent, openTab, replaceServer, ...await openTab() }) } finally { client.close() }
   } catch (error) {
     return { code: 1, lines: [`the check could not run: ${error.message}`] }
   } finally {

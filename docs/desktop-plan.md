@@ -95,10 +95,18 @@ audio plugin contract and [Jig Essentials](https://github.com/danja/jig-essentia
 
 ## 5. Put chat beside Script
 
-The Chat tab gives a local or remote model the same tools as an external client. Show the
-project, selection and range it is working on, stream progress, and let the user cancel,
-audition, apply or undo. Keep provider credentials in the local service. Make project-linked
-history optional and show which project data or audio will leave the machine.
+In Advanced view, Chat uses the configured Ollama endpoint and the studio's existing tools.
+The tab explains what gets sent and shows the project's name and starting revision when a
+turn begins. The transcript shows each tool call and result. Stop chat cancels the model
+request and prevents new tool calls. An edit that already ran stays in the project.
+
+Chat shows proposed edits and file actions before running them. Hear before and
+Hear after play the latest measured comparison. Use Apply or Skip to decide on
+the proposed call. If the project changes during review, ask for a new proposal.
+Use the studio Undo button after applying an edit.
+
+Add selection and range context and token streaming. Keep provider credentials
+in the local service and make project-linked history optional.
 
 An end-to-end request might be “Find a rimshot, put it on the offbeats, then play me the
 chorus with and without it.” The user can hear the change before keeping it.

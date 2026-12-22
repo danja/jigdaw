@@ -1132,6 +1132,34 @@
       <div id="script-mount" class="script"></div>
     </div>
 
+    <div class="tabpanel" id="chat-panel" hidden>
+      <h2>Chat</h2>
+      <p class="note">The model endpoint receives your prompt, Jiggy's tool descriptions and tool results. Review proposed edits before applying them.</p>
+      <p class="note" id="agent-context"></p>
+      <form class="searchbar" id="agentbar">
+        <label for="agent-endpoint">Ollama endpoint</label>
+        <input type="url" id="agent-endpoint" value="http://127.0.0.1:11434" spellcheck="false" autocomplete="off" required>
+        <label for="agent-model">Model</label>
+        <input type="text" id="agent-model" value="qwen2.5:0.5b" spellcheck="false" autocomplete="off" required>
+        <label for="agent-prompt">Prompt</label>
+        <input type="text" id="agent-prompt" required>
+        <button type="submit" id="agent-send">Send</button>
+        <button type="button" id="agent-cancel" hidden>Stop chat</button>
+      </form>
+      <p class="note" id="agent-status" role="status"></p>
+      <div id="agent-preview" role="group" aria-label="Latest mix comparison" hidden>
+        <button type="button" id="agent-before">Hear before</button>
+        <button type="button" id="agent-after">Hear after</button>
+        <button type="button" id="agent-preview-stop">Stop preview</button>
+      </div>
+      <section id="agent-review" aria-label="Proposed tool call" hidden>
+        <pre id="agent-proposal" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+        <button type="button" id="agent-apply">Apply</button>
+        <button type="button" id="agent-skip">Skip</button>
+      </section>
+      <div id="agent-log" role="log" aria-live="polite"></div>
+    </div>
+
     <div class="tabpanel" id="settings-panel" hidden>
       <h2>Settings</h2>
       <h3>Appearance</h3>
@@ -1158,29 +1186,6 @@
       <p id="recovery-status" class="note" role="status"></p>
 
       <h3>Agents</h3>
-<details class="agent" id="local-agent">
-  <summary>Local agent (experimental)</summary>
-  <p class="note">
-    Runs a tool-calling loop against a local model's chat API, in this page. Nothing new
-    listens for a connection: the loop reads <code>jigdaw.mcp.tools</code> and calls
-    <code>jigdaw.mcp.call</code> itself, the same surface the console already has. Tested
-    against <a href="https://ollama.com/">Ollama</a> on <code>127.0.0.1:11434</code>. A page
-    loaded over <code>https:</code>, such as the strandz.it deployment, cannot reach an
-    <code>http:</code> endpoint at all, mixed content; this only works loaded over
-    <code>http:</code>, such as the local dev server <code>npm run serve</code> starts.
-  </p>
-  <form class="searchbar" id="agentbar">
-    <label class="visually-hidden" for="agent-endpoint">Model endpoint</label>
-    <input type="text" id="agent-endpoint" value="http://127.0.0.1:11434" spellcheck="false" autocomplete="off">
-    <label class="visually-hidden" for="agent-model">Model name</label>
-    <input type="text" id="agent-model" value="qwen2.5:0.5b" spellcheck="false" autocomplete="off">
-    <label class="visually-hidden" for="agent-prompt">Prompt</label>
-    <input type="text" id="agent-prompt" placeholder="e.g. &quot;load the Cascade reverb&quot;">
-    <button type="submit">Send</button>
-  </form>
-  <div id="agent-log" aria-live="polite"></div>
-</details>
-
 <details class="agent" id="bridge">
   <summary>Agent bridge (local MCP)</summary>
   <p class="note">
@@ -1196,7 +1201,7 @@
   <p class="note" id="bridge-status" role="status">Not connected.</p>
   <div id="freesound-preview" hidden>
     <p id="freesound-title"></p>
-    <audio id="freesound-audio" controls preload="none" aria-label="Freesound preview"></audio>
+    <audio id="freesound-audio" controls preload="none" aria-label="Freesound preview" style="max-width:100%"></audio>
   </div>
 </details>
     </div>

@@ -556,6 +556,20 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     expect(engine.masterArrival).toBeNull()
   })
 
+  it('inserts requested master effects in series and preserves the master input', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const first = await d.addPlugin(IRI, { track: 'master', appendMaster: true })
+    const second = await d.addPlugin(IRI, { track: 'master', appendMaster: true })
+    expect(first.ok).toBe(true)
+    expect(second.ok).toBe(true)
+    expect(d.project.master.audioInput).toBe(first.nodeId)
+    expect(engine.masterArrival).toBe('engine-1')
+    expect(d.project.connections).toHaveLength(1)
+    expect(d.project.connections[0]).toMatchObject({ from: { node: first.nodeId }, to: { node: second.nodeId } })
+    expect(engine.links.filter(link => link.track === 'master').map(link => link.from)).toEqual(['engine-2'])
+  })
+
   it('undoes and redoes a chain on the master, input and all', async () => {
     const engine = fakeEngine()
     const d = new OpDispatcher({ engine })

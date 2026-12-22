@@ -12,6 +12,9 @@
 import { carriesNotes } from '../engine/EventRouter.js'
 import { flatIdOf } from './CompositeExpansion.js'
 import { decodeState } from '../host/StateCodec.js'
+import { MASTER_TRACK } from '../model/ArrangementOps.js'
+import { compatible, inputsOf, outputsOf, isMidiSignal } from '../model/Endpoints.js'
+import { inSignalOrder } from './OpenProject.js'
 
 export class PluginLoading {
   #host
@@ -38,7 +41,7 @@ export class PluginLoading {
    * input, since it is the only node there for notes to go to. On an existing
    * track nothing is guessed: which node takes the notes is a person's call.
    */
-  async addPlugin (iri, { position, foreign = false, ...node } = {}) {
+  async addPlugin (iri, { position, foreign = false, appendMaster = false, ...node } = {}) {
     if (!this.#host.engine) throw new Error('no engine: this dispatcher can edit a project but not play it')
 
     let entry
@@ -83,6 +86,29 @@ export class PluginLoading {
     changes.push({ op: 'addNode', ...node, id: nodeId, track: node.track ?? newTrack, pluginIri: iri, label })
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: 'setTrack', id: newTrack, midiInput: nodeId })
+    }
+    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
+      const { project } = this.#host
+      if (project.master.audioInput === null) changes.push({ op: 'setMaster', audioInput: nodeId })
+      else {
+        const nodes = project.nodes.filter(existing => existing.track === MASTER_TRACK)
+        const ids = new Set(nodes.map(existing => existing.id))
+        const connections = project.connections.filter(edge =>
+          !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node))
+        const active = new Set([project.master.audioInput])
+        for (const id of active) {
+          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node)
+        }
+        const previous = inSignalOrder(nodes.filter(existing => active.has(existing.id)), connections).at(-1)
+        const from = outputsOf(this.#host.engineNode(previous?.id)?.profile).find(port => !isMidiSignal(port.kind))
+        const to = inputsOf(entry.profile).find(port => port.portSymbol === undefined && from && compatible(from, port))
+        if (to) changes.push({
+          op: 'addConnection',
+          from: { node: previous.id, portIndex: from.portIndex },
+          to: { node: nodeId, portIndex: to.portIndex },
+          signalKind: from.kind
+        })
+      }
     }
 
     const result = this.#host.apply(changes)

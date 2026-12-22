@@ -32,7 +32,7 @@ import { revisionTools } from './tools/revisionTools.js'
  * vanishes is harder for an agent to reason about than one that explains
  * itself.
  */
-export function createTools ({ dispatcher, projectFiles = null, comparison = null, exportStems = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+export function createTools ({ dispatcher, projectFiles = null, comparison = null, exportStems = null, exportMix = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
   if (!dispatcher) throw new Error('the tool surface needs a dispatcher')
 
   const revisions = revisionTools(dispatcher)
@@ -44,7 +44,7 @@ export function createTools ({ dispatcher, projectFiles = null, comparison = nul
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison, exportStems),
+    ...audioTools(comparison, exportStems, exportMix),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ]
 }

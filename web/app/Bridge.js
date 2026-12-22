@@ -5,8 +5,9 @@
 // it. The work is src/mcp/BridgeClient.js; this is the form and its status.
 
 import { connectBridge } from '../../src/mcp/BridgeClient.js'
-import { PLAY_FREESOUND_PREVIEW } from '../../src/mcp/FreesoundPreview.js'
+import { PLAY_FREESOUND_PREVIEW, IMPORT_FREESOUND_SAMPLE } from '../../src/mcp/FreesoundPreview.js'
 import { createFreesoundPlayer } from './FreesoundPreview.js'
+import { importFreesound } from './FreesoundImport.js'
 
 const SAID = Object.freeze({
   connecting: 'Connecting.',
@@ -20,9 +21,15 @@ export function createBridgeLink (ctx) {
   const { window, $, log } = ctx
   let link = null
   let preview = null
+  let connection = null
 
   function show (state, detail) {
-    if (state !== 'connected') preview?.stop()
+    if (state === 'connected') connection ??= new AbortController()
+    else {
+      preview?.stop()
+      connection?.abort()
+      connection = null
+    }
     $('bridge-status').textContent = detail ? `${SAID[state]} ${detail}` : SAID[state]
     const live = state === 'connecting' || state === 'connected' || state === 'retrying'
     $('bridge-connect').textContent = live ? 'Disconnect' : 'Connect'
@@ -43,9 +50,14 @@ export function createBridgeLink (ctx) {
       url: `http://127.0.0.1:${ctx.hostConfig.bridgePort}`,
       token,
       surface: {
-        call: (name, input) => name === PLAY_FREESOUND_PREVIEW
-          ? preview.call(input)
-          : ctx.mcpSurface.call(name, input)
+        call (name, input) {
+          if (name === PLAY_FREESOUND_PREVIEW) return preview.call(input)
+          if (name === IMPORT_FREESOUND_SAMPLE) {
+            if (!connection) return { ok: false, error: 'The bridge is disconnected' }
+            return importFreesound(ctx, input, connection.signal)
+          }
+          return ctx.mcpSurface.call(name, input)
+        }
       },
       EventSource: window.EventSource,
       // Bound: a detached fetch throws "Illegal invocation" in a browser.
@@ -61,6 +73,16 @@ export function createBridgeLink (ctx) {
       if (link) { link.close(); return }
       connect().catch(error => { show('refused', error.message); log(`bridge: ${error.message}`, 'error') })
     })
+    if (!['127.0.0.1', 'localhost', '[::1]'].includes(window.location.hostname)) return
+    const url = new URL(window.location.href)
+    const fragment = new URLSearchParams(url.hash.slice(1))
+    const token = fragment.get('pair')
+    if (!token || !/^[\w-]{24}$/.test(token)) return
+    fragment.delete('pair')
+    url.hash = fragment.toString()
+    window.history.replaceState(window.history.state, '', url.href)
+    $('bridge-token').value = token
+    queueMicrotask(() => $('bridgebar').requestSubmit())
   }
 
   return { mount }

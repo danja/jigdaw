@@ -123,6 +123,7 @@ export function createRuntime (ctx) {
         dispatcher,
         comparison: createAudioComparison(ctx, dispatcher),
         exportStems: options => ctx.bounce.exportStems(options),
+        exportMix: options => ctx.bounce.exportWav(options),
         projectFiles: {
           open: (bytes, options) => ctx.sessions.openBytes(bytes, options),
           save: options => ctx.sessions.saveSession(options)

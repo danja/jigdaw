@@ -1,8 +1,26 @@
 // src/mcp/tools/audioTools.js
 import { ok, failed } from './Result.js'
 
-export function audioTools (comparison, exportStems) {
+export function audioTools (comparison, exportStems, exportMix) {
   return [
+    {
+      name: 'audio_measure',
+      description: 'Measure the selected track and stereo master over a beat range in one offline pass, including peak, RMS, silence and full-scale samples. Use audio_compare for before and after comparisons.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          trackId: { type: 'string' },
+          fromBeat: { type: 'number', minimum: 0 },
+          toBeat: { type: 'number', minimum: 0 },
+          expectedRevision: { type: 'integer' }
+        },
+        required: ['trackId', 'fromBeat', 'toBeat']
+      },
+      async handler (options) {
+        if (!comparison) return failed('Audio measurement requires the Jiggy studio')
+        try { return ok(await comparison.measure(options)) } catch (error) { return failed(error.message) }
+      }
+    },
     {
       name: 'audio_compare',
       description: 'Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. ' +
@@ -51,6 +69,27 @@ export function audioTools (comparison, exportStems) {
         try {
           comparison.audition(input)
           return ok({ action: input.action })
+        } catch (error) { return failed(error.message) }
+      }
+    },
+    {
+      name: 'audio_export_mix',
+      description: 'Render the stereo mix of the whole project, time selection, or a named region and download a WAV in the paired browser.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          scope: { type: 'string', enum: ['project', 'loop', 'region'] },
+          regionId: { type: 'string' },
+          expectedRevision: { type: 'integer' }
+        }
+      },
+      async handler (options = {}) {
+        if (!exportMix) return failed('Mix export requires the Jiggy studio')
+        try {
+          const result = await exportMix(options)
+          if (!result) return failed('Mix export cancelled')
+          const { name, bytes, revision, frames, sampleRate, levels } = result
+          return ok({ name, byteLength: bytes.byteLength, revision, frames, sampleRate, levels })
         } catch (error) { return failed(error.message) }
       }
     },

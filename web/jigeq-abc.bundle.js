@@ -13134,6 +13134,10 @@ var vocabulary = Object.freeze({
     created: `${DCTERMS}created`,
     modified: `${DCTERMS}modified`,
     creator: `${DCTERMS}creator`,
+    title: `${DCTERMS}title`,
+    license: `${DCTERMS}license`,
+    identifier: `${DCTERMS}identifier`,
+    description: `${DCTERMS}description`,
     // A collection's members. docs/plugin-collections.md.
     hasPart: `${DCTERMS}hasPart`
   }),

@@ -53,14 +53,20 @@ export function freesoundSearchTool (endpoint, { timeoutMs }) {
       type: 'object',
       properties: {
         query: { type: 'string', minLength: 1, maxLength: QUERY_MAX },
-        limit: { type: 'integer', minimum: 1, maximum: LIMIT }
+        limit: { type: 'integer', minimum: 1, maximum: LIMIT },
+        minSeconds: { type: 'number', minimum: 0 },
+        maxSeconds: { type: 'number', exclusiveMinimum: 0 }
       },
       required: ['query']
     },
-    async handler ({ query, limit = LIMIT } = {}, { signal } = {}) {
+    async handler ({ query, limit = LIMIT, minSeconds, maxSeconds } = {}, { signal } = {}) {
       if (typeof query !== 'string' || !query.trim() || query.length > QUERY_MAX ||
           !Number.isInteger(limit) || limit < 1 || limit > LIMIT) {
         return failed('Supply search text of up to 200 characters and a limit from 1 to 10')
+      }
+      if ((minSeconds !== undefined && (!Number.isFinite(minSeconds) || minSeconds < 0)) ||
+          (maxSeconds !== undefined && (!Number.isFinite(maxSeconds) || maxSeconds <= 0 || maxSeconds < (minSeconds ?? 0)))) {
+        return failed('Supply a valid duration range in seconds')
       }
       const deadline = AbortSignal.timeout(timeoutMs)
       const cancel = signal ? AbortSignal.any([signal, deadline]) : deadline
@@ -76,7 +82,11 @@ export function freesoundSearchTool (endpoint, { timeoutMs }) {
         await client.connect(transport, { signal: cancel })
         const reply = await client.callTool({
           name: 'search_sounds',
-          arguments: { query: query.trim(), max_results: limit, licenses: ['cc0', 'by'] }
+          arguments: {
+            query: query.trim(), max_results: limit, licenses: ['cc0', 'by'],
+            ...(minSeconds === undefined ? {} : { min_duration: minSeconds }),
+            ...(maxSeconds === undefined ? {} : { max_duration: maxSeconds })
+          }
         }, undefined, { signal: cancel })
         const output = reply.structuredContent ?? JSON.parse(reply.content.find(part => part.type === 'text')?.text ?? 'null')
         if (reply.isError || !Array.isArray(output?.sounds)) return failed('The Freesound service could not complete the search')

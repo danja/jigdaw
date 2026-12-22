@@ -90,6 +90,18 @@ describe('runAgentTurn', () => {
     expect(result.turns).toBe(MAX_TURNS)
     expect(chat).toHaveBeenCalledTimes(MAX_TURNS)
   })
+
+  it('does not start another tool after a running tool finishes during cancellation', async () => {
+    const controller = new AbortController()
+    const surface = surfaceWith({ first: async () => { controller.abort(); return { ok: true } }, second: async () => ({ ok: true }) })
+    const chat = vi.fn(async () => ({
+      message: { role: 'assistant', tool_calls: ['first', 'second'].map(name => ({ function: { name, arguments: {} } })) }
+    }))
+    await expect(runAgentTurn({ surface, chat, model: 'x', prompt: 'edit', signal: controller.signal }))
+      .rejects.toMatchObject({ name: 'AbortError' })
+    expect(surface.call).toHaveBeenCalledExactlyOnceWith('first', {})
+    expect(chat).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('ollamaChat', () => {

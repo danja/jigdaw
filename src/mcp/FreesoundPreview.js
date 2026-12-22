@@ -1,6 +1,7 @@
 // src/mcp/FreesoundPreview.js
 
 export const PLAY_FREESOUND_PREVIEW = 'bridge_freesound_preview'
+export const IMPORT_FREESOUND_SAMPLE = 'bridge_freesound_import'
 
 /** Only HTTPS previews served by Freesound may become a media source. */
 export function freesoundPreviewUrl (value) {
