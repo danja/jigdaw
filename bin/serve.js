@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url'
 import { dirname, resolve, join, extname, normalize, basename } from 'node:path'
 import { Catalogue, FACET_NAMES } from '../src/catalogue/Catalogue.js'
 import { LocalCatalogue } from '../src/catalogue/LocalCatalogue.js'
+import { isMain } from './is-main.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT ?? 8748)
@@ -233,13 +234,13 @@ async function serveCatalogue (request, response, url) {
   }
 }
 
-const server = createServer(async (request, response) => {
+async function handleRequest (request, response) {
   if (request.method === 'OPTIONS') return send(response, 204, '')
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return send(response, 405, 'method not allowed')
   }
 
-  const url = new URL(request.url, `http://localhost:${port}`)
+  const url = new URL(request.url, 'http://localhost')
   const path = url.pathname
 
   if (path === '/catalogue/search' || path === '/catalogue/describe') {
@@ -314,10 +315,32 @@ const server = createServer(async (request, response) => {
   }
 
   send(response, 404, `not found: ${path}`)
-})
+}
 
-server.listen(port, host, () => {
-  console.log(`jigdaw server on http://${host}:${port}`)
-  console.log(`  page:   http://127.0.0.1:${port}/`)
-  console.log(`  plugin: http://127.0.0.1:${port}/plugins/cascade/`)
-})
+export function createAppServer ({ desktopStatus } = {}) {
+  return createServer((request, response) => {
+    if (desktopStatus && request.method === 'GET' && request.url === '/_jiggy/desktop') {
+      if (request.headers.host !== `127.0.0.1:${request.socket.localPort}`) {
+        response.writeHead(400).end()
+        return
+      }
+      const status = desktopStatus()
+      response.writeHead(status.ready ? 200 : 503, {
+        'content-type': 'application/json',
+        'cache-control': 'no-store'
+      }).end(JSON.stringify(status))
+      return
+    }
+    return handleRequest(request, response)
+  })
+}
+
+if (isMain(import.meta.url)) {
+  const server = createAppServer()
+  server.listen(port, host, () => {
+    const actualPort = server.address().port
+    console.log(`jigdaw server on http://${host}:${actualPort}`)
+    console.log(`  page:   http://127.0.0.1:${actualPort}/`)
+    console.log(`  plugin: http://127.0.0.1:${actualPort}/plugins/cascade/`)
+  })
+}

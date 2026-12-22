@@ -5,7 +5,7 @@
 import { FACET_NAMES, expandTerm as expand, compactTerm as compact } from '../../catalogue/facets.js'
 import { ok, failed } from './Result.js'
 
-export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection }) {
+export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection, cursor }) {
   const requireCatalogue = () =>
     catalogue ? null : failed('this host has no catalogue configured, so it cannot search')
 
@@ -20,7 +20,7 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
         const compiled = dispatcher.compile()
         const project = dispatcher.project
         return ok({
-          revision: dispatcher.revision,
+          ...cursor(),
           tracks: project.tracks.length,
           clips: project.clips.length,
           nodes: project.nodes.length,

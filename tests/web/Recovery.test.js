@@ -27,7 +27,7 @@ async function load (kept = null) {
 function context (over = {}) {
   const logs = []
   const opened = []
-  const project = { revision: 1, nodes: [{ id: 'n' }], info: { title: 'Tide' } }
+  const project = { revision: 1, nodes: [{ id: 'n' }], tracks: [], info: { title: 'Tide' } }
   const packs = []
   return {
     logs, opened, project, packs,
@@ -68,6 +68,15 @@ describe('keeping copies', () => {
     await createRecoveryCopy(empty.ctx).snapshot()
     await createRecoveryCopy(context({ dispatcher: null }).ctx).snapshot()
     expect(api.put).not.toHaveBeenCalled()
+  })
+
+  it('keeps an audio-only session with no plugin nodes', async () => {
+    const { createRecoveryCopy, api } = await load()
+    const { ctx, project } = context()
+    project.nodes = []
+    project.tracks = [{ id: 'recording' }]
+    await createRecoveryCopy(ctx).snapshot()
+    expect(api.put).toHaveBeenCalledOnce()
   })
 
   it('says so, and goes on, when a copy could not be kept', async () => {

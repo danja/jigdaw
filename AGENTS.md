@@ -215,10 +215,10 @@ bass come up 3 dB in the chorus and did the master stay below full scale?
   `web/gallery/shots/`). The home page is deliberately five links; add a document to `docs/`
   and it is published unless listed in `bin/docs-hidden.js`. `tests/bin/docs-site.test.js`
   runs the build.
-- A source file past about 400 lines is worth a look and past about 600 usually wants
-  splitting, along a seam that already exists rather than by line count. Keep the old module
-  as the front door and re-export, so callers do not change. A split that edits its callers
-  is a rewrite wearing a refactor's clothes.
+- A source file over about 500 lines may be taking on too many responsibilities. Review it
+  for refactoring or modularisation. Let responsibilities and dependencies determine
+  where to split. Preserve the existing module's public interface with re-exports where
+  needed so callers can keep using it.
 
 ## Interface rules
 

@@ -58,7 +58,7 @@ const CLASSIFIED = {
   sendEvents: { kind: 'plumbing', why: 'the scheduler sending notes, at stream positions' },
   relayToPlugin: { kind: 'plumbing', why: 'a plugin\'s own user interface talking to its processor' },
   onPluginMessage: { kind: 'plumbing', why: 'a plugin\'s own user interface listening to its processor' },
-  subscribe: { kind: 'plumbing', why: 'the editor redrawing on a change' },
+  subscribe: { kind: 'read', why: 'the revision wait observes dispatcher changes' },
   clearHistory: { kind: 'plumbing', why: 'the page opening a session, which starts a history' },
   withWiringHeld: { kind: 'plumbing', why: 'opening a session loads every plugin before connecting any, so a heavy one cannot starve the next init' },
   withoutRecording: { kind: 'plumbing', why: 'UndoHistory driving the dispatcher while it reconciles' },

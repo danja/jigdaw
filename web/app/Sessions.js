@@ -31,7 +31,7 @@ export function createSessions (ctx) {
    * The open session as a file's worth of bytes: Turtle, or a zip when it holds audio or a layout. What Save
    * downloads and what carrying a piece to the other page keeps, so the two cannot differ.
    */
-  async function pack ({ recorded = true } = {}) {
+  async function pack ({ recorded = true, expectedRevision } = {}) {
     const { dispatcher, media } = ctx
     // The model's own node.state is whatever was last restored or never set;
     // a stateful plugin's actual current state only lives in its own running
@@ -41,6 +41,7 @@ export function createSessions (ctx) {
     // All at once: a plugin with no state never answers, and each such plugin cost its two second timeout
     // in turn, so a piece of seven plugins took fourteen seconds to save instead of two.
     const states = await Promise.all(dispatcher.project.nodes.map(async node => [node.id, await dispatcher.getNodeState(node.id)]))
+    checkRevision(dispatcher, expectedRevision)
     const keepStates = () => {
       for (const [id, state] of states) {
         if (state !== null) dispatcher.apply([{ op: 'setNodeState', node: id, state: encodeState(state) }])
@@ -68,10 +69,11 @@ export function createSessions (ctx) {
     }
   }
 
-  async function saveSession () {
+  async function saveSession ({ expectedRevision, fromAgent = false } = {}) {
     const { dispatcher } = ctx
     if (!dispatcher) { log('nothing to save yet', 'error'); return }
-    const packed = await pack()
+    checkRevision(dispatcher, expectedRevision)
+    const packed = await pack({ recorded: !fromAgent, expectedRevision })
     const blob = new Blob([packed.bytes], { type: packed.kind === 'turtle' ? 'text/turtle' : 'application/zip' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
@@ -81,19 +83,26 @@ export function createSessions (ctx) {
     // Revoked on the next turn: revoking immediately races the download in some
     // browsers and the file arrives empty.
     setTimeout(() => URL.revokeObjectURL(url), 10000)
-    ctx.recovery?.saved()
+    if (!fromAgent) ctx.recovery?.saved()
     log(packed.kind === 'turtle'
       ? `saved ${packed.nodes} nodes as Turtle`
       : `saved ${packed.nodes} nodes, ${packed.audioFiles} audio file(s) and the editor layout as a zip`, 'ok')
+    return { name: link.download, kind: packed.kind, nodes: packed.nodes, audioFiles: packed.audioFiles }
+  }
+
+  function checkRevision (dispatcher, expectedRevision) {
+    if (expectedRevision !== undefined && expectedRevision !== dispatcher.project.revision) {
+      throw new Error('Stale project revision')
+    }
   }
 
   /** Open a session from its bytes: a zip is a session with its media beside it, anything else is Turtle. */
-  async function openBytes (bytes) {
+  async function openBytes (bytes, { expectedRevision, storedOnly = false } = {}) {
     if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes))
-      await openSession(turtle, document.baseURI, { files: media, editor, scripts })
+      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes, { storedOnly }))
+      return openSession(turtle, document.baseURI, { files: media, editor, scripts, expectedRevision })
     } else {
-      await openSession(new TextDecoder().decode(bytes))
+      return openSession(new TextDecoder().decode(bytes), document.baseURI, { expectedRevision })
     }
   }
 
@@ -102,11 +111,23 @@ export function createSessions (ctx) {
    * relative IRI in it: a saved file carries its own @base, and a bundled preset
    * deliberately does not, so that its plugins are the ones served beside it.
    */
-  async function openSession (text, base = document.baseURI, { files = new Map(), editor = null, scripts = null } = {}) {
+  let opening = false
+  async function openSession (...args) {
+    if (opening) throw new Error('A project is already opening')
+    opening = true
+    try { return await loadSession(...args) } finally { opening = false }
+  }
+
+  async function loadSession (text, base = document.baseURI, { files = new Map(), editor = null, scripts = null, expectedRevision } = {}) {
     const d = await ctx.runtime.ensureRunning()
     const parsed = await parseText(text, base)
     let read
-    try { read = readProject(parsed) } catch (error) { log(error.message, 'error'); return }
+    try { read = readProject(parsed) } catch (error) {
+      if (expectedRevision !== undefined) throw error
+      log(error.message, 'error')
+      return
+    }
+    checkRevision(d, expectedRevision)
     // The session's own IRI is where its relative media resolve, so what came
     // in the zip beside it is filed under that.
     ctx.media.rebase(read.iri)
@@ -129,7 +150,7 @@ export function createSessions (ctx) {
     }
     for (const message of opened.errors) log(message, 'error')
     progress.finished(opened)
-    if (!opened.ok) return
+    if (!opened.ok) return opened
 
     // After the nodes exist: editor metadata naming nothing is dropped. Always
     // replaced, even when the session has none, because ids are reused and the

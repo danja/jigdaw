@@ -80,14 +80,22 @@ For example, compare two bass takes over the same four beats.
 ```
 
 Rendering starts at beat zero. The measured interval includes its start, excludes its end
-and has no extra tail. The end must fall within the first 120 seconds to bound the offline
-buffers. Each pass captures the stereo post-fader, post-pan track before alignment and the
+and has no extra tail. Choose up to 120 seconds of audio ending within the first 600 seconds.
+The browser allocates a silent mono render buffer through the end of the range. Each pass
+captures only the requested frames of the stereo post-fader, post-pan track before alignment and the
 stereo master together. Mutes, solos, automation and effects can change the measured result.
 Record live inputs first. Inspect `variation.track` and `variation.master` before attributing
 a difference to the edit. Each reports the repeated baseline's signed changes in peak and
 RMS and a status of `identical`, `variable` or `invalid`. Different samples count as variable
 even at identical levels. Two runs only measure observed variation. If it could explain the
 result, capture one performance and compare edits using that recording.
+
+Work in a copy of the session. Press Record in the studio, play the passage and press
+Record again. Stop playback and check that each wanted take has a clip. Disconnect live
+inputs and remove the original generators from the copy so they cannot play over the takes.
+Live inputs are recorded before the fader. Other takes include the track strip, so replay
+those clips on bare tracks at unity gain and centre pan to avoid applying the strip twice.
+Compare the same interval inside both clips and check the track and master variation again.
 
 The result includes the revision, sample rate, frame count, gains, before and after readings
 and signed dB differences. Peak is sample peak. RMS averages squared samples over both
@@ -102,6 +110,14 @@ preview. Action `cancel` also aborts pending comparison work and discards previe
 Only the latest pair is kept. A project change invalidates it. After acceptance, pass the
 returned `changes` to `graph_apply_changes` with the returned revision as `expectedRevision`.
 Use `history_undo` to undo the whole group.
+
+## Export stems from the paired browser
+
+Call `audio_export_stems` with an optional `expectedRevision`. It uses the studio's
+Export stems command and returns the ZIP filename, WAV entry names and the rendered
+revision. The ZIP is downloaded by the paired browser. The tool response carries the
+metadata, and the browser controls where the ZIP lands. Stale revisions and render
+errors return a failure before a download is requested.
 
 ## Search is demand-driven
 
@@ -308,10 +324,29 @@ round trips and twenty revisions.
 |---|---|---|
 | `project_get` | | The project and its revision |
 | `project_new` | | |
-| `project_open` | `source` | |
-| `project_save` | | |
-| `status` | | Revision, track, node and clip counts, transport, whether anything is failing |
+| `project_open` | `source`, `format?`, `expectedRevision` | Revision and plugin counts |
+| `project_save` | `expectedRevision` | Filename, format, media count and revision |
+| `status` | | Session ID, revision, track, node and clip counts, transport, whether anything is failing |
+| `revision_wait` | `sessionId`, `revision` | Latest session ID and revision, with a `changed` flag |
 | `diagnostics` | | Engine detail, including the last error per node |
+
+Use the revision from `status` for project file operations. Saving requests a download
+in the paired browser and keeps its recovery copy. Opening replaces the current project.
+Pass inline Turtle as `source`, or send the base64 contents of a ZIP saved by Jiggy with
+`format` set to `zip-base64`. The source is limited to 2,097,152 characters. Use the
+studio file picker for larger projects or ZIPs with deflated entries. A plugin that fails
+to load is reported as an error with the loaded and total counts and the resulting revision.
+
+Use the cursor from `status` to call `revision_wait`. It returns when the revision
+changes, or after ten seconds with `changed: false`. An older cursor returns immediately,
+including a cursor from a different tab or dispatcher. A revision covers project edits.
+Transport motion, selection and other editor state do not advance it. The response
+provides the current revision rather than a history of individual edits.
+
+If the page disconnects during a call, the bridge reports that the outcome is unknown.
+After pairing again, read `status` and inspect `project_get` before retrying an edit.
+A changed revision tells you to reread the project. Inspect its contents to determine
+whether your edit took effect.
 
 `status` is deliberately small and cheap. An agent should call it before making changes,
 which is transmission's instruction to its own clients and the reason its server states it

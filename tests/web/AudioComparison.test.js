@@ -25,7 +25,7 @@ function setup (render) {
 
 it('refuses invalid ranges and stale revisions before rendering', async () => {
   const { call } = setup(() => { throw new Error('unexpected render') })
-  for (const [extra, reason] of [[{ fromBeat: 2 }, 'increasing'], [{ toBeat: 5000 }, '120 seconds'],
+  for (const [extra, reason] of [[{ fromBeat: 2 }, 'increasing'], [{ toBeat: 5000 }, '600 seconds'], [{ toBeat: 300 }, '120 seconds'],
     [{ expectedRevision: -1 }, 'Stale'], [{ gain: -1 }, 'non-negative'], [{ trackId: 'missing' }, 'Unknown track']]) {
     expect(await call('audio_compare', { ...input, ...extra })).toMatchObject({ ok: false, error: expect.stringContaining(reason) })
   }

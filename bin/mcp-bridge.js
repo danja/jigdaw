@@ -21,9 +21,15 @@ import { createBridge, MCP_PATH } from '../src/mcp/BridgeServer.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const settings = readHostConfig(JSON.parse(await readFile(resolve(root, 'web/host.json'), 'utf8')))
+const args = new Set(process.argv.slice(2))
+const freesound = args.delete('--freesound')
+if (args.size) throw new Error('Usage: npm run mcp-bridge -- [--freesound]')
+const freesoundEndpoint = freesound ? process.env.JIGGY_FREESOUND_MCP_URL : null
+if (freesound && !freesoundEndpoint) throw new Error('Set JIGGY_FREESOUND_MCP_URL to use --freesound')
 
 const bridge = createBridge({
   callTimeoutMs: settings.bridgeCallTimeoutMs,
+  freesoundEndpoint,
   log: message => console.log(`[bridge] ${message}`)
 })
 const port = await bridge.listen(settings.bridgePort)

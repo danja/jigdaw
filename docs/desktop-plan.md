@@ -8,8 +8,8 @@ The same check can catch regressions while developing Jiggy.
 ## What runs today
 
 [Jiggy](https://strandz.it/jiggy/) runs in a browser. The [app package](deployment.md#the-app-as-a-zip)
-includes the DAW, plugin resources and a local HTTP server. It expects Node and an installation
-step. The separate [MCP bridge](webmcp.md) lets a local client drive one paired tab over
+includes the DAW, plugin resources and a local HTTP server. Platform archives also include
+Node and the server dependencies. The optional [MCP bridge](webmcp.md) lets a local client drive one paired tab over
 Streamable HTTP. The tab owns the session and audio engine. Closing it ends the live session.
 
 The phases below are proposed work. Each should leave the ordinary hosted DAW usable on its own.
@@ -55,10 +55,20 @@ to stop it and recover a saved session after a browser crash.
 Keep the bridge opt-in. Bundle its SDK with the desktop distribution, retain pairing and
 origin checks, and show which client and project are connected. Reject calls for a closed or
 replaced session. Keep project media and preferences outside the installation directory.
-Test upgrades with an existing library and saved plugin IRIs. Evaluate Electron if a dedicated
-window, device integration or automatic updates warrant maintaining a desktop shell.
+Test upgrades with an existing library and saved plugin IRIs. Keep the browser launcher
+for this phase. A dedicated window would make app and tab lifecycle easier to control,
+but a desktop shell would also make Jiggy responsible for distributing browser updates.
+Revisit Electron if the browser blocks a specific device workflow, or if a dedicated
+window or automatic updates become release requirements. Test the device workflow on
+each supported OS before choosing a shell.
 
 ## 3. Cover a complete session through MCP
+
+Track, clip, routing and transport edits already use the dispatcher. The browser
+also offers comparison, preview and stem ZIP export through the same MCP surface.
+The same surface can save through the paired browser and open inline Turtle or a
+small session ZIP. A client can wait for a revision change and, after pairing again,
+use the session ID and current revision to decide when to reread the project.
 
 Compare the [DAW features](jiggy-features.md) with the tools an MCP client can discover.
 Exercise opening a project, finding a plugin, editing notes and routing, auditioning a range,

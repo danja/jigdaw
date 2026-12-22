@@ -258,6 +258,13 @@ describe('a range, and stems', () => {
     expect(result.entries).toEqual(['01-Bass.wav', '02-Track-2.wav'])
   })
 
+  it('refuses to download a stem archive when a render has errors', async () => {
+    const { bounce, project, downloads } = setup({ errors: ['missing take'] })
+    project.apply([{ op: 'addClip', track: 't1', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav' }])
+    await expect(bounce.exportStems()).rejects.toThrow('missing take')
+    expect(downloads).toHaveLength(0)
+  })
+
   it('says so when nothing makes sound, and when every track came out silent', async () => {
     const empty = setup()
     await expect(empty.bounce.exportStems()).rejects.toThrow(/no track makes sound/)

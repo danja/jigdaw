@@ -580,24 +580,39 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
 
 ### 1. Evaluate an edit by rendering it
 
-- [ ] Use the baseline variation report to test a real variable generator, then replay one captured
-      performance through both candidates. Include a live input recorded first.
-- [ ] Support later passages without retaining the full lead-in in memory. The current grouped
-      channel comparison renders from beat zero and limits the end to 120 seconds.
+- [x] Verify baseline variation with a random-phase AudioWorklet. Record it alongside a synthetic
+      live MediaStream and replay both takes through both mixes in `npm run check:audio-comparison`.
+- [x] Compare later passages with a range-only capture. Render from beat zero to preserve
+      plugin state, with a silent mono buffer required by the browser. The browser check
+      compares a passage after two minutes.
 
 ### 2. Package the local application
 
-- [ ] Ship a launcher, Node runtime and optional paired HTTP MCP bridge. Test startup, second launch,
-      session recovery, bridge disconnect and shutdown on Linux, macOS and Windows.
-- [ ] Test an upgrade with existing media and plugin IRIs. Assess Electron for window, update and audio device needs.
+- [x] Add a loopback launcher to the app zip with second-launch reuse and an opt-in paired
+      HTTP MCP bridge. Check staged startup, reuse and shutdown on Linux.
+- [x] Add desktop archives with the Node runtime and installed dependencies. Test the extracted
+      package locally on Linux and add startup, HTTP MCP and shutdown checks to the CI matrix.
+- [x] Crash a Chrome renderer on Linux, recover an audio-only session, and verify bridge
+      disconnect, re-pairing and identical audio measurements in `npm run check:desktop-recovery`.
+- [ ] Verify default-browser launch on all three platforms, plus session recovery and bridge
+      disconnect on macOS and Windows.
+- [x] Replace a Linux desktop installation on the same origin and verify recovery of recorded
+      media and a bundled plugin IRI with `npm run check:desktop-upgrade`.
+- [x] Keep the browser launcher for this phase. Revisit Electron when a dedicated window,
+      automatic updates or a specific audio device workflow requires it.
 
 ### 3. Complete MCP coverage
 
-- [ ] Audit the existing WebMCP gaps against the dispatcher. Drive an open, edit, audition, save,
-      reopen and stems export cycle from an external client. Verify revision notifications and failure reporting.
+- [x] Drive audio clip edits, comparison, audition and stem ZIP export through the HTTP MCP bridge.
+- [x] Expose project open and save through the existing session code. Verify stale and invalid project
+      opens leave the edit intact, and a saved ZIP reopens with its recorded media through HTTP MCP.
+- [x] Verify revision waits and failure reporting, including re-pairing after an edit and
+      disconnect during a call.
 
 ### 4. Add services
 
+- [x] Add an opt-in Freesound search tool through a configured loopback MCP sidecar.
+      Keep its API key in the sidecar and require the launch flag each time.
 - [ ] Connect an external MCP service with explicit permissions, credential storage, cancellation and timeouts.
 - [ ] Search and preview Freesound, import a licensed sample and place it on a track. Check attribution,
       offline reopening and transfer to another machine.

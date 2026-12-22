@@ -21,6 +21,8 @@ import { clipTools } from './tools/clipTools.js'
 import { graphTools } from './tools/graphTools.js'
 import { audioTools } from './tools/audioTools.js'
 import { performanceTools } from './tools/performanceTools.js'
+import { projectFileTools } from './tools/projectFileTools.js'
+import { revisionTools } from './tools/revisionTools.js'
 
 /**
  * Build the tool list.
@@ -30,16 +32,19 @@ import { performanceTools } from './tools/performanceTools.js'
  * vanishes is harder for an agent to reason about than one that explains
  * itself.
  */
-export function createTools ({ dispatcher, comparison = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+export function createTools ({ dispatcher, projectFiles = null, comparison = null, exportStems = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
   if (!dispatcher) throw new Error('the tool surface needs a dispatcher')
 
+  const revisions = revisionTools(dispatcher)
   return [
-    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }),
+    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor }),
+    revisions.tool,
+    ...projectFileTools(dispatcher, projectFiles),
     ...trackTools({ dispatcher }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison),
+    ...audioTools(comparison, exportStems),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ]
 }

@@ -14,15 +14,17 @@ while their consumers migrate.
 ## Which task are you doing
 
 For a mix change, use [audio_compare and audio_preview](docs/webmcp.md#compare-a-fader-edit-before-applying-it)
-in the studio. Compare a gain or grouped track channel edits over a beat range ending within
-120 seconds. Check repeated baseline variation on the selected track and master before
+in the studio. Compare a gain or grouped track channel edits over up to 120 seconds of audio
+ending within the first 600 seconds. Check repeated baseline variation on the selected track and master before
 interpreting the change. Apply the accepted changes through `graph_apply_changes` with
 the measured revision as `expectedRevision`.
 
 Run `npm run check:audio-comparison` with the configured bridge port free. Set `CHROME_BIN` to
 the Chrome executable if it lives outside `/usr/bin/google-chrome`. This builds the app and runs
 a separate MCP client against a fresh browser session, adjusting a tone to a target level and
-checking audition, undo, a stale preview and a muted track.
+checking audition, undo, a stale preview and a muted track. It also checks that a random-phase
+generator varies between renders, records it alongside a synthetic live MediaStream and checks
+that both recordings replay identically. No microphone is needed.
 
 | You are | Read, in this order | Check your work with |
 |---|---|---|

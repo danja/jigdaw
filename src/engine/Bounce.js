@@ -19,7 +19,7 @@ import { createAutomationHost } from './AutomationHost.js'
 import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
-import { connectComparison, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
+import { captureComparisonRange, connectComparison, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
 import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
 const QUANTUM = 128
@@ -67,7 +67,8 @@ export async function bounce ({
   if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error('pre-fader rendering needs a track and a capture module')
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error('Compare levels on the full mix')
-  const numberOfChannels = comparison ? 4 : preFader ? 3 : 2
+  const rangedComparison = comparison && captureRange && captureModuleUrl
+  const numberOfChannels = rangedComparison ? 1 : comparison ? 4 : preFader ? 3 : 2
   const context = new OfflineContext({ numberOfChannels, length: frames, sampleRate })
   const output = directTrack || comparison ? context.createGain() : null
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
@@ -100,12 +101,15 @@ export async function bounce ({
   checkCancellation()
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
 
+  let readComparison
   if (comparison) {
     if (comparison.changes) {
       const edit = dispatcher.apply(comparison.changes)
       if (!edit.ok) throw new Error(edit.message)
     }
-    connectComparison(context, output, engine.trackTap(comparison.trackId))
+    const tap = engine.trackTap(comparison.trackId)
+    if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode)
+    else connectComparison(context, output, tap)
   } else if (directTrack) {
     // Listen directly to the fader, before output routing and latency alignment.
     // Other strips can still feed its inputs and sidechains.
@@ -204,7 +208,7 @@ export async function bounce ({
   const rendered = await context.startRendering()
   if (progressError) throw progressError
   checkCancellation()
-  const buffer = preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
+  const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
   const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0
   return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds }
 }

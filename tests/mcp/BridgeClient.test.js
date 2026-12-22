@@ -69,6 +69,14 @@ describe('connecting', () => {
     expect(() => connectBridge({ url: 'x', surface: { call () {} }, EventSource: FakeEventSource, fetch () {} })).toThrow(/token/)
     expect(() => connectBridge({ url: 'x', token: 't', surface: {}, EventSource: FakeEventSource, fetch () {} })).toThrow(/surface/)
   })
+
+  it('stops reconnecting when another tab takes over', () => {
+    const { source, states } = rig()
+    source.emit('hello', '{}')
+    source.emit('superseded', '{}')
+    expect(source.closed).toBe(true)
+    expect(states.at(-1)).toMatch(/closed: Another Jiggy tab/)
+  })
 })
 
 describe('answering calls', () => {

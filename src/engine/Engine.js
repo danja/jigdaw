@@ -14,6 +14,7 @@ import { readProfile } from '../rdf/ProfileReader.js'
 import { pluginForm } from '../rdf/Canonical.js'
 import { digestOf } from '../host/Integrity.js'
 import { Mixing } from './Mixing.js'
+import { requestProcessorState, subscribeToProcessor } from './ProcessorMessages.js'
 
 let counter = 0
 const nextId = () => `node-${++counter}`
@@ -430,26 +431,9 @@ export class Engine {
     return entry
   }
 
-  /**
-   * Register a handler for messages from a node's processor.
-   *
-   * A port has one `onmessage`, and more than one part of the host needs to
-   * hear from a processor: errors, outgoing events, dropped counts. So the
-   * engine owns the handler and fans out, rather than each subsystem
-   * overwriting the last one to register.
-   */
+  /** Subscribe alongside other listeners on this processor's message port. */
   onMessage (id, handler) {
-    const entry = this.get(id)
-    if (!entry.handlers) {
-      entry.handlers = new Set()
-      entry.node.port.onmessage = event => {
-        for (const listener of entry.handlers) {
-          try { listener(event.data, entry) } catch (error) { console.error('message handler failed', error) }
-        }
-      }
-    }
-    entry.handlers.add(handler)
-    return () => entry.handlers.delete(handler)
+    return subscribeToProcessor(this.get(id), handler)
   }
 
   /**
@@ -474,50 +458,11 @@ export class Engine {
     this.get(id).node.port.postMessage(message)
   }
 
-  /**
-   * Ask a node's processor for its current state (contract section 8,
-   * messaging.md 1.2's `stateRequest` and 1.3's `state`). Resolves with
-   * whatever it returns, or `null` if nothing answers before `timeoutMs`: a
-   * plugin with no state to report simply never replies, which is the
-   * ordinary case and not a failure, so a timeout resolves rather than
-   * rejects.
-   *
-   * A token round-trips with the request rather than trusting "the next
-   * `state` message must be the answer to this one", because `watch()` and
-   * any other `onMessage` listener share the same port and a message meant
-   * for one caller must not resolve another's promise.
-   */
+  /** Read processor state. A processor that does not answer yields null. */
   async requestState (id, { timeoutMs = 2000, signal } = {}) {
     signal?.throwIfAborted()
-    const entry = this.get(id)
-    const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    return new Promise((resolve, reject) => {
-      const stop = this.onMessage(id, message => {
-        if (message?.type !== 'state' || message.token !== token) return
-        cleanUp()
-        resolve(message.state ?? null)
-      })
-      const abort = () => {
-        cleanUp()
-        reject(signal.reason)
-      }
-      const timer = setTimeout(() => {
-        cleanUp()
-        resolve(null)
-      }, timeoutMs)
-      function cleanUp () {
-        clearTimeout(timer)
-        stop()
-        signal?.removeEventListener('abort', abort)
-      }
-      signal?.addEventListener('abort', abort, { once: true })
-      try {
-        entry.node.port.postMessage({ type: 'stateRequest', token })
-      } catch (error) {
-        cleanUp()
-        reject(error)
-      }
-    })
+    const { node } = this.get(id)
+    return requestProcessorState(node.port, handler => this.onMessage(id, handler), { timeoutMs, signal })
   }
 
   /**

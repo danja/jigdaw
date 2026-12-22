@@ -340,7 +340,7 @@ describe('the list of shortcuts', () => {
 })
 
 describe('every handler of keydown', () => {
-  const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js',
+  const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js', 'src/ui/PanelAssets.js',
     'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
     'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js']
   const walk = dir => readdirSync(dir).flatMap(name => {

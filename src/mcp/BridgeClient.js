@@ -32,6 +32,12 @@ export function connectBridge ({ url, token, surface, EventSource, fetch, onStat
     onState('connected')
   })
 
+  source.addEventListener('superseded', () => {
+    source.close()
+    open = false
+    onState('closed', 'Another Jiggy tab paired with the bridge.')
+  })
+
   source.addEventListener('call', async event => {
     let call
     try { call = JSON.parse(event.data) } catch { return }

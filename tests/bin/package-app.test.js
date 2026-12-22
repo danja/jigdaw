@@ -6,10 +6,12 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest'
 import { resolve, join } from 'node:path'
 import { existsSync, readdirSync, readFileSync, symlinkSync, statSync } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { spawn, spawnSync } from 'node:child_process'
+import { once } from 'node:events'
 import { stage, pluginFiles } from '../../bin/package-app.js'
+import { freePort, waitFor } from '../../bin/chrome-session.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const has = (out, path) => existsSync(join(out, path))
@@ -68,14 +70,38 @@ describe('the staged app', () => {
       symlinkSync(join(root, 'node_modules'), join(out, 'node_modules'))
       const port = 20000 + Math.floor(Math.random() * 20000)
       base = `http://127.0.0.1:${port}`
-      server = spawn('node', ['bin/serve.js'], { cwd: out, env: { ...process.env, PORT: String(port) }, stdio: 'ignore' })
+      server = spawn(process.execPath, ['bin/desktop.js', '--no-open'], {
+        cwd: out, env: { ...process.env, PORT: String(port) }, stdio: 'ignore'
+      })
       for (let i = 0; i < 50; i++) {
-        if (await fetch(base).then(r => r.ok, () => false)) return
+        if (await fetch(base + '/_jiggy/desktop').then(r => r.ok, () => false)) return
         await new Promise(resolve => setTimeout(resolve, 100))
       }
       throw new Error('the staged server did not start')
     })
-    afterAll(() => { server?.kill() })
+    afterAll(async () => {
+      if (!server || server.exitCode !== null || server.signalCode !== null) return
+      const exited = once(server, 'exit')
+      server.kill()
+      await exited
+      await expect(fetch(base, { signal: AbortSignal.timeout(1000) })).rejects.toThrow()
+    })
+
+    it('reuses the running instance and leaves the bridge opt-in', async () => {
+      const readiness = await fetch(base + '/_jiggy/desktop').then(r => r.json())
+      expect(readiness).toEqual({ app: 'jiggy-desktop', ready: true, bridge: false, freesound: false })
+      const second = spawnSync(process.execPath, ['bin/desktop.js', '--no-open'], {
+        cwd: out, env: { ...process.env, PORT: new URL(base).port }, encoding: 'utf8', timeout: 5000
+      })
+      expect(second.status, second.stderr).toBe(0)
+      expect(second.stdout.trim()).toBe(base + '/?studio')
+      expect(server.exitCode).toBeNull()
+      const needsBridge = spawnSync(process.execPath, ['bin/desktop.js', '--no-open', '--bridge'], {
+        cwd: out, env: { ...process.env, PORT: new URL(base).port }, encoding: 'utf8', timeout: 5000
+      })
+      expect(needsBridge.status).toBe(1)
+      expect(needsBridge.stderr).toMatch(/Stop the running Jiggy launcher/)
+    })
 
     it('serves the page, and every file the service worker precaches', async () => {
       const list = readFileSync(join(out, 'web/precache.js'), 'utf8')
@@ -99,6 +125,39 @@ describe('the staged app', () => {
       for (const path of ['src/engine/capture-processor.js', 'src/host/ForeignSupport.js', 'vocabs/shapes.ttl']) {
         expect((await fetch(`${base}/${path}`)).status, path).toBe(200)
       }
+    })
+
+    it.each([false, true])('starts and closes the HTTP bridge with Freesound enabled = %s', async freesound => {
+      const port = await freePort()
+      const bridgePort = await freePort()
+      const configPath = join(out, 'web/host.json')
+      const original = readFileSync(configPath, 'utf8')
+      await writeFile(configPath, JSON.stringify({ ...JSON.parse(original), bridgePort }))
+      const launcher = spawn(process.execPath, ['bin/desktop.js', '--no-open', '--bridge', ...(freesound ? ['--freesound'] : [])], {
+        cwd: out, env: { ...process.env, PORT: String(port), JIGGY_FREESOUND_MCP_URL: 'http://127.0.0.1:8000/mcp' }, stdio: 'ignore'
+      })
+      const exited = once(launcher, 'exit')
+      const mcp = `http://127.0.0.1:${bridgePort}/mcp`
+      try {
+        await waitFor('desktop with bridge', async () => {
+          const response = await fetch(`http://127.0.0.1:${port}/_jiggy/desktop`)
+          return response.ok && (await response.json()).bridge
+        }, 3000)
+        const rpc = await fetch(mcp, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+        })
+        expect(rpc.status).toBe(200)
+        const { tools } = (await rpc.json()).result
+        expect(tools.some(tool => tool.name === 'audio_compare')).toBe(true)
+        expect(tools.some(tool => tool.name === 'freesound_search')).toBe(freesound)
+      } finally {
+        launcher.kill()
+        await exited
+        await writeFile(configPath, original)
+      }
+      await expect(fetch(mcp, { signal: AbortSignal.timeout(1000) })).rejects.toThrow()
     })
   })
 })

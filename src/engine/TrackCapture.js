@@ -68,3 +68,38 @@ export function connectComparison (context, master, track) {
   }
   merged.connect(context.destination)
 }
+
+export async function captureComparisonRange (context, master, track, range, moduleUrl, WorkletNode) {
+  await context.audioWorklet.addModule(moduleUrl)
+  const capture = new WorkletNode(context, 'jigdaw-comparison-capture', {
+    numberOfInputs: 2,
+    numberOfOutputs: 1,
+    outputChannelCount: [1],
+    channelCount: 2,
+    channelCountMode: 'explicit',
+    processorOptions: range
+  })
+  master.connect(capture, 0, 0)
+  track.connect(capture, 0, 1)
+  capture.connect(context.destination)
+  const result = new Promise(resolve => {
+    capture.port.onmessage = ({ data }) => resolve(data)
+    capture.onprocessorerror = () => resolve(null)
+  })
+  return async () => {
+    let timer
+    try {
+      const channels = await Promise.race([result, new Promise(resolve => { timer = setTimeout(resolve, 3000, null) })])
+      if (!channels) throw new Error('The offline comparison did not deliver the requested audio')
+      return {
+        numberOfChannels: 4,
+        sampleRate: context.sampleRate,
+        length: range.end - range.start,
+        getChannelData: channel => channels[channel]
+      }
+    } finally {
+      clearTimeout(timer)
+      capture.port.close()
+    }
+  }
+}

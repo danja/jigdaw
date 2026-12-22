@@ -19783,6 +19783,54 @@ var Mixing = class {
   }
 };
 
+// src/engine/ProcessorMessages.js
+function subscribeToProcessor(entry, handler2) {
+  if (!entry.handlers) {
+    entry.handlers = /* @__PURE__ */ new Set();
+    entry.node.port.onmessage = (event) => {
+      for (const listener of entry.handlers) {
+        try {
+          listener(event.data, entry);
+        } catch (error2) {
+          console.error("message handler failed", error2);
+        }
+      }
+    };
+  }
+  entry.handlers.add(handler2);
+  return () => entry.handlers.delete(handler2);
+}
+function requestProcessorState(port, subscribe, { timeoutMs, signal }) {
+  const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return new Promise((resolve, reject) => {
+    const stop = subscribe((message) => {
+      if (message?.type !== "state" || message.token !== token) return;
+      cleanUp();
+      resolve(message.state ?? null);
+    });
+    const abort = () => {
+      cleanUp();
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      cleanUp();
+      resolve(null);
+    }, timeoutMs);
+    function cleanUp() {
+      clearTimeout(timer);
+      stop();
+      signal?.removeEventListener("abort", abort);
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      port.postMessage({ type: "stateRequest", token });
+    } catch (error2) {
+      cleanUp();
+      reject(error2);
+    }
+  });
+}
+
 // src/engine/Engine.js
 var counter = 0;
 var nextId = () => `node-${++counter}`;
@@ -20211,30 +20259,9 @@ var Engine = class {
     entry.failed = reason;
     return entry;
   }
-  /**
-   * Register a handler for messages from a node's processor.
-   *
-   * A port has one `onmessage`, and more than one part of the host needs to
-   * hear from a processor: errors, outgoing events, dropped counts. So the
-   * engine owns the handler and fans out, rather than each subsystem
-   * overwriting the last one to register.
-   */
+  /** Subscribe alongside other listeners on this processor's message port. */
   onMessage(id, handler2) {
-    const entry = this.get(id);
-    if (!entry.handlers) {
-      entry.handlers = /* @__PURE__ */ new Set();
-      entry.node.port.onmessage = (event) => {
-        for (const listener of entry.handlers) {
-          try {
-            listener(event.data, entry);
-          } catch (error2) {
-            console.error("message handler failed", error2);
-          }
-        }
-      };
-    }
-    entry.handlers.add(handler2);
-    return () => entry.handlers.delete(handler2);
+    return subscribeToProcessor(this.get(id), handler2);
   }
   /**
    * Watch a node for the errors a processor reports after loading.
@@ -20256,50 +20283,11 @@ var Engine = class {
   post(id, message) {
     this.get(id).node.port.postMessage(message);
   }
-  /**
-   * Ask a node's processor for its current state (contract section 8,
-   * messaging.md 1.2's `stateRequest` and 1.3's `state`). Resolves with
-   * whatever it returns, or `null` if nothing answers before `timeoutMs`: a
-   * plugin with no state to report simply never replies, which is the
-   * ordinary case and not a failure, so a timeout resolves rather than
-   * rejects.
-   *
-   * A token round-trips with the request rather than trusting "the next
-   * `state` message must be the answer to this one", because `watch()` and
-   * any other `onMessage` listener share the same port and a message meant
-   * for one caller must not resolve another's promise.
-   */
+  /** Read processor state. A processor that does not answer yields null. */
   async requestState(id, { timeoutMs = 2e3, signal } = {}) {
     signal?.throwIfAborted();
-    const entry = this.get(id);
-    const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    return new Promise((resolve, reject) => {
-      const stop = this.onMessage(id, (message) => {
-        if (message?.type !== "state" || message.token !== token) return;
-        cleanUp();
-        resolve(message.state ?? null);
-      });
-      const abort = () => {
-        cleanUp();
-        reject(signal.reason);
-      };
-      const timer = setTimeout(() => {
-        cleanUp();
-        resolve(null);
-      }, timeoutMs);
-      function cleanUp() {
-        clearTimeout(timer);
-        stop();
-        signal?.removeEventListener("abort", abort);
-      }
-      signal?.addEventListener("abort", abort, { once: true });
-      try {
-        entry.node.port.postMessage({ type: "stateRequest", token });
-      } catch (error2) {
-        cleanUp();
-        reject(error2);
-      }
-    });
+    const { node } = this.get(id);
+    return requestProcessorState(node.port, (handler2) => this.onMessage(id, handler2), { timeoutMs, signal });
   }
   /**
    * Replace one `jig:userReplaceable` asset in a running node, messaging.md
@@ -25248,6 +25236,42 @@ function connectComparison(context, master, track2) {
   }
   merged.connect(context.destination);
 }
+async function captureComparisonRange(context, master, track2, range, moduleUrl, WorkletNode) {
+  await context.audioWorklet.addModule(moduleUrl);
+  const capture = new WorkletNode(context, "jigdaw-comparison-capture", {
+    numberOfInputs: 2,
+    numberOfOutputs: 1,
+    outputChannelCount: [1],
+    channelCount: 2,
+    channelCountMode: "explicit",
+    processorOptions: range
+  });
+  master.connect(capture, 0, 0);
+  track2.connect(capture, 0, 1);
+  capture.connect(context.destination);
+  const result = new Promise((resolve) => {
+    capture.port.onmessage = ({ data }) => resolve(data);
+    capture.onprocessorerror = () => resolve(null);
+  });
+  return async () => {
+    let timer;
+    try {
+      const channels = await Promise.race([result, new Promise((resolve) => {
+        timer = setTimeout(resolve, 3e3, null);
+      })]);
+      if (!channels) throw new Error("The offline comparison did not deliver the requested audio");
+      return {
+        numberOfChannels: 4,
+        sampleRate: context.sampleRate,
+        length: range.end - range.start,
+        getChannelData: (channel) => channels[channel]
+      };
+    } finally {
+      clearTimeout(timer);
+      capture.port.close();
+    }
+  };
+}
 
 // src/host/EffectAudition.js
 function startEffectAudition(dispatcher, context, { when, offset = 0, enabled = true }) {
@@ -25324,7 +25348,8 @@ async function bounce({
   if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error("pre-fader rendering needs a track and a capture module");
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM;
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error("Compare levels on the full mix");
-  const numberOfChannels = comparison ? 4 : preFader ? 3 : 2;
+  const rangedComparison = comparison && captureRange && captureModuleUrl;
+  const numberOfChannels = rangedComparison ? 1 : comparison ? 4 : preFader ? 3 : 2;
   const context = new OfflineContext({ numberOfChannels, length: frames, sampleRate });
   const output = directTrack || comparison ? context.createGain() : null;
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
@@ -25351,12 +25376,15 @@ async function bounce({
   }
   checkCancellation();
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join("; ")}`);
+  let readComparison;
   if (comparison) {
     if (comparison.changes) {
       const edit = dispatcher.apply(comparison.changes);
       if (!edit.ok) throw new Error(edit.message);
     }
-    connectComparison(context, output, engine.trackTap(comparison.trackId));
+    const tap = engine.trackTap(comparison.trackId);
+    if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode);
+    else connectComparison(context, output, tap);
   } else if (directTrack) {
     const done = dispatcher.apply([
       ...dispatcher.project.tracks.map((t) => ({
@@ -25450,7 +25478,7 @@ async function bounce({
   const rendered = await context.startRendering();
   if (progressError) throw progressError;
   checkCancellation();
-  const buffer = preFader ? readTrackCapture(rendered, captureRange ?? void 0) : rendered;
+  const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? void 0) : rendered;
   const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0;
   return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds };
 }
@@ -25896,7 +25924,7 @@ async function inflate(bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
-async function readZip(input) {
+async function readZip(input, { storedOnly = false } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = -1;
@@ -25911,6 +25939,7 @@ async function readZip(input) {
   let at = view.getUint32(end + 16, true);
   const decoder2 = new TextDecoder();
   const files = /* @__PURE__ */ new Map();
+  let storedBytes = 0;
   for (let n2 = 0; n2 < count; n2++) {
     if (view.getUint32(at, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
     const flags = view.getUint16(at + 8, true);
@@ -25929,9 +25958,14 @@ async function readZip(input) {
     if (view.getUint32(localOffset, true) !== LOCAL) throw new Error(`${name2}: its local header is damaged`);
     const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
     const raw = bytes.subarray(start, start + compressedSize);
+    if (storedOnly) {
+      storedBytes += compressedSize;
+      if (storedBytes > bytes.length) throw new Error("Stored ZIP entries exceed the archive size");
+    }
     let data;
     if (method === 0) data = raw.slice();
-    else if (method === 8) data = await inflate(raw);
+    else if (method === 8 && !storedOnly) data = await inflate(raw);
+    else if (storedOnly) throw new Error(`${name2}: supply a ZIP saved by Jiggy or open the file in the studio`);
     else throw new Error(`${name2} is compressed with method ${method}; only stored and deflated are read`);
     if (crc32(data) !== crc) throw new Error(`${name2} is damaged: its checksum does not match`);
     files.set(name2, data);
@@ -26484,7 +26518,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         onlyTrack,
         directTrack,
         preFader,
-        captureModuleUrl: preFader ? new URL("src/engine/capture-processor.js", ctx2.document.baseURI).href : void 0,
+        captureModuleUrl: preFader || comparison ? new URL("src/engine/capture-processor.js", ctx2.document.baseURI).href : void 0,
         captureRange,
         onWaveform,
         audition: !comparison && ctx2.engine.inputTrackIds().length === 0,
@@ -26502,6 +26536,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       if (!range) return result;
       const start = timing.secondsAtBeat(range.fromBeat);
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds;
+      if (comparison && captureRange) return { ...result, seconds: end - start };
       return { ...result, buffer: from(result.buffer, start, end), seconds: end - start };
     } finally {
       busy = false;
@@ -26582,11 +26617,12 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     const choice = canLoop || regions.length ? await chooseRenderRange(ctx2.document, { canLoop, regions }) : { scope: "project" };
     if (choice) return exportWav(choice);
   }
-  async function exportStems() {
+  async function exportStems({ expectedRevision } = {}) {
     if (stemming || busy || editing) throw new Error("a render is already running");
     stemming = true;
     try {
       const d = await ctx2.runtime.ensureRunning();
+      if (expectedRevision !== void 0 && expectedRevision !== d.project.revision) throw new Error("Stale project revision");
       const range = loopRange(d.project);
       const makers = d.project.tracks.filter((track2) => d.project.nodes.some((n2) => n2.track === track2.id && (d.engineNode(n2.id)?.profile?.audioOutputs ?? 0) > 0) || d.project.clips.some((c3) => c3.track === track2.id && c3.kind === "audio"));
       if (makers.length === 0) throw new Error("no track makes sound, so there are no stems");
@@ -26595,7 +26631,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       for (const [index, track2] of makers.entries()) {
         const label = ctx2.rack.trackLabel(track2, d.project.tracks.indexOf(track2));
         log2(`stem ${index + 1} of ${makers.length}: ${label}`);
-        const { buffer } = await render({ onlyTrack: track2.id, announce: false, range, snapshot });
+        const { buffer, errors } = await render({ onlyTrack: track2.id, announce: false, range, snapshot });
+        if (errors.length) throw new Error(`${label}: ${errors.join(". ")}`);
         const peak = Math.max(...[0, 1].map((c3) => buffer.getChannelData(c3).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
         if (peak < 1e-5) {
           log2(`${label} made no sound, so it is left out`);
@@ -26608,7 +26645,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const name2 = `${baseName()}-stems.zip`;
       download(zip, name2, "application/zip");
       log2(`exported ${name2}, ${entries.length} stem${entries.length === 1 ? "" : "s"}, ${(zip.byteLength / 1048576).toFixed(1)} MB`, "ok");
-      return { name: name2, entries: entries.map((e) => e.name) };
+      return { name: name2, entries: entries.map((e) => e.name), revision: snapshot.revision };
     } finally {
       stemming = false;
     }
@@ -28067,7 +28104,9 @@ function createRecoveryCopy(ctx2) {
   }
   async function snapshot() {
     const d = ctx2.dispatcher;
-    if (busy || offering || document2.documentElement?.dataset?.opening || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return;
+    if (busy || offering || document2.documentElement?.dataset?.opening || !d || d.project.revision === lastRevision) return;
+    const { nodes, tracks } = d.project;
+    if (!nodes.length && !tracks.length) return;
     busy = true;
     try {
       const packed = await ctx2.sessions.pack({ recorded: false });
@@ -31536,9 +31575,8 @@ function createAudioComparison(ctx2, dispatcher) {
     const timing = Transport.fromProject(project, sampleRate);
     const end = Math.round(timing.secondsAtBeat(toBeat) * sampleRate);
     const frames = end - Math.round(timing.secondsAtBeat(fromBeat) * sampleRate);
-    if (!Number.isSafeInteger(end) || end > 120 * sampleRate || !(frames > 0)) {
-      throw new Error("Choose at least one frame ending within the first 120 seconds");
-    }
+    if (!Number.isSafeInteger(end) || end > 600 * sampleRate) throw new Error("Choose an end within the first 600 seconds");
+    if (!(frames > 0) || frames > 120 * sampleRate) throw new Error("Choose a passage between one frame and 120 seconds long");
     const controller = new AbortController();
     const { signal } = controller;
     pending = controller;
@@ -31571,7 +31609,7 @@ function createAudioComparison(ctx2, dispatcher) {
         const master = measureStereo(buffer, 0);
         const track3 = measureStereo(buffer, 2);
         if (name2 === "before") {
-          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2).slice());
+          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2));
         }
         if (name2 === "repeat") {
           variation = {
@@ -31656,7 +31694,7 @@ var ok = (data) => ({ ok: true, ...data });
 var failed = (message, extra = {}) => ({ ok: false, error: message, ...extra });
 
 // src/mcp/tools/sessionTools.js
-function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }) {
+function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor }) {
   const requireCatalogue = () => catalogue ? null : failed("this host has no catalogue configured, so it cannot search");
   return [
     {
@@ -31667,7 +31705,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }) {
         const compiled = dispatcher.compile();
         const project = dispatcher.project;
         return ok({
-          revision: dispatcher.revision,
+          ...cursor(),
           tracks: project.tracks.length,
           clips: project.clips.length,
           nodes: project.nodes.length,
@@ -33176,11 +33214,11 @@ function graphTools({ dispatcher }) {
 }
 
 // src/mcp/tools/audioTools.js
-function audioTools(comparison) {
+function audioTools(comparison, exportStems) {
   return [
     {
       name: "audio_compare",
-      description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over a range ending within 120 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
+      description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over up to 120 seconds ending within the first 600 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
       inputSchema: {
         type: "object",
         properties: {
@@ -33235,6 +33273,19 @@ function audioTools(comparison) {
         try {
           comparison.audition(input);
           return ok({ action: input.action });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_export_stems",
+      description: "Render the studio tracks to a ZIP of WAV stems and request a download in the paired browser. Returns the filename, entry names and rendered revision.",
+      inputSchema: { type: "object", properties: { expectedRevision: { type: "integer" } } },
+      async handler({ expectedRevision } = {}) {
+        if (!exportStems) return failed("Stem export requires the Jiggy studio");
+        try {
+          return ok(await exportStems({ expectedRevision }));
         } catch (error2) {
           return failed(error2.message);
         }
@@ -33441,23 +33492,132 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel 
   ];
 }
 
-// src/mcp/tools.js
-function createTools({ dispatcher, comparison = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
-  if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
+// src/mcp/tools/projectFileTools.js
+var MAX_SOURCE = 2 * 1024 * 1024;
+function projectFileTools(dispatcher, files) {
+  let busy = false;
+  async function run(expectedRevision, action2) {
+    if (!files) return failed("Project files require the Jiggy studio");
+    if (busy) return failed("Another project file operation is running");
+    if (!Number.isSafeInteger(expectedRevision)) return failed("Supply expectedRevision from status");
+    if (expectedRevision !== dispatcher.project.revision) return failed("Stale project revision");
+    busy = true;
+    try {
+      return await action2();
+    } catch (error2) {
+      return failed(error2.message);
+    } finally {
+      busy = false;
+    }
+  }
   return [
-    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }),
+    {
+      name: "project_save",
+      description: "Request a download of the current Turtle project or a ZIP with its media in the paired browser. Use status to get the expectedRevision first.",
+      inputSchema: {
+        type: "object",
+        properties: { expectedRevision: { type: "integer" } },
+        required: ["expectedRevision"]
+      },
+      handler({ expectedRevision } = {}) {
+        return run(expectedRevision, async () => {
+          const result = await files.save({ expectedRevision, fromAgent: true });
+          return ok({ ...result, revision: dispatcher.project.revision });
+        });
+      }
+    },
+    {
+      name: "project_open",
+      description: "Replace the studio project with inline Turtle or a base64 ZIP saved by Jiggy. Save any work you want to keep first. Use status to get the expectedRevision.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string", minLength: 1, maxLength: MAX_SOURCE },
+          format: { type: "string", enum: ["turtle", "zip-base64"] },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["source", "expectedRevision"]
+      },
+      handler({ source, format = "turtle", expectedRevision } = {}) {
+        return run(expectedRevision, async () => {
+          if (typeof source !== "string" || !source.length || source.length > MAX_SOURCE) {
+            return failed("Supply project contents of at most 2 Mi characters");
+          }
+          if (format !== "turtle" && format !== "zip-base64") return failed("Choose turtle or zip-base64");
+          const bytes = format === "turtle" ? new TextEncoder().encode(source) : Uint8Array.from(atob(source), (character) => character.charCodeAt(0));
+          if (format === "zip-base64" && (bytes[0] !== 80 || bytes[1] !== 75)) return failed("Expected a Jiggy ZIP");
+          const opened = await files.open(bytes, { expectedRevision, storedOnly: true });
+          const result = { revision: dispatcher.project.revision, loaded: opened.loaded.size, total: opened.total };
+          if (!opened.ok || opened.errors.length) return failed(opened.errors.join(". ") || "The project could not be opened", result);
+          return ok(result);
+        });
+      }
+    }
+  ];
+}
+
+// src/mcp/tools/revisionTools.js
+var WAIT_MS = 1e4;
+function revisionTools(dispatcher) {
+  let sessionId;
+  function cursor() {
+    sessionId ??= crypto.randomUUID();
+    return { sessionId, revision: dispatcher.revision };
+  }
+  const tool = {
+    name: "revision_wait",
+    description: "Wait up to ten seconds for the project revision to change. Pass sessionId and revision from status or the last wait result. Re-read the project if either changes.",
+    inputSchema: {
+      type: "object",
+      properties: { sessionId: { type: "string" }, revision: { type: "integer", minimum: 0 } },
+      required: ["sessionId", "revision"]
+    },
+    async handler({ sessionId: knownSession, revision: knownRevision } = {}) {
+      if (typeof knownSession !== "string" || !knownSession || !Number.isSafeInteger(knownRevision) || knownRevision < 0) {
+        return failed("Supply sessionId and revision from status");
+      }
+      const current = cursor();
+      const changed = () => {
+        const latest = cursor();
+        return ok({ ...latest, changed: knownSession !== latest.sessionId || knownRevision !== latest.revision });
+      };
+      if (knownSession !== current.sessionId || knownRevision !== current.revision) return changed();
+      return new Promise((resolve) => {
+        const unsubscribe = dispatcher.subscribe(() => {
+          if (dispatcher.revision !== knownRevision) finish();
+        });
+        const timer = setTimeout(finish, WAIT_MS);
+        function finish() {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve(changed());
+        }
+      });
+    }
+  };
+  return { cursor, tool };
+}
+
+// src/mcp/tools.js
+function createTools({ dispatcher, projectFiles = null, comparison = null, exportStems = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+  if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
+  const revisions = revisionTools(dispatcher);
+  return [
+    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor }),
+    revisions.tool,
+    ...projectFileTools(dispatcher, projectFiles),
     ...trackTools({ dispatcher }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison),
+    ...audioTools(comparison, exportStems),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ];
 }
 
 // src/mcp/adapter.js
-function registerTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher = null, reel = null, target: target2 = globalThis } = {}) {
-  const tools = createTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher, reel });
+function registerTools({ target: target2 = globalThis, ...options } = {}) {
+  const tools = createTools(options);
   const surface = {
     tools,
     names: tools.map((t) => t.name),
@@ -33569,6 +33729,11 @@ function createRuntime(ctx2) {
       const registration = registerTools({
         dispatcher,
         comparison: createAudioComparison(ctx2, dispatcher),
+        exportStems: (options) => ctx2.bounce.exportStems(options),
+        projectFiles: {
+          open: (bytes, options) => ctx2.sessions.openBytes(bytes, options),
+          save: (options) => ctx2.sessions.saveSession(options)
+        },
         catalogue: ctx2.browser.catalogue(),
         loadPlugin: (iri5, options) => dispatcher.addPlugin(iri5, options),
         openCollection: (iri5) => ctx2.browser.loadCollection(iri5),
@@ -35444,6 +35609,108 @@ function createPad(document2, { pad, ports, onSet, id }) {
   };
 }
 
+// src/ui/PanelAssets.js
+function appendAssetControls(document2, root, assets, scope, onLoadAsset) {
+  let assetGrid = null;
+  const textAreas = /* @__PURE__ */ new Map();
+  for (const asset of assets) {
+    if (!asset.userReplaceable) continue;
+    if (!assetGrid) {
+      assetGrid = document2.createElement("div");
+      assetGrid.className = "controls";
+      root.append(assetGrid);
+    }
+    const key = asset.iri.split("#").pop();
+    if (asset.mediaType === "text/plain") assetGrid.append(textControl(document2, key, asset, `${scope}#${key}-text`.replace(/[^\w-]/g, "_"), onLoadAsset, textAreas));
+    const row = document2.createElement("div");
+    row.className = "control control-asset";
+    const label = document2.createElement("label");
+    const id = `${scope}#${key}-asset`.replace(/[^\w-]/g, "_");
+    label.setAttribute("for", id);
+    label.textContent = key;
+    row.append(label);
+    const input = document2.createElement("input");
+    input.type = "file";
+    input.id = id;
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (file) onLoadAsset?.(key, file);
+    });
+    row.append(input);
+    assetGrid.append(row);
+  }
+  return (key, text) => textAreas.get(key)?.show(text);
+}
+var encoder2 = new TextEncoder();
+function textControl(document2, key, asset, id, onLoadAsset, registry) {
+  const row = document2.createElement("div");
+  row.className = "control control-text";
+  const label = document2.createElement("label");
+  label.setAttribute("for", id);
+  label.textContent = key;
+  const area = document2.createElement("textarea");
+  area.id = id;
+  area.rows = 6;
+  area.spellcheck = false;
+  area.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:16px";
+  const hint2 = document2.createElement("div");
+  hint2.id = `${id}-hint`;
+  hint2.className = "control-hint";
+  area.setAttribute("aria-describedby", hint2.id);
+  const apply = document2.createElement("button");
+  apply.type = "button";
+  apply.textContent = "Apply";
+  apply.style.cssText = "min-height:44px;min-width:44px";
+  const status = document2.createElement("span");
+  status.setAttribute("role", "status");
+  status.className = "control-status";
+  let loaded = "";
+  const bytes = () => encoder2.encode(area.value).length;
+  const limit = asset.maxBytes ?? null;
+  const count = () => {
+    hint2.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
+    hint2.classList.toggle("over", limit !== null && bytes() > limit);
+  };
+  area.addEventListener("input", count);
+  const send = async () => {
+    if (limit !== null && bytes() > limit) {
+      status.textContent = `Not applied: ${bytes()} bytes is over the limit of ${limit}.`;
+      return;
+    }
+    const text = area.value;
+    const result = await onLoadAsset?.(key, new Blob([encoder2.encode(text)], { type: "text/plain" }));
+    if (result && result.ok === false) {
+      status.textContent = `Not applied: ${result.message}`;
+      return;
+    }
+    loaded = text;
+    status.textContent = "Applied.";
+  };
+  apply.addEventListener("click", () => {
+    send();
+  });
+  area.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      send();
+    }
+  });
+  registry.set(key, {
+    show(text) {
+      if (area.value !== loaded && area.value !== text) {
+        status.textContent = "The plugin's text changed. Your edits are kept; Apply replaces it.";
+        return;
+      }
+      loaded = text;
+      area.value = text;
+      count();
+    }
+  });
+  count();
+  row.append(label, area, hint2, apply, status);
+  return row;
+}
+
 // src/ui/Panel.js
 function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {}, onTrigger = null } = {}) {
   const root = document2.createElement("section");
@@ -35699,34 +35966,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
       handle.update(symbol, profile.ports.find((p) => p.symbol === symbol).defaultValue);
     }
   }
-  let assetGrid = null;
-  const textAreas = /* @__PURE__ */ new Map();
-  for (const asset of profile.assets ?? []) {
-    if (!asset.userReplaceable) continue;
-    if (!assetGrid) {
-      assetGrid = document2.createElement("div");
-      assetGrid.className = "controls";
-      root.append(assetGrid);
-    }
-    const key = asset.iri.split("#").pop();
-    if (asset.mediaType === "text/plain") assetGrid.append(textControl(document2, key, asset, `${scope}#${key}-text`.replace(/[^\w-]/g, "_"), onLoadAsset, textAreas));
-    const row = document2.createElement("div");
-    row.className = "control control-asset";
-    const label = document2.createElement("label");
-    const id = `${scope}#${key}-asset`.replace(/[^\w-]/g, "_");
-    label.setAttribute("for", id);
-    label.textContent = key;
-    row.append(label);
-    const input = document2.createElement("input");
-    input.type = "file";
-    input.id = id;
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (file) onLoadAsset?.(key, file);
-    });
-    row.append(input);
-    assetGrid.append(row);
-  }
+  const setAssetText = appendAssetControls(document2, root, profile.assets ?? [], scope, onLoadAsset);
   return {
     element: root,
     /** Called by the host when a value actually changed. */
@@ -35738,83 +35978,12 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
      * Show the text a plugin has loaded in its text asset's area. Edits the person has not applied are kept, and the
      * status says the plugin's text changed underneath them, so typing is never thrown away.
      */
-    setAssetText(key, text) {
-      textAreas.get(key)?.show(text);
-    },
+    setAssetText,
     /** Whether a skin is drawn, so a caller can tell a panel built before its skin arrived. */
     skinned: skinPanel !== null,
     /** The skin's own view, for a caller that places it itself: a test with its own measurements. */
     skinView: skinPanel
   };
-}
-var encoder2 = new TextEncoder();
-function textControl(document2, key, asset, id, onLoadAsset, registry) {
-  const row = document2.createElement("div");
-  row.className = "control control-text";
-  const label = document2.createElement("label");
-  label.setAttribute("for", id);
-  label.textContent = key;
-  const area = document2.createElement("textarea");
-  area.id = id;
-  area.rows = 6;
-  area.spellcheck = false;
-  area.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:16px";
-  const hint2 = document2.createElement("div");
-  hint2.id = `${id}-hint`;
-  hint2.className = "control-hint";
-  area.setAttribute("aria-describedby", hint2.id);
-  const apply = document2.createElement("button");
-  apply.type = "button";
-  apply.textContent = "Apply";
-  apply.style.cssText = "min-height:44px;min-width:44px";
-  const status = document2.createElement("span");
-  status.setAttribute("role", "status");
-  status.className = "control-status";
-  let loaded = "";
-  const bytes = () => encoder2.encode(area.value).length;
-  const limit = asset.maxBytes ?? null;
-  const count = () => {
-    hint2.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
-    hint2.classList.toggle("over", limit !== null && bytes() > limit);
-  };
-  area.addEventListener("input", count);
-  const send = async () => {
-    if (limit !== null && bytes() > limit) {
-      status.textContent = `Not applied: ${bytes()} bytes is over the limit of ${limit}.`;
-      return;
-    }
-    const text = area.value;
-    const result = await onLoadAsset?.(key, new Blob([encoder2.encode(text)], { type: "text/plain" }));
-    if (result && result.ok === false) {
-      status.textContent = `Not applied: ${result.message}`;
-      return;
-    }
-    loaded = text;
-    status.textContent = "Applied.";
-  };
-  apply.addEventListener("click", () => {
-    send();
-  });
-  area.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      send();
-    }
-  });
-  registry.set(key, {
-    show(text) {
-      if (area.value !== loaded && area.value !== text) {
-        status.textContent = "The plugin's text changed. Your edits are kept; Apply replaces it.";
-        return;
-      }
-      loaded = text;
-      area.value = text;
-      count();
-    }
-  });
-  count();
-  row.append(label, area, hint2, apply, status);
-  return row;
 }
 
 // src/ui/PluginFrame.js
@@ -40189,6 +40358,122 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
   return { element, draw: draw2, playhead, view, zoom, fit, following: () => tools.following() };
 }
 
+// src/ui/SendsModel.js
+function reachable(project, from, kind) {
+  const seen = /* @__PURE__ */ new Set();
+  const stack = [from];
+  while (stack.length > 0) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const output = project.track(id)?.output;
+    if (kind === "audio" && output) stack.push(output);
+    for (const send of project.sends) if (send.from === id && (send.kind ?? "audio") === kind) stack.push(send.to);
+  }
+  return seen;
+}
+function wouldLoop(project, from, to, kind = "audio") {
+  return from === to || reachable(project, to, kind).has(from);
+}
+function sendTargets(project, trackId, kind = "audio") {
+  const already = new Set(project.sends.filter((s) => s.from === trackId && (s.kind ?? "audio") === kind).map((s) => s.to));
+  return project.orderedTracks.filter((t) => t.id !== trackId && !already.has(t.id) && !wouldLoop(project, trackId, t.id, kind));
+}
+function outputTargets(project, trackId) {
+  return project.orderedTracks.filter((t) => t.id !== trackId && !wouldLoop(project, trackId, t.id));
+}
+function describeRouting(project, trackId, labelOf) {
+  const parts = [];
+  const track2 = project.track(trackId);
+  if (track2?.output) parts.push(`Output to ${labelOf(track2.output)}`);
+  const sends = project.sends.filter((s) => s.from === trackId);
+  if (sends.length > 0) {
+    parts.push(`Sends to ${sends.map((s) => s.kind === "midi" ? `${labelOf(s.to)} (MIDI)` : `${labelOf(s.to)} (${s.tap === "pre" ? "pre" : "post"})`).join(", ")}`);
+  }
+  const buses = [...project.tracks.filter((t) => t.output === trackId).map((t) => t.id), ...project.sends.filter((s) => s.to === trackId).map((s) => s.from)];
+  const from = [...new Set(buses)];
+  if (from.length > 0) parts.push(`Receives from ${from.map(labelOf).join(", ")}`);
+  return parts.length > 0 ? `${parts.join(". ")}.` : null;
+}
+
+// src/ui/ClipActions.js
+var BUTTONS = [
+  { name: "split", icon: "split", label: "Split at playhead", one: true },
+  { name: "trimStart", icon: "trimStart", label: "Trim start to playhead", one: true },
+  { name: "trimEnd", icon: "trimEnd", label: "Trim end to playhead", one: true },
+  { name: "duplicate", icon: "duplicate", label: "Duplicate" },
+  { name: "mute", icon: "mute", label: "Mute" },
+  { name: "lock", icon: "lock", label: "Lock" },
+  { name: "copy", icon: "copy", label: "Copy" },
+  { name: "cut", icon: "cut", label: "Cut" },
+  { name: "paste", icon: "paste", label: "Paste", needsClipboard: true },
+  { name: "remove", icon: "delete", label: "Delete" }
+];
+function createClipActions(document2, { onAction, onColor }) {
+  if (typeof onAction !== "function") throw new Error("createClipActions needs onAction");
+  if (typeof onColor !== "function") throw new Error("createClipActions needs onColor");
+  const element = document2.createElement("div");
+  element.className = "clip-actions";
+  element.setAttribute("role", "group");
+  element.setAttribute("aria-label", "Selected clips");
+  element.hidden = true;
+  const buttons = /* @__PURE__ */ new Map();
+  for (const spec of BUTTONS) {
+    const button = document2.createElement("button");
+    button.type = "button";
+    button.dataset.action = spec.name;
+    setIcon(document2, button, spec.icon, spec.label);
+    button.addEventListener("click", () => onAction(spec.name));
+    buttons.set(spec.name, { spec, button });
+  }
+  const colors = document2.createElement("div");
+  colors.className = "clip-colors";
+  colors.setAttribute("role", "group");
+  colors.setAttribute("aria-label", "Colour for the selected clips");
+  for (const color of [{ name: "No colour", value: null }, ...COLORS]) {
+    const button = document2.createElement("button");
+    button.type = "button";
+    button.dataset.color = color.value ?? "";
+    button.setAttribute("aria-label", `${color.name} for the selected clips`);
+    button.title = color.name;
+    if (color.value) button.style.background = color.value;
+    button.textContent = color.value ? "" : "\xD7";
+    button.addEventListener("click", () => onColor(color.value));
+    colors.append(button);
+  }
+  function draw2({ count, allMuted = false, allLocked = false, canPaste = false }) {
+    element.hidden = count === 0;
+    setIcon(document2, buttons.get("mute").button, allMuted ? "unmute" : "mute", allMuted ? "Unmute" : "Mute");
+    setIcon(document2, buttons.get("lock").button, allLocked ? "unlock" : "lock", allLocked ? "Unlock" : "Lock");
+    const wanted = BUTTONS.filter(({ one: one3, needsClipboard }) => count > 0 && (!one3 || count === 1) && (!needsClipboard || canPaste)).map(({ name: name2 }) => buttons.get(name2).button);
+    const same2 = wanted.length + (count > 0 ? 1 : 0) === element.children.length && wanted.every((b, i2) => element.children[i2] === b);
+    if (!same2) element.replaceChildren(...wanted, ...count > 0 ? [colors] : []);
+  }
+  return { element, draw: draw2 };
+}
+
+// src/ui/StartScreen.js
+function describeStart({ tunes, templates, run }) {
+  for (const key of ["tune", "template", "emptyTrack", "sound", "loops", "browse", "open"]) {
+    if (typeof run[key] !== "function") throw new Error(`the start screen needs run.${key}`);
+  }
+  const groups = [
+    { heading: "Play a tune", actions: tunes.map((name2) => ({ label: name2, run: () => run.tune(name2) })) },
+    {
+      heading: "Start a new piece",
+      actions: [
+        { label: "A track with a sound", run: () => run.sound() },
+        { label: "A loop to start from", run: () => run.loops() },
+        { label: "An empty track", run: () => run.emptyTrack() },
+        { label: "Find a plugin", run: () => run.browse() }
+      ]
+    },
+    { heading: "From a template", actions: templates.map((name2) => ({ label: name2, run: () => run.template(name2) })) },
+    { heading: "Open a saved piece", actions: [{ label: "Choose a file", run: () => run.open() }] }
+  ];
+  return groups.filter((group) => group.actions.length > 0);
+}
+
 // src/ui/RollScale.js
 var KEYS = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 var words = (name2) => name2.replace(/([A-Z])/g, " $1").replace(/^./, (c3) => c3.toUpperCase());
@@ -41637,120 +41922,112 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
   };
 }
 
-// src/ui/SendsModel.js
-function reachable(project, from, kind) {
-  const seen = /* @__PURE__ */ new Set();
-  const stack = [from];
-  while (stack.length > 0) {
-    const id = stack.pop();
-    if (seen.has(id)) continue;
-    seen.add(id);
-    const output = project.track(id)?.output;
-    if (kind === "audio" && output) stack.push(output);
-    for (const send of project.sends) if (send.from === id && (send.kind ?? "audio") === kind) stack.push(send.to);
+// web/app/ArrangementRoll.js
+function createArrangementRoll(ctx2, edit) {
+  const { document: document2, log: log2 } = ctx2;
+  function audition(pitch, velocity) {
+    const { dispatcher, engine } = ctx2;
+    const clip = dispatcher?.project.clip(pianoRoll.clipId);
+    const nodeId = clip && dispatcher.project.track(clip.track)?.midiInput;
+    if (!nodeId || !engine) return;
+    const { currentTime, sampleRate } = engine.context;
+    const frame = Math.round(currentTime * sampleRate);
+    dispatcher.sendEvents(nodeId, [
+      { frame, bytes: Uint8Array.from([144, pitch, velocity]) },
+      { frame: frame + Math.round(0.25 * sampleRate), bytes: Uint8Array.from([128, pitch, 0]) }
+    ]);
   }
-  return seen;
-}
-function wouldLoop(project, from, to, kind = "audio") {
-  return from === to || reachable(project, to, kind).has(from);
-}
-function sendTargets(project, trackId, kind = "audio") {
-  const already = new Set(project.sends.filter((s) => s.from === trackId && (s.kind ?? "audio") === kind).map((s) => s.to));
-  return project.orderedTracks.filter((t) => t.id !== trackId && !already.has(t.id) && !wouldLoop(project, trackId, t.id, kind));
-}
-function outputTargets(project, trackId) {
-  return project.orderedTracks.filter((t) => t.id !== trackId && !wouldLoop(project, trackId, t.id));
-}
-function describeRouting(project, trackId, labelOf) {
-  const parts = [];
-  const track2 = project.track(trackId);
-  if (track2?.output) parts.push(`Output to ${labelOf(track2.output)}`);
-  const sends = project.sends.filter((s) => s.from === trackId);
-  if (sends.length > 0) {
-    parts.push(`Sends to ${sends.map((s) => s.kind === "midi" ? `${labelOf(s.to)} (MIDI)` : `${labelOf(s.to)} (${s.tap === "pre" ? "pre" : "post"})`).join(", ")}`);
-  }
-  const buses = [...project.tracks.filter((t) => t.output === trackId).map((t) => t.id), ...project.sends.filter((s) => s.to === trackId).map((s) => s.from)];
-  const from = [...new Set(buses)];
-  if (from.length > 0) parts.push(`Receives from ${from.map(labelOf).join(", ")}`);
-  return parts.length > 0 ? `${parts.join(". ")}.` : null;
-}
-
-// src/ui/ClipActions.js
-var BUTTONS = [
-  { name: "split", icon: "split", label: "Split at playhead", one: true },
-  { name: "trimStart", icon: "trimStart", label: "Trim start to playhead", one: true },
-  { name: "trimEnd", icon: "trimEnd", label: "Trim end to playhead", one: true },
-  { name: "duplicate", icon: "duplicate", label: "Duplicate" },
-  { name: "mute", icon: "mute", label: "Mute" },
-  { name: "lock", icon: "lock", label: "Lock" },
-  { name: "copy", icon: "copy", label: "Copy" },
-  { name: "cut", icon: "cut", label: "Cut" },
-  { name: "paste", icon: "paste", label: "Paste", needsClipboard: true },
-  { name: "remove", icon: "delete", label: "Delete" }
-];
-function createClipActions(document2, { onAction, onColor }) {
-  if (typeof onAction !== "function") throw new Error("createClipActions needs onAction");
-  if (typeof onColor !== "function") throw new Error("createClipActions needs onColor");
-  const element = document2.createElement("div");
-  element.className = "clip-actions";
-  element.setAttribute("role", "group");
-  element.setAttribute("aria-label", "Selected clips");
-  element.hidden = true;
-  const buttons = /* @__PURE__ */ new Map();
-  for (const spec of BUTTONS) {
-    const button = document2.createElement("button");
-    button.type = "button";
-    button.dataset.action = spec.name;
-    setIcon(document2, button, spec.icon, spec.label);
-    button.addEventListener("click", () => onAction(spec.name));
-    buttons.set(spec.name, { spec, button });
-  }
-  const colors = document2.createElement("div");
-  colors.className = "clip-colors";
-  colors.setAttribute("role", "group");
-  colors.setAttribute("aria-label", "Colour for the selected clips");
-  for (const color of [{ name: "No colour", value: null }, ...COLORS]) {
-    const button = document2.createElement("button");
-    button.type = "button";
-    button.dataset.color = color.value ?? "";
-    button.setAttribute("aria-label", `${color.name} for the selected clips`);
-    button.title = color.name;
-    if (color.value) button.style.background = color.value;
-    button.textContent = color.value ? "" : "\xD7";
-    button.addEventListener("click", () => onColor(color.value));
-    colors.append(button);
-  }
-  function draw2({ count, allMuted = false, allLocked = false, canPaste = false }) {
-    element.hidden = count === 0;
-    setIcon(document2, buttons.get("mute").button, allMuted ? "unmute" : "mute", allMuted ? "Unmute" : "Mute");
-    setIcon(document2, buttons.get("lock").button, allLocked ? "unlock" : "lock", allLocked ? "Unlock" : "Lock");
-    const wanted = BUTTONS.filter(({ one: one3, needsClipboard }) => count > 0 && (!one3 || count === 1) && (!needsClipboard || canPaste)).map(({ name: name2 }) => buttons.get(name2).button);
-    const same2 = wanted.length + (count > 0 ? 1 : 0) === element.children.length && wanted.every((b, i2) => element.children[i2] === b);
-    if (!same2) element.replaceChildren(...wanted, ...count > 0 ? [colors] : []);
-  }
-  return { element, draw: draw2 };
-}
-
-// src/ui/StartScreen.js
-function describeStart({ tunes, templates, run }) {
-  for (const key of ["tune", "template", "emptyTrack", "sound", "loops", "browse", "open"]) {
-    if (typeof run[key] !== "function") throw new Error(`the start screen needs run.${key}`);
-  }
-  const groups = [
-    { heading: "Play a tune", actions: tunes.map((name2) => ({ label: name2, run: () => run.tune(name2) })) },
-    {
-      heading: "Start a new piece",
-      actions: [
-        { label: "A track with a sound", run: () => run.sound() },
-        { label: "A loop to start from", run: () => run.loops() },
-        { label: "An empty track", run: () => run.emptyTrack() },
-        { label: "Find a plugin", run: () => run.browse() }
-      ]
+  const pianoRoll = createPianoRoll(document2, {
+    // A note drawn past the clip's end brings the clip's new length with it,
+    // and both go as one edit, so one undo takes back both.
+    onChange: (id, notes, { lengthBeats } = {}) => edit([
+      ...lengthBeats === void 0 ? [] : [{ op: "setClip", id, lengthBeats }],
+      { op: "setClipNotes", id, notes }
+    ]),
+    onAudition: audition,
+    // The events of a clip replace as one edit, like its notes.
+    onControllers: (id, controllers) => edit([{ op: "setClipControllers", id, controllers }]),
+    onLoop: (id, loopBeats) => edit([{ op: "setClip", id, loopBeats }]),
+    onTransform: (name2, options, { indices = null } = {}) => {
+      let changes;
+      try {
+        changes = describeNoteTransform(ctx2.dispatcher.project, pianoRoll.clipId, name2, options, { indices });
+      } catch (error2) {
+        log2(error2.message, "error");
+        return error2.message;
+      }
+      const result = edit(changes);
+      return result.ok ? void 0 : result.message;
     },
-    { heading: "From a template", actions: templates.map((name2) => ({ label: name2, run: () => run.template(name2) })) },
-    { heading: "Open a saved piece", actions: [{ label: "Choose a file", run: () => run.open() }] }
-  ];
-  return groups.filter((group) => group.actions.length > 0);
+    // A rhythm laid into the open clip: one edit, so one undo. Returns the reason if it was refused.
+    onEuclid: (id, options) => {
+      let changes;
+      try {
+        changes = describeEuclidean(ctx2.dispatcher.project, id, options);
+      } catch (error2) {
+        return error2.message;
+      }
+      const result = edit(changes);
+      return result.ok ? void 0 : result.message;
+    },
+    onClose: () => {
+      const id = pianoRoll.clipId;
+      pianoRoll.hide();
+      ctx2.selection.clear();
+      ctx2.dock.update();
+      document2.getElementById(`clip-${id}`)?.focus();
+    }
+  });
+  function showInRoll(id) {
+    const { project } = ctx2.dispatcher;
+    const clip = project.clip(id);
+    if (!clip || clip.kind !== "midi") return;
+    const track2 = project.tracks.find((t) => t.id === clip.track);
+    pianoRoll.show(clip, { beatsPerBar: project.transport.beatsPerBar, label: ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2)) });
+    pianoRoll.element.scrollIntoView?.({ block: "nearest" });
+  }
+  return { pianoRoll, showInRoll };
+}
+
+// web/app/ArrangementAutomation.js
+function automationLanes(project, track2, profileOf) {
+  const nodeIds = new Set(project.nodes.filter((n2) => n2.track === track2.id).map((n2) => n2.id));
+  const bars = barsOf(project.transport);
+  return project.envelopes.filter((e) => e.target.node !== void 0 && nodeIds.has(e.target.node)).flatMap((envelope) => {
+    const node = project.node(envelope.target.node);
+    const profile = profileOf(node.id);
+    const port = profile?.ports?.find((p) => p.symbol === envelope.target.symbol);
+    if (!port || !(port.maximum > port.minimum)) return [];
+    return [{
+      id: envelope.id,
+      label: `${node.label ?? profile.label ?? node.id}, ${port.name || port.symbol}`,
+      min: port.minimum,
+      max: port.maximum,
+      start: node.settings.get(port.symbol) ?? port.defaultValue,
+      points: envelope.points,
+      speak: (value2) => spokenValue(port, value2),
+      where: (beat) => barBeat(beat, bars)
+    }];
+  });
+}
+function masterLanes(project) {
+  if (!project) return { list: [], available: [] };
+  const bars = barsOf(project.transport);
+  const kinds = {
+    masterGain: { label: "Master level", min: 0, max: 2, start: project.master.gain, speak: (v) => v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : "silent" },
+    tempo: { label: "Tempo", min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: (v) => `${Math.round(v)} beats a minute` },
+    masterPan: { label: "Master pan", min: -1, max: 1, start: project.master.pan, speak: (v) => v === 0 ? "centre" : `${Math.abs(v).toFixed(2)} ${v < 0 ? "left" : "right"}` }
+  };
+  const has = new Set(project.envelopes.map((e) => e.target.kind).filter(Boolean));
+  return {
+    list: project.envelopes.filter((e) => kinds[e.target.kind]).map((e) => ({
+      id: e.id,
+      ...kinds[e.target.kind],
+      points: e.points,
+      where: (beat) => barBeat(beat, bars)
+    })),
+    available: Object.entries(kinds).filter(([kind]) => !has.has(kind)).map(([kind, k]) => ({ kind, label: k.label }))
+  };
 }
 
 // web/app/Arrangement.js
@@ -42038,110 +42315,11 @@ function createArrangement(ctx2) {
   }
   ctx2.selection.subscribe(drawClipActions);
   let clipboard = null;
-  function automationLanes(project, track2) {
-    const nodeIds = new Set(project.nodes.filter((n2) => n2.track === track2.id).map((n2) => n2.id));
-    const bars = barsOf(project.transport);
-    return project.envelopes.filter((e) => e.target.node !== void 0 && nodeIds.has(e.target.node)).flatMap((envelope) => {
-      const node = project.node(envelope.target.node);
-      const profile = ctx2.dispatcher.engineNode(node.id)?.profile;
-      const port = profile?.ports?.find((p) => p.symbol === envelope.target.symbol);
-      if (!port || !(port.maximum > port.minimum)) return [];
-      return [{
-        id: envelope.id,
-        label: `${node.label ?? profile.label ?? node.id}, ${port.name || port.symbol}`,
-        min: port.minimum,
-        max: port.maximum,
-        start: node.settings.get(port.symbol) ?? port.defaultValue,
-        points: envelope.points,
-        speak: (value2) => spokenValue(port, value2),
-        where: (beat) => barBeat(beat, bars)
-      }];
-    });
-  }
-  function masterLanes(project) {
-    if (!project) return { list: [], available: [] };
-    const bars = barsOf(project.transport);
-    const kinds = {
-      masterGain: { label: "Master level", min: 0, max: 2, start: project.master.gain, speak: (v) => v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : "silent" },
-      tempo: { label: "Tempo", min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: (v) => `${Math.round(v)} beats a minute` },
-      masterPan: { label: "Master pan", min: -1, max: 1, start: project.master.pan, speak: (v) => v === 0 ? "centre" : `${Math.abs(v).toFixed(2)} ${v < 0 ? "left" : "right"}` }
-    };
-    const has = new Set(project.envelopes.map((e) => e.target.kind).filter(Boolean));
-    return {
-      list: project.envelopes.filter((e) => kinds[e.target.kind]).map((e) => ({
-        id: e.id,
-        ...kinds[e.target.kind],
-        points: e.points,
-        where: (beat) => barBeat(beat, bars)
-      })),
-      available: Object.entries(kinds).filter(([kind]) => !has.has(kind)).map(([kind, k]) => ({ kind, label: k.label }))
-    };
-  }
   const playheadBeat = () => timeline.view.snap(ctx2.transport.position().beat, barsOf(ctx2.dispatcher.project.transport));
-  function audition(pitch, velocity) {
-    const { dispatcher, engine } = ctx2;
-    const clip = dispatcher?.project.clip(pianoRoll.clipId);
-    const nodeId = clip && dispatcher.project.track(clip.track)?.midiInput;
-    if (!nodeId || !engine) return;
-    const { currentTime, sampleRate } = engine.context;
-    const frame = Math.round(currentTime * sampleRate);
-    dispatcher.sendEvents(nodeId, [
-      { frame, bytes: Uint8Array.from([144, pitch, velocity]) },
-      { frame: frame + Math.round(0.25 * sampleRate), bytes: Uint8Array.from([128, pitch, 0]) }
-    ]);
-  }
-  const pianoRoll = createPianoRoll(document2, {
-    // A note drawn past the clip's end brings the clip's new length with it,
-    // and both go as one edit, so one undo takes back both.
-    onChange: (id, notes, { lengthBeats } = {}) => edit([
-      ...lengthBeats === void 0 ? [] : [{ op: "setClip", id, lengthBeats }],
-      { op: "setClipNotes", id, notes }
-    ]),
-    onAudition: audition,
-    // The events of a clip replace as one edit, like its notes.
-    onControllers: (id, controllers) => edit([{ op: "setClipControllers", id, controllers }]),
-    onLoop: (id, loopBeats) => edit([{ op: "setClip", id, loopBeats }]),
-    onTransform: (name2, options, { indices = null } = {}) => {
-      let changes;
-      try {
-        changes = describeNoteTransform(ctx2.dispatcher.project, pianoRoll.clipId, name2, options, { indices });
-      } catch (error2) {
-        log2(error2.message, "error");
-        return error2.message;
-      }
-      const result = edit(changes);
-      return result.ok ? void 0 : result.message;
-    },
-    // A rhythm laid into the open clip: one edit, so one undo. Returns the reason if it was refused.
-    onEuclid: (id, options) => {
-      let changes;
-      try {
-        changes = describeEuclidean(ctx2.dispatcher.project, id, options);
-      } catch (error2) {
-        return error2.message;
-      }
-      const result = edit(changes);
-      return result.ok ? void 0 : result.message;
-    },
-    onClose: () => {
-      const id = pianoRoll.clipId;
-      pianoRoll.hide();
-      ctx2.selection.clear();
-      ctx2.dock.update();
-      document2.getElementById(`clip-${id}`)?.focus();
-    }
-  });
+  const { pianoRoll, showInRoll } = createArrangementRoll(ctx2, edit);
   function openClip(id) {
     ctx2.selection.set("clip", [id]);
     ctx2.dock.update();
-  }
-  function showInRoll(id) {
-    const { project } = ctx2.dispatcher;
-    const clip = project.clip(id);
-    if (!clip || clip.kind !== "midi") return;
-    const track2 = project.tracks.find((t) => t.id === clip.track);
-    pianoRoll.show(clip, { beatsPerBar: project.transport.beatsPerBar, label: ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2)) });
-    pianoRoll.element.scrollIntoView?.({ block: "nearest" });
   }
   function draw2(tracks, labelOfTrack) {
     const project = ctx2.dispatcher?.project;
@@ -42179,7 +42357,7 @@ function createArrangement(ctx2) {
         })
       },
       layoutFor: (track2) => project.trackLayout(track2.id),
-      lanesFor: (track2) => automationLanes(project, track2),
+      lanesFor: (track2) => automationLanes(project, track2, (id) => ctx2.dispatcher.engineNode(id)?.profile),
       masterFor: () => masterLanes(project),
       colorFor: (clip) => project.clipColor(clip.id),
       chainFor: (track2) => describeChain(project, track2.id, {
@@ -45996,9 +46174,10 @@ function createSessions(ctx2) {
   const progress = createLoadProgress(document2);
   let openPresetByLabel = () => Promise.resolve();
   let listedPresets = [];
-  async function pack({ recorded = true } = {}) {
+  async function pack({ recorded = true, expectedRevision } = {}) {
     const { dispatcher, media } = ctx2;
     const states = await Promise.all(dispatcher.project.nodes.map(async (node) => [node.id, await dispatcher.getNodeState(node.id)]));
+    checkRevision(dispatcher, expectedRevision);
     const keepStates = () => {
       for (const [id, state] of states) {
         if (state !== null) dispatcher.apply([{ op: "setNodeState", node: id, state: encodeState(state) }]);
@@ -46023,13 +46202,14 @@ function createSessions(ctx2) {
       audioFiles: held.length
     };
   }
-  async function saveSession() {
+  async function saveSession({ expectedRevision, fromAgent = false } = {}) {
     const { dispatcher } = ctx2;
     if (!dispatcher) {
       log2("nothing to save yet", "error");
       return;
     }
-    const packed = await pack();
+    checkRevision(dispatcher, expectedRevision);
+    const packed = await pack({ recorded: !fromAgent, expectedRevision });
     const blob = new Blob([packed.bytes], { type: packed.kind === "turtle" ? "text/turtle" : "application/zip" });
     const url = URL.createObjectURL(blob);
     const link = document2.createElement("a");
@@ -46037,27 +46217,45 @@ function createSessions(ctx2) {
     link.download = packed.kind === "turtle" ? "session.ttl" : "session.zip";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1e4);
-    ctx2.recovery?.saved();
+    if (!fromAgent) ctx2.recovery?.saved();
     log2(packed.kind === "turtle" ? `saved ${packed.nodes} nodes as Turtle` : `saved ${packed.nodes} nodes, ${packed.audioFiles} audio file(s) and the editor layout as a zip`, "ok");
+    return { name: link.download, kind: packed.kind, nodes: packed.nodes, audioFiles: packed.audioFiles };
   }
-  async function openBytes(bytes) {
-    if (bytes[0] === 80 && bytes[1] === 75) {
-      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes));
-      await openSession(turtle, document2.baseURI, { files: media, editor, scripts });
-    } else {
-      await openSession(new TextDecoder().decode(bytes));
+  function checkRevision(dispatcher, expectedRevision) {
+    if (expectedRevision !== void 0 && expectedRevision !== dispatcher.project.revision) {
+      throw new Error("Stale project revision");
     }
   }
-  async function openSession(text, base = document2.baseURI, { files = /* @__PURE__ */ new Map(), editor = null, scripts = null } = {}) {
+  async function openBytes(bytes, { expectedRevision, storedOnly = false } = {}) {
+    if (bytes[0] === 80 && bytes[1] === 75) {
+      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes, { storedOnly }));
+      return openSession(turtle, document2.baseURI, { files: media, editor, scripts, expectedRevision });
+    } else {
+      return openSession(new TextDecoder().decode(bytes), document2.baseURI, { expectedRevision });
+    }
+  }
+  let opening = false;
+  async function openSession(...args) {
+    if (opening) throw new Error("A project is already opening");
+    opening = true;
+    try {
+      return await loadSession(...args);
+    } finally {
+      opening = false;
+    }
+  }
+  async function loadSession(text, base = document2.baseURI, { files = /* @__PURE__ */ new Map(), editor = null, scripts = null, expectedRevision } = {}) {
     const d = await ctx2.runtime.ensureRunning();
     const parsed = await parseText(text, base);
     let read;
     try {
       read = readProject(parsed);
     } catch (error2) {
+      if (expectedRevision !== void 0) throw error2;
       log2(error2.message, "error");
       return;
     }
+    checkRevision(d, expectedRevision);
     ctx2.media.rebase(read.iri);
     for (const [name2, bytes] of files) {
       ctx2.media.put(new URL(name2, ctx2.media.base).href, bytes);
@@ -46084,7 +46282,7 @@ function createSessions(ctx2) {
     }
     for (const message of opened.errors) log2(message, "error");
     progress.finished(opened);
-    if (!opened.ok) return;
+    if (!opened.ok) return opened;
     try {
       let layout = { positions: /* @__PURE__ */ new Map(), tracks: /* @__PURE__ */ new Map() };
       if (editor !== null) {
@@ -46633,6 +46831,11 @@ function connectBridge({ url, token, surface, EventSource, fetch: fetch2, onStat
   source.addEventListener("hello", () => {
     open = true;
     onState("connected");
+  });
+  source.addEventListener("superseded", () => {
+    source.close();
+    open = false;
+    onState("closed", "Another Jiggy tab paired with the bridge.");
   });
   source.addEventListener("call", async (event) => {
     let call;

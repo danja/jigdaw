@@ -1,5 +1,5 @@
 // tests/mcp/tools.test.js
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { createTools } from '../../src/mcp/tools.js'
 import { registerTools } from '../../src/mcp/adapter.js'
 import { OpDispatcher } from '../../src/ops/OpDispatcher.js'
@@ -65,6 +65,22 @@ describe('status', () => {
     const result = await call('status')
     expect(result.compiles).toBe(false)
     expect(result.problems[0]).toContain('feedback loop')
+  })
+})
+
+describe('revision_wait', () => {
+  it('returns the current cursor on timeout and detects a different studio with the same revision', async () => {
+    const { sessionId, revision } = await call('status')
+    vi.useFakeTimers()
+    try {
+      const waiting = call('revision_wait', { sessionId, revision })
+      await vi.advanceTimersByTimeAsync(10000)
+      expect(await waiting).toEqual({ ok: true, sessionId, revision, changed: false })
+    } finally { vi.useRealTimers() }
+    const other = createTools({ dispatcher: new OpDispatcher() }).find(tool => tool.name === 'revision_wait')
+    const replacement = await other.handler({ sessionId, revision })
+    expect(replacement).toMatchObject({ ok: true, revision, changed: true })
+    expect(replacement.sessionId).not.toBe(sessionId)
   })
 })
 

@@ -86,7 +86,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         onlyTrack,
         directTrack,
         preFader,
-        captureModuleUrl: preFader ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
+        captureModuleUrl: preFader || comparison ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
         captureRange,
         onWaveform,
         audition: !comparison && ctx.engine.inputTrackIds().length === 0,
@@ -101,6 +101,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       if (!range) return result
       const start = timing.secondsAtBeat(range.fromBeat)
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds
+      if (comparison && captureRange) return { ...result, seconds: end - start }
       return { ...result, buffer: from(result.buffer, start, end), seconds: end - start }
     } finally {
       busy = false
@@ -191,11 +192,12 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * Every track that makes sound, rendered alone, as one WAV each in a zip: the tracks as they leave their faders,
    * the master not applied, so the stems can be mixed again elsewhere. A track that is silent is left out.
    */
-  async function exportStems () {
+  async function exportStems ({ expectedRevision } = {}) {
     if (stemming || busy || editing) throw new Error('a render is already running')
     stemming = true
     try {
       const d = await ctx.runtime.ensureRunning()
+      if (expectedRevision !== undefined && expectedRevision !== d.project.revision) throw new Error('Stale project revision')
       const range = loopRange(d.project)
       const makers = d.project.tracks.filter(track => d.project.nodes.some(n => n.track === track.id && (d.engineNode(n.id)?.profile?.audioOutputs ?? 0) > 0) ||
         d.project.clips.some(c => c.track === track.id && c.kind === 'audio'))
@@ -205,7 +207,8 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       for (const [index, track] of makers.entries()) {
         const label = ctx.rack.trackLabel(track, d.project.tracks.indexOf(track))
         log(`stem ${index + 1} of ${makers.length}: ${label}`)
-        const { buffer } = await render({ onlyTrack: track.id, announce: false, range, snapshot })
+        const { buffer, errors } = await render({ onlyTrack: track.id, announce: false, range, snapshot })
+        if (errors.length) throw new Error(`${label}: ${errors.join('. ')}`)
         const peak = Math.max(...[0, 1].map(c => buffer.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
         if (peak < 1e-5) { log(`${label} made no sound, so it is left out`); continue }
         entries.push({ name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`, bytes: wavOf(buffer) })
@@ -215,7 +218,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       const name = `${baseName()}-stems.zip`
       download(zip, name, 'application/zip')
       log(`exported ${name}, ${entries.length} stem${entries.length === 1 ? '' : 's'}, ${(zip.byteLength / 1048576).toFixed(1)} MB`, 'ok')
-      return { name, entries: entries.map(e => e.name) }
+      return { name, entries: entries.map(e => e.name), revision: snapshot.revision }
     } finally {
       stemming = false
     }

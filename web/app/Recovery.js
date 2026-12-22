@@ -38,7 +38,9 @@ export function createRecoveryCopy (ctx) {
   /** Keep a copy now if the session has changed since the last one. Quiet when there is nothing to keep. */
   async function snapshot () {
     const d = ctx.dispatcher
-    if (busy || offering || document.documentElement?.dataset?.opening || !d || d.project.nodes.length === 0 || d.project.revision === lastRevision) return
+    if (busy || offering || document.documentElement?.dataset?.opening || !d || d.project.revision === lastRevision) return
+    const { nodes, tracks } = d.project
+    if (!nodes.length && !tracks.length) return
     busy = true
     try {
       const packed = await ctx.sessions.pack({ recorded: false })

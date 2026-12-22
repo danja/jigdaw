@@ -269,9 +269,68 @@ curling through a real nginx rather than by reading the configuration.
 
 ## The app as a zip
 
+`npm run build:desktop` packages the app with the Node executable used to build it and
+the production dependencies from `npm ci`. Build with an official Node distribution
+that includes its licence file. Run `npm run build:web` first so the archive contains
+the current browser assets. The output is `dist/jiggy-<platform>-<architecture>.zip`.
+
+Extract the archive for your platform and run `Jiggy` on Linux or macOS, or `Jiggy.cmd`
+on Windows. No npm install is required. The same `--bridge` and `--no-open` options
+work with these launchers. CI builds and tests the extracted packages for Linux x64,
+macOS arm64 and Windows x64, then attaches them to tagged releases.
+
+### Recover after a browser crash
+
+Reopen Jiggy in the same browser profile at the same address and port. The studio
+offers the last recovery copy kept in that browser, including audio stored with the
+session. The default autosave interval is 30 seconds. Save the recovered session to
+a file when it is open. If you use HTTP MCP, pair the new tab before sending more edits.
+
+Run `npm run check:desktop-recovery` with the bridge port free and Chrome available
+(`CHROME_BIN` can point to its executable). The check records audio, waits for autosave,
+crashes the renderer and checks the recovered audio through the re-paired bridge.
+
+### Enable or disable Freesound search
+
+Freesound is off by default. To enable it, run the [Freesound MCP server](https://github.com/danja/freesound-mcp-server)
+on loopback with Streamable HTTP. Configure the API key only for that server. Jiggy
+needs its local endpoint in `JIGGY_FREESOUND_MCP_URL`, for example
+`http://127.0.0.1:8000/mcp`.
+
+Start the standalone bridge with `npm run mcp-bridge -- --freesound` or run the desktop
+launcher with `--bridge --freesound`. This adds `freesound_search` to the HTTP MCP tool
+list for that run. It sends search text to the configured service and returns CC0 and
+CC BY results with credits and preview links. Jiggy does not start the service or
+collect its API key.
+
+To disable it, stop the running bridge or launcher with Ctrl+C and restart without
+`--freesound`. The endpoint setting can stay in place. Stop the separate Freesound
+server as well if you no longer need it.
+
+### Replace a desktop installation
+
+Save open sessions to files, stop the old launcher and extract the replacement
+archive into a separate directory. Start it with the same port and browser profile.
+Those settings keep the browser's recovery copy available and preserve the origin
+of plugin IRIs saved from the bundled catalogue. Keep old plugin directories available
+at their saved paths if a replacement archive drops them.
+
+On a test machine, run `npm run check:desktop-upgrade -- OLD_DIRECTORY NEW_DIRECTORY`
+with Chrome available and the bridge port free. The check creates a fresh browser
+profile, records audio and loads a bundled plugin from the old installation, then
+replaces the server on the same origin. It checks that the new installation restores
+the recording and instantiates the plugin from its saved IRI.
+
+### Package for an existing Node installation
+
 `npm run build:app` writes `dist/jiggy.zip`: the page, the plugins it loads (each profile and the files it names, no sources or
-build output), `src/`, the shapes and examples the page fetches, and `bin/serve.js` with a trimmed `package.json`. It leaves out the
-tests, the documentation and the plugin gallery. Unzip it, run `npm install --omit=dev` and `npm start`, and it serves on
-`127.0.0.1:8748` as the repository does. The same command runs in `.github/workflows/app-zip.yml`, which keeps the zip as a workflow
+build output), `src/`, the shapes and examples the page fetches, and the local launcher and server. It leaves out the
+tests, the documentation and the plugin gallery. With Node installed, unzip it and run `npm install --omit=dev`
+and `npm start`. Jiggy opens the studio at `127.0.0.1:8748` in the default browser. A second launch reuses
+the server at the same port. Use `PORT` to change the port, `npm start -- --no-open` to print the URL,
+and Ctrl+C in the original terminal to stop the server. Use `npm start -- --bridge` on the first launch
+to start the HTTP MCP bridge. Paste the printed pairing token into the studio's Agent bridge panel.
+
+The build command also runs in `.github/workflows/app-zip.yml`, which keeps the zip as a workflow
 artifact on every push to `main` and attaches it to the release when a tag beginning with `v` is pushed. `tests/bin/package-app.test.js`
 starts the server from the staged folder and asks for everything the page precaches, which is what notices a file left out.

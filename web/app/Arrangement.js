@@ -6,10 +6,7 @@
 // the next 'changed'.
 import { tempoMap } from '../../src/model/ProjectRules.js'
 import { barsOf } from '../../src/model/Bars.js'
-import { createTimeline, barBeat } from '../../src/ui/Timeline.js'
-import { createPianoRoll } from '../../src/ui/PianoRoll.js'
-import { describeNoteTransform } from '../../src/model/NoteTransform.js'
-import { describeEuclidean } from '../../src/model/Euclidean.js'
+import { createTimeline } from '../../src/ui/Timeline.js'
 import { LANE_SIZES } from '../../src/model/EditorState.js'
 import { DEFAULT_GRID } from '../../src/ui/TimeView.js'
 import { preserveFocus } from '../../src/ui/Focus.js'
@@ -17,13 +14,15 @@ import { trackKind } from '../../src/model/TrackKind.js'
 import { mixable } from '../../src/ui/Mixer.js'
 import { describeChain } from '../../src/ui/ChainModel.js'
 import { describeRouting } from '../../src/ui/SendsModel.js'
-import { spokenValue } from '../../src/ui/Panel.js'
 import { createClipActions } from '../../src/ui/ClipActions.js'
 import { duplicateTrack } from '../../src/ops/DuplicateTrack.js'
 import { describeStart } from '../../src/ui/StartScreen.js'
 import { repeatClip } from '../../src/model/ClipLoop.js'
 import { chainSwapChanges } from '../../src/ops/ChainReorder.js'
 import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
+
+import { createArrangementRoll } from './ArrangementRoll.js'
+import { automationLanes, masterLanes } from './ArrangementAutomation.js'
 
 export function createArrangement (ctx) {
   const { document, $, log } = ctx
@@ -284,117 +283,15 @@ export function createArrangement (ctx) {
   // What Ctrl+C took: plain data, kept here so it outlasts the clips and an undo.
   let clipboard = null
 
-  /** The automation lanes of a track: an envelope on each parameter of each plugin on it, named and ranged from the profile. */
-  function automationLanes (project, track) {
-    const nodeIds = new Set(project.nodes.filter(n => n.track === track.id).map(n => n.id))
-    const bars = barsOf(project.transport)
-    return project.envelopes.filter(e => e.target.node !== undefined && nodeIds.has(e.target.node)).flatMap(envelope => {
-      const node = project.node(envelope.target.node)
-      const profile = ctx.dispatcher.engineNode(node.id)?.profile
-      const port = profile?.ports?.find(p => p.symbol === envelope.target.symbol)
-      // A plugin that has not loaded, or no longer has the parameter, cannot be drawn against a range.
-      if (!port || !(port.maximum > port.minimum)) return []
-      return [{
-        id: envelope.id,
-        label: `${node.label ?? profile.label ?? node.id}, ${port.name || port.symbol}`,
-        min: port.minimum,
-        max: port.maximum,
-        start: node.settings.get(port.symbol) ?? port.defaultValue,
-        points: envelope.points,
-        speak: value => spokenValue(port, value),
-        where: beat => barBeat(beat, bars)
-      }]
-    })
-  }
-
-  /** The master's and the tempo's automation: a lane for each that has an envelope, and what may still be added. */
-  function masterLanes (project) {
-    if (!project) return { list: [], available: [] }
-    const bars = barsOf(project.transport)
-    const kinds = {
-      masterGain: { label: 'Master level', min: 0, max: 2, start: project.master.gain, speak: v => (v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : 'silent') },
-      tempo: { label: 'Tempo', min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: v => `${Math.round(v)} beats a minute` },
-      masterPan: { label: 'Master pan', min: -1, max: 1, start: project.master.pan, speak: v => (v === 0 ? 'centre' : `${Math.abs(v).toFixed(2)} ${v < 0 ? 'left' : 'right'}`) }
-    }
-    const has = new Set(project.envelopes.map(e => e.target.kind).filter(Boolean))
-    return {
-      list: project.envelopes.filter(e => kinds[e.target.kind]).map(e => ({
-        id: e.id, ...kinds[e.target.kind], points: e.points, where: beat => barBeat(beat, bars)
-      })),
-      available: Object.entries(kinds).filter(([kind]) => !has.has(kind)).map(([kind, k]) => ({ kind, label: k.label }))
-    }
-  }
-
   /** The playhead's beat, on the grid the timeline is set to (or exactly, with snapping off). */
   const playheadBeat = () => timeline.view.snap(ctx.transport.position().beat, barsOf(ctx.dispatcher.project.transport))
 
-  /**
-   * Sound a note through the open clip's track, as it is placed or chosen: a
-   * quarter of a second, at the stream position the clock has reached. Into
-   * the track's MIDI input, where the clip itself plays, and into nothing on a
-   * track without one, which is also what the clip would do.
-   */
-  function audition (pitch, velocity) {
-    const { dispatcher, engine } = ctx
-    const clip = dispatcher?.project.clip(pianoRoll.clipId)
-    const nodeId = clip && dispatcher.project.track(clip.track)?.midiInput
-    if (!nodeId || !engine) return
-    const { currentTime, sampleRate } = engine.context
-    const frame = Math.round(currentTime * sampleRate)
-    dispatcher.sendEvents(nodeId, [
-      { frame, bytes: Uint8Array.from([0x90, pitch, velocity]) },
-      { frame: frame + Math.round(0.25 * sampleRate), bytes: Uint8Array.from([0x80, pitch, 0]) }
-    ])
-  }
-
-  const pianoRoll = createPianoRoll(document, {
-    // A note drawn past the clip's end brings the clip's new length with it,
-    // and both go as one edit, so one undo takes back both.
-    onChange: (id, notes, { lengthBeats } = {}) => edit([
-      ...(lengthBeats === undefined ? [] : [{ op: 'setClip', id, lengthBeats }]),
-      { op: 'setClipNotes', id, notes }
-    ]),
-    onAudition: audition,
-    // The events of a clip replace as one edit, like its notes.
-    onControllers: (id, controllers) => edit([{ op: 'setClipControllers', id, controllers }]),
-    onLoop: (id, loopBeats) => edit([{ op: 'setClip', id, loopBeats }]),
-    onTransform: (name, options, { indices = null } = {}) => {
-      let changes
-      try { changes = describeNoteTransform(ctx.dispatcher.project, pianoRoll.clipId, name, options, { indices }) } catch (error) { log(error.message, 'error'); return error.message }
-      const result = edit(changes)
-      return result.ok ? undefined : result.message
-    },
-    // A rhythm laid into the open clip: one edit, so one undo. Returns the reason if it was refused.
-    onEuclid: (id, options) => {
-      let changes
-      try { changes = describeEuclidean(ctx.dispatcher.project, id, options) } catch (error) { return error.message }
-      const result = edit(changes)
-      return result.ok ? undefined : result.message
-    },
-    onClose: () => {
-      const id = pianoRoll.clipId
-      pianoRoll.hide()
-      ctx.selection.clear()
-      ctx.dock.update()
-      document.getElementById(`clip-${id}`)?.focus()
-    }
-  })
+  const { pianoRoll, showInRoll } = createArrangementRoll(ctx, edit)
 
   /** Select a clip and let the dock show it. */
   function openClip (id) {
     ctx.selection.set('clip', [id])
     ctx.dock.update()
-  }
-
-  /** A clip's notes, in the piano roll, for a person to edit. */
-  function showInRoll (id) {
-    const { project } = ctx.dispatcher
-    const clip = project.clip(id)
-    if (!clip || clip.kind !== 'midi') return
-    const track = project.tracks.find(t => t.id === clip.track)
-    pianoRoll.show(clip, { beatsPerBar: project.transport.beatsPerBar, label: ctx.rack.trackLabel(track, project.tracks.indexOf(track)) })
-    // The dock sits below the timeline, off screen on a short window, so opening the roll looked like nothing happened.
-    pianoRoll.element.scrollIntoView?.({ block: 'nearest' })
   }
 
   /**
@@ -438,7 +335,7 @@ export function createArrangement (ctx) {
         })
       },
       layoutFor: track => project.trackLayout(track.id),
-      lanesFor: track => automationLanes(project, track),
+      lanesFor: track => automationLanes(project, track, id => ctx.dispatcher.engineNode(id)?.profile),
       masterFor: () => masterLanes(project),
       colorFor: clip => project.clipColor(clip.id),
       chainFor: track => describeChain(project, track.id, {

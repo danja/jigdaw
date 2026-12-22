@@ -5,6 +5,7 @@
 // `withChrome` hands the check one page and an `evaluate` that runs a script in it; a check that cannot run, because there
 // is no Chrome, says so with exit 3 and has checked nothing.
 import { spawn } from 'node:child_process'
+import { once } from 'node:events'
 import { existsSync } from 'node:fs'
 import { mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -59,7 +60,7 @@ export function connect (url) {
  * `evaluate(expression, { gesture })` runs a script in the page and returns its value, awaiting a promise; `gesture: true`
  * counts as a click for the browser, which audio needs.
  */
-export async function withChrome (check, { flags = [] } = {}) {
+export async function withChrome (check, { flags = [], desktop = false } = {}) {
   const chrome = chromePath()
   if (!existsSync(chrome)) return { code: 3, lines: [`no Chrome at ${chrome}; set CHROME_BIN. Nothing was checked.`] }
   let server = null
@@ -67,9 +68,29 @@ export async function withChrome (check, { flags = [] } = {}) {
   let profile = null
   try {
     const port = await freePort()
-    server = spawn(process.execPath, [join(root, 'bin/serve.js')], { env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore' })
     const base = `http://127.0.0.1:${port}`
-    await waitFor('the dev server', async () => (await fetch(`${base}/`)).ok)
+    async function startServer (installation) {
+      const entry = desktop || installation ? ['bin/desktop.js', '--no-open'] : ['bin/serve.js']
+      const executable = installation
+        ? resolve(installation, 'runtime', process.platform === 'win32' ? 'node.exe' : 'node')
+        : process.execPath
+      server = spawn(executable, [resolve(installation ?? root, entry[0]), ...entry.slice(1)], {
+        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore'
+      })
+      await Promise.race([
+        once(server, 'exit').then(([code]) => { throw new Error(`Jiggy server exited with code ${code}`) }),
+        waitFor('the Jiggy server', async () => (await fetch(`${base}/`)).ok)
+      ])
+    }
+
+    async function replaceServer (installation) {
+      const exited = once(server, 'exit')
+      server.kill()
+      await exited
+      await startServer(installation)
+    }
+
+    await startServer(desktop === true || !desktop ? null : desktop)
 
     profile = await mkdtemp(join(tmpdir(), 'jig-chrome-'))
     browser = spawn(chrome, ['--headless=new', '--no-sandbox', '--disable-gpu', ...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' })
@@ -79,15 +100,18 @@ export async function withChrome (check, { flags = [] } = {}) {
     })
     const client = connect(endpoint)
     await client.opened
-    const { targetId } = await client.send('Target.createTarget', { url: 'about:blank' })
-    const { sessionId } = await client.send('Target.attachToTarget', { targetId, flatten: true })
-    await client.send('Page.enable', {}, sessionId)
-    const evaluate = async (expression, { gesture = false } = {}) => {
-      const { result, exceptionDetails } = await client.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: gesture }, sessionId)
-      if (exceptionDetails) throw new Error(`page script failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`)
-      return result.value
+    async function openTab () {
+      const { targetId } = await client.send('Target.createTarget', { url: 'about:blank' })
+      const { sessionId } = await client.send('Target.attachToTarget', { targetId, flatten: true })
+      await client.send('Page.enable', {}, sessionId)
+      const evaluate = async (expression, { gesture = false } = {}) => {
+        const { result, exceptionDetails } = await client.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: gesture }, sessionId)
+        if (exceptionDetails) throw new Error(`page script failed: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`)
+        return result.value
+      }
+      return { session: sessionId, evaluate }
     }
-    try { return await check({ base, send: client.send, session: sessionId, evaluate }) } finally { client.close() }
+    try { return await check({ base, send: client.send, openTab, replaceServer, ...await openTab() }) } finally { client.close() }
   } catch (error) {
     return { code: 1, lines: [`the check could not run: ${error.message}`] }
   } finally {

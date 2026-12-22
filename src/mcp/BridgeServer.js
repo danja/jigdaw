@@ -29,6 +29,8 @@ import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import { createTools } from './tools.js'
+import { freesoundSearchTool } from './FreesoundService.js'
+import { freesoundPreviewTool } from './FreesoundPreview.js'
 
 export const MCP_PATH = '/mcp'
 export const TAB_PATH = '/tab'
@@ -82,11 +84,32 @@ function toolList () {
  *   configuration; a plugin load can take seconds.
  * - `token`: for a test. Otherwise one is made, and `token` reports it.
  */
-export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString('base64url'), log = () => {} }) {
+export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString('base64url'), log = () => {}, freesoundEndpoint = null }) {
   if (!Number.isInteger(callTimeoutMs) || callTimeoutMs < 1) throw new Error('createBridge needs callTimeoutMs, from configuration')
   const tools = toolList()
+  const service = freesoundEndpoint ? freesoundSearchTool(freesoundEndpoint, { timeoutMs: callTimeoutMs }) : null
+  let sounds = new Map()
+  const preview = freesoundPreviewTool(id => sounds.get(id), callTab)
+  const advertised = service ? [...tools, ...[service, preview].map(({ name, description, inputSchema }) => ({
+    name, description, inputSchema
+  }))] : tools
   let tab = null // { response, origin }
-  const waiting = new Map() // call id -> { resolve, timer }
+  const waiting = new Map() // call id -> { resolve, timer, page, name }
+
+  function disconnect (page) {
+    if (tab !== page) return
+    tab = null
+    for (const [id, pending] of waiting) {
+      if (pending.page !== page) continue
+      clearTimeout(pending.timer)
+      waiting.delete(id)
+      pending.resolve({
+        ok: false,
+        error: `The Jiggy page disconnected during ${pending.name}. Its outcome is unknown. Re-pair and read status before retrying.`
+      })
+    }
+    log('page disconnected')
+  }
 
   /** Send a call down to the tab and wait for its answer. */
   function callTab (name, input) {
@@ -99,7 +122,7 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
         waiting.delete(id)
         resolve({ ok: false, error: `The Jiggy page did not answer ${name} within ${callTimeoutMs} ms.` })
       }, callTimeoutMs)
-      waiting.set(id, { resolve, timer })
+      waiting.set(id, { resolve, timer, page: tab, name })
       tab.response.write(`event: call\ndata: ${JSON.stringify({ id, name, input })}\n\n`)
     })
   }
@@ -107,9 +130,15 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
   /** A fresh MCP server per request: the state is the tab, not the protocol session. */
   function mcpServer () {
     const server = new Server({ name: 'jiggy', title: 'Jiggy', version: '0.1.0' }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
-    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools }))
-    server.setRequestHandler(CallToolRequestSchema, async request => {
+    server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: advertised }))
+    server.setRequestHandler(CallToolRequestSchema, async (request, { signal }) => {
       const { name, arguments: input = {} } = request.params
+      if (service && (service.name === name || preview.name === name)) {
+        const searching = service.name === name
+        const result = await (searching ? service : preview).handler(input, { signal })
+        if (searching && result.ok) sounds = new Map(result.sounds.map(sound => [sound.id, sound]))
+        return { isError: result.ok === false, content: [{ type: 'text', text: JSON.stringify(result) }] }
+      }
       if (!tools.some(t => t.name === name)) {
         return { isError: true, content: [{ type: 'text', text: `No such tool: ${name}` }] }
       }
@@ -154,7 +183,11 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
 
     if (url.pathname === TAB_PATH && request.method === 'GET') {
       if (!sameToken(url.searchParams.get('token'), token)) return refuse(response, 403, 'Wrong token.')
-      if (tab) tab.response.end()
+      if (tab) {
+        const previous = tab
+        disconnect(previous)
+        previous.response.end('event: superseded\ndata: {}\n\n')
+      }
       response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', ...corsFor(origin) })
       response.write(`event: hello\ndata: ${JSON.stringify({ tools: tools.length })}\n\n`)
       const mine = { response, origin }
@@ -163,7 +196,7 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
       const heartbeat = setInterval(() => response.write(': still here\n\n'), 15000)
       request.on('close', () => {
         clearInterval(heartbeat)
-        if (tab === mine) { tab = null; log('page disconnected') }
+        disconnect(mine)
       })
       return
     }
@@ -178,7 +211,7 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
       try { message = JSON.parse(body) } catch { return refuse(response, 400, 'Not JSON.') }
       if (!sameToken(message?.token, token)) return refuse(response, 403, 'Wrong token.')
       const pending = waiting.get(message.id)
-      if (pending) {
+      if (pending && pending.page === tab && pending.page.origin === origin) {
         clearTimeout(pending.timer)
         waiting.delete(message.id)
         pending.resolve(message.result)
@@ -209,8 +242,11 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
       })
     },
     close () {
-      tab?.response.end()
-      for (const { timer } of waiting.values()) clearTimeout(timer)
+      if (tab) {
+        const previous = tab
+        disconnect(previous)
+        previous.response.end()
+      }
       http.closeAllConnections?.()
       return new Promise(resolve => http.close(() => resolve()))
     }

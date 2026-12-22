@@ -52,10 +52,8 @@ export function createAudioComparison (ctx, dispatcher) {
     const timing = Transport.fromProject(project, sampleRate)
     const end = Math.round(timing.secondsAtBeat(toBeat) * sampleRate)
     const frames = end - Math.round(timing.secondsAtBeat(fromBeat) * sampleRate)
-    // The full lead-in is rendered, even when only a short passage is retained.
-    if (!Number.isSafeInteger(end) || end > 120 * sampleRate || !(frames > 0)) {
-      throw new Error('Choose at least one frame ending within the first 120 seconds')
-    }
+    if (!Number.isSafeInteger(end) || end > 600 * sampleRate) throw new Error('Choose an end within the first 600 seconds')
+    if (!(frames > 0) || frames > 120 * sampleRate) throw new Error('Choose a passage between one frame and 120 seconds long')
     const controller = new AbortController()
     const { signal } = controller
     pending = controller
@@ -84,8 +82,7 @@ export function createAudioComparison (ctx, dispatcher) {
         const master = measureStereo(buffer, 0)
         const track = measureStereo(buffer, 2)
         if (name === 'before') {
-          // Copy only the requested interval. A subarray would pin the entire lead-in.
-          reference = Array.from({ length: 4 }, (_, i) => buffer.getChannelData(i).slice())
+          reference = Array.from({ length: 4 }, (_, i) => buffer.getChannelData(i))
         }
         if (name === 'repeat') {
           variation = {

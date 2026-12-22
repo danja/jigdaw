@@ -83,3 +83,34 @@ class CaptureLayoutProcessor extends AudioWorkletProcessor {
 }
 
 registerProcessor('jigdaw-capture-layout', CaptureLayoutProcessor)
+
+class ComparisonCapture extends AudioWorkletProcessor {
+  constructor ({ processorOptions: { start, end } }) {
+    super()
+    this.start = start
+    this.end = end
+    this.channels = Array.from({ length: 4 }, () => new Float32Array(end - start))
+    this.transfer = this.channels.map(channel => channel.buffer)
+  }
+
+  process (inputs, outputs) {
+    if (!this.channels) return false
+    const first = Math.max(this.start, currentFrame)
+    const last = Math.min(this.end, currentFrame + outputs[0][0].length)
+    if (first >= last) return true
+    for (let channel = 0; channel < 4; channel++) {
+      const source = inputs[channel >> 1][channel & 1]
+      if (!source) continue
+      const target = this.channels[channel]
+      for (let frame = first; frame < last; frame++) target[frame - this.start] = source[frame - currentFrame]
+    }
+    if (last === this.end) {
+      this.port.postMessage(this.channels, this.transfer)
+      this.channels = null
+      return false
+    }
+    return true
+  }
+}
+
+registerProcessor('jigdaw-comparison-capture', ComparisonCapture)

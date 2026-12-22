@@ -114,7 +114,7 @@ async function inflate (bytes) {
  * an encrypted entry, a method other than stored or deflated, a name that
  * escapes, and an entry whose CRC does not match, each by name.
  */
-export async function readZip (input) {
+export async function readZip (input, { storedOnly = false } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input)
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   // The end record is the last thing in the file, before a comment of at most 64 KiB.
@@ -127,6 +127,7 @@ export async function readZip (input) {
   let at = view.getUint32(end + 16, true)
   const decoder = new TextDecoder()
   const files = new Map()
+  let storedBytes = 0
   for (let n = 0; n < count; n++) {
     if (view.getUint32(at, true) !== CENTRAL) throw new Error('not a zip: a central directory entry is damaged')
     const flags = view.getUint16(at + 8, true)
@@ -145,9 +146,14 @@ export async function readZip (input) {
     if (view.getUint32(localOffset, true) !== LOCAL) throw new Error(`${name}: its local header is damaged`)
     const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true)
     const raw = bytes.subarray(start, start + compressedSize)
+    if (storedOnly) {
+      storedBytes += compressedSize
+      if (storedBytes > bytes.length) throw new Error('Stored ZIP entries exceed the archive size')
+    }
     let data
     if (method === 0) data = raw.slice()
-    else if (method === 8) data = await inflate(raw)
+    else if (method === 8 && !storedOnly) data = await inflate(raw)
+    else if (storedOnly) throw new Error(`${name}: supply a ZIP saved by Jiggy or open the file in the studio`)
     else throw new Error(`${name} is compressed with method ${method}; only stored and deflated are read`)
     if (crc32(data) !== crc) throw new Error(`${name} is damaged: its checksum does not match`)
     files.set(name, data)

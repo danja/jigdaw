@@ -1,12 +1,12 @@
 // src/mcp/tools/audioTools.js
 import { ok, failed } from './Result.js'
 
-export function audioTools (comparison) {
+export function audioTools (comparison, exportStems) {
   return [
     {
       name: 'audio_compare',
       description: 'Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. ' +
-        'Measure trackId and master over a range ending within 120 seconds. Check variation before interpreting peak/RMS dB differences. ' +
+        'Measure trackId and master over up to 120 seconds ending within the first 600 seconds. Check variation before interpreting peak/RMS dB differences. ' +
         'Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.',
       inputSchema: {
         type: 'object',
@@ -51,6 +51,17 @@ export function audioTools (comparison) {
         try {
           comparison.audition(input)
           return ok({ action: input.action })
+        } catch (error) { return failed(error.message) }
+      }
+    },
+    {
+      name: 'audio_export_stems',
+      description: 'Render the studio tracks to a ZIP of WAV stems and request a download in the paired browser. Returns the filename, entry names and rendered revision.',
+      inputSchema: { type: 'object', properties: { expectedRevision: { type: 'integer' } } },
+      async handler ({ expectedRevision } = {}) {
+        if (!exportStems) return failed('Stem export requires the Jiggy studio')
+        try {
+          return ok(await exportStems({ expectedRevision }))
         } catch (error) { return failed(error.message) }
       }
     }

@@ -22882,6 +22882,54 @@ var Mixing = class {
   }
 };
 
+// src/engine/ProcessorMessages.js
+function subscribeToProcessor(entry, handler2) {
+  if (!entry.handlers) {
+    entry.handlers = /* @__PURE__ */ new Set();
+    entry.node.port.onmessage = (event) => {
+      for (const listener of entry.handlers) {
+        try {
+          listener(event.data, entry);
+        } catch (error2) {
+          console.error("message handler failed", error2);
+        }
+      }
+    };
+  }
+  entry.handlers.add(handler2);
+  return () => entry.handlers.delete(handler2);
+}
+function requestProcessorState(port, subscribe, { timeoutMs, signal }) {
+  const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return new Promise((resolve, reject) => {
+    const stop = subscribe((message) => {
+      if (message?.type !== "state" || message.token !== token) return;
+      cleanUp();
+      resolve(message.state ?? null);
+    });
+    const abort = () => {
+      cleanUp();
+      reject(signal.reason);
+    };
+    const timer = setTimeout(() => {
+      cleanUp();
+      resolve(null);
+    }, timeoutMs);
+    function cleanUp() {
+      clearTimeout(timer);
+      stop();
+      signal?.removeEventListener("abort", abort);
+    }
+    signal?.addEventListener("abort", abort, { once: true });
+    try {
+      port.postMessage({ type: "stateRequest", token });
+    } catch (error2) {
+      cleanUp();
+      reject(error2);
+    }
+  });
+}
+
 // src/engine/Engine.js
 var counter = 0;
 var nextId = () => `node-${++counter}`;
@@ -23310,30 +23358,9 @@ var Engine = class {
     entry.failed = reason;
     return entry;
   }
-  /**
-   * Register a handler for messages from a node's processor.
-   *
-   * A port has one `onmessage`, and more than one part of the host needs to
-   * hear from a processor: errors, outgoing events, dropped counts. So the
-   * engine owns the handler and fans out, rather than each subsystem
-   * overwriting the last one to register.
-   */
+  /** Subscribe alongside other listeners on this processor's message port. */
   onMessage(id, handler2) {
-    const entry = this.get(id);
-    if (!entry.handlers) {
-      entry.handlers = /* @__PURE__ */ new Set();
-      entry.node.port.onmessage = (event) => {
-        for (const listener of entry.handlers) {
-          try {
-            listener(event.data, entry);
-          } catch (error2) {
-            console.error("message handler failed", error2);
-          }
-        }
-      };
-    }
-    entry.handlers.add(handler2);
-    return () => entry.handlers.delete(handler2);
+    return subscribeToProcessor(this.get(id), handler2);
   }
   /**
    * Watch a node for the errors a processor reports after loading.
@@ -23355,50 +23382,11 @@ var Engine = class {
   post(id, message) {
     this.get(id).node.port.postMessage(message);
   }
-  /**
-   * Ask a node's processor for its current state (contract section 8,
-   * messaging.md 1.2's `stateRequest` and 1.3's `state`). Resolves with
-   * whatever it returns, or `null` if nothing answers before `timeoutMs`: a
-   * plugin with no state to report simply never replies, which is the
-   * ordinary case and not a failure, so a timeout resolves rather than
-   * rejects.
-   *
-   * A token round-trips with the request rather than trusting "the next
-   * `state` message must be the answer to this one", because `watch()` and
-   * any other `onMessage` listener share the same port and a message meant
-   * for one caller must not resolve another's promise.
-   */
+  /** Read processor state. A processor that does not answer yields null. */
   async requestState(id, { timeoutMs = 2e3, signal } = {}) {
     signal?.throwIfAborted();
-    const entry = this.get(id);
-    const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    return new Promise((resolve, reject) => {
-      const stop = this.onMessage(id, (message) => {
-        if (message?.type !== "state" || message.token !== token) return;
-        cleanUp();
-        resolve(message.state ?? null);
-      });
-      const abort = () => {
-        cleanUp();
-        reject(signal.reason);
-      };
-      const timer = setTimeout(() => {
-        cleanUp();
-        resolve(null);
-      }, timeoutMs);
-      function cleanUp() {
-        clearTimeout(timer);
-        stop();
-        signal?.removeEventListener("abort", abort);
-      }
-      signal?.addEventListener("abort", abort, { once: true });
-      try {
-        entry.node.port.postMessage({ type: "stateRequest", token });
-      } catch (error2) {
-        cleanUp();
-        reject(error2);
-      }
-    });
+    const { node } = this.get(id);
+    return requestProcessorState(node.port, (handler2) => this.onMessage(id, handler2), { timeoutMs, signal });
   }
   /**
    * Replace one `jig:userReplaceable` asset in a running node, messaging.md
@@ -27970,9 +27958,8 @@ function createAudioComparison(ctx2, dispatcher) {
     const timing = Transport.fromProject(project, sampleRate);
     const end = Math.round(timing.secondsAtBeat(toBeat) * sampleRate);
     const frames = end - Math.round(timing.secondsAtBeat(fromBeat) * sampleRate);
-    if (!Number.isSafeInteger(end) || end > 120 * sampleRate || !(frames > 0)) {
-      throw new Error("Choose at least one frame ending within the first 120 seconds");
-    }
+    if (!Number.isSafeInteger(end) || end > 600 * sampleRate) throw new Error("Choose an end within the first 600 seconds");
+    if (!(frames > 0) || frames > 120 * sampleRate) throw new Error("Choose a passage between one frame and 120 seconds long");
     const controller = new AbortController();
     const { signal } = controller;
     pending = controller;
@@ -28005,7 +27992,7 @@ function createAudioComparison(ctx2, dispatcher) {
         const master = measureStereo(buffer, 0);
         const track2 = measureStereo(buffer, 2);
         if (name === "before") {
-          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2).slice());
+          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2));
         }
         if (name === "repeat") {
           variation = {
@@ -28089,7 +28076,7 @@ var ok = (data) => ({ ok: true, ...data });
 var failed = (message, extra = {}) => ({ ok: false, error: message, ...extra });
 
 // src/mcp/tools/sessionTools.js
-function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }) {
+function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor }) {
   const requireCatalogue = () => catalogue ? null : failed("this host has no catalogue configured, so it cannot search");
   return [
     {
@@ -28100,7 +28087,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }) {
         const compiled = dispatcher.compile();
         const project = dispatcher.project;
         return ok({
-          revision: dispatcher.revision,
+          ...cursor(),
           tracks: project.tracks.length,
           clips: project.clips.length,
           nodes: project.nodes.length,
@@ -29606,11 +29593,11 @@ function graphTools({ dispatcher }) {
 }
 
 // src/mcp/tools/audioTools.js
-function audioTools(comparison) {
+function audioTools(comparison, exportStems) {
   return [
     {
       name: "audio_compare",
-      description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over a range ending within 120 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
+      description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over up to 120 seconds ending within the first 600 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
       inputSchema: {
         type: "object",
         properties: {
@@ -29665,6 +29652,19 @@ function audioTools(comparison) {
         try {
           comparison.audition(input);
           return ok({ action: input.action });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_export_stems",
+      description: "Render the studio tracks to a ZIP of WAV stems and request a download in the paired browser. Returns the filename, entry names and rendered revision.",
+      inputSchema: { type: "object", properties: { expectedRevision: { type: "integer" } } },
+      async handler({ expectedRevision } = {}) {
+        if (!exportStems) return failed("Stem export requires the Jiggy studio");
+        try {
+          return ok(await exportStems({ expectedRevision }));
         } catch (error2) {
           return failed(error2.message);
         }
@@ -29871,23 +29871,132 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel 
   ];
 }
 
-// src/mcp/tools.js
-function createTools({ dispatcher, comparison = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
-  if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
+// src/mcp/tools/projectFileTools.js
+var MAX_SOURCE = 2 * 1024 * 1024;
+function projectFileTools(dispatcher, files) {
+  let busy = false;
+  async function run(expectedRevision, action2) {
+    if (!files) return failed("Project files require the Jiggy studio");
+    if (busy) return failed("Another project file operation is running");
+    if (!Number.isSafeInteger(expectedRevision)) return failed("Supply expectedRevision from status");
+    if (expectedRevision !== dispatcher.project.revision) return failed("Stale project revision");
+    busy = true;
+    try {
+      return await action2();
+    } catch (error2) {
+      return failed(error2.message);
+    } finally {
+      busy = false;
+    }
+  }
   return [
-    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }),
+    {
+      name: "project_save",
+      description: "Request a download of the current Turtle project or a ZIP with its media in the paired browser. Use status to get the expectedRevision first.",
+      inputSchema: {
+        type: "object",
+        properties: { expectedRevision: { type: "integer" } },
+        required: ["expectedRevision"]
+      },
+      handler({ expectedRevision } = {}) {
+        return run(expectedRevision, async () => {
+          const result = await files.save({ expectedRevision, fromAgent: true });
+          return ok({ ...result, revision: dispatcher.project.revision });
+        });
+      }
+    },
+    {
+      name: "project_open",
+      description: "Replace the studio project with inline Turtle or a base64 ZIP saved by Jiggy. Save any work you want to keep first. Use status to get the expectedRevision.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          source: { type: "string", minLength: 1, maxLength: MAX_SOURCE },
+          format: { type: "string", enum: ["turtle", "zip-base64"] },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["source", "expectedRevision"]
+      },
+      handler({ source, format = "turtle", expectedRevision } = {}) {
+        return run(expectedRevision, async () => {
+          if (typeof source !== "string" || !source.length || source.length > MAX_SOURCE) {
+            return failed("Supply project contents of at most 2 Mi characters");
+          }
+          if (format !== "turtle" && format !== "zip-base64") return failed("Choose turtle or zip-base64");
+          const bytes = format === "turtle" ? new TextEncoder().encode(source) : Uint8Array.from(atob(source), (character) => character.charCodeAt(0));
+          if (format === "zip-base64" && (bytes[0] !== 80 || bytes[1] !== 75)) return failed("Expected a Jiggy ZIP");
+          const opened = await files.open(bytes, { expectedRevision, storedOnly: true });
+          const result = { revision: dispatcher.project.revision, loaded: opened.loaded.size, total: opened.total };
+          if (!opened.ok || opened.errors.length) return failed(opened.errors.join(". ") || "The project could not be opened", result);
+          return ok(result);
+        });
+      }
+    }
+  ];
+}
+
+// src/mcp/tools/revisionTools.js
+var WAIT_MS = 1e4;
+function revisionTools(dispatcher) {
+  let sessionId;
+  function cursor() {
+    sessionId ??= crypto.randomUUID();
+    return { sessionId, revision: dispatcher.revision };
+  }
+  const tool = {
+    name: "revision_wait",
+    description: "Wait up to ten seconds for the project revision to change. Pass sessionId and revision from status or the last wait result. Re-read the project if either changes.",
+    inputSchema: {
+      type: "object",
+      properties: { sessionId: { type: "string" }, revision: { type: "integer", minimum: 0 } },
+      required: ["sessionId", "revision"]
+    },
+    async handler({ sessionId: knownSession, revision: knownRevision } = {}) {
+      if (typeof knownSession !== "string" || !knownSession || !Number.isSafeInteger(knownRevision) || knownRevision < 0) {
+        return failed("Supply sessionId and revision from status");
+      }
+      const current2 = cursor();
+      const changed = () => {
+        const latest = cursor();
+        return ok({ ...latest, changed: knownSession !== latest.sessionId || knownRevision !== latest.revision });
+      };
+      if (knownSession !== current2.sessionId || knownRevision !== current2.revision) return changed();
+      return new Promise((resolve) => {
+        const unsubscribe = dispatcher.subscribe(() => {
+          if (dispatcher.revision !== knownRevision) finish();
+        });
+        const timer = setTimeout(finish, WAIT_MS);
+        function finish() {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve(changed());
+        }
+      });
+    }
+  };
+  return { cursor, tool };
+}
+
+// src/mcp/tools.js
+function createTools({ dispatcher, projectFiles = null, comparison = null, exportStems = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+  if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
+  const revisions = revisionTools(dispatcher);
+  return [
+    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor }),
+    revisions.tool,
+    ...projectFileTools(dispatcher, projectFiles),
     ...trackTools({ dispatcher }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison),
+    ...audioTools(comparison, exportStems),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ];
 }
 
 // src/mcp/adapter.js
-function registerTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher = null, reel = null, target: target2 = globalThis } = {}) {
-  const tools = createTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher, reel });
+function registerTools({ target: target2 = globalThis, ...options } = {}) {
+  const tools = createTools(options);
   const surface = {
     tools,
     names: tools.map((t) => t.name),
@@ -29999,6 +30108,11 @@ function createRuntime(ctx2) {
       const registration = registerTools({
         dispatcher,
         comparison: createAudioComparison(ctx2, dispatcher),
+        exportStems: (options) => ctx2.bounce.exportStems(options),
+        projectFiles: {
+          open: (bytes, options) => ctx2.sessions.openBytes(bytes, options),
+          save: (options) => ctx2.sessions.saveSession(options)
+        },
         catalogue: ctx2.browser.catalogue(),
         loadPlugin: (iri3, options) => dispatcher.addPlugin(iri3, options),
         openCollection: (iri3) => ctx2.browser.loadCollection(iri3),
@@ -31884,7 +31998,7 @@ async function inflate2(bytes) {
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
-async function readZip(input) {
+async function readZip(input, { storedOnly = false } = {}) {
   const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let end = -1;
@@ -31899,6 +32013,7 @@ async function readZip(input) {
   let at = view.getUint32(end + 16, true);
   const decoder = new TextDecoder();
   const files = /* @__PURE__ */ new Map();
+  let storedBytes = 0;
   for (let n2 = 0; n2 < count; n2++) {
     if (view.getUint32(at, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
     const flags = view.getUint16(at + 8, true);
@@ -31917,9 +32032,14 @@ async function readZip(input) {
     if (view.getUint32(localOffset, true) !== LOCAL) throw new Error(`${name}: its local header is damaged`);
     const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
     const raw = bytes.subarray(start, start + compressedSize);
+    if (storedOnly) {
+      storedBytes += compressedSize;
+      if (storedBytes > bytes.length) throw new Error("Stored ZIP entries exceed the archive size");
+    }
     let data;
     if (method === 0) data = raw.slice();
-    else if (method === 8) data = await inflate2(raw);
+    else if (method === 8 && !storedOnly) data = await inflate2(raw);
+    else if (storedOnly) throw new Error(`${name}: supply a ZIP saved by Jiggy or open the file in the studio`);
     else throw new Error(`${name} is compressed with method ${method}; only stored and deflated are read`);
     if (crc32(data) !== crc) throw new Error(`${name} is damaged: its checksum does not match`);
     files.set(name, data);
@@ -31956,9 +32076,10 @@ function createSessions(ctx2) {
   const progress = createLoadProgress(document2);
   let openPresetByLabel = () => Promise.resolve();
   let listedPresets = [];
-  async function pack({ recorded = true } = {}) {
+  async function pack({ recorded = true, expectedRevision } = {}) {
     const { dispatcher, media } = ctx2;
     const states = await Promise.all(dispatcher.project.nodes.map(async (node) => [node.id, await dispatcher.getNodeState(node.id)]));
+    checkRevision(dispatcher, expectedRevision);
     const keepStates = () => {
       for (const [id, state] of states) {
         if (state !== null) dispatcher.apply([{ op: "setNodeState", node: id, state: encodeState(state) }]);
@@ -31983,13 +32104,14 @@ function createSessions(ctx2) {
       audioFiles: held.length
     };
   }
-  async function saveSession() {
+  async function saveSession({ expectedRevision, fromAgent = false } = {}) {
     const { dispatcher } = ctx2;
     if (!dispatcher) {
       log2("nothing to save yet", "error");
       return;
     }
-    const packed = await pack();
+    checkRevision(dispatcher, expectedRevision);
+    const packed = await pack({ recorded: !fromAgent, expectedRevision });
     const blob = new Blob([packed.bytes], { type: packed.kind === "turtle" ? "text/turtle" : "application/zip" });
     const url = URL.createObjectURL(blob);
     const link = document2.createElement("a");
@@ -31997,27 +32119,45 @@ function createSessions(ctx2) {
     link.download = packed.kind === "turtle" ? "session.ttl" : "session.zip";
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1e4);
-    ctx2.recovery?.saved();
+    if (!fromAgent) ctx2.recovery?.saved();
     log2(packed.kind === "turtle" ? `saved ${packed.nodes} nodes as Turtle` : `saved ${packed.nodes} nodes, ${packed.audioFiles} audio file(s) and the editor layout as a zip`, "ok");
+    return { name: link.download, kind: packed.kind, nodes: packed.nodes, audioFiles: packed.audioFiles };
   }
-  async function openBytes(bytes) {
-    if (bytes[0] === 80 && bytes[1] === 75) {
-      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes));
-      await openSession(turtle, document2.baseURI, { files: media, editor, scripts });
-    } else {
-      await openSession(new TextDecoder().decode(bytes));
+  function checkRevision(dispatcher, expectedRevision) {
+    if (expectedRevision !== void 0 && expectedRevision !== dispatcher.project.revision) {
+      throw new Error("Stale project revision");
     }
   }
-  async function openSession(text, base = document2.baseURI, { files = /* @__PURE__ */ new Map(), editor = null, scripts = null } = {}) {
+  async function openBytes(bytes, { expectedRevision, storedOnly = false } = {}) {
+    if (bytes[0] === 80 && bytes[1] === 75) {
+      const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes, { storedOnly }));
+      return openSession(turtle, document2.baseURI, { files: media, editor, scripts, expectedRevision });
+    } else {
+      return openSession(new TextDecoder().decode(bytes), document2.baseURI, { expectedRevision });
+    }
+  }
+  let opening = false;
+  async function openSession(...args) {
+    if (opening) throw new Error("A project is already opening");
+    opening = true;
+    try {
+      return await loadSession(...args);
+    } finally {
+      opening = false;
+    }
+  }
+  async function loadSession(text, base = document2.baseURI, { files = /* @__PURE__ */ new Map(), editor = null, scripts = null, expectedRevision } = {}) {
     const d = await ctx2.runtime.ensureRunning();
     const parsed = await parseText(text, base);
     let read;
     try {
       read = readProject(parsed);
     } catch (error2) {
+      if (expectedRevision !== void 0) throw error2;
       log2(error2.message, "error");
       return;
     }
+    checkRevision(d, expectedRevision);
     ctx2.media.rebase(read.iri);
     for (const [name, bytes] of files) {
       ctx2.media.put(new URL(name, ctx2.media.base).href, bytes);
@@ -32044,7 +32184,7 @@ function createSessions(ctx2) {
     }
     for (const message of opened.errors) log2(message, "error");
     progress.finished(opened);
-    if (!opened.ok) return;
+    if (!opened.ok) return opened;
     try {
       let layout = { positions: /* @__PURE__ */ new Map(), tracks: /* @__PURE__ */ new Map() };
       if (editor !== null) {

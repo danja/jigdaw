@@ -48,3 +48,50 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
           gh release upload "$GITHUB_REF_NAME" dist/jiggy.zip --clobber
+
+  desktop:
+    name: Desktop (${{ matrix.archive }})
+    needs: zip
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            archive: jiggy-linux-x64
+          - runner: macos-14
+            archive: jiggy-darwin-arm64
+          - runner: windows-2022
+            archive: jiggy-win32-x64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build:web
+      - run: npm run build:desktop
+      - name: Extract and start the bundled app (Linux and macOS)
+        if: runner.os != 'Windows'
+        run: |
+          unzip -q "dist/${{ matrix.archive }}.zip" -d desktop-smoke
+          node bin/check-desktop-package.js desktop-smoke
+      - name: Extract and start the bundled app (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          Expand-Archive "dist/${{ matrix.archive }}.zip" -DestinationPath desktop-smoke
+          node bin/check-desktop-package.js desktop-smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.archive }}
+          path: dist/${{ matrix.archive }}.zip
+          if-no-files-found: error
+      - name: Attach the desktop archive to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$GITHUB_REF_NAME" "dist/${{ matrix.archive }}.zip" --clobber

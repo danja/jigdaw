@@ -18314,6 +18314,108 @@ function createPad(document2, { pad, ports, onSet, id }) {
   };
 }
 
+// src/ui/PanelAssets.js
+function appendAssetControls(document2, root, assets, scope, onLoadAsset) {
+  let assetGrid = null;
+  const textAreas = /* @__PURE__ */ new Map();
+  for (const asset of assets) {
+    if (!asset.userReplaceable) continue;
+    if (!assetGrid) {
+      assetGrid = document2.createElement("div");
+      assetGrid.className = "controls";
+      root.append(assetGrid);
+    }
+    const key = asset.iri.split("#").pop();
+    if (asset.mediaType === "text/plain") assetGrid.append(textControl(document2, key, asset, `${scope}#${key}-text`.replace(/[^\w-]/g, "_"), onLoadAsset, textAreas));
+    const row = document2.createElement("div");
+    row.className = "control control-asset";
+    const label = document2.createElement("label");
+    const id = `${scope}#${key}-asset`.replace(/[^\w-]/g, "_");
+    label.setAttribute("for", id);
+    label.textContent = key;
+    row.append(label);
+    const input = document2.createElement("input");
+    input.type = "file";
+    input.id = id;
+    input.addEventListener("change", () => {
+      const file = input.files?.[0];
+      if (file) onLoadAsset?.(key, file);
+    });
+    row.append(input);
+    assetGrid.append(row);
+  }
+  return (key, text) => textAreas.get(key)?.show(text);
+}
+var encoder = new TextEncoder();
+function textControl(document2, key, asset, id, onLoadAsset, registry) {
+  const row = document2.createElement("div");
+  row.className = "control control-text";
+  const label = document2.createElement("label");
+  label.setAttribute("for", id);
+  label.textContent = key;
+  const area = document2.createElement("textarea");
+  area.id = id;
+  area.rows = 6;
+  area.spellcheck = false;
+  area.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:16px";
+  const hint = document2.createElement("div");
+  hint.id = `${id}-hint`;
+  hint.className = "control-hint";
+  area.setAttribute("aria-describedby", hint.id);
+  const apply = document2.createElement("button");
+  apply.type = "button";
+  apply.textContent = "Apply";
+  apply.style.cssText = "min-height:44px;min-width:44px";
+  const status2 = document2.createElement("span");
+  status2.setAttribute("role", "status");
+  status2.className = "control-status";
+  let loaded = "";
+  const bytes = () => encoder.encode(area.value).length;
+  const limit = asset.maxBytes ?? null;
+  const count = () => {
+    hint.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
+    hint.classList.toggle("over", limit !== null && bytes() > limit);
+  };
+  area.addEventListener("input", count);
+  const send = async () => {
+    if (limit !== null && bytes() > limit) {
+      status2.textContent = `Not applied: ${bytes()} bytes is over the limit of ${limit}.`;
+      return;
+    }
+    const text = area.value;
+    const result = await onLoadAsset?.(key, new Blob([encoder.encode(text)], { type: "text/plain" }));
+    if (result && result.ok === false) {
+      status2.textContent = `Not applied: ${result.message}`;
+      return;
+    }
+    loaded = text;
+    status2.textContent = "Applied.";
+  };
+  apply.addEventListener("click", () => {
+    send();
+  });
+  area.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+      event.preventDefault();
+      send();
+    }
+  });
+  registry.set(key, {
+    show(text) {
+      if (area.value !== loaded && area.value !== text) {
+        status2.textContent = "The plugin's text changed. Your edits are kept; Apply replaces it.";
+        return;
+      }
+      loaded = text;
+      area.value = text;
+      count();
+    }
+  });
+  count();
+  row.append(label, area, hint, apply, status2);
+  return row;
+}
+
 // src/ui/Panel.js
 function createPanel(document2, profile, onChange, onLoadAsset, { scope = profile.iri, skin = null, skinLayout = {}, onTrigger = null } = {}) {
   const root = document2.createElement("section");
@@ -18569,34 +18671,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
       handle.update(symbol, profile.ports.find((p) => p.symbol === symbol).defaultValue);
     }
   }
-  let assetGrid = null;
-  const textAreas = /* @__PURE__ */ new Map();
-  for (const asset of profile.assets ?? []) {
-    if (!asset.userReplaceable) continue;
-    if (!assetGrid) {
-      assetGrid = document2.createElement("div");
-      assetGrid.className = "controls";
-      root.append(assetGrid);
-    }
-    const key = asset.iri.split("#").pop();
-    if (asset.mediaType === "text/plain") assetGrid.append(textControl(document2, key, asset, `${scope}#${key}-text`.replace(/[^\w-]/g, "_"), onLoadAsset, textAreas));
-    const row = document2.createElement("div");
-    row.className = "control control-asset";
-    const label = document2.createElement("label");
-    const id = `${scope}#${key}-asset`.replace(/[^\w-]/g, "_");
-    label.setAttribute("for", id);
-    label.textContent = key;
-    row.append(label);
-    const input = document2.createElement("input");
-    input.type = "file";
-    input.id = id;
-    input.addEventListener("change", () => {
-      const file = input.files?.[0];
-      if (file) onLoadAsset?.(key, file);
-    });
-    row.append(input);
-    assetGrid.append(row);
-  }
+  const setAssetText = appendAssetControls(document2, root, profile.assets ?? [], scope, onLoadAsset);
   return {
     element: root,
     /** Called by the host when a value actually changed. */
@@ -18608,83 +18683,12 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
      * Show the text a plugin has loaded in its text asset's area. Edits the person has not applied are kept, and the
      * status says the plugin's text changed underneath them, so typing is never thrown away.
      */
-    setAssetText(key, text) {
-      textAreas.get(key)?.show(text);
-    },
+    setAssetText,
     /** Whether a skin is drawn, so a caller can tell a panel built before its skin arrived. */
     skinned: skinPanel !== null,
     /** The skin's own view, for a caller that places it itself: a test with its own measurements. */
     skinView: skinPanel
   };
-}
-var encoder = new TextEncoder();
-function textControl(document2, key, asset, id, onLoadAsset, registry) {
-  const row = document2.createElement("div");
-  row.className = "control control-text";
-  const label = document2.createElement("label");
-  label.setAttribute("for", id);
-  label.textContent = key;
-  const area = document2.createElement("textarea");
-  area.id = id;
-  area.rows = 6;
-  area.spellcheck = false;
-  area.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:16px";
-  const hint = document2.createElement("div");
-  hint.id = `${id}-hint`;
-  hint.className = "control-hint";
-  area.setAttribute("aria-describedby", hint.id);
-  const apply = document2.createElement("button");
-  apply.type = "button";
-  apply.textContent = "Apply";
-  apply.style.cssText = "min-height:44px;min-width:44px";
-  const status2 = document2.createElement("span");
-  status2.setAttribute("role", "status");
-  status2.className = "control-status";
-  let loaded = "";
-  const bytes = () => encoder.encode(area.value).length;
-  const limit = asset.maxBytes ?? null;
-  const count = () => {
-    hint.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
-    hint.classList.toggle("over", limit !== null && bytes() > limit);
-  };
-  area.addEventListener("input", count);
-  const send = async () => {
-    if (limit !== null && bytes() > limit) {
-      status2.textContent = `Not applied: ${bytes()} bytes is over the limit of ${limit}.`;
-      return;
-    }
-    const text = area.value;
-    const result = await onLoadAsset?.(key, new Blob([encoder.encode(text)], { type: "text/plain" }));
-    if (result && result.ok === false) {
-      status2.textContent = `Not applied: ${result.message}`;
-      return;
-    }
-    loaded = text;
-    status2.textContent = "Applied.";
-  };
-  apply.addEventListener("click", () => {
-    send();
-  });
-  area.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
-      event.preventDefault();
-      send();
-    }
-  });
-  registry.set(key, {
-    show(text) {
-      if (area.value !== loaded && area.value !== text) {
-        status2.textContent = "The plugin's text changed. Your edits are kept; Apply replaces it.";
-        return;
-      }
-      loaded = text;
-      area.value = text;
-      count();
-    }
-  });
-  count();
-  row.append(label, area, hint, apply, status2);
-  return row;
 }
 
 // node_modules/@rdfjs/dataset/Factory.js

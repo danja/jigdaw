@@ -203,6 +203,24 @@ describe('one page at a time', () => {
     for (let i = 0; i < 50 && bridge.connected; i++) await new Promise(resolve => setTimeout(resolve, 10))
     expect(bridge.connected).toBe(false)
   })
+
+  it('fails an in-flight call when the paired page disconnects', async () => {
+    let received
+    const sent = new Promise(resolve => { received = resolve })
+    const page = await tab(() => { received() })
+    const client = await mcpClient()
+    try {
+      const call = client.callTool({ name: 'revision_wait', arguments: { sessionId: 'old', revision: 1 } })
+      await sent
+      await page.close()
+      const reply = await call
+      expect(reply.isError).toBe(true)
+      expect(reply.content[0].text).toMatch(/disconnected during revision_wait.*outcome is unknown/)
+    } finally {
+      await page.close()
+      await client.close()
+    }
+  })
 })
 
 describe('configuration', () => {
