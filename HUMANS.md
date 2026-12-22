@@ -7,13 +7,8 @@ Ordered by what blocks most.
 
 ## Activate the Jig and Jiggy mirrors on strandz.it
 
-Run `ssh -t hyperdata 'sudo bash ~/jig-mirrors.yVg5cKwr/install-mirrors.sh ~/jig-mirrors.yVg5cKwr'`.
-The spec release and nginx snippet are staged. The host requires an interactive sudo password.
-
-## Publish the FX chain editor on strandz.it
-
-Run `ssh -t hyperdata 'cd ~/jiggy-fx-IRNR7iDR && sudo bash install-fx.sh'`.
-The staged files passed their checksum checks. Installing them needs an interactive sudo password.
+Run `ssh -t hyperdata 'sudo bash ~/jig-mirrors.c0lM1GCC/install-mirrors.sh ~/jig-mirrors.c0lM1GCC'`.
+The cross-linked specification and corrected installer are staged. The host requires an interactive sudo password.
 
 ## 0. Rebuild the adapter and try Mop in Reaper
 
@@ -179,18 +174,8 @@ npm install --save-dev sparqljs
 
 ## Updating a deployment
 
-**[docs/deployment.md](docs/deployment.md) opens with this**, including which changes need the
-restart and what to curl afterwards. The short form:
-
-```sh
-npm run build && npm test          # on your machine, then commit and push
-cd /home/github/jigdaw && git pull
-sudo systemctl restart jigdaw      # only when bin/serve.js changed
-```
-
-A pull moves the page, the bundle, the profiles and the WebAssembly immediately, because they
-are read from disk per request. `bin/serve.js` is loaded once at startup, so a change inside
-it is invisible until the restart, and the symptom is a new page talking to an old server.
+[docs/deployment.md](docs/deployment.md) has the update and verification commands for Jiggy,
+jig-spec and Jig Essentials.
 
 ---
 

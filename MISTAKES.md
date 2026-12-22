@@ -5,6 +5,12 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Mirror installer stopped at the nginx include (2026-12-22)
+
+The staged installer used `include` as an awk variable. Gawk reserves that name, so activation
+stopped before the new routes went live. Use `snippet_line` and exercise the awk command against
+a sample server block before uploading a new release. `bash -n` only checks the shell syntax.
+
 ## Editing the master chain lost its input (2026-12-21)
 
 Adding a second master effect tried to read a track label for the master. Moving or removing

@@ -1,19 +1,57 @@
 # Deployment
 
-**Status:** deployed and running. `strandz.it/jigdaw/` is live, served by `bin/serve.js` under
-systemd on port 6011, loopback only, behind nginx. This document was written before any of
-that existed and said "planned, nothing is deployed yet" for some time after it was.
+## Where each site is published
 
-## Strandz.it mirrors
+| Repository | strandz.it | GitHub Pages |
+|---|---|---|
+| [Jiggy](https://github.com/danja/jiggy) | [DAW](https://strandz.it/jiggy/) | [Jiggy documentation](https://danja.github.io/jiggy/) |
+| [jig-spec](https://github.com/danja/jig-spec) | [Specification](https://strandz.it/jig-spec/) | [Specification docs](https://danja.github.io/jig-spec/) |
+| [jig-essentials](https://github.com/danja/jig-essentials) | [Plugin collection](https://strandz.it/jig-essentials/) | [Plugin collection](https://danja.github.io/jig-essentials/) |
 
-The specification is a static build from the adjacent `jig-spec` checkout. Jiggy's
-`/jiggy/` route uses the existing Jiggy service and the same nginx rules as `/jigdaw/`.
-Jig Essentials is published separately at `/jig-essentials/` using the runbook in its checkout.
+Use three sibling checkouts on your development machine. Publish shared tooling changes in
+`jig-spec` and `jiggy` before releasing Jig Essentials, whose workflow checks out both on `main`.
 
-Build and stage the specification and route configuration from the Jiggy checkout.
+## Update Jiggy
+
+Run `npm ci`, `npm run build` and `npm test` in the local Jiggy checkout. Commit and push the source
+changes and any regenerated release files, including the browser bundles and `web/precache.js`.
+On `main`, the **Publish documentation** workflow builds the GitHub Pages documentation.
+The **App zip** workflow builds the installable distribution.
+
+On hyperdata, both `/jiggy/` and `/jigdaw/` use the `jigdaw` service. Its checkout is still
+`/home/github/jigdaw`. Inspect the checkout before updating. If it reports local edits, review
+them before pulling, especially if a previous release was copied directly into `web/`.
+
+```sh
+ssh -t hyperdata 'sudo git -C /home/github/jigdaw status --short'
+```
+
+If `git remote get-url origin` in that checkout still shows the old GitHub name, update it once.
+Then fast-forward the deployment branch.
+
+```sh
+ssh -t hyperdata 'sudo git -C /home/github/jigdaw remote set-url origin https://github.com/danja/jiggy.git'
+ssh -t hyperdata 'sudo git -C /home/github/jigdaw pull --ff-only origin main'
+```
+
+Jiggy serves HTML and other static files from disk. Restart the service when `bin/serve.js` or
+one of its runtime imports changes.
+
+```sh
+ssh -t hyperdata 'sudo systemctl restart jigdaw'
+curl -fsS -o /dev/null https://strandz.it/jiggy/sw.js
+curl -fsS -H 'Accept: text/turtle' https://strandz.it/jigdaw/plugins/pulse/
+```
+
+## Update the specification
+
+From the local `jig-spec` checkout, run `npm ci`, validate the reference profile and run
+`npm run build:docs`. Commit and push to `main` to run **Publish specification** on GitHub Pages.
+For the strandz.it copy, use the same revision and run the following from the Jiggy checkout.
 
 ```sh
 npm --prefix ../jig-spec ci
+npm --prefix ../jig-spec run validate -- examples/reference-profile.ttl
 npm --prefix ../jig-spec run build:docs
 stage=$(mktemp -d /tmp/jig-mirrors.XXXXXXXX)
 cp -R ../jig-spec/docs-site "$stage/"
@@ -26,88 +64,40 @@ cp deploy/nginx/jig-mirrors.conf deploy/install-mirrors.sh "$stage/"
 release=${stage##*/}
 rsync -a "$stage/" "hyperdata:$release/"
 ssh -t hyperdata "sudo bash './$release/install-mirrors.sh' './$release'"
+curl -fsS https://strandz.it/jig-spec/host-plugin-contract.html |
+    cmp - ../jig-spec/docs-site/host-plugin-contract.html
 ```
 
-The installer verifies checksums, creates a release in `/var/www/jig-spec-releases/`,
-checks nginx, and points `/var/www/jig-spec` at the new release. It prints the previous release
-and configuration backup for use if a public check fails.
+The installer verifies checksums, checks nginx and switches the `/var/www/jig-spec` symlink.
+It prints the prior release and configuration backup. Vocabulary publication is separate.
+The PURL resolves to `hyperdata.it/xmlns/jigdaw/`, which currently serves files from
+`/home/github/jigdaw/deploy/vocab/`. Propagate a spec vocabulary change to that deployment
+before relying on the new terms at the PURL.
 
-After activation, check the contract page, the app service worker, and the plugin's Turtle response.
+## Update Jig Essentials
 
-```sh
-curl -fsS -o /dev/null https://strandz.it/jig-spec/host-plugin-contract.html
-curl -fsS -o /dev/null https://strandz.it/jiggy/sw.js
-curl -fsS -H 'Accept: text/turtle' https://strandz.it/jiggy/plugins/pulse/
-curl -fsS -o /dev/null https://strandz.it/jig-essentials/
-```
-
-## Redeploying
-
-Two commands, and which one you need depends on what changed.
+Use the same source revision for both mirrors. The **Release** workflow runs on a `v*` tag
+or through manual dispatch and publishes GitHub Pages. To build the strandz.it release, run
+the following from the local `jig-essentials` checkout with its Rust and Node toolchains installed.
 
 ```sh
-cd /home/github/jigdaw && git pull
-sudo systemctl restart jigdaw          # only when bin/serve.js changed
-```
-
-**A pull is not a deploy.** Static files are read from disk on every request, so a pull
-changes the page, the browser bundle, the profiles and the WebAssembly the moment it lands.
-`bin/serve.js` is loaded once when the process starts, so **anything inside it needs the
-restart**: a new route, a changed header, a change to what is served.
-
-The failure mode when the restart is forgotten is the worst kind. The new page talks to the
-old server, so a feature looks broken rather than absent. It showed up once as
-`search failed: Unexpected token 'o', "not found: "... is not valid JSON`, which is the page
-parsing a plain-text 404 as JSON.
-
-Restarting when nothing needed it costs a few milliseconds of downtime, so when in doubt,
-restart.
-
-### Confirm it took
-
-Check the thing that changed, not that the site is up. A site that is up is what you had
-before.
-
-```sh
-curl -sS -o /dev/null -w '%{http_code}\n' https://strandz.it/jigdaw/     # 200, the page
-curl -sS -H 'Accept: text/turtle' https://strandz.it/jigdaw/plugins/pulse/ | head -1
-systemctl status jigdaw --no-pager | head -3
-```
-
-After the 2026-09-18 change to what the server will serve:
-
-```sh
-curl -sS -o /dev/null -w '%{http_code}\n' https://strandz.it/jigdaw/.git/HEAD      # 404
-curl -sS -o /dev/null -w '%{http_code}\n' https://strandz.it/jigdaw/package.json   # 404
-curl -sS -o /dev/null -w '%{http_code}\n' https://strandz.it/jigdaw/app.bundle.js  # 200
-```
-
-### The installable app
-
-`npm run build:web` also rewrites `web/precache.js`, the list of files the service worker keeps
-and their hashes, and `web/manifest.webmanifest` and the icons are committed with it. Regenerate
-before committing, as above. `bin/serve.js` sends `no-cache` for the worker, its list and the
-manifest, so it needs the restart described above after a pull that changes it. See
-[pwa.md](pwa.md).
-
-### Regenerate before committing, never on the server
-
-```sh
-npm run build        # plugin index, vocabulary site, browser bundle
+npm --prefix ../jig-spec ci
+npm --prefix ../jiggy ci
+npm ci
+npm run build
+npm run validate
 npm test
+stage=$(mktemp -d /tmp/jig-essentials.XXXXXXXX)
+npm run site -- "$stage/jig-essentials"
+cp deploy/install-essentials.sh deploy/jig-essentials.conf "$stage/"
+release=${stage##*/}
+rsync -a "$stage/" "hyperdata:$release/"
+ssh -t hyperdata "cd './$release' && sudo bash install-essentials.sh"
+curl -fsS https://strandz.it/jig-essentials/ | cmp - "$stage/jig-essentials/index.html"
 ```
 
-`web/app.bundle.js`, the generated `profile.ttl` files and the `.wasm` binaries are committed
-on purpose, because the server has no build step and no toolchain. See
-[the runbook](#the-runbook-for-strandzit) for why, which is not tidiness: a build on the
-server is a second place for the bytes to differ from the digests that describe them.
-
-### The vocabulary is a separate pull
-
-`https://hyperdata.it/xmlns/jigdaw/` is served by nginx straight out of
-`/home/github/jigdaw/deploy/vocab/`, so it updates on the pull and needs no restart. The
-`trn:` vocabulary is the same arrangement in `/home/github/transmission`, and changing either
-one's nginx fragment needs `sudo nginx -t && sudo systemctl reload nginx` instead.
+The installer backs up the previous release, checks nginx and verifies the public index and
+the HTML, Turtle and JSON-LD responses for JigBass.
 
 ## Shape
 
@@ -141,7 +131,10 @@ and the runtime is a local choice. Nothing in it should depend on which one is u
 
 | Host | Serves |
 |---|---|
-| `strandz.it/jigdaw/` | the DAW page |
+| `strandz.it/jiggy/` | the DAW page |
+| `strandz.it/jigdaw/` | legacy DAW and plugin URLs |
+| `strandz.it/jig-spec/` | the specification |
+| `strandz.it/jig-essentials/` | the plugin collection |
 | `strandz.it/jigdaw/plugins/` | plugin profiles and their resources |
 | `sparql.` | the public read-only endpoint |
 | `mcp.` | the agent endpoint |
@@ -186,11 +179,8 @@ only pass if it were live.
 
 ## The runbook for strandz.it
 
-The commands are under [Redeploying](#redeploying) at the top. This section is the reasoning
-behind them, and [HUMANS.md](../HUMANS.md) carries whatever is outstanding right now.
-
-`/` on that host is already taken by another application on port 6010, so Jiggy, the browser
-host, is served under `/jigdaw/` and listens on **6011**, loopback only.
+The [Jiggy update steps](#update-jiggy) use the existing server checkout and service on
+loopback port 6011. Nginx serves both DAW routes.
 
 **The server needs only node 20 or later.** `bin/serve.js` imports nothing but node
 builtins, so there is no `npm install`. `tests/docs/conventions.test.js` fails if anything

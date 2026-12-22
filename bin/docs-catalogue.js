@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { categoryFor, CATEGORIES, BLURBS } from './build-gallery.js'
 
-const REPO = 'https://github.com/danja/jigdaw'
+const REPO = 'https://github.com/danja/jiggy'
 const LIVE = 'https://strandz.it/jigdaw/'
 
 const escapeHtml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))

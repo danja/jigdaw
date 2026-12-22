@@ -49,7 +49,7 @@ describe('the documentation site', () => {
 
   it('sends a link to a hidden document to the repository, and keeps it out of the sidebar', () => {
     const architecture = readFileSync(join(out, 'architecture.html'), 'utf8')
-    expect(architecture).toMatch(/href="https:\/\/github.com\/danja\/jigdaw\/blob\/main\/docs\/(plan|first-thoughts|local-references)\.md"/)
+    expect(architecture).toMatch(/href="https:\/\/github.com\/danja\/jiggy\/blob\/main\/docs\/(plan|first-thoughts|local-references)\.md"/)
     expect(architecture).not.toContain('href="plan.html"')
     expect(architecture).not.toMatch(/<a href="first-thoughts\.html"/)
   })
@@ -66,7 +66,7 @@ describe('the documentation site', () => {
 
   it('gives the home page its five links', () => {
     const index = readFileSync(join(out, 'index.html'), 'utf8')
-    for (const href of ['host-plugin-contract.html', 'for-hosts.html', 'for-plugin-authors.html', 'catalogue.html', 'https://strandz.it/jigdaw/simple.html']) {
+    for (const href of ['jiggy-features.html', 'catalogue.html', 'https://strandz.it/jiggy/simple.html', 'https://strandz.it/jig-spec/', 'https://strandz.it/jig-essentials/']) {
       expect(index, href).toContain(`href="${href}"`)
     }
   })

@@ -3,10 +3,10 @@
 Jiggy is a digital audio workstation that runs in the browser. It loads Jigs by URL, saves sessions
 as RDF, and exposes the same editing operations through the interface and WebMCP.
 
-- [Open Jiggy](https://strandz.it/jigdaw/)
+- [Open Jiggy](https://strandz.it/jiggy/)
 - [Jiggy features](docs/jiggy-features.md)
-- [Jig specification](https://github.com/danja/jig-spec)
-- [Jig Essentials plugin collection](https://strandz.it/jig-essentials/)
+- [Jig specification](https://strandz.it/jig-spec/) · [Source](https://github.com/danja/jig-spec)
+- [Jig Essentials plugin collection](https://strandz.it/jig-essentials/) · [Source](https://github.com/danja/jig-essentials)
 
 ### Running Jiggy from the repository
 

@@ -31,8 +31,8 @@ const docsDir = join(root, 'docs')
 // DOCS_OUT lets a test build somewhere of its own, so two suites never rebuild one folder at once.
 const outDir = process.env.DOCS_OUT ? resolve(process.env.DOCS_OUT) : join(root, 'docs-site')
 
-const REPO = 'https://github.com/danja/jigdaw'
-const SITE = 'https://danja.github.io/jigdaw/'
+const REPO = 'https://github.com/danja/jiggy'
+const SITE = 'https://danja.github.io/jiggy/'
 
 // Brand files copied beside the pages, from docs/images/jigdaw-brand/. Pages
 // refer to them relatively, so the site works under /jigdaw/ and from a

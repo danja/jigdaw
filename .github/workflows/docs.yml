@@ -1,10 +1,6 @@
 # .github/workflows/docs.yml
 #
-# Publishes the specification (docs/*.md) to GitHub Pages. The markdown in
-# docs/ is authoritative; this renders it with bin/build-docs-site.js rather
-# than keeping a second, hand-written copy of the same content, which is what
-# web/docs/ was before this workflow replaced it and is exactly the kind of
-# pair that drifts silently.
+# Publishes Jiggy's documentation and example catalogue to GitHub Pages.
 name: Publish documentation
 
 on:

@@ -54,8 +54,8 @@ trap rollback ERR
 
 install -m 644 "$stage/jig-mirrors.conf" "$snippet"
 if ! grep -Fxq "$include" "$site"; then
-    awk -v include="$include" '
-        /^include \/etc\/nginx\/snippets\/jig-essentials\.conf;$/ { print; print include; found++; next }
+    awk -v snippet_line="$include" '
+        /^include \/etc\/nginx\/snippets\/jig-essentials\.conf;$/ { print; print snippet_line; found++; next }
         { print }
         END { if (found != 1) exit 1 }
     ' "$backup/site" > "$backup/updated"

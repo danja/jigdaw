@@ -1,13 +1,12 @@
-# Jig
+# Jiggy
 
-A plugin is a URL. Dereference it and it runs in a browser, with nothing to install. Jig is the plugin format native
-to the web.
+Jiggy is a browser DAW that loads Jigs by URL.
 
-- **[Demo](https://strandz.it/jigdaw/simple.html)**: pick a tune, press Play, change the sound.
-- **[Example plugins](catalogue.html)**: the worked plugins, with their panels.
-- **[Guide for plugin developers](for-plugin-authors.md)**: make a plugin loadable anywhere.
-- **[Guide for DAW developers](for-hosts.md)**: load other people's plugins.
-- **[Specification](host-plugin-contract.md)**: what a host and a plugin must do.
+- [Try the demo](https://strandz.it/jiggy/simple.html)
+- [Jiggy features](jiggy-features.md)
+- [Example plugins](catalogue.html)
+- [Jig specification](https://strandz.it/jig-spec/)
+- [Jig Essentials plugin collection](https://strandz.it/jig-essentials/)
 
 More: the [overview](overview.md), the [maintainer's version](overview-danny.md) and the
 [revisions](revisions.md) log.
