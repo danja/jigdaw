@@ -35,7 +35,7 @@
 </p>
 <p>
   This page is generated from the vocabulary, so it cannot drift from it.
-  210 terms.
+  213 terms.
 </p>
 
 <h2>Classes</h2>
@@ -482,6 +482,8 @@
   <dd>True when the folder this track is shown in is hidden down to its bar. Editor metadata.
         A folder is its tracks' shared name, so the state is stated on each of them and the folder is hidden when
         any of them says so. Absent means shown.</dd>
+  <dt id="freezeState"><code>jig:freezeState</code></dt>
+  <dd>Host restoration data for a track whose processing has been rendered to a clip.</dd>
   <dt id="gain"><code>jig:gain</code></dt>
   <dd>Linear fader gain, where 1.0 is unity. Linear rather than decibels
         because that is what a GainNode takes and converting in the format would mean
@@ -613,6 +615,8 @@
   <dd>The name the processor module passes to registerProcessor. The host
         needs it to construct the AudioWorkletNode, and there is no way to ask a worklet
         what it registered.</dd>
+  <dt id="renderLatencySeconds"><code>jig:renderLatencySeconds</code></dt>
+  <dd>The processing latency already present in rendered audio on this track, in seconds.</dd>
   <dt id="renderQuantum"><code>jig:renderQuantum</code> <span class="label">render quantum</span></dt>
   <dd>Frames per process call the plugin is written for. Web Audio fixes
         this at 128 today. Declared rather than assumed because the figure is a
@@ -623,6 +627,8 @@
   <dd>Increments on every committed change. A caller submitting a changeset
         names the revision it last saw and is rejected if the project has moved on. An agent
         and a person editing one project is the normal case here.</dd>
+  <dt id="routedAudioMuted"><code>jig:routedAudioMuted</code></dt>
+  <dd>Suppress audio arriving through track outputs and audio sends. Absent means false.</dd>
   <dt id="scene"><code>jig:scene</code> <span class="label">clip launcher scene</span></dt>
   <dd>The row of the clip launcher this clip sits in, counted from zero. A clip with a scene is a launcher clip: it has
         no place on the timeline, so its start beat is 0 and the arrangement does not play it. A track has at most one clip in a
