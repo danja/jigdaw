@@ -5,6 +5,7 @@
 // that needs sound. Everything built here is put on the page context, where
 // every other part of the page reads it.
 import { PluginLoader } from '../../src/host/PluginLoader.js'
+import { patientFetch } from '../../src/host/PatientFetch.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { ShapeValidator } from '../../src/validate/ShapeValidator.js'
 import { detectCapabilities, compact } from '../../src/host/Capabilities.js'
@@ -74,7 +75,8 @@ export function createRuntime (ctx) {
     const capabilities = detectCapabilities(globalThis)
     ctx.hostCapabilities = capabilities
     // Kept, because a script's `load` is validated through the same loader a person's is, before it runs.
-    ctx.loader = new PluginLoader({ directory: ctx.browser?.directory, parse: parseText, validator, capabilities })
+    const pluginFetch = patientFetch({ silenceMs: ctx.hostConfig.pluginSilenceMs })
+    ctx.loader = new PluginLoader({ fetch: pluginFetch, directory: ctx.browser?.directory, parse: parseText, validator, capabilities })
     ctx.engine = new Engine({
       context,
       loader: ctx.loader,
@@ -90,7 +92,7 @@ export function createRuntime (ctx) {
     const { ForeignSupport } = await import('../../src/host/ForeignSupport.js')
     const dispatcher = new OpDispatcher({
       engine: ctx.engine,
-      foreign: new ForeignSupport({ validator }),
+      foreign: new ForeignSupport({ validator, fetch: pluginFetch }),
       // The person's own choice, when they have made one, else web/host.json's.
       alignTracks: ctx.align.preferred(ctx.hostConfig.alignTracks)
     })
@@ -123,6 +125,7 @@ export function createRuntime (ctx) {
       const registration = registerTools({
         dispatcher,
         comparison: createAudioComparison(ctx, dispatcher),
+        renderTrack: ({ trackId, mode, expectedRevision }, through) => ctx.bounce.renderTrackAs(trackId, mode, { through, expectedRevision }),
         exportStems: options => ctx.bounce.exportStems(options),
         exportMix: options => ctx.bounce.exportWav(options),
         projectFiles: {
@@ -130,7 +133,7 @@ export function createRuntime (ctx) {
           save: options => ctx.sessions.saveSession(options)
         },
         catalogue: ctx.browser.catalogue(),
-        loadPlugin: (iri, options) => dispatcher.addPlugin(iri, options),
+        loadPlugin: (iri, options, d) => d.addPlugin(iri, options),
         openCollection: iri => ctx.browser.loadCollection(iri),
         onPlay: options => ctx.transport.play(options),
         onStop: async () => { ctx.transport.stop() },
@@ -140,15 +143,16 @@ export function createRuntime (ctx) {
         reel: ctx.script.agentReel()
       })
       ctx.mcpSurface = registration.surface
+      ctx.together.attach(registration.surface.shared)
       // Reel runs a script through these same tools, so it is made after them.
-      ctx.script.attach({ dispatcher, tools: registration.surface.tools, loader: ctx.loader })
+      ctx.script.attach({ dispatcher, toolsOn: registration.surface.toolsOn, loader: ctx.loader })
       log(`host offers ${[...capabilities].map(compact).join(', ')}`)
       log(`${registration.count} agent tools via ${registration.bound}`)
     } else if (ctx.script) {
       // The simple page offers no agent surface, but Reel runs a script through the same tools, so they are
       // built for it alone: not registered, not on `jigdaw.mcp`, and with no catalogue to search.
-      const tools = createTools({ dispatcher, loadPlugin: (iri, options) => dispatcher.addPlugin(iri, options), reel: ctx.script.agentReel() })
-      ctx.script.attach({ dispatcher, tools, loader: ctx.loader })
+      const toolsOn = d => createTools({ dispatcher: d, loadPlugin: (iri, options) => d.addPlugin(iri, options), reel: ctx.script.agentReel() })
+      ctx.script.attach({ dispatcher, toolsOn, loader: ctx.loader })
     }
 
     ctx.transport.meterLoop()

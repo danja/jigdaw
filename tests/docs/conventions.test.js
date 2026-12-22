@@ -235,13 +235,13 @@ describe('the published documentation', () => {
   it('builds a page for every document, and the front page links to it and to the repository', () => {
     for (const page of pages) expect(existsSync(join(root, page)), page).toBe(true)
     const front = read('web/index.html')
-    expect(front).toContain('https://danja.github.io/jigdaw/')
-    expect(front).toContain('https://github.com/danja/jigdaw')
+    expect(front).toContain('https://danja.github.io/jiggy/')
+    expect(front).toContain('https://github.com/danja/jiggy')
   })
 
   it('links only to pages that exist in the site, or out to the repository', () => {
     // A published link that 404s is the failure this project has already made
-    // once, by naming github.com/jigdaw when the repository is danja/jigdaw.
+    // once, by naming github.com/jigdaw when the repository is danja/jiggy.
     const broken = []
     for (const page of pages) {
       for (const match of siteRead(page).matchAll(/(?:href|src)="([^"]+)"/g)) {
@@ -257,12 +257,14 @@ describe('the published documentation', () => {
     // github.com/jigdaw is somebody's user account and returns 200, so a typo
     // here would not even look broken. Narrow to that specific mistake
     // (the account written as "jigdaw", or the right account pointed at
-    // some other repository) rather than flagging every github.com link
-    // that is not danja/jigdaw, which would also catch a legitimate
+    // a repository that is not one of the project's, which includes this
+    // one's old name) rather than flagging every github.com link
+    // that is not danja/jiggy, which would also catch a legitimate
     // reference to an unrelated repository such as one of WAM's examples.
+    const ours = ['jiggy', 'jig-spec', 'jig-essentials', 'freesound-mcp-server']
     for (const page of pages) {
       const wrong = [...siteRead(page).matchAll(/github\.com\/([\w.-]+)(?:\/([\w.-]+))?/g)]
-        .filter(m => m[1] === 'jigdaw' || (m[1] === 'danja' && m[2] && m[2] !== 'jigdaw'))
+        .filter(m => m[1] === 'jigdaw' || (m[1] === 'danja' && m[2] && !ours.includes(m[2].replace(/\.git$/, ''))))
       expect(wrong.map(m => m[0]), `${page} links to the wrong repository`).toEqual([])
     }
   })

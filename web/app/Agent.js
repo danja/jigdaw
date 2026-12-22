@@ -8,11 +8,8 @@
 import { runAgentTurn } from '../../src/mcp/LocalAgent.js'
 import { chatCompletions } from '../../src/mcp/ChatCompletions.js'
 import { agentContext } from './AgentContext.js'
-
-const WITHOUT_REVIEW = new Set([
-  'status', 'project_get', 'plugins_search', 'plugin_describe', 'plugin_validate_chain',
-  'revision_wait', 'diagnostics', 'launcher_state', 'audio_measure', 'audio_compare', 'audio_preview'
-])
+import { READ_ONLY } from '../../src/mcp/ToolKinds.js'
+import { CHAT } from '../../src/mcp/ActorName.js'
 
 export function createAgent (ctx) {
   const { document, $, log } = ctx
@@ -61,7 +58,7 @@ export function createAgent (ctx) {
       tools: surface.tools,
       async call (name, args) {
         const tool = surface.tools.find(t => t.name === name)
-        if (!tool || WITHOUT_REVIEW.has(name)) return surface.call(name, args)
+        if (!tool || READ_ONLY.has(name)) return surface.call(name, args, { by: CHAT })
         const project = dispatcher.project
         const revision = project.revision
         if (!(await review(name, args, signal))) return { ok: false, error: 'The user did not apply this tool call' }
@@ -70,7 +67,7 @@ export function createAgent (ctx) {
           return { ok: false, error: 'The project changed during review. Propose the edit again for the current revision.' }
         }
         const guarded = Object.hasOwn(tool.inputSchema?.properties ?? {}, 'expectedRevision')
-        return surface.call(name, guarded ? { expectedRevision: revision, ...args } : args)
+        return surface.call(name, guarded ? { expectedRevision: revision, ...args } : args, { by: CHAT })
       }
     }
   }

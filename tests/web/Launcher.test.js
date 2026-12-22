@@ -20,12 +20,13 @@ function setup ({ playing = true, beat = 5.2 } = {}) {
     { op: 'addClip', id: 'song', track: 't1', kind: 'midi', startBeat: 0, lengthBeats: 4 }
   ])
   const logs = []
+  const signed = []
   const state = { playing, beat, played: 0 }
   const ctx = {
     document, $: id => document.getElementById(id), menu: null,
     log: (message, kind) => logs.push([kind, message]),
     hostConfig: { schedulerLookaheadMs: 100 },
-    dispatcher: { project, transport: () => timing, apply: changes => project.apply(changes) && { ok: true, results: [] } },
+    dispatcher: { project, transport: () => timing, apply: (changes, options) => { signed.push(options?.by ?? null); return project.apply(changes) && { ok: true, results: [] } } },
     transport: {
       playing: () => state.playing,
       position: () => ({ beat: state.beat }),
@@ -34,7 +35,7 @@ function setup ({ playing = true, beat = 5.2 } = {}) {
     rack: { trackLabel: t => t.label ?? t.id },
     tabs: { select () {} }, selection: { set () {} }, dock: { update () {} }
   }
-  return { launcher: createLauncher(ctx), state, logs, project, document }
+  return { launcher: createLauncher(ctx), state, logs, signed, project, document }
 }
 
 describe('launching', () => {
@@ -88,9 +89,10 @@ describe('stopping, the setting and the state', () => {
   })
 
   it('reads and sets the quantisation on the project\'s transport, and refuses a name it does not know', () => {
-    const { launcher, project } = setup()
+    const { launcher, project, signed } = setup()
     expect(launcher.quantise()).toBe('bar')
-    launcher.setQuantise('beat')
+    launcher.setQuantise('beat', { by: 'bass' })
+    expect(signed).toEqual(['bass'])
     expect(launcher.quantise()).toBe('beat')
     expect(project.transport.launchQuantise).toBe('beat')
     expect(() => launcher.setQuantise('bogus')).toThrow(/launchQuantise is one of/)

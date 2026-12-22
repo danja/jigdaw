@@ -86,5 +86,5 @@ that make it portable. A plugin can also be made of other plugins, such as an ef
 installed as one: specified, written, tested headless and run once in the browser page, though not yet listened to or used on a phone. A plugin that wants its own look without code can ship a skin, SVG artwork bound to its ports that the host draws from an allowlist ([svg-skins.md](svg-skins.md), draft). Plugin user interfaces of their own, as opposed to a panel generated
 from declared parameters, are specified and not yet implemented.
 
-Source and specification: [github.com/danja/jigdaw](https://github.com/danja/jigdaw). Apache
+Source and specification: [github.com/danja/jiggy](https://github.com/danja/jiggy). Apache
 2.0.

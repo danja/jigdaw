@@ -42,7 +42,8 @@
     "check:desktop-recovery": "npm run check:audio-comparison -- --recovery",
     "check:desktop-upgrade": "node bin/check-audio-comparison.js --upgrade",
     "check:freesound-preview": "npm run build:web && node bin/check-freesound-preview.js",
-    "check:chat": "npm run build:web && node bin/check-chat.js"
+    "check:chat": "npm run build:web && node bin/check-chat.js",
+    "check:together": "npm run build:web && node bin/check-together.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.1",

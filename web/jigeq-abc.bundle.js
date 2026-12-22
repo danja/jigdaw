@@ -14213,6 +14213,7 @@ async function resolveProcessorUrl(bytes, originalUrl, override) {
 
 // src/host/PluginLoader.js
 var PROFILE_ACCEPT = "text/turtle, application/ld+json;q=0.9";
+var hint = (cause, what) => cause?.name === "TimeoutError" ? "" : `. If ${what} is on another origin, it must be served with Access-Control-Allow-Origin.`;
 var mayStore = (response) => !/\bno-store\b/i.test(response.headers?.get("cache-control"));
 var PluginLoader = class {
   #fetch;
@@ -14284,21 +14285,23 @@ var PluginLoader = class {
     const pinned = await this.#directory?.pinned?.(iri4);
     if (pinned) return this.#parseDataset(iri4, pinned.text, true, pinned);
     let response;
+    let text;
     try {
       response = await this.#fetch(iri4, { headers: { accept: PROFILE_ACCEPT } });
+      if (response.ok) text = await response.text();
     } catch (cause) {
       const saved = await this.#directory?.read(iri4);
       if (saved) return this.#parseDataset(iri4, saved.text, true);
       throw new LoadError(
         STEPS.fetchProfile,
-        `could not fetch ${iri4}: ${cause?.message ?? cause}. If the profile is on another origin, it must be served with Access-Control-Allow-Origin.`,
+        `could not fetch ${iri4}: ${cause?.message ?? cause}${hint(cause, "the profile")}`,
         { cause, iri: iri4 }
       );
     }
     if (!response.ok) {
       throw new LoadError(STEPS.fetchProfile, `${iri4} returned ${response.status}`, { iri: iri4 });
     }
-    return this.#parseDataset(iri4, await response.text(), mayStore(response));
+    return this.#parseDataset(iri4, text, mayStore(response));
   }
   async #parseDataset(iri4, text, cacheable, pinned) {
     await this.#directory?.checkProfile?.(iri4, text);
@@ -14350,12 +14353,14 @@ var PluginLoader = class {
       throw new LoadError(STEPS.fetchResource, `the profile declares no location for its ${kind}`);
     }
     let response;
+    let bytes;
     try {
       response = await this.#fetch(resource.location);
+      if (response.ok) bytes = new Uint8Array(await response.arrayBuffer());
     } catch (cause) {
       throw new LoadError(
         STEPS.fetchResource,
-        `could not fetch the ${kind} at ${resource.location}: ${cause?.message ?? cause}. If it is on another origin, it must be served with Access-Control-Allow-Origin.`,
+        `could not fetch the ${kind} at ${resource.location}: ${cause?.message ?? cause}${hint(cause, "it")}`,
         { cause }
       );
     }
@@ -14363,7 +14368,6 @@ var PluginLoader = class {
       throw new LoadError(STEPS.fetchResource, `the ${kind} at ${resource.location} returned ${response.status}`);
     }
     onResponse?.(response);
-    const bytes = new Uint8Array(await response.arrayBuffer());
     try {
       await verifyIntegrity(bytes, resource.integrity);
     } catch (cause) {
@@ -18362,10 +18366,10 @@ function textControl(document2, key, asset, id, onLoadAsset, registry) {
   area.rows = 6;
   area.spellcheck = false;
   area.style.cssText = "width:100%;box-sizing:border-box;font:inherit;font-size:16px";
-  const hint = document2.createElement("div");
-  hint.id = `${id}-hint`;
-  hint.className = "control-hint";
-  area.setAttribute("aria-describedby", hint.id);
+  const hint2 = document2.createElement("div");
+  hint2.id = `${id}-hint`;
+  hint2.className = "control-hint";
+  area.setAttribute("aria-describedby", hint2.id);
   const apply = document2.createElement("button");
   apply.type = "button";
   apply.textContent = "Apply";
@@ -18377,8 +18381,8 @@ function textControl(document2, key, asset, id, onLoadAsset, registry) {
   const bytes = () => encoder.encode(area.value).length;
   const limit = asset.maxBytes ?? null;
   const count = () => {
-    hint.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
-    hint.classList.toggle("over", limit !== null && bytes() > limit);
+    hint2.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
+    hint2.classList.toggle("over", limit !== null && bytes() > limit);
   };
   area.addEventListener("input", count);
   const send = async () => {
@@ -18416,7 +18420,7 @@ function textControl(document2, key, asset, id, onLoadAsset, registry) {
     }
   });
   count();
-  row.append(label, area, hint, apply, status2);
+  row.append(label, area, hint2, apply, status2);
   return row;
 }
 
@@ -21807,6 +21811,9 @@ var HOST_CONFIG_KEYS = Object.freeze({
   // call waits for the page. A plugin load can take seconds.
   bridgePort: "a TCP port, 1 to 65535",
   bridgeCallTimeoutMs: "a whole number of milliseconds, at least 1",
+  // How long a plugin's server may send nothing before the load is given up (src/host/PatientFetch.js). Below
+  // bridgeCallTimeoutMs, so an agent hears why its load failed and not only that the page did not answer.
+  pluginSilenceMs: "a whole number of milliseconds, at least 1",
   // Delay each track by however much less latency it has than the slowest, so
   // parallel tracks arrive together (docs/latency.md, "Between tracks"). This is
   // the starting value; a person can change it on the Mixer tab, and that choice
@@ -21839,6 +21846,9 @@ function readHostConfig(json) {
   if (settings.bridgePort > 65535) throw new Error(`web/host.json bridgePort is ${settings.bridgePort}: it must be ${HOST_CONFIG_KEYS.bridgePort}`);
   if (settings.schedulerLookaheadMs <= settings.schedulerTickMs) {
     throw new Error(`web/host.json schedulerLookaheadMs (${settings.schedulerLookaheadMs}) must exceed schedulerTickMs (${settings.schedulerTickMs}), or a tick that runs late leaves a gap no note was scheduled into`);
+  }
+  if (settings.pluginSilenceMs >= settings.bridgeCallTimeoutMs) {
+    throw new Error(`web/host.json pluginSilenceMs (${settings.pluginSilenceMs}) must be less than bridgeCallTimeoutMs (${settings.bridgeCallTimeoutMs}), or an agent is told the page did not answer and never why`);
   }
   return Object.freeze(settings);
 }

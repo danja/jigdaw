@@ -53,6 +53,13 @@ describe('the page settings', () => {
     expect(() => readHostConfig(without)).toThrow(/has no handoffMinutes/)
   })
 
+  it('refuses to wait for a quiet plugin server for as long as an agent waits for the page', () => {
+    expect(() => readHostConfig({ ...shipped, pluginSilenceMs: shipped.bridgeCallTimeoutMs })).toThrow(/pluginSilenceMs.*less than bridgeCallTimeoutMs/)
+    const { pluginSilenceMs, ...without } = shipped
+    expect(pluginSilenceMs).toBeGreaterThan(0)
+    expect(() => readHostConfig(without)).toThrow(/has no pluginSilenceMs/)
+  })
+
   it('refuses a bridge port that is not a port', () => {
     expect(() => readHostConfig({ ...shipped, bridgePort: 70000 })).toThrow(/bridgePort/)
     expect(() => readHostConfig({ ...shipped, bridgePort: 0 })).toThrow(/bridgePort/)

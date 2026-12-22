@@ -22,24 +22,24 @@ export async function duplicateTrack (dispatcher, trackId) {
   }
   const newTrack = plan.track.id
 
-  return dispatcher.grouped(async () => {
-    const takeBack = (ids) => dispatcher.apply([...ids.map(id => ({ op: 'removeNode', id })), { op: 'removeTrack', id: newTrack }])
+  return dispatcher.grouped(async d => {
+    const takeBack = (ids) => d.apply([...ids.map(id => ({ op: 'removeNode', id })), { op: 'removeTrack', id: newTrack }])
 
-    const created = dispatcher.apply([plan.track])
+    const created = d.apply([plan.track])
     if (!created.ok) return created
 
     const idMap = new Map()
     for (const node of plan.nodes) {
       const { from, pluginIri, ...rest } = node
       // addPlugin returns a failed load but throws for a dispatcher that cannot load at all.
-      const result = await dispatcher.addPlugin(pluginIri, { ...rest, track: newTrack }).catch(error => ({ ok: false, kind: 'load', message: error.message }))
+      const result = await d.addPlugin(pluginIri, { ...rest, track: newTrack }).catch(error => ({ ok: false, kind: 'load', message: error.message }))
       if (!result.ok) {
         takeBack([...idMap.values()])
         return { ...result, message: `${node.label ?? pluginIri}: ${result.message}` }
       }
       idMap.set(from, result.nodeId)
       for (const [symbol, value] of Object.entries(node.settings)) {
-        const set = dispatcher.setParameter(result.nodeId, symbol, value)
+        const set = d.setParameter(result.nodeId, symbol, value)
         if (!set.ok) {
           takeBack([...idMap.values()])
           return { ok: false, kind: set.kind ?? 'change', message: `${node.label ?? pluginIri}.${symbol}: ${set.message}` }
@@ -49,7 +49,7 @@ export async function duplicateTrack (dispatcher, trackId) {
 
     const rest = finishTrackCopy(dispatcher.project, trackId, newTrack, idMap)
     if (rest.length > 0) {
-      const applied = dispatcher.apply(rest)
+      const applied = d.apply(rest)
       if (!applied.ok) {
         takeBack([...idMap.values()])
         return applied

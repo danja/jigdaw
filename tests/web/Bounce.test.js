@@ -3,7 +3,8 @@
 // The page's use of the render: what Export WAV hands over, and what Freeze track changes in the project. The
 // render itself is a stand-in here that returns a buffer; a real one is checked in a browser (TODO.md).
 import { describe, it, expect } from 'vitest'
-import { createBounce } from '../../web/app/Bounce.js'
+import { createBounce, RENDERS } from '../../web/app/Bounce.js'
+import { RENDER_MODES } from '../../src/mcp/tools/audioTools.js'
 import { Project } from '../../src/model/Project.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { readZip } from '../../src/host/Zip.js'
@@ -29,7 +30,16 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
     apply: changes => project.apply(changes) && { ok: true },
     alignTracks: true,
     getNodeState: async () => null,
-    grouped: fn => fn(),
+    // An edit through any dispatcher but the one handed out would be a step of its own, so it is refused.
+    async grouped (fn) {
+      const { apply, addPlugin } = dispatcher
+      const refuse = () => { throw new Error('an edit outside the group that is running') }
+      Object.assign(dispatcher, { apply: refuse, addPlugin: refuse })
+      try { return await fn({ ...dispatcher, apply, addPlugin: async (iri, node) => {
+        const id = node.id ?? project.nextId('node')
+        return { ...apply([{ ...node, op: 'addNode', pluginIri: iri, id }]), nodeId: id }
+      } }) } finally { Object.assign(dispatcher, { apply, addPlugin }) }
+    },
     withWiringHeld: fn => fn(),
     addPlugin: async (pluginIri, node) => {
       const id = node.id ?? project.nextId('node')
@@ -167,6 +177,37 @@ describe('track rendering', () => {
     await bounce.toggleFreeze('t1')
     expect(project.track('t1').routedAudioMuted).toBeUndefined()
     expect(project.track('t2').output).toBe('t1')
+  })
+
+  it('tells an agent what was made, or why nothing was', async () => {
+    const { bounce, ctx, project } = setup()
+    const labels = []
+    const { grouped } = ctx.dispatcher
+    const through = Object.create(ctx.dispatcher, { grouped: { value: (fn, options) => { labels.push(options.label); return grouped(fn) } } })
+    project.apply([{ op: 'addNode', id: 'fx', pluginIri: 'https://s.test/fx', track: 't1' }])
+    const before = project.revision
+    await expect(bounce.renderTrackAs('t1', 'freeze', { through, expectedRevision: before - 1 })).rejects.toThrow(/Stale/)
+    await expect(bounce.renderTrackAs('t1', 'unfreeze', { through })).rejects.toThrow(/not frozen/)
+    await expect(bounce.renderTrackAs('gone', 'freeze', { through })).rejects.toThrow(/no longer available/)
+    expect(project.revision).toBe(before)
+
+    const made = await bounce.renderTrackAs('t1', 'freeze', { through, expectedRevision: before })
+    expect(project.clip(made.clipId)).toMatchObject({ track: 't1', kind: 'audio' })
+    await expect(bounce.renderTrackAs('t1', 'replace', { through })).rejects.toThrow(/Unfreeze this track first/)
+    expect(await bounce.renderTrackAs('t1', 'unfreeze', { through })).toEqual({ trackId: 't1' })
+    // Through the dispatcher it was given, which is what signs it.
+    expect(labels).toEqual(['Freeze track', 'Unfreeze track'])
+  })
+
+  it('answers an agent with null when the person cancels, and changes nothing', async () => {
+    const { bounce, project } = setup({ progressOpened: ({ cancel }) => cancel?.() })
+    const before = project.revision
+    expect(await bounce.renderTrackAs('t1', 'adjacent')).toBeNull()
+    expect(project.revision).toBe(before)
+  })
+
+  it('has a name for every mode the tool offers, and no other', () => {
+    expect(Object.keys(RENDERS).sort()).toEqual([...RENDER_MODES].sort())
   })
 
   it('keeps the original project intact when a freeze is silent', async () => {

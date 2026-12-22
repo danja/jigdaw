@@ -81,5 +81,16 @@ export const NOT_SCRIPTABLE = Object.freeze({
   launcher_state: 'a query; a script cannot branch on a result',
   transport_configure: 'tempo and loop changes are wanted for performance, and not in version one',
   diagnostics: 'a query; a script cannot branch on a result',
+  revision_wait: 'a wait for somebody else to edit; a script keeps its own time',
+  session_activity: 'a query; a script cannot branch on a result',
+  session_say: 'an agent speaking for itself; what a script did is in the log as one edit',
+  project_save: 'a file, which is the person\'s to keep',
+  project_open: 'replaces the session, which is a person\'s decision and not a gesture in a set',
+  audio_measure: 'a query; a script cannot branch on a result',
+  audio_compare: 'a query; a script cannot branch on a result',
+  audio_preview: 'plays a comparison, which a script does not make',
+  track_render: 'takes as long as the track is to render, and replaces what a script is playing',
+  audio_export_mix: 'a file, which is the person\'s to keep',
+  audio_export_stems: 'a file, which is the person\'s to keep',
   script_run: 'a script cannot run a script, which would let one never end'
 })

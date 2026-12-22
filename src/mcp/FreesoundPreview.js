@@ -24,12 +24,12 @@ export function freesoundPreviewTool (findSound, callTab) {
       },
       required: ['action']
     },
-    async handler ({ action, soundId } = {}) {
-      if (action === 'stop') return callTab(PLAY_FREESOUND_PREVIEW, { action })
+    async handler ({ action, soundId } = {}, { by } = {}) {
+      if (action === 'stop') return callTab(PLAY_FREESOUND_PREVIEW, { action }, by)
       if (action !== 'play') return { ok: false, error: 'Choose play or stop' }
-      const sound = findSound(soundId)
+      const sound = findSound(soundId, by)
       if (!sound?.preview) return { ok: false, error: 'Choose a sound with a preview from the latest Freesound search' }
-      return callTab(PLAY_FREESOUND_PREVIEW, { action, sound })
+      return callTab(PLAY_FREESOUND_PREVIEW, { action, sound }, by)
     }
   }
 }

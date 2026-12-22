@@ -223,7 +223,7 @@ starts on the simple page.
 - **Stems** render every track that makes sound to its own WAV in one zip.
 - **Export MIDI** saves the notes of every unmuted MIDI clip as a Standard MIDI File (format 1, 480 ticks to the quarter): a conductor track with the tempo and time signature changes, then one track per project track that has notes, each on its own channel from 1 (10 is skipped, as General MIDI keeps it for drums). Audio clips, muted clips and mixing are not in it.
 - **Controller and pitch bend lanes** sit under the note roll: velocity bars for each note, or a lane for pitch bend, modulation, volume, pan, expression, sustain or any controller number. A clip holds the events as a step curve, plays them with its notes, and carries them through split, copy and MIDI import and export. Where a loop comes round, or playing starts part way in, each controller is set to what it held at that point, and a pitch bend wheel with nothing earlier to say goes back to rest.
-- **Undo history** under the arrangement lists every edit in words, with the current state marked; choosing one goes there by undoing or redoing. It holds the last 100 edits and is not saved with the session.
+- **Undo history** under the arrangement lists every edit in words, naming the agent that made it if one did, with the current state marked; choosing one goes there by undoing or redoing. It holds the last 100 edits and is not saved with the session.
 - **Mute and Solo** are small lettered squares, an M that turns red and an S that turns yellow. The word is still the control's name for a screen reader, and on is a filled square with an underlined letter, so it does not rely on colour.
 - **Project** section under the arrangement keeps a title, an author and notes with the session. They are saved in the file, are not an undo step, and an agent reads and sets them with `project_info`.
 - **Templates** keep the open session in this browser under a name, and start a new session from one. They stay until deleted, and they are not saved with a session or shared between browsers.
@@ -256,7 +256,8 @@ starts on the simple page.
 
 - A session is RDF (Turtle), or a zip of it with its audio and a separate `editor.ttl` for layout, colours and
   positions. Layout is kept apart from the model and is not part of undo.
-- Undo and redo cover every edit; a changeset is atomic and carries a revision.
+- Undo and redo cover every edit; a changeset is atomic and carries a revision. An undo puts back only what the edit changed, so an
+  edit made while a plugin was loading is a step of its own and stays.
 - Save and Open, nine bundled presets that play a piece on their own, and a piece carried between
   the two pages: following the link to the other page keeps the open session and the other page offers it.
 
@@ -283,10 +284,15 @@ starts on the simple page.
 
 ## For agents
 
-- **76 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **79 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).
+- **Several agents at once, with you.** Any number of MCP clients share one bridge and one open session. Each has a name, its edits
+  are signed with it in the undo history, and one agent cannot undo another's work or yours unless it is told to. They see what
+  everybody has done and can speak to each other and to you. The **Working together** section at the foot of the page (Show set to
+  Advanced) lists the agents, the edits and the messages, and has a line to write to them
+  ([webmcp.md](webmcp.md#several-agents-on-one-session)).
 - **A Script tab** drives the plugins from text, in Reel ([livecoding.md](livecoding.md)): every plugin a script loads is
   fetched and validated before anything runs, a script with a problem changes nothing and says which lines, a new script
   takes over at the next bar line (or now), and one run is one undo step. Control+Enter runs it and
@@ -305,7 +311,7 @@ profile and loadable by its IRI:
   clipper, with a sidechain key), Squelch (acid filter), Tremolo, Quefrency (formant and pitch), Lookahead,
   Boost, and three JSFX effects (gain trim, one-pole filter, soft clipper).
 
-**9 presets** are bundled: Glass Hours (a 40 bar piece of clips), Chiptune, Acid, Generative through effects, Sam in a room, Fender into the
+**10 presets** are bundled: Night Shift, Glass Hours (a 40 bar piece of clips), Chiptune, Acid, Generative through effects, Sam in a room, Fender into the
 Ropery, Fugue, Generative Gamelan, and Through Keyframe. Each is played offline in a test and must put sound on every track that has a sound maker.
 
 ## Built to be used by everyone

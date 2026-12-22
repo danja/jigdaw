@@ -90,7 +90,7 @@ export function createLoops (ctx) {
     try {
       browser.say(`Adding ${loop.label}`)
       const d = await ctx.runtime.ensureRunning()
-      const made = await d.grouped(async () => {
+      const made = await d.grouped(async group => {
         const track = targetTrack(loop)
         let trackId
         let startBeat
@@ -101,13 +101,13 @@ export function createLoops (ctx) {
           startBeat = Math.max(0, Math.round(ctx.transport.position().beat))
         } else {
           const voice = await voiceFor(loop.kind, loop.voice)
-          const loaded = await ctx.loading.loadPlugin(voice.load, { newTrack: true })
+          const loaded = await ctx.loading.loadPlugin(voice.load, { newTrack: true, through: group })
           if (!loaded) throw new Error(`${voice.label} did not load, so there is nothing to play ${loop.label}. The log says why.`)
           trackId = loaded.trackId
           startBeat = 0
           if (loop.gain !== undefined) level.push({ op: 'setTrackChannel', track: trackId, gain: loop.gain })
         }
-        const applied = d.apply([...level, addClipChange({ loop, track: trackId, startBeat })])
+        const applied = group.apply([...level, addClipChange({ loop, track: trackId, startBeat })])
         if (!applied.ok) throw new Error(applied.message)
         return { trackId }
       }, { label: 'Add a loop' })
@@ -133,9 +133,9 @@ export function createLoops (ctx) {
       browser.say(`Adding ${set.label}`)
       const d = await ctx.runtime.ensureRunning()
       const parts = set.loops.map(id => library.loops.find(l => l.id === id))
-      const trackIds = await d.grouped(async () => {
+      const trackIds = await d.grouped(async group => {
         if (d.project.tracks.length === 0) {
-          const tempo = d.apply([{ op: 'setTransport', tempoPoints: [{ atBeat: 0, bpm: set.bpm }] }])
+          const tempo = group.apply([{ op: 'setTransport', tempoPoints: [{ atBeat: 0, bpm: set.bpm }] }])
           if (!tempo.ok) throw new Error(tempo.message)
         } else {
           log(`kept the tempo you have: ${set.label} is written for ${set.bpm} BPM`, 'info')
@@ -143,9 +143,9 @@ export function createLoops (ctx) {
         const made = []
         for (const loop of parts) {
           const voice = await voiceFor(loop.kind, loop.voice)
-          const loaded = await ctx.loading.loadPlugin(voice.load, { newTrack: true })
+          const loaded = await ctx.loading.loadPlugin(voice.load, { newTrack: true, through: group })
           if (!loaded) throw new Error(`${voice.label} did not load, so there is nothing to play ${loop.label}. The log says why.`)
-          const applied = d.apply([
+          const applied = group.apply([
             { op: 'setTrack', id: loaded.trackId, label: loop.label },
             ...(loop.gain === undefined ? [] : [{ op: 'setTrackChannel', track: loaded.trackId, gain: loop.gain }]),
             addClipChange({ loop, track: loaded.trackId, startBeat: 0 })

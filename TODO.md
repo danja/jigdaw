@@ -16,10 +16,10 @@ Sections: [Next](#next), [Decisions](#decisions-for-the-maintainer), [Checks in 
 Where to start, reviewed 2026-12-22. Follow the phases within each checklist in order.
 Checks that need a person are in [HUMANS.md](HUMANS.md).
 
-1. **Extend the agent's audio check.** Continue [desktop phase 1](#desktop-and-agents) with variable
-   sources and longer passages. Run `npm run check:audio-comparison` to check the existing gain loop.
-2. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
+1. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
    region are available in WAV export.
+2. **Several agents on one session: what is left** ([Desktop and agents](#desktop-and-agents), step 7). Naming, the shared log, turns and
+   an undo that keeps to its own are built.
 3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
    spec tools before removing the migration copies from Jiggy.
@@ -236,8 +236,6 @@ Workflow alongside from Routing, and the launcher last.
         is not checked at phone width or by screen reader.
       - **Later:** audio to MIDI as an offline Op, find-similar over catalogue facets, and a load readout,
         which needs a design note first because `process()` has no clock. Mixer sections were checked and dropped (a strip has nothing to hide).
-- [ ] **WebMCP tools for what has none:** freeze. Trim, and copy, cut and paste, are `clip_trim` and `clip_copy_to` (built 2026-10-24;
-      one call places a group, with `cut` for a move, since the clipboard is the page's and an agent has none).
 - [ ] **WebMCP parity gaps, each a decision:** the track-alignment preference and per-track latencies, `audibility`, a
       stateful plugin's live state, and `loadAsset` (how an agent would supply bytes). Closing one means removing it from the
       gap list in `tests/mcp/parity.test.js`.
@@ -423,7 +421,7 @@ Workflow alongside from Routing, and the launcher last.
          deterministic filter, convergence tests on 3 in-memory replicas.
       2. Two tabs: dispatcher wiring (local `changed` writes to the replica, a remote update is filtered, reconciled and applied
          unrecorded, echo guard), `BroadcastChannel` provider, undo off in a room, presence.
-      3. Selective per-user undo.
+      3. Selective per-user undo: built for one session (`src/ops/SnapshotMerge.js`); it needs taking to a room.
       4. Two machines, then four: WebRTC, serverless signalling trial, identity, knock, roster, introduction, open mode, plugin-load
          consent. Evaluate m-ld and NextGraph first.
       5. Audio files and bundles between peers by hash.
@@ -640,6 +638,21 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
       Check room permissions, media transfer, concurrent edits and reconnects during a private preview.
       Reject stale proposals and verify all replicas converge.
 
+### 7. Several agents and a person on one session
+
+Built 2026-12-22 and described in [webmcp.md](docs/webmcp.md#several-agents-on-one-session). Checked in headless Chrome with
+three MCP clients by `npm run check:together`. Left:
+
+- [ ] **Take a track.** An agent says in a message which tracks it is taking and nothing holds the others to it. Decide, after
+      watching several agents work, whether a claim that refuses other agents' edits to a track is worth having, and when it lapses.
+      `src/ops/TouchedTracks.js` already says which tracks a changeset touches.
+- [ ] **Watch real agents of different kinds do it.** The check's agents are scripts. Whether a model reads `unread`, says what it is
+      taking and leaves other tracks alone has not been seen.
+- [ ] **Opening a session with many plugins on one dead server** gives each up in turn, `pluginSilenceMs` (15 seconds) apiece, and holds
+      every agent's edits for all of it. A load by itself is given up once (`src/host/PatientFetch.js`). An origin that has just gone
+      quiet could be refused at once for the rest of the same opening.
+- [ ] A screen reader pass on the Working together section.
+
 ## Ardour review (2026-12-21, from ~/github/ardour menus/source)
 
 Reviewed Ardour 8's top-level menus (`gtk2_ardour/ardour.menus.in`) and action names to find features that make sense for Jiggy.
@@ -649,7 +662,7 @@ TODO are noted rather than duplicated.
 Makes sense for Jiggy (additions / gaps):
 
 - [ ] **Range operations (ripple-style).** Ardour has cut/copy/delete section and ripple/preserve-gap behaviour around ranges.
-      Partly covered by Phase A "Razor areas, ripple modes, time selection ops" — keep that item as the owner; add: range select
+      Partly covered by Phase A "Razor areas, ripple modes, time selection ops"; keep that item as the owner; add: range select
       across tracks with explicit gap/preserve choice, and "insert silence"/"remove time" as named Ops.
 - [ ] **Nudge and move by musical/time units.** Ardour exposes nudge forward/backward, by grid/capture offset, move playhead and
       selection edges by grid/region boundaries. Jiggy has fine nudge partly in clips TODO; add a single nudge Op family covering
@@ -701,6 +714,10 @@ covering one unused clause.
       processor-to-interface direction is done; the reverse direction has no real user beyond the fakes.
 
 ## Loose ends
+
+- [ ] **Run the suite with Chrome.** `tests/bin/check-skins.test.js` is skipped when `CHROME_BIN` is unset and there is no system
+      Chrome, so it had been failing unseen here (its expectation was older than allowing `<button>`; fixed 2026-12-22). Decide
+      whether a missing Chrome should fail the suite, or set `CHROME_BIN` wherever it is run.
 
 0. **Files past 500 lines that are not split.** Split on 2026-10-24, each keeping its front door: `src/mcp/tools.js` (now `src/mcp/tools/`),
    `src/ops/OpDispatcher.js`, `src/model/Project.js`, `src/engine/Engine.js`, `src/ui/PianoRoll.js`, `web/app/Rack.js`, `src/rdf/ProjectReader.js`; all

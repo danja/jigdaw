@@ -80,7 +80,8 @@ describe('unpacking a composite plugin', () => {
     const { nodeId } = await dispatcher.addPlugin(RACK_IRI)
     dispatcher.setParameter(nodeId, 'drive', 0.7)
     dispatcher.setParameter(nodeId, 'depth', 0.2)
-    expect((await dispatcher.unpackComposite(nodeId)).ok).toBe(true)
+    expect((await dispatcher.unpackComposite(nodeId, { by: 'bass' })).ok).toBe(true)
+    expect(dispatcher.nextUndo()).toEqual({ label: 'Unpack a composite plugin', by: 'bass' })
 
     const setting = (iri, symbol) => dispatcher.project.node(byPlugin(dispatcher, iri).id).settings.get(symbol)
     expect(setting(BOOST, 'gain')).toBe(0.7)

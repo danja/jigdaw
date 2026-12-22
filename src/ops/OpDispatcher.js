@@ -27,9 +27,13 @@ import { Transport } from '../engine/Transport.js'
 import { Inspections } from '../host/Inspections.js'
 import { UndoHistory } from './UndoHistory.js'
 import { stepLabel } from './StepLabel.js'
+import { touchedTracks } from './TouchedTracks.js'
+import { stampedDispatcher } from './Attribution.js'
+import { changesNothing } from './SnapshotMerge.js'
 
 /** Whether two snapshots say the same, ignoring the revision, which counts edits and not content. */
-const sameContent = (a, b) => JSON.stringify({ ...a, revision: 0 }) === JSON.stringify({ ...b, revision: 0 })
+/** An edit made through a group's dispatcher after the group has ended is an edit of its own. */
+const isOpen = group => group !== null && !group.closed
 
 export class OpDispatcher {
   #project
@@ -47,13 +51,15 @@ export class OpDispatcher {
   #foreign
 
   // The stacks and the snapshot-to-snapshot reconciliation live in
-  // UndoHistory. Nothing is recorded while #unrecorded is above zero, which is how
-  // undo and redo call back into apply()/addPlugin() to do the actual work
-  // without recording their own reversal as a new edit.
+  // UndoHistory. Which step an edit belongs to travels with the call, as `group`: a group with `spans` collects them for one
+  // step, and one without records nothing, which is how undo and redo do their work without recording it.
   #history = new UndoHistory()
-  // A count and not a flag, so a group inside an undo, or an unrecorded firing during a group, ends only
-  // its own suppression and never another's.
-  #unrecorded = 0
+  // This dispatcher as withoutRecording hands it out. One for all, so what is built over it can be kept (Script.js).
+  #unrecorded = stampedDispatcher(this, { group: { spans: null, touched: null } })
+  // The last snapshot taken, which is still the project while the revision is the same.
+  #lastSnapshot = null
+  // The undo or redo in progress. A second waits for it.
+  #stepping = null
   #wiringHeld = 0
   #wiring
   #latency
@@ -239,8 +245,11 @@ export class OpDispatcher {
    * Compilation happens against the result before it is committed, so a
    * changeset that would produce an uncompilable graph is refused whole. That
    * is why this is the only way in.
+   *
+   * `by` is the agent making the edit, null for the person at the page (Attribution.js). `group` is the open step it belongs
+   * to, which only grouped() and undo hand out.
    */
-  apply (changes, { expectedRevision, dryRun = false } = {}) {
+  apply (changes, { expectedRevision, dryRun = false, by = null, group = null } = {}) {
     // Does every end of every new edge name a port that is there.
     //
     // The model checks the shape of an endpoint and cannot check more: it has
@@ -282,20 +291,48 @@ export class OpDispatcher {
     }
 
     // Taken before the commit, so it is what undo restores to. Not taken for a
-    // dry run, which never reaches here, and not recorded at all while
-    // #unrecorded is above zero: undo and redo call back into this same apply()
+    // dry run, which never reaches here, and not for an edit whose group
+    // records nothing: undo and redo call back into this same apply()
     // through #restoreTo, and their own reversal is not a new edit.
-    const before = this.#unrecorded === 0 ? this.#project.snapshot() : null
+    const alone = !isOpen(group)
+    const before = alone || group.spans ? this.#snapshot() : null
 
+    const touchedBefore = touchedTracks(this.#project, changes)
     const result = this.#project.apply(changes, { expectedRevision })
+    const touched = new Map([...touchedBefore, ...touchedTracks(this.#project, changes, result.results)].map(t => [t.id, t]))
+    for (const [id, track] of touched) if (!alone) group.touched?.set(id, track)
     this.#releaseRemoved()
     this.#rebuildLinks(compiled)
 
-    if (before) this.#history.record(before, stepLabel(changes))
+    const label = stepLabel(changes)
+    const after = before ? this.#snapshot() : null
+    if (alone) this.#history.record([{ before, after }], label, by)
+    // One span while nobody else's edit has come between, so an undisturbed step is one difference and not many.
+    else if (before && group.spans.at(-1)?.after === before) group.spans.at(-1).after = after
+    else if (before) group.spans.push({ before, after })
 
     this.#emit({ type: 'changed', revision: result.revision, results: result.results, compiled })
+    if (alone) this.#emitEdited('edit', label, by, touched)
     return { ok: true, applied: true, revision: result.revision, results: result.results, compiled }
   }
+
+  /** The project as it is, not taken again while nothing has changed. For the history: a node's drawn position may be stale. */
+  #snapshot () {
+    if (this.#lastSnapshot?.revision !== this.#project.revision) this.#lastSnapshot = this.#project.snapshot()
+    return this.#lastSnapshot
+  }
+
+  /**
+   * One step of the history was made, taken back or brought back: who by, what, and on which tracks. Raised once per step,
+   * where 'changed' is raised for every change inside it, so it is what a log of the work listens to.
+   */
+  #emitEdited (action, label, by, touched) {
+    this.#emit({ type: 'edited', action, label, by, tracks: [...touched.values()], revision: this.#project.revision })
+  }
+
+  /** The edit undo would take back and the one redo would bring back, as `{ label, by }` or null. */
+  nextUndo () { return this.#history.nextUndo() }
+  nextRedo () { return this.#history.nextRedo() }
 
   /** What the history holds in words, for a list of steps: see UndoHistory.labels(). */
   history () { return this.#history.labels() }
@@ -329,14 +366,32 @@ export class OpDispatcher {
    * so a caller does not need to know in advance which kind of edit it was
    * undoing. The stack bookkeeping and the snapshot-to-snapshot reconciliation
    * are UndoHistory's; this dispatcher is the host it calls back into.
+   *
+   * Only what the step changed goes back, so an edit made meanwhile or since stays. With `own`, the step is the last one
+   * `by` made, whoever has worked since, and it is refused where it cannot be undone without losing their work.
    */
-  async undo () {
-    return this.#history.undo(this)
+  async undo ({ by = null, own = false } = {}) {
+    return this.#stepped('undo', by, own)
   }
 
   /** The inverse of undo: step forward to whatever undo last stepped back from. */
-  async redo () {
-    return this.#history.redo(this)
+  async redo ({ by = null, own = false } = {}) {
+    return this.#stepped('redo', by, own)
+  }
+
+  async #stepped (action, by, own) {
+    while (this.#stepping) await this.#stepping
+    // No spans: the work of an undo is not itself recorded, while an edit somebody makes during it is.
+    const group = { spans: null, touched: new Map() }
+    const step = this.#history[action](stampedDispatcher(this, { group }), own ? { owner: by } : {})
+    this.#stepping = step.then(() => {}, () => {})
+    try {
+      const result = await step
+      if (result.ok) this.#emitEdited(action, result.label, by, group.touched)
+      return result
+    } finally {
+      this.#stepping = null
+    }
   }
 
   /**
@@ -347,35 +402,32 @@ export class OpDispatcher {
    *
    * For a script (docs/livecoding.md): the run is one group. What it schedules for later is done through
    * withoutRecording, because a performance is not a series of edits to step back over.
+   *
+   * The step is the edits fn makes through the dispatcher it is handed, and nothing else: loading a plugin takes seconds, and
+   * what anybody else does meanwhile is a step of its own. So fn must not use the dispatcher it was called on.
    */
-  async grouped (fn, { label = 'Several changes' } = {}) {
-    if (this.#unrecorded > 0) return fn()
-    const before = this.#project.snapshot()
-    const revision = this.#project.revision
-    this.#unrecorded++
+  async grouped (fn, { label = 'Several changes', by = null, group: outer = null } = {}) {
+    if (isOpen(outer)) return fn(stampedDispatcher(this, { by, group: outer }))
+    const group = { spans: [], touched: new Map() }
     try {
-      return await fn()
+      return await fn(stampedDispatcher(this, { by, group }))
     } finally {
-      this.#unrecorded--
-      // A run that ends where it began (a copy taken back after a failed load) leaves nothing to undo.
-      if (this.#project.revision !== revision && !sameContent(before, this.#project.snapshot())) this.#history.record(before, label)
+      const { spans } = group
+      group.closed = true
+      if (!changesNothing(spans, this.#snapshot())) {
+        this.#history.record(spans, label, by)
+        this.#emitEdited('edit', label, by, group.touched)
+      }
     }
   }
 
   /**
-   * Run fn with recording off, so the apply()/addPlugin()/setParameter()
-   * calls it makes are not themselves recorded as further undoable edits.
-   * Called by UndoHistory while it reconciles the project to a snapshot; nothing
-   * else needs it, but it stays on the public dispatcher rather than a private
-   * field so UndoHistory can drive it without reaching into private state.
+   * Run fn with a dispatcher whose edits are not undo steps, for a script's scheduled firings and a sound tried before it is
+   * kept. Only what goes through the dispatcher it is handed: an edit anybody else makes meanwhile is recorded as ever.
+   * Inside a group it is part of the group.
    */
-  async withoutRecording (fn) {
-    this.#unrecorded++
-    try {
-      return await fn()
-    } finally {
-      this.#unrecorded--
-    }
+  async withoutRecording (fn, { by = null, group = null } = {}) {
+    return fn(isOpen(group) ? stampedDispatcher(this, { by, group }) : this.#unrecorded)
   }
 
   /** A copy of the project, for trying a changeset without committing it. */
@@ -389,8 +441,8 @@ export class OpDispatcher {
   addPlugin (iri, options) { return this.#loading.addPlugin(iri, options) }
 
   // Unpacking, swapping and packing are in PluginEdits.js; the dispatcher keeps the names callers use.
-  unpackComposite (nodeId) { return this.#edits.unpackComposite(nodeId) }
-  swapPlugin (nodeId, iri) { return this.#edits.swapPlugin(nodeId, iri) }
+  unpackComposite (nodeId, options) { return this.#edits.unpackComposite(nodeId, options) }
+  swapPlugin (nodeId, iri, options) { return this.#edits.swapPlugin(nodeId, iri, options) }
   packSelection (options) { return this.#edits.packSelection(options) }
 
   /**
@@ -472,17 +524,17 @@ export class OpDispatcher {
 
 
   // The parameter operations are in ParameterOps.js; the dispatcher keeps the names callers use.
-  setParameter (nodeId, symbol, value) { return this.#parameters.setParameter(nodeId, symbol, value) }
+  setParameter (nodeId, symbol, value, options) { return this.#parameters.setParameter(nodeId, symbol, value, options) }
   setParameters (settings, options) { return this.#parameters.setParameters(settings, options) }
-  resetParameter (nodeId, symbol) { return this.#parameters.resetParameter(nodeId, symbol) }
+  resetParameter (nodeId, symbol, options) { return this.#parameters.resetParameter(nodeId, symbol, options) }
   triggerParameter (nodeId, symbol) { return this.#parameters.triggerParameter(nodeId, symbol) }
   getNodeState (nodeId, options) { return this.#parameters.getNodeState(nodeId, options) }
   loadAsset (nodeId, key, bytes) { return this.#parameters.loadAsset(nodeId, key, bytes) }
   audioParams (nodeId, symbol) { return this.#parameters.audioParams(nodeId, symbol) }
 
   /** Set any of a track's channel strip: gain, pan, mute, solo. */
-  setTrackChannel (trackId, change, { expectedRevision } = {}) {
-    return this.apply([{ op: 'setTrackChannel', track: trackId, ...change }], { expectedRevision })
+  setTrackChannel (trackId, change, options = {}) {
+    return this.apply([{ op: 'setTrackChannel', track: trackId, ...change }], options)
   }
 
   /** The engine node behind a model node, if it has been loaded. */

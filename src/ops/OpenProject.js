@@ -54,11 +54,17 @@ export function inSignalOrder (nodes, connections) {
  *
  * Returns `{ ok, loaded, total, errors }`. `ok` is false only when the current
  * session could not be cleared, in which case nothing was loaded; a node that
- * failed is in `errors` and does not make the whole open fail.
+ * failed is in `errors` and does not make the whole open fail. `by` is the agent that opened it (Attribution.js).
  */
-export function openProject (dispatcher, read, options = {}) {
-  // Loaded first, connected after: see OpDispatcher.withWiringHeld.
-  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options))
+export async function openProject (dispatcher, read, { by, ...options } = {}) {
+  // One group, so an open is one entry in the shared log and not one per plugin and setting, and an open that stops part way
+  // leaves one step back to what was there. Loaded first, connected after: see OpDispatcher.withWiringHeld.
+  const opened = await dispatcher.grouped(
+    d => d.withWiringHeld(() => loadProject(d, read, options)), { label: 'Open a session', by })
+  // Opening is not itself an edit to undo, and stepping back across it would
+  // try to restore nodes from whatever was open before.
+  if (opened.ok) dispatcher.clearHistory()
+  return opened
 }
 
 async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared = () => {} }) {
@@ -117,8 +123,5 @@ async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared 
     if (!applied.ok) errors.push(applied.message)
   }
 
-  // Opening is not itself an edit to undo, and stepping back across it would
-  // try to restore nodes from whatever was open before.
-  dispatcher.clearHistory()
   return { ok: true, loaded, total: additions.length, errors }
 }

@@ -5,7 +5,7 @@
 import { FACET_NAMES, expandTerm as expand, compactTerm as compact } from '../../catalogue/facets.js'
 import { ok, failed } from './Result.js'
 
-export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection, cursor }) {
+export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection, cursor, by }) {
   const requireCatalogue = () =>
     catalogue ? null : failed('this host has no catalogue configured, so it cannot search')
 
@@ -14,13 +14,14 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
       name: 'status',
       description:
         'The state of the session: revision, how many tracks and nodes, the transport, and whether anything is failing. ' +
-        'Deliberately small and cheap. Call it before making changes.',
+        'Deliberately small and cheap. Call it before making changes. `you` is the name your edits are signed with.',
       inputSchema: { type: 'object', properties: {} },
       async handler () {
         const compiled = dispatcher.compile()
         const project = dispatcher.project
         return ok({
           ...cursor(),
+          ...(by ? { you: by } : {}),
           tracks: project.tracks.length,
           clips: project.clips.length,
           nodes: project.nodes.length,
@@ -216,7 +217,10 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
       async handler ({ iri, track } = {}) {
         if (!iri) return failed('plugin_load needs an iri')
         if (!loadPlugin) return failed('this host cannot load plugins')
-        const result = await loadPlugin(iri, track ? { track, ...(track === 'master' ? { appendMaster: true } : {}) } : {})
+        const result = await loadPlugin(iri, {
+          ...(track ? { track, ...(track === 'master' ? { appendMaster: true } : {}) } : {}),
+          ...(by ? { by } : {})
+        }, dispatcher)
         if (!result.ok) return failed(result.message, { step: result.step ?? null })
         return ok({
           nodeId: result.nodeId,

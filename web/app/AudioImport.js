@@ -1,7 +1,7 @@
 // web/app/AudioImport.js
 
 /** Place held audio using the tempo map at its insertion point. */
-export async function importAudioClip (ctx, { bytes, type, extension, trackId, startBeat, expectedRevision, signal }) {
+export async function importAudioClip (ctx, { bytes, type, extension, trackId, startBeat, expectedRevision, signal, by }) {
   const { dispatcher, media, clipPlayer } = ctx
   const base = media.base
   function check () {
@@ -26,7 +26,7 @@ export async function importAudioClip (ctx, { bytes, type, extension, trackId, s
   const lengthBeats = transport.beatAtSeconds(from + buffer.duration) - startBeat
   const result = dispatcher.apply([
     { op: 'addClip', track: trackId, kind: 'audio', startBeat, lengthBeats, source: iri, offsetSeconds: 0 }
-  ], { expectedRevision })
+  ], { expectedRevision, by })
   if (!result.ok) throw new Error(result.message)
   return { clipId: result.results[0], iri, hex, duration: buffer.duration, revision: result.revision }
 }

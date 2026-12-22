@@ -5,6 +5,14 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## An undo step held whatever happened while it ran (2026-12-22)
+
+A group was recorded by switching recording off for everybody until it ended. Loading a plugin takes seconds, so a fader
+the person moved meanwhile became part of the agent's step, and an edit made while a trial sound loaded was not recorded at all. Undo
+also restored whole snapshots, so no step could come out from under another. State that belongs to one caller was kept in
+one place for all of them. The step now travels with the call: `grouped` and `withoutRecording` hand fn the dispatcher to
+work through. The fakes in the web tests handed back nothing and so passed with the wrong one in use; they now refuse it.
+
 ## An MCP master plugin received no mix
 
 The studio added a master input after loading its first effect. The MCP path used

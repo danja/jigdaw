@@ -72,6 +72,7 @@ export const FROM = Object.freeze({
   // Below the stage.
   '#history': 'standard',
   '#log-details': 'advanced',
+  '#together': 'advanced',
   // In the Settings tab.
   '#bridge': 'advanced'
 })

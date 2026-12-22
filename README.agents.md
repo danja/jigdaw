@@ -13,6 +13,11 @@ while their consumers migrate.
 
 ## Which task are you doing
 
+To work on a session a person has open, perhaps with other agents, run `npm run mcp-bridge` and connect to
+`http://127.0.0.1:8749/mcp?as=<your-name>`. Read [Several agents on one session](docs/webmcp.md#several-agents-on-one-session)
+first: call `status`, say what you are taking with `session_say`, and call `session_activity` whenever a
+result carries `unread`. `npm run check:together` runs three agents and a person at once in a real Chrome.
+
 For a mix change, use [audio_compare and audio_preview](docs/webmcp.md#compare-a-fader-edit-before-applying-it)
 in the studio. Compare a gain or grouped track channel edits over up to 120 seconds of audio
 ending within the first 600 seconds. Check repeated baseline variation on the selected track and master before

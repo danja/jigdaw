@@ -28,8 +28,7 @@ function setup ({ search, loadPlugin, micAvailable = true, micFails = false } = 
   }
   const tracks = new Map()
   const nodes = new Map()
-  // How deep inside withoutRecording each edit ran, and which edits were made as one group: a trial made at depth 0 would be an undo step.
-  let depth = 0
+  // How deep inside withoutRecording each edit ran, by the dispatcher it went through as the real one tells, and which edits were made as one group: a trial made at depth 0 would be an undo step.
   const events = []
   const groups = []
   const midiInputs = []
@@ -40,12 +39,14 @@ function setup ({ search, loadPlugin, micAvailable = true, micFails = false } = 
   const mic = []
   let counter = 0
   let nodeCounter = 0
+  let group = null
   const dispatcher = {
-    async withoutRecording (fn) { depth += 1; try { return await fn() } finally { depth -= 1 } },
-    async grouped (fn, options) { groups.push(options.label); depth += 0; return fn() },
+    depth: 0,
+    async withoutRecording (fn) { return fn({ ...this, depth: this.depth + 1 }) },
+    async grouped (fn, options) { groups.push(options.label); group = { ...this, grouped: null }; try { return await fn(group) } finally { group = null } },
     apply (changes) {
       for (const change of changes) {
-        events.push(`${change.op} ${depth}`)
+        events.push(`${change.op} ${this.depth}`)
         if (change.op === 'removeNode') {
           if (!nodes.has(change.id)) return { ok: false, message: `no such node: ${change.id}` }
           nodes.delete(change.id)
@@ -63,7 +64,9 @@ function setup ({ search, loadPlugin, micAvailable = true, micFails = false } = 
   }
   const loaded = []
   const loader = async (url, options = {}) => {
-    loaded.push({ url, options, depth })
+    const { through, ...where } = options
+    if (group && through !== group) throw new Error('a load outside the group that is running')
+    loaded.push({ url, options: where, depth: through.depth })
     if (loadPlugin) return loadPlugin(url, options)
     counter += options.newTrack ? 1 : 0
     const trackId = options.newTrack ? `t${counter}` : options.onto

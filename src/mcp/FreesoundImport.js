@@ -23,11 +23,11 @@ export function freesoundImportTool (findSound, deliver, { fetchPreview, timeout
       },
       required: ['soundId', 'trackId', 'startBeat', 'expectedRevision']
     },
-    async handler ({ soundId, trackId, startBeat, expectedRevision } = {}, { signal } = {}) {
+    async handler ({ soundId, trackId, startBeat, expectedRevision } = {}, { signal, by } = {}) {
       if (busy) return failed('Another Freesound import is running')
       if (typeof trackId !== 'string' || !trackId || !Number.isFinite(startBeat) || startBeat < 0 ||
           !Number.isSafeInteger(expectedRevision) || expectedRevision < 0) return failed('Supply a track, start beat and current revision')
-      const sound = findSound(soundId)
+      const sound = findSound(soundId, by)
       const url = freesoundPreviewUrl(sound?.preview)
       if (!url) return failed('Choose a sound with a preview from the latest Freesound search')
       const timeout = AbortSignal.timeout(timeoutMs)
@@ -53,7 +53,7 @@ export function freesoundImportTool (findSound, deliver, { fetchPreview, timeout
         return await deliver({
           sound, trackId, startBeat, expectedRevision, extension, type,
           data: Buffer.concat(chunks).toString('base64')
-        })
+        }, by)
       } catch {
         if (timeout.aborted) return failed('Freesound preview download timed out')
         if (signal?.aborted) return failed('Freesound import cancelled')

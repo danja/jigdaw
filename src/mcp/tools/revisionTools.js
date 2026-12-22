@@ -3,8 +3,9 @@ import { ok, failed } from './Result.js'
 
 const WAIT_MS = 10000
 
-export function revisionTools (dispatcher) {
-  let sessionId
+export function revisionTools (dispatcher, shared) {
+  // Every agent's tools are built apart (adapter.js), and they are all on one session.
+  let sessionId = shared?.id
   function cursor () {
     sessionId ??= crypto.randomUUID()
     return { sessionId, revision: dispatcher.revision }
@@ -12,7 +13,7 @@ export function revisionTools (dispatcher) {
 
   const tool = {
     name: 'revision_wait',
-    description: 'Wait up to ten seconds for the project revision to change. Pass sessionId and revision from status or the last wait result. Re-read the project if either changes.',
+    description: 'Wait up to ten seconds for the project revision to change. Pass sessionId and revision from status or the last wait result. Re-read the project if either changes. To learn who changed it and what they did, use session_activity.',
     inputSchema: {
       type: 'object',
       properties: { sessionId: { type: 'string' }, revision: { type: 'integer', minimum: 0 } },

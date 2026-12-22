@@ -23,12 +23,13 @@ let rig
 beforeEach(() => {
   const dispatcher = new OpDispatcher()
   let counter = 0
-  const loadPlugin = async iri => {
+  const loadPlugin = async (iri, options, d) => {
     counter++
-    dispatcher.apply([{ op: 'addTrack', id: `t${counter}` }, { op: 'addNode', id: `n${counter}`, track: `t${counter}`, pluginIri: iri }])
+    d.apply([{ op: 'addTrack', id: `t${counter}` }, { op: 'addNode', id: `n${counter}`, track: `t${counter}`, pluginIri: iri }])
     return { ok: true, nodeId: `n${counter}`, trackId: `t${counter}`, revision: dispatcher.revision, entry: { profile: { label: 'Filter', ports: PORTS }, ready: { latencyFrames: 0 } } }
   }
-  const tools = Object.fromEntries(createTools({ dispatcher, loadPlugin }).map(t => [t.name, t.handler]))
+  const toolsOn = d => Object.fromEntries(createTools({ dispatcher: d, loadPlugin }).map(t => [t.name, t.handler]))
+  const tools = toolsOn(dispatcher)
   let seconds = START
   const transport = new Transport({ sampleRate: 48000 }) // 120 bpm: a beat is half a second, a bar two
   const clock = new ReelClock({ now: () => seconds, transport: () => transport })
@@ -36,13 +37,13 @@ beforeEach(() => {
   const facade = {
     get project () { return dispatcher.project },
     engineNode: () => ({ profile: { label: 'Filter', ports: PORTS } }),
-    grouped: fn => dispatcher.grouped(fn),
+    grouped: (fn, options) => dispatcher.grouped(fn, options),
     withoutRecording: fn => dispatcher.withoutRecording(fn)
   }
   const errors = []
   const phases = []
   const reel = createReel({
-    dispatcher: facade, tools, clock,
+    dispatcher: facade, toolsOn, clock,
     resolvePlugin: async () => ({ ok: true, ports: PORTS }),
     beatsPerBar: () => 4,
     currentBeat: () => (seconds - START) * 2,
@@ -87,6 +88,21 @@ describe('the first script', () => {
     await rig.dispatcher.undo()
     expect(rig.dispatcher.project.nodes).toHaveLength(0)
     expect(rig.dispatcher.canUndo()).toBe(false)
+  })
+})
+
+describe('whose a script is', () => {
+  it('is the agent\'s that ran it, at once or at a bar line, and otherwise the person\'s', async () => {
+    await rig.reel.run(`${load}a.mix = 0.5`)
+    expect(rig.dispatcher.nextUndo()).toEqual({ label: 'Run a script', by: null })
+    await rig.reel.run('a.mix = 0.6', { now: true, by: 'bass' })
+    expect(rig.dispatcher.nextUndo().by).toBe('bass')
+    rig.begin()
+    const swapping = rig.reel.run('a.mix = 0.7', { by: 'drums' })
+    await flush()
+    await rig.tick(2.1)
+    expect((await swapping).swapped).toBe('at-bar')
+    expect(rig.dispatcher.nextUndo().by).toBe('drums')
   })
 })
 
@@ -292,5 +308,20 @@ describe('through the script_run tool', () => {
     expect(r.ok).toBe(false)
     expect(r.errors[0]).toMatchObject({ line: 2 })
     expect(r.errors[0].message).toMatch(/no parameter "nope"/)
+  })
+})
+
+describe('somebody else editing while a script loads its plugins', () => {
+  it('is a step of theirs, and undoing the script leaves it', async () => {
+    const run = rig.reel.run(`${load}a.mix = 0.5`)
+    const stop = rig.dispatcher.subscribe(event => {
+      if (event.type !== 'changed') return
+      stop()
+      rig.dispatcher.apply([{ op: 'addTrack', id: 'mine' }])
+    })
+    expect((await run).ok).toBe(true)
+    expect(rig.dispatcher.history().done).toEqual(['Add a track', 'Run a script'])
+    await rig.dispatcher.undo()
+    expect(rig.dispatcher.project.tracks.map(t => t.id)).toEqual(['mine'])
   })
 })

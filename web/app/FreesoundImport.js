@@ -2,10 +2,10 @@
 import { vocabulary } from '../../src/rdf/Vocabulary.js'
 import { importAudioClip } from './AudioImport.js'
 
-export async function importFreesound (ctx, { sound, data, ...placement }, signal) {
+export async function importFreesound (ctx, { sound, data, ...placement }, signal, by) {
   try {
     const bytes = Uint8Array.from(atob(data), character => character.charCodeAt(0))
-    const { clipId, iri, hex, revision } = await importAudioClip(ctx, { ...placement, bytes, signal })
+    const { clipId, iri, hex, revision } = await importAudioClip(ctx, { ...placement, bytes, signal, by })
     const credits = `${iri}.freesound-${sound.id}.ttl`
     const filename = new URL(iri).pathname.split('/').at(-1)
     const { dcterms, prov } = vocabulary

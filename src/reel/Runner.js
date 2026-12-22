@@ -21,11 +21,11 @@ export const TICK_BUDGET = 200
  * @param session   { names: Map<string, nodeId> } the plugins Reel knows by name; written as it loads
  * @param beatsPerBar
  * @param currentBeat () => the transport position in beats, for where an unplaced ramp begins
- * @param unrecorded (fn) => fn's result, run so that its edits are not undo steps. The host passes
- *   dispatcher.withoutRecording: a firing during a performance changes the model, so a save holds it, and is
+ * @param unrecorded (fn) => fn(tools)'s result, with tools whose edits are not undo steps. The host builds them over what
+ *   dispatcher.withoutRecording hands it: a firing during a performance changes the model, so a save holds it, and is
  *   not an edit to step back over (docs/livecoding.md, "Live changes").
  */
-export function createRunner ({ tools, scheduler, session, beatsPerBar, currentBeat = () => 0, unrecorded = fn => fn() }) {
+export function createRunner ({ tools, scheduler, session, beatsPerBar, currentBeat = () => 0, unrecorded = fn => fn(tools) }) {
   for (const tool of Object.values(SCRIPTABLE)) {
     if (!tools[tool]) throw new Error(`the host has no ${tool} tool, which Reel needs`)
   }
@@ -71,13 +71,13 @@ export function createRunner ({ tools, scheduler, session, beatsPerBar, currentB
     const nextBar = beat => Math.ceil(beat / beatsPerBar - 1e-9) * beatsPerBar
 
     // One firing of one statement. Returns false when it failed, so a repeating one can be stopped.
-    const fire = async step => {
+    const fire = async (step, using = tools) => {
       const a = step.action
       try {
         if (a.type === 'connect') {
           const from = idOf(a.from, step.line); const to = idOf(a.to, step.line)
           if (!from || !to) return false
-          const r = await tools[SCRIPTABLE.connect]({ from, to })
+          const r = await using[SCRIPTABLE.connect]({ from, to })
           if (!r.ok) { report(step.line, r.error); return false }
           return true
         }
@@ -86,24 +86,24 @@ export function createRunner ({ tools, scheduler, session, beatsPerBar, currentB
           const nodeId = a.node === null ? undefined : idOf(a.node, step.line)
           if (a.node !== null && !nodeId) return false
           const args = a.type === 'launch' ? { scene: a.scene - 1, ...(nodeId ? { nodeId } : {}) } : (nodeId ? { nodeId } : {})
-          const r = await tools[SCRIPTABLE[a.type]](args)
+          const r = await using[SCRIPTABLE[a.type]](args)
           if (!r.ok) { report(step.line, r.error); return false }
           return true
         }
         const node = idOf(a.node, step.line)
         if (!node) return false
         if (a.type === 'press') {
-          const r = await tools[SCRIPTABLE.press]({ nodeId: node, symbol: a.symbol })
+          const r = await using[SCRIPTABLE.press]({ nodeId: node, symbol: a.symbol })
           if (!r.ok) { report(step.line, r.error); return false }
           return true
         }
         if (a.type === 'set') {
-          const r = await tools[SCRIPTABLE.set]({ node, symbol: a.symbol, value: value(a.expr, a.port) })
+          const r = await using[SCRIPTABLE.set]({ node, symbol: a.symbol, value: value(a.expr, a.port) })
           if (!r.ok) { report(step.line, r.error); return false }
           return true
         }
         const start = step.when.kind === 'at' ? step.when.beat : nextBar(currentBeat())
-        const r = await tools[SCRIPTABLE.ramp]({
+        const r = await using[SCRIPTABLE.ramp]({
           nodeId: node,
           symbol: a.symbol,
           points: [
@@ -126,13 +126,13 @@ export function createRunner ({ tools, scheduler, session, beatsPerBar, currentB
       } else if (step.when.kind === 'at') {
         // A ramp's own `at` is its start, and is carried out now, as an envelope the engine plays.
         if (step.action.type === 'ramp') await fire(step)
-        else cancels.push(scheduler.at(step.when.beat, () => unrecorded(() => fire(step)), { since }))
+        else cancels.push(scheduler.at(step.when.beat, () => unrecorded(quiet => fire(step, quiet)), { since }))
       } else {
         let cancel = null
         let dead = false
         cancel = scheduler.every(step.when.beats, async () => {
           if (dead) return
-          if (!(await unrecorded(() => fire(step)))) { dead = true; cancel?.() }
+          if (!(await unrecorded(quiet => fire(step, quiet)))) { dead = true; cancel?.() }
         }, { since })
         cancels.push(cancel)
       }

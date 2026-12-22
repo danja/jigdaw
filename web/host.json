@@ -5,6 +5,7 @@
   "schedulerTickMs": 25,
   "bridgePort": 8749,
   "bridgeCallTimeoutMs": 30000,
+  "pluginSilenceMs": 15000,
   "alignTracks": true,
   "maxTrackDelayMs": 2000,
   "handoffMinutes": 30,

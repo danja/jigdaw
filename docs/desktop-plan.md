@@ -124,6 +124,10 @@ chorus with and without it.” The user can hear the change before keeping it.
 
 ## 6. Let a remote band work on one song
 
+Several agents and one person can already share a session on one machine
+([webmcp.md](webmcp.md#several-agents-on-one-session)): names, one log, turns and an undo that keeps to its own.
+The steps below take that to several machines, and each member's name and messages go with it.
+
 Use the [collaboration design](collaboration.md) for a band of three or four. Each player
 has a local project replica and audio engine. Exchange edits through the room and transfer
 recorded takes and samples separately. A guitarist can upload a take while the drummer edits

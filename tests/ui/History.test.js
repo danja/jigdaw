@@ -69,7 +69,7 @@ describe('the Undo and Redo controls', () => {
     // The clearing itself is openProject's, and tests/ops/OpenProject.test.js
     // checks it by behaviour; this checks the page goes through it and then
     // redraws the buttons, which is the half no behavioural test here reaches.
-    const start = sessions.indexOf('async function openSession')
+    const start = sessions.indexOf('async function loadSession')
     const openSession = sessions.slice(start, start + sessions.slice(start).indexOf('\n  }\n') + 5)
     expect(openSession).toMatch(/await openProject\(d, /)
     expect(openSession).toMatch(/ctx\.history\.updateButtons\(\)/)

@@ -24,9 +24,9 @@ beforeEach(async () => {
 })
 afterEach(async () => { await bridge.close() })
 
-async function mcpClient () {
-  const client = new Client({ name: 'test', version: '0' })
-  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp`)))
+async function mcpClient ({ name = 'test', query = '' } = {}) {
+  const client = new Client({ name, version: '0' })
+  await client.connect(new StreamableHTTPClientTransport(new URL(`${base}/mcp${query}`)))
   return client
 }
 
@@ -160,6 +160,62 @@ describe('the MCP endpoint', () => {
   })
 })
 
+describe('who is asking', () => {
+  /** The `by` each call reached the page with. */
+  const signatures = page => page.seen.filter(e => e.event === 'call').map(e => e.data.by)
+
+  it('tells two clients apart by what they call themselves, on every call', async () => {
+    const page = await tab(() => ({ ok: true }))
+    const one = await mcpClient({ name: 'claude-code' })
+    const two = await mcpClient({ name: 'claude-code' })
+    for (const client of [one, two, one]) await client.callTool({ name: 'status', arguments: {} })
+    const [a, b, again] = signatures(page)
+    expect(a).toMatch(/^claude-code-[0-9a-f]{4}$/)
+    expect(b).toMatch(/^claude-code-[0-9a-f]{4}$/)
+    expect(b).not.toBe(a)
+    expect(again).toBe(a)
+    await Promise.all([one.close(), two.close()])
+    await page.close()
+  })
+
+  it('uses the name in the URL over the client\'s own', async () => {
+    const page = await tab(() => ({ ok: true }))
+    const client = await mcpClient({ query: '?as=drums' })
+    await client.callTool({ name: 'status', arguments: {} })
+    expect(signatures(page)).toEqual(['drums'])
+    await client.close()
+    await page.close()
+  })
+
+  it('refuses a name in the URL that is the person\'s, or no name', async () => {
+    await expect(mcpClient({ query: '?as=person' })).rejects.toThrow(/taken by Jiggy/)
+    await expect(mcpClient({ query: '?as=' })).rejects.toThrow(/agent name is/)
+  })
+
+  it('still serves a client that never introduced itself, and does not believe one that says it is the person', async () => {
+    const page = await tab(() => ({ ok: true }))
+    for (const extra of [{}, { 'mcp-session-id': 'person' }]) {
+      const response = await fetch(`${base}/mcp`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...extra },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'status', arguments: {} } })
+      })
+      expect(response.status).toBe(200)
+    }
+    expect(signatures(page)).toEqual(['agent', 'agent'])
+    await page.close()
+  })
+
+  it('says which tools only read', async () => {
+    const client = await mcpClient()
+    const { tools } = await client.listTools()
+    const reads = name => tools.find(t => t.name === name).annotations.readOnlyHint
+    expect(reads('project_get')).toBe(true)
+    expect(reads('clip_add')).toBe(false)
+    await client.close()
+  })
+})
+
 describe('what it refuses', () => {
   it('refuses a request whose Host is not this machine, which is DNS rebinding', async () => {
     const response = await raw('/mcp', { method: 'POST', headers: { host: 'evil.example:8749', 'content-type': 'application/json' } })
@@ -262,6 +318,34 @@ describe('end to end, through the page\'s own client', () => {
     expect(calls).toEqual(['track_add', 'status'])
 
     await client.close()
+    page.close()
+  })
+  it('lets two agents work on one session, each seeing the other', async () => {
+    const { EventSource } = await import('eventsource')
+    const { OpDispatcher } = await import('../../src/ops/OpDispatcher.js')
+    const { registerTools } = await import('../../src/mcp/adapter.js')
+    const { connectBridge } = await import('../../src/mcp/BridgeClient.js')
+    const dispatcher = new OpDispatcher()
+    const { surface } = registerTools({ dispatcher, target: {} })
+    const states = []
+    const page = connectBridge({ url: base, token: TOKEN, surface, EventSource, fetch, onState: s => states.push(s) })
+    for (let i = 0; i < 100 && !states.includes('connected'); i++) await new Promise(resolve => setTimeout(resolve, 10))
+    const drums = await mcpClient({ query: '?as=drums' })
+    const bass = await mcpClient({ query: '?as=bass' })
+    const call = async (client, name, args = {}) => JSON.parse((await client.callTool({ name, arguments: args })).content[0].text)
+
+    await call(drums, 'track_add', { label: 'Kit' })
+    await call(drums, 'session_say', { text: 'The kit is mine' })
+    const added = await call(bass, 'track_add', { label: 'Bass' })
+    expect(added.unread).toEqual({ messages: 1, edits: 1, readWith: 'session_activity' })
+    expect((await call(bass, 'session_activity')).entries.map(e => `${e.by}: ${e.what ?? e.text}`))
+      .toEqual(['drums: Add a track', 'drums: The kit is mine', 'bass: Add a track'])
+    // The kit is the drums agent's last edit, though not the last there was.
+    expect((await call(drums, 'history_undo')).ok).toBe(true)
+    expect(dispatcher.project.tracks.map(t => t.label)).toEqual(['Bass'])
+    expect((await call(drums, 'history_undo')).error).toMatch(/made by bass/)
+
+    await Promise.all([drums.close(), bass.close()])
     page.close()
   })
 })

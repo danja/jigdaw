@@ -240,7 +240,7 @@ describe('apply', () => {
 describe('subscribe', () => {
   it('reports what changed, with the compiled result', () => {
     const seen = []
-    dispatcher.subscribe(event => seen.push(event))
+    dispatcher.subscribe(event => { if (event.type === 'changed') seen.push(event) })
     addTwo()
     expect(seen).toHaveLength(1)
     expect(seen[0].type).toBe('changed')
@@ -260,7 +260,7 @@ describe('subscribe', () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     const seen = []
     dispatcher.subscribe(() => { throw new Error('broken panel') })
-    dispatcher.subscribe(event => seen.push(event))
+    dispatcher.subscribe(event => { if (event.type === 'changed') seen.push(event) })
     expect(() => addTwo()).not.toThrow()
     expect(seen).toHaveLength(1)
     error.mockRestore()
@@ -268,7 +268,7 @@ describe('subscribe', () => {
 
   it('stops reporting once unsubscribed', () => {
     const seen = []
-    const off = dispatcher.subscribe(event => seen.push(event))
+    const off = dispatcher.subscribe(event => { if (event.type === 'changed') seen.push(event) })
     addTwo()
     off()
     dispatcher.apply([edge('a', 'b')])
@@ -1304,8 +1304,8 @@ describe('the history in words', () => {
 
   it('gives a grouped edit one step with the label it was given, and a default one without', async () => {
     const d = new OpDispatcher({ engine: fakeEngine() })
-    await d.grouped(() => { d.apply([{ op: 'addTrack' }]); d.apply([{ op: 'addTrack' }]) }, { label: 'Run a script' })
-    await d.grouped(() => { d.apply([{ op: 'addTrack' }]) })
+    await d.grouped(g => { g.apply([{ op: 'addTrack' }]); g.apply([{ op: 'addTrack' }]) }, { label: 'Run a script' })
+    await d.grouped(g => { g.apply([{ op: 'addTrack' }]) })
     expect(d.history().done).toEqual(['Run a script', 'Several changes'])
   })
 })

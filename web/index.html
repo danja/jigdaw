@@ -817,6 +817,8 @@
 
   /* Log */
   details.log { border-top:1px solid var(--line); padding:8px 14px; background:var(--lane); }
+  #together-log { max-height:32vh; overflow:auto; font-size:12px; overflow-wrap:anywhere; }
+  #together-log li { padding:3px 0; border-bottom:1px solid var(--raised); }
   .history-list ol { list-style:none; margin:8px 0 0; padding:0; }
   .history-step { min-height:44px; width:100%; text-align:left; padding:6px 12px; background:var(--raised); color:var(--fg); border:1px solid var(--line); border-radius:4px; cursor:pointer; }
   .history-step[aria-current="step"] { border-color:var(--accent); font-weight:600; }
@@ -1224,6 +1226,20 @@
   <div id="history-body"></div>
 </details>
 
+<details class="log" id="together">
+  <summary>Working together <span id="together-count" style="color:var(--dim)"></span></summary>
+  <p class="note">What you and the agents on this session have done and said, latest first. Agents see what you write here with
+    their next call. It is not saved with the session.</p>
+  <p id="together-agents"></p>
+  <label for="together-text">Message to every agent</label>
+  <form class="searchbar" id="together-form">
+    <input type="text" id="together-text" maxlength="2000" autocomplete="off" required>
+    <button type="submit">Say it</button>
+  </form>
+  <p class="note" id="together-status" role="status"></p>
+  <div class="history-list"><ol id="together-log" aria-label="Edits and messages, latest first"></ol></div>
+</details>
+
 <details class="log" id="log-details">
   <summary>Log <span id="state" style="color:var(--dim)"></span></summary>
   <div id="log"></div>
@@ -1234,6 +1250,7 @@
     <a href="?blank">Start empty</a>
     <a href="simple.html">Simple version</a>
     <a href="gallery.html">Plugins</a>
+    <a href="https://danja.github.io/jiggy/">Documentation</a>
     <a href="https://strandz.it/jig-spec/">Jig specification</a>
     <a href="https://strandz.it/jig-essentials/">Jig Essentials</a>
     <a href="https://plugin-universe.com/">Plugin Universe</a>

@@ -50,20 +50,23 @@ export function createBridgeLink (ctx) {
       url: `http://127.0.0.1:${ctx.hostConfig.bridgePort}`,
       token,
       surface: {
-        call (name, input) {
-          if (name === PLAY_FREESOUND_PREVIEW) return preview.call(input)
+        call (name, input, { by }) {
+          const { mcpSurface } = ctx
+          if (name === PLAY_FREESOUND_PREVIEW) return mcpSurface.track('freesound_preview', () => preview.call(input), { by })
           if (name === IMPORT_FREESOUND_SAMPLE) {
             if (!connection) return { ok: false, error: 'The bridge is disconnected' }
-            return importFreesound(ctx, input, connection.signal)
+            const { signal } = connection
+            // An edit like any other, so it takes its turn.
+            return mcpSurface.track('freesound_import', () => mcpSurface.shared.inTurn(() => importFreesound(ctx, input, signal, by)), { by })
           }
-          return ctx.mcpSurface.call(name, input)
+          return mcpSurface.call(name, input, { by })
         }
       },
       EventSource: window.EventSource,
       // Bound: a detached fetch throws "Illegal invocation" in a browser.
       fetch: window.fetch.bind(window),
       onState: show,
-      onCall: name => log(`agent: ${name}`)
+      onCall: (name, by) => log(`${by}: ${name}`)
     })
   }
 

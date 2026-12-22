@@ -122,10 +122,9 @@ edits a line and re-evaluates; the old `every` loops stop and the new ones start
 does not stutter or double. State a script keeps (a counter, a random generator's position) is carried across
 only if the person names it, because silently carrying it makes an edit behave differently from a fresh start.
 
-One evaluation is one undo group, so a single undo reverses what one run did. `src/ops/UndoHistory.js` records one full
-snapshot per `apply()` and has no grouping, but because undo is snapshot to snapshot a group is small: take the snapshot
-before the run, switch recording off while it runs (`withoutRecording` already does this), and record the one snapshot
-afterwards. **Timed firings, an `every` body or an `at` after the run began, update the model and are not undo steps.** A saved
+One evaluation is one undo group, so a single undo reverses what one run did. The run goes through
+the dispatcher that `OpDispatcher.grouped` hands it, so an edit somebody else makes while a script loads its plugins is a step
+of their own. **Timed firings, an `every` body or an `at` after the run began, update the model and are not undo steps.** A saved
 session then holds what the performance left behind, as it would after a person turned a knob, and undo reverses the run and
 not each firing. Recording each firing would fill the 100-step history in minutes and make undo fight the script.
 

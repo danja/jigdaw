@@ -3,32 +3,54 @@
 // History, script and performance: undo and redo, the script tool, the transport and the clip launcher, and diagnostics.
 // One group of the agent tools (docs/webmcp.md); src/mcp/tools.js assembles them in order and is the front door.
 import { ok, failed } from './Result.js'
+import { PERSON } from '../ActorName.js'
 
-export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launcher, reel }) {
+const WHOSE = Object.freeze({
+  type: 'object',
+  properties: {
+    whose: { type: 'string', enum: ['mine', 'anyone'], description: 'mine (the default) takes your own last edit; anyone takes the next one whoever made it' }
+  }
+})
+
+export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by = null }) {
+  /**
+   * Undo or redo. An agent undoing its own mistake is ordinary; one that takes back the person's last minute of work, because
+   * they happened to edit in between, is the worst thing this surface can do. So an agent gets its own last edit, wherever
+   * that stands, unless told otherwise. The console and a script have no name, and are the person.
+   */
+  async function step (verb, whose = 'mine') {
+    if (whose !== 'mine' && whose !== 'anyone') return failed(`whose is "mine" or "anyone": ${whose}`)
+    const own = by !== null && whose === 'mine'
+    const next = verb === 'undo' ? dispatcher.nextUndo() : dispatcher.nextRedo()
+    const result = await (verb === 'undo' ? dispatcher.undo({ own }) : dispatcher.redo({ own }))
+    if (result.ok) {
+      return ok({ stepped: result.label, revision: result.revision, canUndo: dispatcher.canUndo(), canRedo: dispatcher.canRedo(), history: dispatcher.history() })
+    }
+    if (result.kind === 'not-yours') {
+      return failed(`You have no edit to ${verb}. The next one, "${next.label}", was made by ${next.by ?? `the ${PERSON} at the page`}, so nothing was changed. ` +
+        'If you were asked to step over it, pass whose: "anyone".', { kind: result.kind })
+    }
+    return failed(result.message, { kind: result.kind })
+  }
+
   return [
     {
       name: 'history_undo',
       description:
-        'Step the project back over the last edit, whoever made it, a person or an agent. Undoing a ' +
-        'removed plugin reloads it, so this can take a moment. Fails, changing nothing, when there is ' +
+        'Take back your own last edit, leaving what anybody else has done since. Refused, changing nothing, when that would lose ' +
+        'their later work on the same things. With whose "anyone" it takes back the last edit whoever made it. Undoing a removed plugin reloads it, so this can take a moment. Fails, changing nothing, when there is ' +
         'nothing to undo. Returns the history in words: `done`, oldest first, and `undone`, next redo first.',
-      inputSchema: { type: 'object', properties: {} },
-      async handler () {
-        const result = await dispatcher.undo()
-        return result.ok ? ok({ revision: result.revision, canUndo: dispatcher.canUndo(), canRedo: dispatcher.canRedo(), history: dispatcher.history() }) : failed(result.message)
-      }
+      inputSchema: WHOSE,
+      handler: ({ whose } = {}) => step('undo', whose)
     },
 
     {
       name: 'history_redo',
       description:
-        'Step forward again over whatever history_undo last stepped back from. Fails, changing ' +
+        'Put back your own edit that history_undo last took out, or with whose "anyone" the next one whoever made it. Fails, changing ' +
         'nothing, when there is nothing to redo, which includes after any new edit.',
-      inputSchema: { type: 'object', properties: {} },
-      async handler () {
-        const result = await dispatcher.redo()
-        return result.ok ? ok({ revision: result.revision, canUndo: dispatcher.canUndo(), canRedo: dispatcher.canRedo(), history: dispatcher.history() }) : failed(result.message)
-      }
+      inputSchema: WHOSE,
+      handler: ({ whose } = {}) => step('redo', whose)
     },
 
     {
@@ -55,7 +77,7 @@ export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launche
           const checked = await reel.check(source)
           return checked.ok ? ok({ plan: reel.describe(checked.plan) }) : failed('the script has errors', { stage: checked.stage, errors: checked.errors })
         }
-        const result = await reel.run(source, { now })
+        const result = await reel.run(source, { now, ...(by ? { by } : {}) })
         if (result.stage) return failed('the script has errors, so nothing was changed', { stage: result.stage, errors: result.errors })
         return result.ok ? ok({ swapped: result.swapped }) : failed('the script ran with errors', { swapped: result.swapped, errors: result.errors })
       }
@@ -170,7 +192,7 @@ export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launche
       async handler ({ quantise } = {}) {
         if (!launcher) return failed('this host has no clip launcher')
         try {
-          if (quantise !== undefined) launcher.setQuantise(quantise)
+          if (quantise !== undefined) launcher.setQuantise(quantise, { ...(by ? { by } : {}) })
           return ok({ quantise: launcher.quantise() })
         } catch (error) {
           return failed(error?.message ?? String(error))

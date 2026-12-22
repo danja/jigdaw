@@ -18,7 +18,8 @@ import { existingPlugins } from './Host.js'
 
 /**
  * @param dispatcher   the OpDispatcher
- * @param tools        the agent tools as { name: handler }
+ * @param toolsOn      (dispatcher) => the agent tools over it, as { name: handler }. A run is a group, and what it does goes
+ *   through the dispatcher the group hands out (OpDispatcher.grouped)
  * @param clock        a ReelClock
  * @param resolvePlugin the planner's validator for a `load` (createPluginValidator)
  * @param beatsPerBar  () => the transport's beats per bar now
@@ -27,14 +28,14 @@ import { existingPlugins } from './Host.js'
  * @param onPhase      (phase) => 'checking' as a run begins and 'waiting' when it is checked and holding for its bar line,
  *   so a panel can say what is happening during the seconds a run can take
  */
-export function createReel ({ dispatcher, tools, clock, resolvePlugin, beatsPerBar, currentBeat = () => 0, onError = () => {}, onPhase = () => {} }) {
+export function createReel ({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, currentBeat = () => 0, onError = () => {}, onPhase = () => {} }) {
   const session = { names: new Map() }
   let current = null // { stop }
   let pending = null // { cancel, resolve }
 
-  const runner = () => createRunner({
-    tools, scheduler: clock, session, beatsPerBar: beatsPerBar(), currentBeat,
-    unrecorded: fn => dispatcher.withoutRecording(fn)
+  const runner = group => createRunner({
+    tools: toolsOn(group), scheduler: clock, session, beatsPerBar: beatsPerBar(), currentBeat,
+    unrecorded: fn => dispatcher.withoutRecording(quiet => fn(toolsOn(quiet)))
   })
 
   /** Parse and plan, touching nothing. The dry run, and the first half of a run. */
@@ -49,10 +50,10 @@ export function createReel ({ dispatcher, tools, clock, resolvePlugin, beatsPerB
   }
 
   /** The swap itself: the old schedules stop and the new run begins, as one step. */
-  async function swap (plan, { since = null } = {}) {
+  async function swap (plan, { since = null, by } = {}) {
     current?.stop()
     current = null
-    const run = await dispatcher.grouped(() => runner().run(plan, { onError, since }), { label: 'Run a script' })
+    const run = await dispatcher.grouped(group => runner(group).run(plan, { onError, since }), { label: 'Run a script', by })
     current = run
     return run
   }
@@ -75,7 +76,7 @@ export function createReel ({ dispatcher, tools, clock, resolvePlugin, beatsPerB
    * @returns {Promise<{ok: boolean, stage?: string, errors?: object[], swapped?: 'now'|'at-bar'|'superseded'}>}
    *   Resolves when the script has taken over, which with the transport running is at the next bar line.
    */
-  async function run (source, { now = false } = {}) {
+  async function run (source, { now = false, by } = {}) {
     onPhase('checking')
     const checked = await check(source)
     if (!checked.ok) return checked
@@ -83,7 +84,7 @@ export function createReel ({ dispatcher, tools, clock, resolvePlugin, beatsPerB
     if (pending) { pending.cancel(); pending.resolve({ ok: true, swapped: 'superseded' }); pending = null }
 
     if (now || !clock.running || !current) {
-      const result = await swap(checked.plan)
+      const result = await swap(checked.plan, { by })
       return { ok: result.ok, errors: result.errors, swapped: 'now' }
     }
 
@@ -91,7 +92,7 @@ export function createReel ({ dispatcher, tools, clock, resolvePlugin, beatsPerB
     return new Promise(resolve => {
       const cancel = atNextBar(async barAt => {
         pending = null
-        const result = await swap(checked.plan, { since: barAt ?? null })
+        const result = await swap(checked.plan, { since: barAt ?? null, by })
         resolve({ ok: result.ok, errors: result.errors, swapped: 'at-bar' })
       })
       pending = { cancel, resolve }

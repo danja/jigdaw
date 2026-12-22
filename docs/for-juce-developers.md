@@ -8,7 +8,7 @@ replacement for it.
 ## Two different things share the word "JUCE" here
 
 **Hosting** Jigs inside a JUCE-based application is the other direction, and a
-different document: [native/jigdaw-adapter/src/juce/](https://github.com/danja/jigdaw/blob/main/native/jigdaw-adapter/src/juce/README.md)
+different document: [native/jigdaw-adapter/src/juce/](https://github.com/danja/jiggy/blob/main/native/jigdaw-adapter/src/juce/README.md)
 is a JUCE `AudioProcessor` that loads Jigs by IRI and runs them, for a JUCE
 developer building a DAW or a plugin host. This page is the reverse: publishing your own
 plugin's DSP so a JigDAW host can load it.
@@ -49,7 +49,7 @@ the moment one of the three is updated and the other two are not.
 
 ## The starting point for the DSP
 
-Copy [plugins/boost/](https://github.com/danja/jigdaw/blob/main/plugins/boost/): a gain
+Copy [plugins/boost/](https://github.com/danja/jiggy/blob/main/plugins/boost/): a gain
 stage in C++, everything past `jig_process` being ABI wiring rather than DSP. `boost.cpp` is
 the shape your portable core's `jig_process` takes; `boost-processor.js` is the shape your
 AudioWorklet processor takes; `build.sh` is the `clang++ --target=wasm32 -nostdlib` command
@@ -57,7 +57,7 @@ that builds it, no Emscripten and no sysroot.
 
 ## The parameter layer, automated
 
-[`native/jigdaw-adapter/src/juce/tools/DumpParameters.h`](https://github.com/danja/jigdaw/blob/main/native/jigdaw-adapter/src/juce/tools/DumpParameters.h)
+[`native/jigdaw-adapter/src/juce/tools/DumpParameters.h`](https://github.com/danja/jiggy/blob/main/native/jigdaw-adapter/src/juce/tools/DumpParameters.h)
 is a single header, meant to be copied into your own JUCE project rather than built here: it
 needs only `juce_audio_processors_headless`, nothing GUI-related. Call
 `jigdaw::dumpParametersAsJson` from anywhere your `AudioProcessor` is already constructed
@@ -75,7 +75,7 @@ default and choice list correctly, and this only reports what JUCE itself alread
 }
 ```
 
-[`bin/juce-params-to-profile.js`](https://github.com/danja/jigdaw/blob/main/bin/juce-params-to-profile.js)
+[`bin/juce-params-to-profile.js`](https://github.com/danja/jiggy/blob/main/bin/juce-params-to-profile.js)
 turns that into the three things transcribed by hand otherwise:
 
 ```sh

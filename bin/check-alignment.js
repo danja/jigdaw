@@ -33,8 +33,7 @@ const measure = build => `(async () => {
   const must = (what, r) => { if (!r.ok) throw new Error(what + ': ' + (r.message ?? 'refused')); return r }
   // A Lookahead on a track, held back by \`frames\`, and made the place the track's clips play into.
   const delayed = async (track, frames) => {
-    must('add plugin', await d.addPlugin(location.origin + '/plugins/lookahead/', { track }))
-    const id = d.project.nodes.find(n => n.track === track).id
+    const { nodeId: id } = must('add plugin', await d.addPlugin(location.origin + '/plugins/lookahead/', { track }))
     must('audio input', d.apply([{ op: 'setTrack', id: track, audioInput: id }]))
     must('latency', d.setParameter(id, 'position', frames))
   }
@@ -57,7 +56,7 @@ export const SCENARIOS = Object.freeze([
   {
     name: 'parallel tracks',
     // Track 1 is held back 512 frames and a plain track is not.
-    build: `must('add track', d.apply([{ op: 'addTrack', id: 'plain' }])); await delayed('track-1', ${LATENCY_FRAMES}); clicks(['track-1', 'plain'])`,
+    build: `must('add track', d.apply(['a', 'plain'].map(id => ({ op: 'addTrack', id })))); await delayed('a', ${LATENCY_FRAMES}); clicks(['a', 'plain'])`,
     // Without alignment: the plain track on time, the other late by what it holds.
     offsets: { aligned: [LATENCY_FRAMES], unaligned: [0, LATENCY_FRAMES] }
   },
@@ -65,10 +64,10 @@ export const SCENARIOS = Object.freeze([
     name: 'through a bus',
     // Tracks a (512 frames) and b (none) feed a bus holding 256 frames, and d (none) goes straight to the master. What
     // comes out of the bus is as late as a plus the bus, and b and d are held back to meet it (docs/latency.md).
-    build: `must('tracks', d.apply(['b', 'bus', 'd'].map(id => ({ op: 'addTrack', id }))))
-      await delayed('track-1', ${LATENCY_FRAMES}); await delayed('bus', ${BUS_FRAMES})
-      must('routing', d.apply([{ op: 'setTrack', id: 'track-1', output: 'bus' }, { op: 'setTrack', id: 'b', output: 'bus' }]))
-      clicks(['track-1', 'b', 'd'])`,
+    build: `must('tracks', d.apply(['a', 'b', 'bus', 'd'].map(id => ({ op: 'addTrack', id }))))
+      await delayed('a', ${LATENCY_FRAMES}); await delayed('bus', ${BUS_FRAMES})
+      must('routing', d.apply([{ op: 'setTrack', id: 'a', output: 'bus' }, { op: 'setTrack', id: 'b', output: 'bus' }]))
+      clicks(['a', 'b', 'd'])`,
     offsets: { aligned: [LATENCY_FRAMES + BUS_FRAMES], unaligned: [0, BUS_FRAMES, LATENCY_FRAMES + BUS_FRAMES] }
   }
 ])
@@ -98,7 +97,7 @@ export async function checkAlignment () {
     const lines = []
     let code = 0
     for (const scenario of SCENARIOS) {
-      await send('Page.navigate', { url: `${base}/?studio` }, session)
+      await send('Page.navigate', { url: `${base}/?blank&studio` }, session)
       // The audio runtime starts on a click, as for a person: the Add track button, found by its words.
       await new Promise(done => setTimeout(done, 3500))
       await evaluate(`[...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === 'Add track').click()`, { gesture: true })

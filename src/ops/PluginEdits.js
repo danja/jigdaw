@@ -6,7 +6,7 @@
 // it reads through `host`:
 //
 //   project, engine, composites     the model, the running engine or null, and the composites by node id (read each time)
-//   grouped(fn, { label }), apply(changes), addPlugin(iri, node), setParameter(id, symbol, value)
+//   grouped(fn, { label, by, group }), and through the dispatcher it hands fn: apply(changes), addPlugin(iri, node), setParameter(id, symbol, value)
 //   getNodeState(id), engineNode(id)
 import { planUnpack } from './CompositeUnpack.js'
 import { planSwap, NEW_NODE } from './SwapPlugin.js'
@@ -27,7 +27,7 @@ export class PluginEdits {
    * leaves the rack exactly as it was and no stray nodes behind. A composite with automation on it is refused: an envelope is on one
    * of its exposed parameters, which will not exist, and dropping it silently would lose a person's work.
    */
-  async unpackComposite (nodeId) {
+  async unpackComposite (nodeId, { by, group } = {}) {
     const composite = this.#host.composites.get(nodeId)
     if (!composite) return { ok: false, kind: 'change', message: `${nodeId} is not a composite plugin, so there is nothing to unpack` }
     if (this.#host.project.envelopes.some(e => e.target.node === nodeId)) {
@@ -36,24 +36,24 @@ export class PluginEdits {
 
     const plan = planUnpack({ project: this.#host.project, nodeId, tree: composite.entry.tree, state: await this.#host.getNodeState(nodeId) })
 
-    return this.#host.grouped(async () => {
+    return this.#host.grouped(async d => {
       const made = new Map()
       const abandon = async failure => {
-        for (const id of made.values()) this.#host.apply([{ op: 'removeNode', id }])
+        for (const id of made.values()) d.apply([{ op: 'removeNode', id }])
         return failure
       }
 
       for (const member of plan.members) {
-        const added = await this.#host.addPlugin(member.plugin, {
+        const added = await d.addPlugin(member.plugin, {
           track: plan.track, label: member.label, ...(member.state === null ? {} : { state: encodeState(member.state) })
         })
         if (!added.ok) return abandon({ ...added, message: `could not unpack ${composite.entry.profile.label}: ${member.label}: ${added.message}` })
         made.set(member.key, added.nodeId)
         for (const [symbol, value] of Object.entries(member.settings)) {
-          const set = this.#host.setParameter(added.nodeId, symbol, value)
+          const set = d.setParameter(added.nodeId, symbol, value)
           if (!set.ok) return abandon({ ...set, message: `could not unpack ${composite.entry.profile.label}: ${member.label}: ${set.message}` })
         }
-        if (plan.bypassed) this.#host.apply([{ op: 'setNode', id: added.nodeId, bypassed: true }])
+        if (plan.bypassed) d.apply([{ op: 'setNode', id: added.nodeId, bypassed: true }])
       }
 
       const idOf = e => (e.member === undefined ? e : { node: made.get(e.member), ...Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'member')) })
@@ -63,10 +63,10 @@ export class PluginEdits {
         ...(plan.midiInput ? [{ op: 'setTrack', id: plan.track, midiInput: made.get(plan.midiInput) }] : []),
         ...(plan.audioInput ? [{ op: 'setTrack', id: plan.track, audioInput: made.get(plan.audioInput) }] : [])
       ]
-      const result = this.#host.apply(changes)
+      const result = d.apply(changes)
       if (!result.ok) return abandon(result)
       return { ...result, nodeIds: [...made.values()] }
-    }, { label: 'Unpack a composite plugin' })
+    }, { label: 'Unpack a composite plugin', by, group })
   }
 
   /**
@@ -76,7 +76,7 @@ export class PluginEdits {
    * so a plugin that will not load leaves the old one exactly as it was. Not for a composite (unpack it first), and refused when the
    * old one has automation on it.
    */
-  async swapPlugin (nodeId, iri) {
+  async swapPlugin (nodeId, iri, { by, group } = {}) {
     const old = this.#host.project.node(nodeId)
     if (!old) return { ok: false, kind: 'change', message: `no such node: ${nodeId}` }
     if (this.#host.composites.has(nodeId)) return { ok: false, kind: 'change', message: 'a composite plugin cannot be swapped; unpack it first' }
@@ -87,13 +87,13 @@ export class PluginEdits {
     }
     const oldProfile = this.#host.engineNode(nodeId)?.profile ?? null
 
-    return this.#host.grouped(async () => {
+    return this.#host.grouped(async d => {
       // A label a person gave is kept; the old plugin's own name is not, since it would be wrong for the new one.
       const mine = old.label !== null && old.label !== undefined && old.label !== oldProfile?.label
-      const added = await this.#host.addPlugin(iri, { track: old.track, ...(mine ? { label: old.label } : {}) })
+      const added = await d.addPlugin(iri, { track: old.track, ...(mine ? { label: old.label } : {}) })
       if (!added.ok) return added
       const newId = added.nodeId
-      const abandon = failure => { this.#host.apply([{ op: 'removeNode', id: newId }]); return failure }
+      const abandon = failure => { d.apply([{ op: 'removeNode', id: newId }]); return failure }
 
       let plan
       try {
@@ -103,7 +103,7 @@ export class PluginEdits {
       }
       const dropped = [...plan.dropped]
       for (const [symbol, value] of Object.entries(plan.settings)) {
-        const set = this.#host.setParameter(newId, symbol, value)
+        const set = d.setParameter(newId, symbol, value)
         if (!set.ok) dropped.push(`the setting ${symbol} was not carried: ${set.message}`)
       }
       const idOf = e => (e.node === NEW_NODE ? { ...e, node: newId } : e)
@@ -115,10 +115,10 @@ export class PluginEdits {
         ...(plan.audioInput ? [{ op: 'setTrack', id: plan.track, audioInput: newId }] : []),
         ...(plan.masterInput ? [{ op: 'setMaster', audioInput: newId }] : [])
       ]
-      const result = this.#host.apply(changes)
+      const result = d.apply(changes)
       if (!result.ok) return abandon(result)
       return { ...result, nodeId: newId, replaced: nodeId, dropped }
-    }, { label: 'Swap a plugin' })
+    }, { label: 'Swap a plugin', by, group })
   }
 
   /**

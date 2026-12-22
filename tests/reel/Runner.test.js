@@ -299,17 +299,19 @@ describe('through the real dispatcher and the real tools', () => {
 
   it('is one undo step for the run, and the timed firings after it are not steps', async () => {
     const dispatcher = new OpDispatcher()
-    const loadPlugin = async iri => {
-      dispatcher.apply([{ op: 'addTrack', id: 't1' }, { op: 'addNode', id: 'n1', track: 't1', pluginIri: iri }])
+    const loadPlugin = async (iri, options, d) => {
+      d.apply([{ op: 'addTrack', id: 't1' }, { op: 'addNode', id: 'n1', track: 't1', pluginIri: iri }])
       return { ok: true, nodeId: 'n1', trackId: 't1', revision: dispatcher.revision, entry: { profile: { label: 'F', ports: [] }, ready: { latencyFrames: 0 } } }
     }
-    const tools = Object.fromEntries(createTools({ dispatcher, loadPlugin }).map(t => [t.name, t.handler]))
+    const toolsOn = d => Object.fromEntries(createTools({ dispatcher: d, loadPlugin }).map(t => [t.name, t.handler]))
     const planned = await plan(parse(`load a = ${IRI}\na.mix = 0.7\na.cutoff = 1kHz\nevery 1 beat: a.mix = rand(0, 1)`).statements,
       { beatsPerBar: 4, existing: new Map(), resolvePlugin: async () => ({ ok: true, ports: PORTS }) })
     const scheduler = fakeScheduler()
-    const runner = createRunner({ tools, scheduler, session: { names: new Map() }, beatsPerBar: 4, unrecorded: fn => dispatcher.withoutRecording(fn) })
+    const runner = tools => createRunner({
+      tools, scheduler, session: { names: new Map() }, beatsPerBar: 4, unrecorded: fn => dispatcher.withoutRecording(quiet => fn(toolsOn(quiet)))
+    })
 
-    await dispatcher.grouped(() => runner.run(planned.plan))
+    await dispatcher.grouped(group => runner(toolsOn(group)).run(planned.plan))
     const settings = () => dispatcher.project.nodes.find(n => n.id === 'n1')?.settings
     expect(settings().get('cutoff')).toBe(1000)
 

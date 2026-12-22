@@ -43,8 +43,8 @@ export function createLauncher (ctx) {
 
   const { log } = ctx
   const guarded = fn => (...args) => Promise.resolve().then(() => fn(...args)).catch(error => log(error.message, 'error'))
-  const edit = changes => {
-    const result = ctx.dispatcher.apply(changes)
+  const edit = (changes, options) => {
+    const result = ctx.dispatcher.apply(changes, options)
     if (!result.ok) log(result.message, 'error')
     return result
   }
@@ -101,8 +101,8 @@ export function createLauncher (ctx) {
       return state.stopTrack(trackId, nowBeat(), bpb())
     },
     // Kept on the transport, so a reopened piece launches as it did, and one undo step like any edit to it.
-    setQuantise: name => {
-      const result = edit([{ op: 'setTransport', launchQuantise: name }])
+    setQuantise: (name, { by } = {}) => {
+      const result = edit([{ op: 'setTransport', launchQuantise: name }], { by })
       if (!result.ok) throw new Error(result.message)
     },
     quantise: () => project().transport.launchQuantise,

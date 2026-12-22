@@ -1,7 +1,10 @@
 // src/mcp/tools/audioTools.js
 import { ok, failed } from './Result.js'
 
-export function audioTools (comparison, exportStems, exportMix) {
+/** What track_render's modes are, in the order an agent should consider them. web/app/Bounce.js names the same ones. */
+export const RENDER_MODES = Object.freeze(['freeze', 'unfreeze', 'replace', 'adjacent', 'consolidate'])
+
+export function audioTools ({ dispatcher, comparison, exportStems, exportMix, renderTrack }) {
   return [
     {
       name: 'audio_measure',
@@ -69,6 +72,31 @@ export function audioTools (comparison, exportStems, exportMix) {
         try {
           comparison.audition(input)
           return ok({ action: input.action })
+        } catch (error) { return failed(error.message) }
+      }
+    },
+    {
+      name: 'track_render',
+      description: 'Render a track to an audio clip in the project, as one undo step. freeze replaces its plugins with the audio to save processing, and unfreeze ' +
+        'brings them back as they were. replace is freeze for good: undo is the only way back. adjacent puts the audio on a new track below and mutes the original. ' +
+        'consolidate joins the audio clips inside the enabled loop range into one. Fails if the project is edited while it renders, so say you are doing it when others are working.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          trackId: { type: 'string' },
+          mode: { type: 'string', enum: RENDER_MODES },
+          expectedRevision: { type: 'integer' }
+        },
+        required: ['trackId', 'mode']
+      },
+      async handler ({ trackId, mode, expectedRevision } = {}) {
+        if (!renderTrack) return failed('Rendering a track requires the Jiggy studio')
+        if (!RENDER_MODES.includes(mode)) return failed(`mode is one of ${RENDER_MODES.join(', ')}: ${mode}`)
+        try {
+          const result = await renderTrack({ trackId, mode, expectedRevision }, dispatcher)
+          if (!result) return failed('The person at the page cancelled the render')
+          const { clipId, seconds } = result
+          return ok({ mode, trackId: result.trackId, ...(clipId ? { clipId, seconds } : {}), revision: dispatcher.revision })
         } catch (error) { return failed(error.message) }
       }
     },

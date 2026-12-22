@@ -124,7 +124,7 @@ const HTML_CASES = [
   { name: 'a meta refresh', html: page(SLIDER, '<meta http-equiv="refresh" content="0;url=https://evil.example/">'), refuse: 'head > meta is not allowed' },
   { name: 'a linked stylesheet', html: page(SLIDER, '<link rel="stylesheet" href="https://evil.example/x.css">'), refuse: 'head > link is not allowed' },
   { name: 'an image input', html: page('<input type="image" src="https://evil.example/x" data-param="tone">'), refuse: '<input type=image> is not allowed' },
-  { name: 'a button with a formaction', html: page('<button formaction="https://evil.example/">x</button>'), refuse: '<button> is not an allowed element' },
+  { name: 'a button with a formaction', html: page('<button formaction="https://evil.example/">x</button>'), refuse: 'formaction is not an allowed attribute on <button>' },
   { name: 'an event attribute on an allowed element', html: page('<div onmouseover="alert(1)"></div>'), refuse: 'onmouseover is not an allowed attribute' },
   { name: 'a style attribute', html: page('<div style="position:fixed;inset:0"></div>'), refuse: 'style is not an allowed attribute' },
   { name: 'a positive tabindex', html: page('<div tabindex="1"></div>'), refuse: 'tabindex is not an allowed attribute' },

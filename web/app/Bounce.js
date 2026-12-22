@@ -4,6 +4,7 @@
 // Export WAV and track rendering. The render is an offline engine of its own, so playing is not disturbed
 // and a long project takes less time than it lasts.
 import { PluginLoader } from '../../src/host/PluginLoader.js'
+import { patientFetch } from '../../src/host/PatientFetch.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
 import { measureStereo } from '../../src/engine/AudioAnalysis.js'
@@ -22,6 +23,11 @@ async function sha256hex (bytes) {
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
+
+/** Each way to render a track into the project, and what it is called in the progress panel and the undo history. */
+export const RENDERS = Object.freeze({
+  adjacent: 'Render to audio', replace: 'Render in place', freeze: 'Freeze track', unfreeze: 'Unfreeze track', consolidate: 'Consolidate range'
+})
 
 export function createBounce (ctx, { download = defaultDownload, bounceFn = bounce, showProgress = openRenderProgress } = {}) {
   const { log } = ctx
@@ -76,7 +82,10 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         snapshot: captured,
         makeLoader: () => new PluginLoader({
           directory: ctx.browser?.directory, parse: parseText, validator, capabilities: ctx.hostCapabilities,
-          fetch: (input, init) => fetch(input, { ...init, signal: signal ?? init?.signal })
+          fetch: patientFetch({
+            silenceMs: ctx.hostConfig.pluginSilenceMs,
+            fetch: (input, init) => fetch(input, signal ? { ...init, signal: AbortSignal.any([signal, init.signal]) } : init)
+          })
         }),
         fetchBytes: iri => ctx.media.fetchBytes(iri, { signal }),
         signal,
@@ -230,17 +239,25 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     }
   }
 
-  async function renderTrack (trackId, mode = 'adjacent') {
-    const project = ctx.dispatcher?.project
+  /**
+   * Render a track into the project, or restore a frozen one, for the buttons and for an agent. A failure is shown to the person,
+   * logged and thrown; null is the person's Cancel. `through` is the dispatcher to edit with, which signs an agent's work.
+   */
+  async function renderTrackAs (trackId, mode, { through = ctx.dispatcher, expectedRevision } = {}) {
+    const project = through?.project
     const track = project?.track(trackId)
-    if (!track || busy || stemming || editing) {
-      log(track ? 'A render is already running.' : 'The track is no longer available.', 'error')
-      return
+    const refusal = !track ? 'The track is no longer available.'
+      : busy || stemming || editing ? 'A render is already running.'
+        : expectedRevision !== undefined && expectedRevision !== project.revision ? 'Stale project revision' : null
+    if (refusal) {
+      log(refusal, 'error')
+      throw new Error(refusal)
     }
+    if (mode === 'unfreeze') return unfreeze(track, through)
 
     const label = ctx.rack.trackLabel(track, project.tracks.indexOf(track))
     editing = true
-    const action = { adjacent: 'Render to audio', replace: 'Render in place', freeze: 'Freeze track', consolidate: 'Consolidate range' }[mode]
+    const action = RENDERS[mode]
     const controller = new AbortController()
     const { signal } = controller
     const progress = showProgress(ctx.document, label, action, { cancel: () => controller.abort() })
@@ -260,7 +277,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         if (mode === 'replace' && clips.some(c => c.locked || c.scene !== undefined)) {
           throw new Error('Render in place requires unlocked arrangement clips. Move launcher clips first.')
         }
-        snapshot = await captureRenderSnapshot(ctx.dispatcher, signal)
+        snapshot = await captureRenderSnapshot(through, signal)
         archive = captureTrack(snapshot, trackId, renderedClip)
         replacement = [
           ...archive.nodes.map(n => ({ op: 'removeNode', id: n.id })),
@@ -310,12 +327,12 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       const renderedLabel = `${label} (audio)`
       const startBeat = range?.fromBeat ?? 0
       const lengthBeats = range ? range.toBeat - range.fromBeat : timing.beatAtSeconds(seconds)
-      const result = ctx.dispatcher.apply([
+      const result = await through.grouped(d => d.apply([
         ...(adjacent ? [{ op: 'addTrack', id, label: renderedLabel, channel: { soloed: track.channel.soloed } }] : []),
         { op: 'addClip', id: renderedClip, track: id, kind: 'audio', startBeat, lengthBeats, source: iri, offsetSeconds: 0, label: action },
         ...replacement,
         ...(adjacent ? [{ op: 'setTrackChannel', track: trackId, muted: true, soloed: false }] : [])
-      ])
+      ]), { label: action })
       if (!result.ok) throw new Error(result.message)
       if (adjacent) {
         const order = project.orderedTracks
@@ -325,31 +342,38 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         if (folder) project.setTrackLayout(id, { folder })
       }
       progress.finish(adjacent ? `Added ${renderedLabel} below ${label} and muted the original.` : `${action} complete for ${label}.`, buffer)
-      return { trackId: id, iri, seconds }
+      return { trackId: id, clipId: renderedClip, iri, seconds }
     } catch (error) {
       if (signal.aborted) {
         progress.finish('Render cancelled.')
-        return
+        return null
       }
       const message = `Render failed. ${error.message}`
       log(message, 'error')
       progress.finish(message)
+      throw error
     } finally {
       editing = false
     }
   }
 
-  async function toggleFreeze (trackId) {
-    const track = ctx.dispatcher.project.track(trackId)
-    if (!track?.freezeState) return renderTrack(trackId, 'freeze')
-    if (busy || stemming || editing) return
+  // The person has been told by the time these end, so there is nothing for a button to catch.
+  const renderTrack = (trackId, mode = 'adjacent') => renderTrackAs(trackId, mode).catch(() => null)
+  const toggleFreeze = trackId => renderTrack(trackId, ctx.dispatcher.project.track(trackId)?.freezeState ? 'unfreeze' : 'freeze')
+
+  async function unfreeze (track, through) {
+    if (!track.freezeState) throw new Error('This track is not frozen.')
     editing = true
-    const progress = showProgress(ctx.document, ctx.rack.trackLabel(track, ctx.dispatcher.project.tracks.indexOf(track)), 'Unfreeze track')
+    const progress = showProgress(ctx.document, ctx.rack.trackLabel(track, ctx.dispatcher.project.tracks.indexOf(track)), RENDERS.unfreeze)
     try {
-      await restoreTrack(ctx.dispatcher, track)
+      await restoreTrack(through, track)
       progress.finish('Restored the original clips and plugins.')
+      return { trackId: track.id }
     } catch (error) {
-      progress.finish(`Unfreeze failed. ${error.message}`)
+      const message = `Unfreeze failed. ${error.message}`
+      log(message, 'error')
+      progress.finish(message)
+      throw error
     } finally {
       editing = false
     }
@@ -375,7 +399,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     return actions
   }
 
-  return { render, exportWav, chooseWavExport, exportStems, toggleFreeze, renderTrack, trackActions, get busy () { return busy || stemming || editing } }
+  return { render, exportWav, chooseWavExport, exportStems, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy () { return busy || stemming || editing } }
 }
 
 /** Hand bytes to the person as a file, the way a link with a download name does. */

@@ -84,12 +84,13 @@ this on the track is Phase T3 in TODO.md.
 
 ### The agent uses the same Ops as the person
 
-**Built.** **76 tools** are offered to an agent through WebMCP, over the one dispatcher the page
+**Built.** **79 tools** are offered to an agent through WebMCP, over the one dispatcher the page
 uses. A changeset carries the revision it expects and can be run as a dry run first, so an
 agent checks a chain before committing it and a stale edit is refused with the current
-revision.
+revision. Several agents can work at once through the local bridge, each signing its edits, with one
+log of who did what and an undo that keeps to its own.
 
-Rests on: [webmcp.md](webmcp.md), `src/mcp/tools.js`.
+Rests on: [webmcp.md](webmcp.md), `src/mcp/tools.js`, `src/mcp/SharedSession.js`, `npm run check:together`.
 
 ### The same plugin runs outside the browser
 
@@ -103,7 +104,7 @@ REAPER session for the render script (testbed.md).
 
 **Built.** MelGen, BassGen, DrumGen, Cadence, Counterpointer and Ground write music from a seed,
 in time with the transport, as plugins like any other, and can be chained and steered from
-another plugin's output. **9 presets** are bundled, one of them a chiptune piece across six
+another plugin's output. **10 presets** are bundled, one of them a chiptune piece across six
 tracks. The others are sample and clip based, as one would expect of a DAW; none of them was
 seen to ship generators as plugins.
 

@@ -27,14 +27,14 @@ export class ParameterOps {
    * and then writing the clamped one was two revisions for one edit, and the
    * second went straight to the project, around this dispatcher's own gate.
    */
-  setParameter (nodeId, symbol, value) {
+  setParameter (nodeId, symbol, value, { by, group } = {}) {
     let prepared
     try {
       prepared = this.prepareParameter(nodeId, symbol, value)
     } catch (error) {
       return { ok: false, kind: 'change', message: error.message }
     }
-    const result = this.#host.apply([{ op: 'setSetting', node: nodeId, symbol, value: prepared.applied }])
+    const result = this.#host.apply([{ op: 'setSetting', node: nodeId, symbol, value: prepared.applied }], { by, group })
     if (!result.ok) return result
 
     prepared.push()
@@ -106,7 +106,7 @@ export class ParameterOps {
    * restoring "no setting" in the model alone left the AudioParam, the panel
    * and an open editor all at the value being undone.
    */
-  resetParameter (nodeId, symbol) {
+  resetParameter (nodeId, symbol, { by, group } = {}) {
     const composite = this.#host.composites.get(nodeId)
     let value = null
     let prepared = null
@@ -123,7 +123,7 @@ export class ParameterOps {
     } catch (error) {
       return { ok: false, kind: 'change', message: error.message }
     }
-    const result = this.#host.apply([{ op: 'clearSetting', node: nodeId, symbol }])
+    const result = this.#host.apply([{ op: 'clearSetting', node: nodeId, symbol }], { by, group })
     if (!result.ok) return result
     if (prepared) {
       prepared.push()
@@ -200,7 +200,7 @@ export class ParameterOps {
    * intermediate states. Clamped first, for the same reason as the single
    * value, then written once, then pushed to the AudioParams.
    */
-  setParameters (settings, { expectedRevision } = {}) {
+  setParameters (settings, { expectedRevision, by, group } = {}) {
     if (!Array.isArray(settings) || settings.length === 0) {
       return { ok: false, kind: 'change', message: 'needs a non-empty list of settings' }
     }
@@ -217,7 +217,7 @@ export class ParameterOps {
 
     const result = this.#host.apply(
       applied.map(a => ({ op: 'setSetting', node: a.nodeId, symbol: a.symbol, value: a.value })),
-      { expectedRevision }
+      { expectedRevision, by, group }
     )
     if (!result.ok) return result
 

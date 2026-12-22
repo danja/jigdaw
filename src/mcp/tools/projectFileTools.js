@@ -3,7 +3,7 @@ import { ok, failed } from './Result.js'
 
 const MAX_SOURCE = 2 * 1024 * 1024
 
-export function projectFileTools (dispatcher, files) {
+export function projectFileTools (dispatcher, files, by) {
   let busy = false
   async function run (expectedRevision, action) {
     if (!files) return failed('Project files require the Jiggy studio')
@@ -52,7 +52,7 @@ export function projectFileTools (dispatcher, files) {
             ? new TextEncoder().encode(source)
             : Uint8Array.from(atob(source), character => character.charCodeAt(0))
           if (format === 'zip-base64' && (bytes[0] !== 0x50 || bytes[1] !== 0x4b)) return failed('Expected a Jiggy ZIP')
-          const opened = await files.open(bytes, { expectedRevision, storedOnly: true })
+          const opened = await files.open(bytes, { expectedRevision, storedOnly: true, ...(by ? { by } : {}) })
           const result = { revision: dispatcher.project.revision, loaded: opened.loaded.size, total: opened.total }
           if (!opened.ok || opened.errors.length) return failed(opened.errors.join('. ') || 'The project could not be opened', result)
           return ok(result)

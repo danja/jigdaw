@@ -61,6 +61,7 @@ import { createScript } from './app/Script.js'
 import { createShow } from './app/Show.js'
 import { createTheme } from './app/Theme.js'
 import { createHelp } from './app/Help.js'
+import { createTogether } from './app/Together.js'
 
 const $ = id => document.getElementById(id)
 
@@ -121,6 +122,7 @@ ctx.projectInfo = createProjectInfo(ctx)
 ctx.templates = createTemplatesPanel(ctx)
 ctx.agent = createAgent(ctx)
 ctx.bridge = createBridgeLink(ctx)
+ctx.together = createTogether(ctx)
 ctx.layout = createLayout(ctx)
 ctx.keys = createKeys(ctx)
 ctx.goTo = createGoTo(ctx)
@@ -220,6 +222,7 @@ ctx.rack.mount()
 ctx.launcher.mount()
 ctx.meters.start()
 ctx.bridge.mount()
+ctx.together.mount()
 ctx.layout.mount()
 ctx.keys.mount()
 ctx.goTo.mount()

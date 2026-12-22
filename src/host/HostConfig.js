@@ -23,6 +23,9 @@ export const HOST_CONFIG_KEYS = Object.freeze({
   // call waits for the page. A plugin load can take seconds.
   bridgePort: 'a TCP port, 1 to 65535',
   bridgeCallTimeoutMs: 'a whole number of milliseconds, at least 1',
+  // How long a plugin's server may send nothing before the load is given up (src/host/PatientFetch.js). Below
+  // bridgeCallTimeoutMs, so an agent hears why its load failed and not only that the page did not answer.
+  pluginSilenceMs: 'a whole number of milliseconds, at least 1',
   // Delay each track by however much less latency it has than the slowest, so
   // parallel tracks arrive together (docs/latency.md, "Between tracks"). This is
   // the starting value; a person can change it on the Mixer tab, and that choice
@@ -59,6 +62,10 @@ export function readHostConfig (json) {
   if (settings.schedulerLookaheadMs <= settings.schedulerTickMs) {
     throw new Error(`web/host.json schedulerLookaheadMs (${settings.schedulerLookaheadMs}) must exceed schedulerTickMs ` +
       `(${settings.schedulerTickMs}), or a tick that runs late leaves a gap no note was scheduled into`)
+  }
+  if (settings.pluginSilenceMs >= settings.bridgeCallTimeoutMs) {
+    throw new Error(`web/host.json pluginSilenceMs (${settings.pluginSilenceMs}) must be less than bridgeCallTimeoutMs ` +
+      `(${settings.bridgeCallTimeoutMs}), or an agent is told the page did not answer and never why`)
   }
   return Object.freeze(settings)
 }

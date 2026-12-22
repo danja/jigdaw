@@ -84,24 +84,24 @@ export async function restoreTrack (dispatcher, track) {
     }
     return id
   }
-  const apply = changes => {
-    const result = dispatcher.apply(changes)
-    if (!result.ok) throw new Error(result.message)
-  }
 
-  return dispatcher.grouped(() => dispatcher.withWiringHeld(async () => {
+  return dispatcher.grouped(d => d.withWiringHeld(async () => {
+    const apply = changes => {
+      const result = d.apply(changes)
+      if (!result.ok) throw new Error(result.message)
+    }
     try {
       for (const n of inSignalOrder(archive.nodes, archive.connections)) {
         const { id, pluginIri, label, settings, state, bypassed, position } = n
         if (loaded.has(id)) throw new Error('The saved freeze state contains duplicate plugins.')
-        const result = await dispatcher.addPlugin(pluginIri, {
+        const result = await d.addPlugin(pluginIri, {
           id: project.node(id) ? undefined : id,
           track: track.id, label, settings, state, bypassed, position
         })
         if (!result.ok) throw new Error(result.message)
         loaded.set(id, result.nodeId)
         for (const [symbol, value] of Object.entries(settings)) {
-          const set = dispatcher.setParameter(result.nodeId, symbol, value)
+          const set = d.setParameter(result.nodeId, symbol, value)
           if (!set.ok) throw new Error(set.message)
         }
       }

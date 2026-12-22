@@ -44,11 +44,16 @@ export function createScript (ctx) {
   }
 
   /** Called by Runtime once the dispatcher, the agent tools and the loader exist. */
-  function attach ({ dispatcher, tools, loader }) {
+  function attach ({ dispatcher, toolsOn, loader }) {
+    // Kept while the dispatcher is, since a firing every beat goes through the same one.
+    const built = new WeakMap()
     clock = new ReelClock({ now: () => ctx.engine.context.currentTime, transport: () => dispatcher.transport() })
     reel = createReel({
       dispatcher,
-      tools: Object.fromEntries(tools.map(t => [t.name, t.handler])),
+      toolsOn (d) {
+        if (!built.has(d)) built.set(d, Object.fromEntries(toolsOn(d).map(t => [t.name, t.handler])))
+        return built.get(d)
+      },
       clock,
       resolvePlugin: createPluginValidator(loader),
       beatsPerBar: () => dispatcher.transport().beatsPerBar,

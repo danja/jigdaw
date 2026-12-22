@@ -23,6 +23,7 @@ import { audioTools } from './tools/audioTools.js'
 import { performanceTools } from './tools/performanceTools.js'
 import { projectFileTools } from './tools/projectFileTools.js'
 import { revisionTools } from './tools/revisionTools.js'
+import { sharedTools } from './tools/sharedTools.js'
 
 /**
  * Build the tool list.
@@ -31,21 +32,25 @@ import { revisionTools } from './tools/revisionTools.js'
  * searching is unavailable rather than being silently absent. A tool that
  * vanishes is harder for an agent to reason about than one that explains
  * itself.
+ *
+ * `by` is the name of the agent these tools are for, and null for the person's own console and scripts. Its edits are signed
+ * by the dispatcher it is handed (src/ops/Attribution.js); the name is needed here for what is not an edit.
  */
-export function createTools ({ dispatcher, projectFiles = null, comparison = null, exportStems = null, exportMix = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+export function createTools ({ dispatcher, projectFiles = null, comparison = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error('the tool surface needs a dispatcher')
 
-  const revisions = revisionTools(dispatcher)
+  const revisions = revisionTools(dispatcher, shared)
   return [
-    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor }),
+    ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor, by }),
     revisions.tool,
-    ...projectFileTools(dispatcher, projectFiles),
+    ...sharedTools({ shared, by }),
+    ...projectFileTools(dispatcher, projectFiles, by),
     ...trackTools({ dispatcher }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools(comparison, exportStems, exportMix),
-    ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
+    ...audioTools({ dispatcher, comparison, exportStems, exportMix, renderTrack }),
+    ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ]
 }
 

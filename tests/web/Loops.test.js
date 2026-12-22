@@ -44,11 +44,14 @@ function setup ({ selectedTrack = null, tracks = {}, nodeRoles: roles = {}, fail
   const logs = []
   let running = false
   let counter = 0
+  // The dispatcher a group hands out while it runs. The real one makes an edit through any other a step of its own, so it is refused here.
+  let group = null
   const dispatcher = {
     engineNode: id => (nodeRoles.has(id) ? { profile: { roles: nodeRoles.get(id) } } : { profile: { roles: [] } }),
     project: { get tracks () { return [...trackMap.values()] }, track: id => trackMap.get(id) ?? null, transport: { tempoPoints: [{ atBeat: 0, bpm: 120 }], beatsPerBar: 4 } },
-    async grouped (fn, options) { groups.push(options.label); return fn() },
+    async grouped (fn, options) { groups.push(options.label); group = Object.create(this); try { return await fn(group) } finally { group = null } },
     apply (changes) {
+      if (group && this !== group) throw new Error('an edit outside the group that is running')
       applied.push(...changes)
       if (applyFails) return { ok: false, message: applyFails }
       return { ok: true, results: changes.map(() => `clip-${++counter}`) }
@@ -66,7 +69,9 @@ function setup ({ selectedTrack = null, tracks = {}, nodeRoles: roles = {}, fail
     selection,
     loading: {
       loadPlugin: async (url, options) => {
-        loaded.push({ url, options })
+        const { through, ...where } = options
+        if (through !== group) throw new Error('a load outside the group that is running')
+        loaded.push({ url, options: where })
         if (loadFails || (failAfter !== null && loaded.length > failAfter)) return undefined
         const trackId = loaded.length === 1 ? 'new-track' : `new-track-${loaded.length}`
         trackMap.set(trackId, { id: trackId, midiInput: 'n1' })

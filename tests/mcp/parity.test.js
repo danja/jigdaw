@@ -15,6 +15,7 @@ import { resolve } from 'node:path'
 import { toolsSource } from './toolsSource.js'
 import { createTools } from '../../src/mcp/tools.js'
 import { OpDispatcher } from '../../src/ops/OpDispatcher.js'
+import { SIGNED } from '../../src/ops/Attribution.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const source = toolsSource(root)
@@ -37,6 +38,8 @@ const CLASSIFIED = {
   redo: { kind: 'op', tool: 'history_redo' },
   canUndo: { kind: 'read' },
   history: { kind: 'read' },
+  nextUndo: { kind: 'read' },
+  nextRedo: { kind: 'read' },
   canRedo: { kind: 'read' },
   project: { kind: 'read' },
   revision: { kind: 'read' },
@@ -61,7 +64,7 @@ const CLASSIFIED = {
   subscribe: { kind: 'read', why: 'the revision wait observes dispatcher changes' },
   clearHistory: { kind: 'plumbing', why: 'the page opening a session, which starts a history' },
   withWiringHeld: { kind: 'plumbing', why: 'opening a session loads every plugin before connecting any, so a heavy one cannot starve the next init' },
-  withoutRecording: { kind: 'plumbing', why: 'UndoHistory driving the dispatcher while it reconciles' },
+  withoutRecording: { kind: 'plumbing', why: 'a script\'s timed firings, a trial sound and a recovery copy, none of which is an edit to step back over' },
   grouped: { kind: 'plumbing', why: 'makes a Reel script\'s run one undo step; the agent surface gets it with script_run (docs/livecoding.md)' },
 
   alignTracks: { kind: 'gap', why: 'a host preference with no tool' },
@@ -106,6 +109,12 @@ describe('the dispatcher and the agent surface', () => {
       if (c.kind === 'read') expect(used(name), `${name} is classified as a read and no tool uses it`).toBe(true)
       if (c.kind === 'plumbing' || c.kind === 'gap') expect(used(name), `${name} is classified as ${c.kind} and a tool uses it`).toBe(false)
     }
+  })
+
+  it('signs every op, so no agent\'s edit is taken for the person\'s', () => {
+    // A press of a trigger is the one op that records nothing (docs/webmcp.md), so there is nothing to sign.
+    const ops = Object.entries(CLASSIFIED).filter(([, c]) => c.kind === 'op' || c.kind === 'injected').map(([n]) => n)
+    expect(ops.filter(name => name !== 'triggerParameter' && !(name in SIGNED))).toEqual([])
   })
 
   it('lists the known gaps, so closing one is a deliberate edit', () => {

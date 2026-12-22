@@ -42,13 +42,13 @@ export function createSessions (ctx) {
     // in turn, so a piece of seven plugins took fourteen seconds to save instead of two.
     const states = await Promise.all(dispatcher.project.nodes.map(async node => [node.id, await dispatcher.getNodeState(node.id)]))
     checkRevision(dispatcher, expectedRevision)
-    const keepStates = () => {
+    const keepStates = d => {
       for (const [id, state] of states) {
-        if (state !== null) dispatcher.apply([{ op: 'setNodeState', node: id, state: encodeState(state) }])
+        if (state !== null) d.apply([{ op: 'setNodeState', node: id, state: encodeState(state) }])
       }
     }
     // A recovery copy (web/app/Recovery.js) asks without adding an undo step: it is not an edit.
-    if (recorded) keepStates(); else await dispatcher.withoutRecording(keepStates)
+    if (recorded) keepStates(dispatcher); else await dispatcher.withoutRecording(keepStates)
     const savedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
     // What is in the Script tab goes into the session, as text. Not on the simple page, which has no tab and
     // so leaves whatever the session already holds, carried through unchanged.
@@ -97,12 +97,12 @@ export function createSessions (ctx) {
   }
 
   /** Open a session from its bytes: a zip is a session with its media beside it, anything else is Turtle. */
-  async function openBytes (bytes, { expectedRevision, storedOnly = false } = {}) {
+  async function openBytes (bytes, { expectedRevision, storedOnly = false, by } = {}) {
     if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
       const { turtle, editor, scripts, media } = unpackSession(await readZip(bytes, { storedOnly }))
-      return openSession(turtle, document.baseURI, { files: media, editor, scripts, expectedRevision })
+      return openSession(turtle, document.baseURI, { files: media, editor, scripts, expectedRevision, by })
     } else {
-      return openSession(new TextDecoder().decode(bytes), document.baseURI, { expectedRevision })
+      return openSession(new TextDecoder().decode(bytes), document.baseURI, { expectedRevision, by })
     }
   }
 
@@ -118,7 +118,7 @@ export function createSessions (ctx) {
     try { return await loadSession(...args) } finally { opening = false }
   }
 
-  async function loadSession (text, base = document.baseURI, { files = new Map(), editor = null, scripts = null, expectedRevision } = {}) {
+  async function loadSession (text, base = document.baseURI, { files = new Map(), editor = null, scripts = null, expectedRevision, by } = {}) {
     const d = await ctx.runtime.ensureRunning()
     const parsed = await parseText(text, base)
     let read
@@ -138,6 +138,7 @@ export function createSessions (ctx) {
     let opened
     try {
       opened = await openProject(d, read, {
+        by,
         onLoading: (iri, index, total) => { log(`GET ${iri}`); progress.loading(iri, index, total) },
         onCleared: () => { ctx.rack.reset(); ctx.editors.closeAll(); ctx.editors.beginOpening(); ctx.arrangement.reset() }
       })

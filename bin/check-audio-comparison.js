@@ -188,9 +188,11 @@ async function checkProjectFiles (client, downloads, range, before, evaluate, br
   const bytes = await waitFor('saved project ZIP', () => readFile(join(downloads, saved.name)))
   const source = bytes.toString('base64')
   const note = call('revision_wait', { sessionId, revision: saved.revision })
-  await waitFor('revision wait in the studio', () => evaluate('document.querySelector("#log").textContent.includes("agent: revision_wait")'))
+  await waitFor('revision wait in the studio', () => evaluate('document.querySelector("#log").textContent.includes(": revision_wait")'))
   const changed = await call('track_set_channel', { trackId: range.trackId, gain: 0.25, expectedRevision: saved.revision })
-  assert.deepEqual(await note, { ok: true, sessionId, revision: changed.revision, changed: true })
+  // `unread` is there too: the recording the page made was the person's, and this client has not asked about it.
+  const { unread: _, ...noted } = await note
+  assert.deepEqual(noted, { ok: true, sessionId, revision: changed.revision, changed: true })
   await evaluate('document.querySelector("#bridgebar").requestSubmit()')
   await waitFor('bridge disconnect', () => !bridge.connected)
   await call('status', {}, /no jiggy page is connected/i)

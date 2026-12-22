@@ -57,8 +57,9 @@ describe('swapping a plugin in place', () => {
   it('puts the new plugin where the old one was, joined the same way, and removes the old one, in one undo step', async () => {
     const { dispatcher, engine } = host()
     const { a, b, c, track } = await chain(dispatcher)
-    const result = await dispatcher.swapPlugin(b, BOOST)
+    const result = await dispatcher.swapPlugin(b, BOOST, { by: 'bass' })
     expect(result.ok, result.message).toBe(true)
+    expect(dispatcher.nextUndo()).toEqual({ label: 'Swap a plugin', by: 'bass' })
 
     expect(dispatcher.project.node(b)).toBeNull()
     const fresh = dispatcher.project.node(result.nodeId)

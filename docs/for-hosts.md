@@ -7,7 +7,7 @@ The normative version is [host-plugin-contract.md](host-plugin-contract.md). Thi
 the working summary, with the parts that cost real time called out.
 
 **Using an AI coding assistant to build this?** Point it at
-[README.agents.md](https://github.com/danja/jigdaw/blob/main/README.agents.md) first. It is
+[README.agents.md](https://github.com/danja/jiggy/blob/main/README.agents.md) first. It is
 the dense entry point: the vocabularies, the normative contract, a minimal profile, and where
 the SHACL shapes and the counterexample files live, so a generated host can be checked against
 something other than prose. `host-plugin-contract.md` is what actually governs; this page and
@@ -177,7 +177,7 @@ composite can gain a member without breaking a session saved before it.
 - A failed plugin is muted and disconnected. The rest of the graph keeps running.
 - Every string arriving from a profile or a catalogue (a name, a description, a caution) is
   treated as data. None of it is evaluated or inserted as markup.
-- You have run [`bin/host.js`](https://github.com/danja/jigdaw/blob/main/bin/host.js) or your
+- You have run [`bin/host.js`](https://github.com/danja/jiggy/blob/main/bin/host.js) or your
   own implementation against a real worked plugin and heard real audio, not only passed a
   test suite against a fake `AudioWorklet`.
 
@@ -194,12 +194,12 @@ load an unfamiliar plugin into.
 ## A reference implementation
 
 This host is one, and it is small enough to read.
-[PluginLoader.js](https://github.com/danja/jigdaw/blob/main/src/host/PluginLoader.js)
+[PluginLoader.js](https://github.com/danja/jiggy/blob/main/src/host/PluginLoader.js)
 performs the sequence above with every dependency injected, so the same code runs against a
 real `AudioContext` and against an offline stand-in in the tests.
 
 **A minimal one you can run.**
-[`bin/host.js`](https://github.com/danja/jigdaw/blob/main/bin/host.js) is a standalone host in
+[`bin/host.js`](https://github.com/danja/jiggy/blob/main/bin/host.js) is a standalone host in
 under a hundred lines: load a chain of plugins by IRI, in Node, no browser, and render real
 audio to a WAV file. It talks to `PluginLoader` and a plugin's own `port` directly, posting
 MIDI as `{ type: 'events', events }` per [messaging.md](messaging.md) section 6, the same way
@@ -211,12 +211,12 @@ node bin/host.js https://strandz.it/jigdaw/plugins/pulse/ --note 69@0:0.3 --out 
 ```
 
 A chain, not a graph: each plugin's output feeds the next, with no branching and no mixing.
-[`src/host/ReferenceHost.js`](https://github.com/danja/jigdaw/blob/main/src/host/ReferenceHost.js)
+[`src/host/ReferenceHost.js`](https://github.com/danja/jiggy/blob/main/src/host/ReferenceHost.js)
 has the reasoning for why. Its `--root PREFIX=DIR` lets you point at a local plugin directory,
 so one you have not published yet renders the same way one already live does.
 
 **A jalv equivalent.**
-[`bin/jig.js`](https://github.com/danja/jigdaw/blob/main/bin/jig.js) lists the local plugins,
+[`bin/jig.js`](https://github.com/danja/jiggy/blob/main/bin/jig.js) lists the local plugins,
 shows one plugin's ports, draws its generated panel, renders audio, and screenshots the
 panel, the way `jalv -l` lists LV2 plugins and `jalv <URI>` runs one. Rendering delegates
 to the same `renderChain` `bin/host.js` uses, so the two cannot disagree about what a

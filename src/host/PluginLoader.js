@@ -15,6 +15,9 @@ import { instantiate } from './Instantiate.js'
 
 const PROFILE_ACCEPT = 'text/turtle, application/ld+json;q=0.9'
 
+// What is likely wrong when a fetch fails outright. A server that went quiet has said nothing about its headers (PatientFetch.js).
+const hint = (cause, what) => (cause?.name === 'TimeoutError' ? '' : `. If ${what} is on another origin, it must be served with Access-Control-Allow-Origin.`)
+
 const mayStore = response => !/\bno-store\b/i.test(response.headers?.get('cache-control'))
 
 export class PluginLoader {
@@ -92,8 +95,10 @@ export class PluginLoader {
     const pinned = await this.#directory?.pinned?.(iri)
     if (pinned) return this.#parseDataset(iri, pinned.text, true, pinned)
     let response
+    let text
     try {
       response = await this.#fetch(iri, { headers: { accept: PROFILE_ACCEPT } })
+      if (response.ok) text = await response.text()
     } catch (cause) {
       const saved = await this.#directory?.read(iri)
       if (saved) return this.#parseDataset(iri, saved.text, true)
@@ -103,15 +108,14 @@ export class PluginLoader {
       // the real fault was a detached fetch throwing a TypeError, and the
       // message sent the reader to look at nginx.
       throw new LoadError(STEPS.fetchProfile,
-        `could not fetch ${iri}: ${cause?.message ?? cause}. ` +
-        'If the profile is on another origin, it must be served with Access-Control-Allow-Origin.',
+        `could not fetch ${iri}: ${cause?.message ?? cause}${hint(cause, 'the profile')}`,
         { cause, iri })
     }
     if (!response.ok) {
       throw new LoadError(STEPS.fetchProfile, `${iri} returned ${response.status}`, { iri })
     }
 
-    return this.#parseDataset(iri, await response.text(), mayStore(response))
+    return this.#parseDataset(iri, text, mayStore(response))
   }
 
   async #parseDataset (iri, text, cacheable, pinned) {
@@ -172,12 +176,13 @@ export class PluginLoader {
     }
 
     let response
+    let bytes
     try {
       response = await this.#fetch(resource.location)
+      if (response.ok) bytes = new Uint8Array(await response.arrayBuffer())
     } catch (cause) {
       throw new LoadError(STEPS.fetchResource,
-        `could not fetch the ${kind} at ${resource.location}: ${cause?.message ?? cause}. ` +
-        'If it is on another origin, it must be served with Access-Control-Allow-Origin.',
+        `could not fetch the ${kind} at ${resource.location}: ${cause?.message ?? cause}${hint(cause, 'it')}`,
         { cause })
     }
     if (!response.ok) {
@@ -185,7 +190,6 @@ export class PluginLoader {
     }
 
     onResponse?.(response)
-    const bytes = new Uint8Array(await response.arrayBuffer())
 
     try {
       await verifyIntegrity(bytes, resource.integrity)

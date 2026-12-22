@@ -8,7 +8,7 @@ Publishing is putting them somewhere a browser can fetch them. There is no store
 and nobody to ask.
 
 **Using an AI coding assistant to build this?** Point it at
-[README.agents.md](https://github.com/danja/jigdaw/blob/main/README.agents.md) first. It is
+[README.agents.md](https://github.com/danja/jiggy/blob/main/README.agents.md) first. It is
 the dense entry point: the vocabularies, a minimal profile, and `npm run validate --` against
 the real SHACL shapes. Hand it `examples/reference-profile.ttl`, which validates, and
 `examples/counterexample-profile.ttl`, which violates every constraint once and must not: a
@@ -238,7 +238,7 @@ printf 'sha384-%s\n' "$(openssl dgst -sha384 -binary cascade.wasm | openssl base
 
 Better, generate the whole profile from a template as part of your build, so it always
 describes the artefacts that exist. That is what
-[bin/write-profile.js](https://github.com/danja/jigdaw/blob/main/bin/write-profile.js) does
+[bin/write-profile.js](https://github.com/danja/jiggy/blob/main/bin/write-profile.js) does
 here, and a test fails if a profile drifts from its files.
 
 ### An editor of your own, if you want one
@@ -385,12 +385,12 @@ members from disk, `--root IRI=dir` its own profile) and refuses one with a bran
 JavaScript, most of the latter identical to Cascade's own processor: it exists to be copied,
 not to be interesting. [Cascade](../plugins/cascade/) and [Pulse](../plugins/pulse/) are
 complete and small too, and show the same ABI doing something:
-[the reverb](https://github.com/danja/jigdaw/tree/main/plugins/cascade) is about 250 lines
+[the reverb](https://github.com/danja/jiggy/tree/main/plugins/cascade) is about 250 lines
 of Rust and 150 of JavaScript, and
-[the synth](https://github.com/danja/jigdaw/tree/main/plugins/pulse) is a little less.
-[Dynamix](https://github.com/danja/jigdaw/tree/main/plugins/dynamix) is a longer worked
+[the synth](https://github.com/danja/jiggy/tree/main/plugins/pulse) is a little less.
+[Dynamix](https://github.com/danja/jiggy/tree/main/plugins/dynamix) is a longer worked
 example, a three-stage dynamics processor with a side chain input. The three plugins under
-[plugins/jsfx-\*](https://github.com/danja/jigdaw/tree/main/plugins) show the conversion
+[plugins/jsfx-\*](https://github.com/danja/jiggy/tree/main/plugins) show the conversion
 path instead of a hand-written module.
 
 ---

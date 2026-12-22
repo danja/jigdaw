@@ -75,8 +75,9 @@ export function createLoading (ctx) {
    * track with that id, after what is already on it, joined to it as any second plugin loaded onto a track is. Returns
    * `{ trackId, nodeId }` for what it loaded, or nothing when it did not load.
    */
-  async function loadPlugin (input, { newTrack = false, onto = null, replace = null, onError = null } = {}) {
-    const d = await ctx.runtime.ensureRunning()
+  async function loadPlugin (input, { newTrack = false, onto = null, replace = null, onError = null, through = null } = {}) {
+    // `through` is the dispatcher of a group this load is part of (OpDispatcher.grouped).
+    const d = through ?? await ctx.runtime.ensureRunning()
     const iri = new URL(input, document.baseURI).href
     log(`GET ${iri}`)
 

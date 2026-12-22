@@ -64,4 +64,4 @@ The native VST3/CLAP/LV2 adapter fetches, verifies and sounds the plugins that d
 
 Not done yet: plugin UIs of their own. They're specified, but so far you only get the panel generated from the declared parameters.
 
-Source and spec: [github.com/danja/jigdaw](https://github.com/danja/jigdaw). Apache 2.0.
+Source and spec: [github.com/danja/jiggy](https://github.com/danja/jiggy). Apache 2.0.

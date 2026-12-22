@@ -9,12 +9,12 @@
 /**
  * Connect to a bridge at `url` with the token it printed.
  *
- * - `surface`: `{ call(name, input) }`, from registerTools.
+ * - `surface`: `{ call(name, input, { by }) }`, from registerTools. `by` is the name of the client that asked.
  * - `EventSource` and `fetch`: the browser's, injected so a test can stand in.
  * - `onState(state, detail)`: 'connecting', 'connected', 'retrying', 'refused'
  *   or 'closed'. 'refused' means the stream ended for good: a wrong token, or
  *   no bridge on that port.
- * - `onCall(name)`: told of each call, so a person can see what an agent does.
+ * - `onCall(name, by)`: told of each call, so a person can see what an agent does.
  *
  * Returns `{ close }`.
  */
@@ -41,9 +41,9 @@ export function connectBridge ({ url, token, surface, EventSource, fetch, onStat
   source.addEventListener('call', async event => {
     let call
     try { call = JSON.parse(event.data) } catch { return }
-    const { id, name, input } = call
-    onCall(name)
-    let result = await surface.call(name, input ?? {})
+    const { id, name, input, by } = call
+    onCall(name, by)
+    let result = await surface.call(name, input ?? {}, { by })
     let body
     try {
       body = JSON.stringify({ token, id, result })

@@ -19,13 +19,12 @@ export function createAddTrack (ctx) {
 
   const isOpen = () => chooser !== null
 
-  async function removeTrial () {
+  async function removeTrial (d = ctx.dispatcher) {
     if (!trial) return
     const { nodeIds, trackId } = trial
     trial = null
-    const d = ctx.dispatcher
-    await d.withoutRecording(() => {
-      const result = d.apply([...nodeIds.map(id => ({ op: 'removeNode', id })), { op: 'removeTrack', id: trackId }])
+    await d.withoutRecording(quiet => {
+      const result = quiet.apply([...nodeIds.map(id => ({ op: 'removeNode', id })), { op: 'removeTrack', id: trackId }])
       if (!result.ok) log(result.message, 'error')
     })
     for (const id of nodeIds) ctx.rack.forgetNode(id)
@@ -43,17 +42,17 @@ export function createAddTrack (ctx) {
   /**
    * Load a sound's parts in order onto one new track. The last part is the one that plays notes, so for a sound of several parts the
    * track's MIDI input is moved to it: a clip, a key or a MIDI keyboard then plays the instrument, and the generator before it plays
-   * by itself. Returns `{ trackId, nodeIds, playsId }`, or null when a part did not load, with whatever did load taken away again.
+   * by itself. Every edit goes through `d`, which is the dispatcher of the group or the unrecorded run this is part of. Returns `{ trackId, nodeIds, playsId }`, or null when a part did not load, with whatever did load taken away again.
    */
-  async function loadSound (sound) {
+  async function loadSound (sound, d) {
     const loaded = []
     let trackId = null
     for (const part of sound.parts) {
-      const result = await ctx.loading.loadPlugin(part.load, trackId === null ? { newTrack: true } : { onto: trackId })
+      const result = await ctx.loading.loadPlugin(part.load, { ...(trackId === null ? { newTrack: true } : { onto: trackId }), through: d })
       if (!result) {
         if (loaded.length > 0) {
           trial = { trackId, nodeIds: loaded }
-          await removeTrial()
+          await removeTrial(d)
         }
         return null
       }
@@ -62,7 +61,7 @@ export function createAddTrack (ctx) {
     }
     const playsId = loaded.at(-1)
     if (loaded.length > 1) {
-      const routed = ctx.dispatcher.apply([{ op: 'setTrack', id: trackId, midiInput: playsId }])
+      const routed = d.apply([{ op: 'setTrack', id: trackId, midiInput: playsId }])
       if (!routed.ok) log(routed.message, 'error')
     }
     return { trackId, nodeIds: loaded, playsId }
@@ -87,7 +86,7 @@ export function createAddTrack (ctx) {
       await removeTrial()
       const d = await ctx.runtime.ensureRunning()
       // Recording off for the whole load, so the trial track, its plugins and the joins between them are none of them undo steps.
-      const made = await d.withoutRecording(() => loadSound(sound))
+      const made = await d.withoutRecording(quiet => loadSound(sound, quiet))
       if (!made) {
         chooser?.say(`${sound.label} did not load. The log says why.`)
         return
@@ -131,7 +130,7 @@ export function createAddTrack (ctx) {
       // The dispatcher does not exist until the first thing that needs sound, and a person may press Add before ever pressing Hear.
       const d = await ctx.runtime.ensureRunning()
       // One group, so one undo takes back the track, every plugin on it and the joins between them.
-      const made = await d.grouped(() => loadSound(sound), { label: 'Add a track' })
+      const made = await d.grouped(group => loadSound(sound, group), { label: 'Add a track' })
       if (!made) { chooser?.say(`${sound.label} did not load. The log says why.`); return }
       ctx.selection.set('track', [made.trackId])
       if (isOpen()) close()

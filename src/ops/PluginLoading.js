@@ -41,7 +41,7 @@ export class PluginLoading {
    * input, since it is the only node there for notes to go to. On an existing
    * track nothing is guessed: which node takes the notes is a person's call.
    */
-  async addPlugin (iri, { position, foreign = false, appendMaster = false, ...node } = {}) {
+  async addPlugin (iri, { position, foreign = false, appendMaster = false, by, group, ...node } = {}) {
     if (!this.#host.engine) throw new Error('no engine: this dispatcher can edit a project but not play it')
 
     let entry
@@ -111,7 +111,7 @@ export class PluginLoading {
       }
     }
 
-    const result = this.#host.apply(changes)
+    const result = this.#host.apply(changes, { by, group })
     if (!result.ok) {
       // The model refused it, so the engine must not keep it either.
       for (const id of entry.composite ? entry.members.map(m => m.entry.id) : [entry.id]) this.#host.engine.remove(id)

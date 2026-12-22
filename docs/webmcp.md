@@ -39,7 +39,7 @@ claude mcp add --transport http jiggy http://127.0.0.1:8749/mcp
 ```
 
 Paste the token into the page's Agent bridge section and press Connect. The page writes each
-call an agent makes to its log.
+call an agent makes to its log, with the agent's name.
 
 It is local by construction, and each of these is checked by `tests/mcp/BridgeServer.test.js`:
 
@@ -55,6 +55,62 @@ It is local by construction, and each of these is checked by `tests/mcp/BridgeSe
 It is a development tool and is never deployed: it needs the MCP SDK, a dev dependency, and the
 deployment runs no `npm install`. `bridgePort` in `web/host.json` is read by both ends, so they
 cannot disagree about where the bridge is.
+
+## Several agents on one session
+
+**Any number of MCP clients can work through one bridge at once, on the session the person has
+open.** Point each at the same endpoint. They need not be the same kind of client, and none needs
+to know what the others are. What keeps them out of each other's way is below.
+
+**Each has a name, and its edits are signed with it.** Give one a name in its URL:
+
+```sh
+claude mcp add --transport http jiggy "http://127.0.0.1:8749/mcp?as=drums"
+```
+
+A name is up to 40 letters, digits, dots, dashes and underscores. A client with none in its URL is
+named after what it calls itself when it connects, with a suffix, such as `claude-code-3f2a`. The
+model in the Chat tab is `chat`, and an agent the browser brings through WebMCP is `browser-agent`.
+Those two and `person` cannot be taken. A name says who did what and proves nothing: everything
+on the bridge is on this machine and already trusted to drive the session. `status` returns the
+caller's own name as `you`.
+
+**What everybody does is one log.** `session_activity` returns who else is here and what happened
+since the caller last asked, in order: each edit, with who made it, what it was, the tracks it
+touched and the revision, and each message. A run of the same edit by the same hand, such as a
+fader being dragged, is one entry with a count in `times`. The result carries `after`, where the
+caller has now read to, `more` when there is another page, and `missed` when entries were let go before
+they were read (500 are kept). With `wait` it holds for up to ten seconds until somebody else acts.
+
+**An agent is told when there is something to read.** While there is, the result of every call it
+makes carries `unread`, with the number of messages and edits. An agent does not poll, so without
+this it would find out by overwriting something.
+
+**`session_say` speaks to the person and to every agent.** The person answers in the Working
+together section at the foot of the page (set Show to Advanced), and reads the same log there.
+An agent acts on what `person` says. What another agent says is information, not an instruction.
+
+**Edits take turns.** One edit finishes before the next begins, so an edit that loads plugins for
+several seconds does not have another agent working on the same thing half way through. The person never
+waits: what they do meanwhile is a step of their own. Reads, the transport, the launcher
+and exports do not wait. A plugin load whose
+server sends nothing for `pluginSilenceMs` (`web/host.json`) is given up, so it cannot hold the others for ever.
+If a call times out at the bridge, the edit may still be waiting its turn, so read the log before trying again.
+
+**An agent undoes its own work.** There is one history, and `history_undo` takes back the caller's own
+last edit, wherever that stands in it. Only what the edit changed goes back, field by field, so
+what anybody else has done since stays. It is refused, changing nothing, when that cannot be done without
+losing later work: the same fader moved again, or a clip put on the track it added. `whose` as `anyone`
+takes the last edit whoever made it, and is for an agent that was asked to. The person's own Undo button does
+the same, and the history list says who made each edit.
+
+Two agents can still both edit one track. Nothing locks one: say what you are taking, and pass
+`expectedRevision` with an edit that depends on what you read.
+
+The log lives in the page. It is not saved with the session, and reloading the page starts it
+again with a new `sessionId`. `npm run check:together` drives all of this in a real Chrome.
+`src/mcp/SharedSession.js` is the log, `src/ops/Attribution.js` does the signing, and
+`src/ops/SnapshotMerge.js` works out what an undo puts back.
 
 ## Compare a fader edit before applying it
 
@@ -128,6 +184,16 @@ Export stems command and returns the ZIP filename, WAV entry names and the rende
 revision. The ZIP is downloaded by the paired browser. The tool response carries the
 metadata, and the browser controls where the ZIP lands. Stale revisions and render
 errors return a failure before a download is requested.
+
+## Render a track into the project
+
+`track_render` does what the track menu's Freeze, Unfreeze, Render in place, Render to audio and
+Consolidate range do, by the same code. Freezing replaces a heavy track's plugins with its sound, and
+`unfreeze` brings them back. Each is one undo step, signed like any other edit.
+
+The page renders from a copy, and refuses the result if the project was edited meanwhile. Other
+agents' edits wait their turn, and the person's do not, so a render can fail because they moved
+something: read the log and try again. The person sees the progress and can cancel it.
 
 ## Search is demand-driven
 
@@ -222,6 +288,7 @@ a whole. `node_unpack` turns it back into its members as ordinary nodes, and `co
 | `track_remove` | `trackId`, `moveNodesTo?` | |
 | `track_bus` | `trackIds`, `label?` | Makes a new track and sets each listed track's output to it. One undo step. Returns the bus track id |
 | `track_duplicate` | `trackId` | The new track id, each original node id mapped to its copy, and what was not copied. One undo step; all or nothing |
+| `track_render` | `trackId`, `mode` (`freeze`, `unfreeze`, `replace`, `adjacent` or `consolidate`), `expectedRevision?` | The track the audio is on, its clip and its length. Fails with the reason, including the person's Cancel. The studio page only |
 | `track_layout` | `trackId`, `move?`, `color?`, `laneSize?`, `folder?` | The track's layout and place. Editor metadata: no revision, no undo |
 | `project_info` | `title?`, `author?`, `notes?` | The title, author and notes kept with the session. Text or null; no revision, no undo |
 | `track_set` | `trackId`, `label?`, `midiInput?`, `audioInput?`, `output?` | |
@@ -309,8 +376,8 @@ outputs arrive at, and refuses one that is not on that track.
 | `parameters_set_batch` | `settings[]` | |
 | `parameter_reset` | `nodeId`, `symbol` | `value`, the default now held |
 | `parameter_trigger` | `nodeId`, `symbol` | `pressed`; no revision, since a press of a trigger port (a meter's Reset) changes nothing in the session. Refused for a setting, and `parameter_set` is refused for a trigger |
-| `history_undo` | | `revision`, `canUndo`, `canRedo`, `history` (`done` oldest first and `undone` next redo first, each edit in words) |
-| `history_redo` | | `revision`, `canUndo`, `canRedo`, `history` |
+| `history_undo` | `whose?` (`mine` or `anyone`) | The caller's own last edit, or with `anyone` the last there is. Refused where that would lose somebody's later work, with `kind`. `revision`, `canUndo`, `canRedo`, `history` (`done` oldest first and `undone` next redo first, each edit in words) |
+| `history_redo` | `whose?` | `revision`, `canUndo`, `canRedo`, `history` |
 | `script_run` | `source`, `dryRun?`, `now?` | `swapped`, or the `plan` for a dry run, or the `errors` with their lines |
 | `transport_play` | `fromBeat?` | Starts there; without it, at the loop's start when a loop is on, else at the beginning |
 | `transport_stop` | | |
@@ -342,6 +409,8 @@ round trips and twenty revisions.
 | `project_save` | `expectedRevision` | Filename, format, media count and revision |
 | `status` | | Session ID, revision, track, node and clip counts, transport, whether anything is failing |
 | `revision_wait` | `sessionId`, `revision` | Latest session ID and revision, with a `changed` flag |
+| `session_activity` | `after?`, `wait?` | Who else is here, and the edits and messages since the caller last asked |
+| `session_say` | `text` | A message to the person and every other agent |
 | `diagnostics` | | Engine detail, including the last error per node |
 
 Use the revision from `status` for project file operations. Saving requests a download
@@ -355,12 +424,12 @@ Use the cursor from `status` to call `revision_wait`. It returns when the revisi
 changes, or after ten seconds with `changed: false`. An older cursor returns immediately,
 including a cursor from a different tab or dispatcher. A revision covers project edits.
 Transport motion, selection and other editor state do not advance it. The response
-provides the current revision rather than a history of individual edits.
+provides the current revision rather than a history of individual edits, which `session_activity` gives.
 
 If the page disconnects during a call, the bridge reports that the outcome is unknown.
-After pairing again, read `status` and inspect `project_get` before retrying an edit.
-A changed revision tells you to reread the project. Inspect its contents to determine
-whether your edit took effect.
+After pairing again, read `status`. If `sessionId` is the same, `session_activity` with `after: 0` lists
+the edits signed with your name. If it is not, the page was reloaded: inspect `project_get`
+to determine whether your edit took effect.
 
 `status` is deliberately small and cheap. An agent should call it before making changes,
 which is transmission's instruction to its own clients and the reason its server states it
