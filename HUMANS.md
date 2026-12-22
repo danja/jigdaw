@@ -5,11 +5,6 @@ Actions only you can take. Everything else is in [AGENTS.md](AGENTS.md) and
 
 Ordered by what blocks most.
 
-## Activate the Jig and Jiggy mirrors on strandz.it
-
-Run `ssh -t hyperdata 'sudo bash ~/jig-mirrors.c0lM1GCC/install-mirrors.sh ~/jig-mirrors.c0lM1GCC'`.
-The cross-linked specification and corrected installer are staged. The host requires an interactive sudo password.
-
 ## 0. Rebuild the adapter and try Mop in Reaper
 
 The Mop glitch fix is built and measured (Mop 1.46x to 0.046x realtime, TODO.md). Reconfigure so `native/build` picks up the

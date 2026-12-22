@@ -569,10 +569,10 @@ plugins are IRIs" premise.
 
 ## Docs and cross-links
 
-- [ ] **Activate the strandz.it mirrors.** The spec release and nginx snippet are staged on hyperdata.
-      `/jiggy/` shares the current Jiggy upstream, `/jigdaw/` keeps serving existing app and plugin URLs,
-      and `/jig-essentials/` already serves the collection. Activation needs interactive sudo (see HUMANS.md).
-      Follow the [mirror runbook](docs/deployment.md) with public HTTP checks and a browser plugin load.
+- [ ] **Publish the remaining navigation updates.** The specification and both Jiggy routes are live on
+      strandz.it. Public HTTP checks confirmed the spec release and equivalent Pulse Turtle responses through
+      `/jiggy/` and `/jigdaw/`. The deployed Jiggy and Jig Essentials landing pages still need their new
+      cross-links. Verify a browser plugin load through `/jiggy/` after updating Jiggy.
 - [ ] **Cross-link the JigDAW pages, Jiggy and `~/github/plugin-universe`.** Plugin-universe's own pages should link back to
       the spec and to Jiggy at strandz.it/jiggy/ (a change in that repository, made and checked there). Nothing checks that an
       external link resolves, so a moved page still passes. A check needs network access, which the offline-first test rule
