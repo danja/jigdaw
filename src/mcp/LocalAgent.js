@@ -12,17 +12,12 @@
 // responses rather than a running model, the discipline OfflineHost.js
 // applies to the audio path.
 //
-// Response shapes below are measured against a running Ollama 127.0.0.1:11434
-// (qwen2.5:0.5b), not assumed from documentation: message.tool_calls[].
-// function.arguments arrives as an object already, and a follow-up
-// {role:'tool', content} with no id is enough for it to use the result.
-
 /** A stop after this many turns, rather than trusting the model to stop on
  * its own. The same reasoning the JSFX runtime bounds a script's own loop by:
  * a runaway model must not leave the page waiting forever. */
 export const MAX_TURNS = 8
 
-/** jigdaw.mcp.tools, as the `tools` field ollamaChat's request wants. */
+/** jigdaw.mcp.tools, as the Chat Completions tool schema. */
 export function toolSchema (tools) {
   return tools.map(t => ({
     type: 'function',
@@ -30,9 +25,7 @@ export function toolSchema (tools) {
   }))
 }
 
-/** A tool call's arguments, whichever shape the model sent them in. Measured
- * as a plain object from Ollama; kept lenient for a model that stringifies
- * them, the way OpenAI's own API does. */
+/** Decode the argument string returned by Chat Completions. */
 function argumentsOf (call) {
   const raw = call.function.arguments
   return typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
@@ -44,15 +37,22 @@ function argumentsOf (call) {
  * or MAX_TURNS is reached. `onStep` is called for every user-visible event in
  * order, so a caller can render a transcript live rather than only at the end.
  */
-export async function runAgentTurn ({ surface, chat, model, prompt, signal, onStep = () => {} }) {
+export async function runAgentTurn ({ surface, chat, model, prompt, context = null, signal, onStep = () => {} }) {
   signal?.throwIfAborted()
   const tools = toolSchema(surface.tools)
-  const messages = [{ role: 'user', content: prompt }]
+  const content = context === null ? prompt : `${prompt}\n\nJiggy context snapshot (JSON data):\n${JSON.stringify(context)}`
+  const messages = [{ role: 'user', content }]
   onStep({ role: 'user', content: prompt })
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     signal?.throwIfAborted()
-    const response = await chat({ model, messages, tools, signal })
+    const response = await chat({
+      model, messages, tools, signal,
+      onDelta: content => {
+        signal?.throwIfAborted()
+        onStep({ role: 'assistant_delta', content })
+      }
+    })
     signal?.throwIfAborted()
     const message = response.message
     messages.push(message)
@@ -72,36 +72,10 @@ export async function runAgentTurn ({ surface, chat, model, prompt, signal, onSt
       const result = await surface.call(call.function.name, args)
       onStep({ role: 'tool_result', name: call.function.name, result })
       signal?.throwIfAborted()
-      messages.push({ role: 'tool', content: JSON.stringify(result) })
+      messages.push({ role: 'tool', ...(call.id ? { tool_call_id: call.id } : {}), content: JSON.stringify(result) })
     }
   }
 
   onStep({ role: 'assistant', content: `stopped after ${MAX_TURNS} turns without a final answer` })
   return { messages, turns: MAX_TURNS }
-}
-
-/**
- * The network call against Ollama's native chat endpoint, kept apart from the
- * loop above so a test injects a fake instead of this.
- *
- * The person sets the endpoint. Reject redirects so the request stays at
- * the address they chose.
- */
-export async function ollamaChat ({ endpoint, model, messages, tools, signal }) {
-  const url = new URL(endpoint)
-  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error('Use an HTTP or HTTPS model endpoint without credentials or URL parameters')
-  }
-  const response = await fetch(`${endpoint.replace(/\/+$/, '')}/api/chat`, {
-    method: 'POST',
-    signal,
-    redirect: 'error',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ model, messages, tools, stream: false })
-  })
-  if (!response.ok) {
-    throw new Error(`${endpoint} returned ${response.status}: ${await response.text()}`)
-  }
-  const data = await response.json()
-  return { message: data.message }
 }

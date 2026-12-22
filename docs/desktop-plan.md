@@ -95,7 +95,8 @@ audio plugin contract and [Jig Essentials](https://github.com/danja/jig-essentia
 
 ## 5. Put chat beside Script
 
-In Advanced view, Chat uses the configured Ollama endpoint and the studio's existing tools.
+In Advanced view, Chat uses llama.cpp or Basalt and the studio's existing tools.
+Jiggy defaults to Basalt at `127.0.0.1:8081` with the `glimmer` model.
 The tab explains what gets sent and shows the project's name and starting revision when a
 turn begins. The transcript shows each tool call and result. Stop chat cancels the model
 request and prevents new tool calls. An edit that already ran stays in the project.
@@ -105,8 +106,18 @@ Hear after play the latest measured comparison. Use Apply or Skip to decide on
 the proposed call. If the project changes during review, ask for a new proposal.
 Use the studio Undo button after applying an edit.
 
-Add selection and range context and token streaming. Keep provider credentials
-in the local service and make project-linked history optional.
+Enable **Include selection and time range** to attach the displayed context snapshot
+to a prompt. It includes the project title and revision, selected item IDs and the
+current time selection in beats. It also indicates whether looping is enabled.
+The option starts off, and the context itself contains no note bodies or audio.
+
+Chat displays reply text as it arrives. It waits for the model to finish the
+response before it can run any tool call in that response. An interrupted or
+incomplete reply leaves the displayed text but does not run its pending calls.
+The adapter reads the Chat Completions stream and assembles tool-call arguments and IDs.
+[llama.cpp server documentation](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1chatcompletions-openai-compatible-chat-completions-api)
+
+Keep provider credentials in the local service and make project-linked history optional.
 
 An end-to-end request might be “Find a rimshot, put it on the offbeats, then play me the
 chorus with and without it.” The user can hear the change before keeping it.

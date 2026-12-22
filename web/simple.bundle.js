@@ -30390,6 +30390,7 @@ function createRuntime(ctx2) {
         ctx2.micIn?.refresh();
         ctx2.history.updateButtons();
         ctx2.transport.showTransport();
+        ctx2.agent?.refreshContext();
       }
     });
     if (ctx2.browser) {

@@ -113,6 +113,7 @@ export function createRuntime (ctx) {
         ctx.micIn?.refresh()
         ctx.history.updateButtons()
         ctx.transport.showTransport()
+        ctx.agent?.refreshContext()
       }
     })
 

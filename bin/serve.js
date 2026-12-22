@@ -16,6 +16,8 @@ import { dirname, resolve, join, extname, normalize, basename } from 'node:path'
 import { Catalogue, FACET_NAMES } from '../src/catalogue/Catalogue.js'
 import { LocalCatalogue } from '../src/catalogue/LocalCatalogue.js'
 import { isMain } from './is-main.js'
+import { CHAT_PATH } from '../src/mcp/ChatCompletions.js'
+import { createLocalModelProxy } from '../src/host/LocalModelProxy.js'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const port = Number(process.env.PORT ?? 8748)
@@ -318,7 +320,9 @@ async function handleRequest (request, response) {
 }
 
 export function createAppServer ({ desktopStatus } = {}) {
+  const proxyChat = createLocalModelProxy(process.env.JIGGY_MODEL_URL)
   return createServer((request, response) => {
+    if (request.url === CHAT_PATH) return proxyChat(request, response)
     if (desktopStatus && request.method === 'GET' && request.url === '/_jiggy/desktop') {
       if (request.headers.host !== `127.0.0.1:${request.socket.localPort}`) {
         response.writeHead(400).end()

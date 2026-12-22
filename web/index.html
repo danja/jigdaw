@@ -837,6 +837,7 @@
   details.agent .note { margin-top:8px; }
   #agent-log { font-family:ui-monospace,monospace; font-size:11px; max-height:32vh; overflow:auto; margin-top:8px; }
   .agent-step { padding:4px 0; border-bottom:1px solid var(--raised); overflow-wrap:anywhere; }
+  .agent-step.assistant { white-space:pre-wrap; }
   .agent-step .role { color:var(--dim); font-size:10px; margin-right:6px; }
   .agent-step.tool_call .role, .agent-step.tool_result .role { color:var(--accent); }
 
@@ -1134,13 +1135,16 @@
 
     <div class="tabpanel" id="chat-panel" hidden>
       <h2>Chat</h2>
-      <p class="note">The model endpoint receives your prompt, Jiggy's tool descriptions and tool results. Review proposed edits before applying them.</p>
+      <p class="note">The model endpoint receives your prompt, Jiggy's tool descriptions and tool results. Sharing project context is optional. Review proposed edits before applying them.</p>
       <p class="note" id="agent-context"></p>
+      <label><input type="checkbox" id="agent-share-context"> Include selection and time range</label>
+      <details id="agent-context-details" hidden open>
+        <summary>Project context sent with the prompt</summary>
+        <pre id="agent-context-data" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>
+      </details>
       <form class="searchbar" id="agentbar">
-        <label for="agent-endpoint">Ollama endpoint</label>
-        <input type="url" id="agent-endpoint" value="http://127.0.0.1:11434" spellcheck="false" autocomplete="off" required>
         <label for="agent-model">Model</label>
-        <input type="text" id="agent-model" value="qwen2.5:0.5b" spellcheck="false" autocomplete="off" required>
+        <input type="text" id="agent-model" value="glimmer" spellcheck="false" autocomplete="off" required>
         <label for="agent-prompt">Prompt</label>
         <input type="text" id="agent-prompt" required>
         <button type="submit" id="agent-send">Send</button>

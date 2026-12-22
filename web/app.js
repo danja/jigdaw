@@ -143,6 +143,7 @@ $('agent-cancel').addEventListener('click', () => ctx.agent.cancel())
 $('agent-before').addEventListener('click', () => ctx.agent.audition('before'))
 $('agent-after').addEventListener('click', () => ctx.agent.audition('after'))
 $('agent-preview-stop').addEventListener('click', () => ctx.agent.audition('stop'))
+ctx.agent.mount()
 $('loadbar').addEventListener('submit', e => { e.preventDefault(); loading.loadPlugin($('iri').value.trim()).catch(() => {}) })
 $('collectionbar').addEventListener('submit', e => {
   e.preventDefault()

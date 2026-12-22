@@ -32,7 +32,7 @@ describe('the Settings tab', () => {
 
   it('keeps the chat prompt and stop control in the Chat tab', () => {
     const chat = document.getElementById('chat-panel')
-    for (const id of ['agentbar', 'agent-prompt', 'agent-cancel', 'agent-status', 'agent-log']) {
+    for (const id of ['agentbar', 'agent-prompt', 'agent-share-context', 'agent-context-data', 'agent-cancel', 'agent-status', 'agent-log']) {
       expect(document.querySelectorAll(`#${id}`), id).toHaveLength(1)
       expect(chat.querySelector(`#${id}`), id).not.toBeNull()
     }

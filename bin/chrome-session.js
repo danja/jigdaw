@@ -66,7 +66,7 @@ export function connect (url) {
  * `evaluate(expression, { gesture })` runs a script in the page and returns its value, awaiting a promise; `gesture: true`
  * counts as a click for the browser, which audio needs.
  */
-export async function withChrome (check, { flags = [], desktop = false } = {}) {
+export async function withChrome (check, { flags = [], desktop = false, serverEnv = {} } = {}) {
   const chrome = chromePath()
   if (!existsSync(chrome)) return { code: 3, lines: [`no Chrome at ${chrome}; set CHROME_BIN. Nothing was checked.`] }
   let server = null
@@ -81,7 +81,7 @@ export async function withChrome (check, { flags = [], desktop = false } = {}) {
         ? resolve(installation, 'runtime', process.platform === 'win32' ? 'node.exe' : 'node')
         : process.execPath
       server = spawn(executable, [resolve(installation ?? root, entry[0]), ...entry.slice(1)], {
-        env: { ...process.env, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore'
+        env: { ...process.env, ...serverEnv, PORT: String(port), HOST: '127.0.0.1' }, stdio: 'ignore'
       })
       await Promise.race([
         once(server, 'exit').then(([code]) => { throw new Error(`Jiggy server exited with code ${code}`) }),

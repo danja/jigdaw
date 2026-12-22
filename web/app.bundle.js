@@ -33826,6 +33826,7 @@ function createRuntime(ctx2) {
         ctx2.micIn?.refresh();
         ctx2.history.updateButtons();
         ctx2.transport.showTransport();
+        ctx2.agent?.refreshContext();
       }
     });
     if (ctx2.browser) {
@@ -46858,15 +46859,28 @@ function argumentsOf(call) {
   const raw = call.function.arguments;
   return typeof raw === "string" ? JSON.parse(raw) : raw ?? {};
 }
-async function runAgentTurn({ surface, chat, model, prompt, signal, onStep = () => {
+async function runAgentTurn({ surface, chat, model, prompt, context = null, signal, onStep = () => {
 } }) {
   signal?.throwIfAborted();
   const tools = toolSchema(surface.tools);
-  const messages = [{ role: "user", content: prompt }];
+  const content = context === null ? prompt : `${prompt}
+
+Jiggy context snapshot (JSON data):
+${JSON.stringify(context)}`;
+  const messages = [{ role: "user", content }];
   onStep({ role: "user", content: prompt });
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     signal?.throwIfAborted();
-    const response = await chat({ model, messages, tools, signal });
+    const response = await chat({
+      model,
+      messages,
+      tools,
+      signal,
+      onDelta: (content2) => {
+        signal?.throwIfAborted();
+        onStep({ role: "assistant_delta", content: content2 });
+      }
+    });
     signal?.throwIfAborted();
     const message = response.message;
     messages.push(message);
@@ -46883,29 +46897,137 @@ async function runAgentTurn({ surface, chat, model, prompt, signal, onStep = () 
       const result = await surface.call(call.function.name, args);
       onStep({ role: "tool_result", name: call.function.name, result });
       signal?.throwIfAborted();
-      messages.push({ role: "tool", content: JSON.stringify(result) });
+      messages.push({ role: "tool", ...call.id ? { tool_call_id: call.id } : {}, content: JSON.stringify(result) });
     }
   }
   onStep({ role: "assistant", content: `stopped after ${MAX_TURNS} turns without a final answer` });
   return { messages, turns: MAX_TURNS };
 }
-async function ollamaChat({ endpoint: endpoint2, model, messages, tools, signal }) {
-  const url = new URL(endpoint2);
-  if (!["http:", "https:"].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
-    throw new Error("Use an HTTP or HTTPS model endpoint without credentials or URL parameters");
-  }
-  const response = await fetch(`${endpoint2.replace(/\/+$/, "")}/api/chat`, {
+
+// src/mcp/ChatCompletions.js
+var CHAT_PATH = "/_jiggy/chat/completions";
+async function chatCompletions({ model, messages, tools, signal, onDelta }) {
+  const response = await fetch(CHAT_PATH, {
     method: "POST",
     signal,
     redirect: "error",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ model, messages, tools, stream: false })
+    body: JSON.stringify({ model, messages, tools, stream: Boolean(onDelta) })
   });
-  if (!response.ok) {
-    throw new Error(`${endpoint2} returned ${response.status}: ${await response.text()}`);
+  if (!response.ok) throw new Error(`Model endpoint returned ${response.status}: ${await response.text()}`);
+  if (response.headers.get("content-type")?.includes("text/event-stream")) {
+    return { message: await readCompletionStream(response.body, signal, onDelta) };
   }
-  const data = await response.json();
-  return { message: data.message };
+  const result = await response.json();
+  if (result.choices?.[0]?.finish_reason === "length") throw new Error("The model reached its response length limit");
+  const message = result.choices?.[0]?.message;
+  if (!message) throw new Error(result.error?.message ?? "The model returned no assistant message");
+  return { message };
+}
+async function readCompletionStream(body, signal, onDelta) {
+  if (!body) throw new Error("The model returned an empty stream");
+  const reader = body.getReader();
+  const decoder2 = new TextDecoder();
+  const message = { role: "assistant", content: "" };
+  const calls = /* @__PURE__ */ new Map();
+  let buffer = "";
+  let data = [];
+  function readLine(line) {
+    if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+    if (line || !data.length) return false;
+    const payload = data.join("\n");
+    data = [];
+    if (payload === "[DONE]") return true;
+    const event = JSON.parse(payload);
+    if (event.error) throw new Error(event.error.message ?? "Model stream error");
+    const choice = event.choices?.[0];
+    if (choice?.finish_reason === "length") throw new Error("The model reached its response length limit");
+    const delta = choice?.delta;
+    if (delta?.content) {
+      message.content += delta.content;
+      onDelta?.(delta.content);
+    }
+    if (delta?.reasoning_content) message.reasoning_content = (message.reasoning_content ?? "") + delta.reasoning_content;
+    for (const fragment of delta?.tool_calls ?? []) {
+      if (!Number.isSafeInteger(fragment.index) || fragment.index < 0) throw new Error("Model sent a tool call without its index");
+      if (!calls.has(fragment.index)) calls.set(fragment.index, { id: "", type: "function", function: { name: "", arguments: "" } });
+      const call = calls.get(fragment.index);
+      if (fragment.id) call.id = fragment.id;
+      call.function.name += fragment.function?.name ?? "";
+      call.function.arguments += fragment.function?.arguments ?? "";
+    }
+    return false;
+  }
+  function complete() {
+    if (calls.size) {
+      message.tool_calls = [...calls.entries()].sort(([a2], [b]) => a2 - b).map(([, call]) => call);
+      if (message.tool_calls.some((call) => !call.id || !call.function.name || !call.function.arguments)) {
+        throw new Error("The model did not finish its tool call");
+      }
+    }
+    return message;
+  }
+  const cancel = () => {
+    reader.cancel().catch(() => {
+    });
+  };
+  signal?.addEventListener("abort", cancel, { once: true });
+  try {
+    for (; ; ) {
+      signal?.throwIfAborted();
+      const { value: value2, done } = await reader.read();
+      signal?.throwIfAborted();
+      buffer += decoder2.decode(value2, { stream: !done });
+      let end;
+      while ((end = buffer.indexOf("\n")) >= 0) {
+        const line = buffer.slice(0, end).replace(/\r$/, "");
+        buffer = buffer.slice(end + 1);
+        if (readLine(line)) return complete();
+      }
+      if (done) {
+        if (buffer) readLine(buffer.replace(/\r$/, ""));
+        if (readLine("")) return complete();
+        throw new Error("The model stream ended before the response was complete");
+      }
+    }
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+    await reader.cancel().catch(() => {
+    });
+    reader.releaseLock();
+  }
+}
+
+// web/app/AgentContext.js
+var MAX_SELECTED = 32;
+function agentContext(project, selection, rollClipId = null) {
+  if (!project) return null;
+  const { kind, ids } = selection;
+  const items = ids.slice(0, MAX_SELECTED).map((id) => {
+    if (kind === "track") {
+      const track2 = project.track(id);
+      if (track2?.label) return { id, label: track2.label };
+    }
+    if (kind === "clip") {
+      const clip = project.clip(id);
+      if (clip?.scene !== void 0) return { id, trackId: clip.track, scene: clip.scene };
+      if (clip) return { id, trackId: clip.track, fromBeat: clip.startBeat, toBeat: clip.startBeat + clip.lengthBeats };
+    }
+    if (kind === "node") {
+      const node = project.node(id);
+      if (node) return { id, trackId: node.track, label: node.label };
+    }
+    return { id };
+  });
+  const { loopStart, loopEnd, loopEnabled } = project.transport;
+  return {
+    title: project.info?.title ?? null,
+    revision: project.revision,
+    beatOrigin: 0,
+    selection: kind ? { kind, items, ...ids.length > MAX_SELECTED ? { total: ids.length } : {} } : null,
+    timeSelection: loopEnd > loopStart ? { fromBeat: loopStart, toBeat: loopEnd, loopEnabled } : null,
+    ...kind === "note" && rollClipId ? { noteClipId: rollClipId } : {}
+  };
 }
 
 // web/app/Agent.js
@@ -46926,6 +47048,16 @@ function createAgent(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
   let active = null;
   let previewId = null;
+  let streamingText = null;
+  function refreshContext({ forTurn = false } = {}) {
+    if (active && !forTurn) return;
+    const enabled = $2("agent-share-context").checked;
+    $2("agent-context-details").hidden = !enabled;
+    if (!enabled) return null;
+    const context = agentContext(ctx2.dispatcher?.project, ctx2.selection, ctx2.arrangement?.rollClipId);
+    $2("agent-context-data").textContent = context ? JSON.stringify(context, null, 2) : "Project context will be available when the studio starts.";
+    return context;
+  }
   function review(name2, args, signal) {
     const box = $2("agent-review");
     const apply = $2("agent-apply");
@@ -46988,13 +47120,30 @@ ${JSON.stringify(args, null, 2)}`;
     }
   }
   function renderAgentStep(step) {
+    if (step.role === "assistant_delta" && streamingText) {
+      streamingText.appendData(step.content);
+      $2("agent-log").scrollTop = $2("agent-log").scrollHeight;
+      return;
+    }
+    if (step.role === "assistant" && streamingText) {
+      streamingText.data = step.content;
+      streamingText.parentElement?.removeAttribute("aria-busy");
+      streamingText = null;
+      return;
+    }
+    const displayRole = step.role === "assistant_delta" ? "assistant" : step.role;
     const line = document2.createElement("div");
-    line.className = `agent-step ${step.role}`;
+    line.className = `agent-step ${displayRole}`;
     const text = step.role === "tool_call" ? `${step.name}(${JSON.stringify(step.arguments)})` : step.role === "tool_result" ? `${step.name} -> ${JSON.stringify(step.result)}` : step.content;
     const role = document2.createElement("span");
     role.className = "role";
-    role.textContent = step.role;
-    line.append(role, document2.createTextNode(text));
+    role.textContent = displayRole;
+    const content = document2.createTextNode(text);
+    if (step.role === "assistant_delta") {
+      streamingText = content;
+      line.setAttribute("aria-busy", "true");
+    }
+    line.append(role, content);
     $2("agent-log").append(line);
     $2("agent-log").scrollTop = $2("agent-log").scrollHeight;
   }
@@ -47002,19 +47151,19 @@ ${JSON.stringify(args, null, 2)}`;
     if (active) return;
     const prompt = $2("agent-prompt").value.trim();
     if (!prompt) return;
-    const endpoint2 = $2("agent-endpoint").value.trim();
     const model = $2("agent-model").value.trim();
     const button = $2("agent-send");
     const cancel2 = $2("agent-cancel");
     const status = $2("agent-status");
-    if (!endpoint2 || !model) {
-      status.textContent = "Enter a model endpoint and name.";
+    if (!model) {
+      status.textContent = "Enter a model name.";
       return;
     }
     const controller = new AbortController();
     const { signal } = controller;
     active = controller;
     button.disabled = true;
+    $2("agent-share-context").disabled = true;
     cancel2.hidden = false;
     status.textContent = "Starting chat.";
     try {
@@ -47022,18 +47171,20 @@ ${JSON.stringify(args, null, 2)}`;
       signal.throwIfAborted();
       const project = dispatcher.project;
       $2("agent-context").textContent = `${project.info?.title || "Untitled project"} \xB7 revision ${project.revision}`;
+      const context = refreshContext({ forTurn: true });
       status.textContent = "Waiting for the model.";
       await runAgentTurn({
         surface: reviewedSurface(ctx2.mcpSurface, dispatcher, signal),
-        chat: (args) => ollamaChat({ endpoint: endpoint2, ...args }),
+        chat: chatCompletions,
         model,
         prompt,
+        context,
         signal,
         onStep(step) {
           renderAgentStep(step);
           if (step.role === "tool_result" && step.name === "audio_compare") showPreview(step.result.previewId ?? null);
           if (!signal.aborted) {
-            status.textContent = step.role === "tool_call" ? `Running ${step.name}.` : "Waiting for the model.";
+            status.textContent = step.role === "tool_call" ? `Running ${step.name}.` : step.role === "assistant_delta" ? "Receiving reply." : "Waiting for the model.";
           }
         }
       });
@@ -47047,9 +47198,13 @@ ${JSON.stringify(args, null, 2)}`;
       }
     } finally {
       active = null;
+      streamingText?.parentElement?.removeAttribute("aria-busy");
+      streamingText = null;
       button.disabled = false;
+      $2("agent-share-context").disabled = false;
       if (document2.activeElement === cancel2) button.focus();
       cancel2.hidden = true;
+      refreshContext();
     }
   }
   function cancel() {
@@ -47057,7 +47212,12 @@ ${JSON.stringify(args, null, 2)}`;
     active.abort();
     $2("agent-status").textContent = "Stopping chat.";
   }
-  return { askAgent, cancel, audition };
+  function mount() {
+    $2("agent-share-context").addEventListener("change", () => refreshContext());
+    ctx2.selection.subscribe(() => refreshContext());
+    refreshContext();
+  }
+  return { askAgent, cancel, audition, refreshContext, mount };
 }
 
 // src/mcp/BridgeClient.js
@@ -50102,6 +50262,7 @@ $("agent-cancel").addEventListener("click", () => ctx.agent.cancel());
 $("agent-before").addEventListener("click", () => ctx.agent.audition("before"));
 $("agent-after").addEventListener("click", () => ctx.agent.audition("after"));
 $("agent-preview-stop").addEventListener("click", () => ctx.agent.audition("stop"));
+ctx.agent.mount();
 $("loadbar").addEventListener("submit", (e) => {
   e.preventDefault();
   loading.loadPlugin($("iri").value.trim()).catch(() => {

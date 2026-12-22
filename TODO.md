@@ -621,16 +621,18 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
 - [ ] Try a live Freesound import and transfer the archive to another machine.
 - [x] Add an optional FFmpeg utility that combines a rendered stereo WAV and a still
       image into an MP4 for manual upload to YouTube.
-- [ ] Consider exposing still-image video export as a desktop service with progress and cancellation.
+- [x] Expose still-image video export as an opt-in desktop MCP service with progress and cancellation.
+      Keep access within a launch-selected folder.
 
 ### 5. Add Chat
 
-- [x] Put the Ollama tool loop in an Advanced Chat tab. Show the starting project revision,
+- [x] Put the Basalt and llama.cpp tool loop in an Advanced Chat tab. Show the starting project revision,
       outgoing data, tool progress and a stop control. Check a tool call and cancel in Chromium.
 - [x] Audition the latest comparison in Chat, review proposed calls and apply or skip them.
       Verify undo and refusal of a stale proposal in Chromium.
-- [ ] Add provider support with local credential handling, selection and range context, token
-      streaming and optional project history.
+- [x] Add optional selection and time-range context to Chat. Show the data before sending.
+- [x] Stream model text into Chat and wait for a complete response before running its tool calls.
+- [ ] Add provider support with local credential handling and optional project history.
 
 ### 6. Work on a song remotely
 

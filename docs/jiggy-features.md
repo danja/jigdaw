@@ -179,7 +179,7 @@ starts on the simple page.
 - **Time readout.** The transport bar shows the position as minutes, seconds and tenths (from the tempo map, so it follows tempo changes and loops) beside the bar and beat.
 - **Settings.** A Settings tab holds what is not part of playing: Line tracks up for latency, the project's title, author and notes, and
   the Agent bridge connection.
-- **Chat.** In Advanced, the Chat tab sends prompts to the configured Ollama endpoint and displays the replies, tool calls
+- **Chat.** In Advanced, the Chat tab sends prompts to the local Basalt or llama.cpp server and displays the replies, tool calls
   and their results as they arrive. Stop chat cancels the model request and prevents further tool calls.
 - **Output meter with a clip hold.** The meter beside the transport shows the level of the mix, and a Clip button appears when it
   reached full scale and stays until pressed. Every strip on the Mixer tab has a level meter of its own with the held peak in decibels

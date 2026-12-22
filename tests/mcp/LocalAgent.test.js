@@ -5,7 +5,8 @@
 // not depend on a model being installed. src/mcp/LocalAgent.js's own header
 // records what was measured against a real one instead.
 import { describe, it, expect, vi } from 'vitest'
-import { runAgentTurn, toolSchema, ollamaChat, MAX_TURNS } from '../../src/mcp/LocalAgent.js'
+import { runAgentTurn, toolSchema, MAX_TURNS } from '../../src/mcp/LocalAgent.js'
+import { chatCompletions, CHAT_PATH } from '../../src/mcp/ChatCompletions.js'
 
 const surfaceWith = handlers => ({
   tools: Object.entries(handlers).map(([name]) => ({
@@ -104,42 +105,59 @@ describe('runAgentTurn', () => {
   })
 })
 
-describe('ollamaChat', () => {
-  it('posts messages and tools to <endpoint>/api/chat and returns the message', async () => {
-    const fetchMock = vi.fn(async () => ({
-      ok: true,
-      json: async () => ({ message: { role: 'assistant', content: 'hi' } })
-    }))
-    vi.stubGlobal('fetch', fetchMock)
+describe('Chat Completions', () => {
+  const event = (delta) => 'data: ' + JSON.stringify({ choices: [{ delta }] }) + '\r\n\r\n'
+  const headers = { 'content-type': 'text/event-stream' }
+  const done = 'data: [DONE]\n\n'
 
-    const result = await ollamaChat({
-      endpoint: 'http://127.0.0.1:11434/',
-      model: 'qwen2.5:0.5b',
-      messages: [{ role: 'user', content: 'hi' }],
-      tools: []
-    })
-
-    expect(fetchMock).toHaveBeenCalledWith('http://127.0.0.1:11434/api/chat', expect.objectContaining({
-      method: 'POST'
-    }))
-    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
-    expect(body).toEqual({
-      model: 'qwen2.5:0.5b',
-      messages: [{ role: 'user', content: 'hi' }],
-      tools: [],
-      stream: false
-    })
-    expect(result).toEqual({ message: { role: 'assistant', content: 'hi' } })
-    vi.unstubAllGlobals()
+  it('handles an SSE tool call fragmented across events and keeps the response ID', async () => {
+    const bytes = new TextEncoder().encode(
+      event({ content: 'café ' }) +
+      event({ tool_calls: [{ index: 0, id: 'tool-1', function: { name: 'status', arguments: '{' } }] }) +
+      event({ tool_calls: [{ index: 0, function: { arguments: '}' } }] }) + done
+    )
+    const request = vi.fn(async () => new Response(new ReadableStream({
+      start (controller) {
+        for (const byte of bytes) controller.enqueue(Uint8Array.of(byte))
+        controller.close()
+      }
+    }), { headers }))
+    const deltas = []
+    vi.stubGlobal('fetch', request)
+    try {
+      const { message } = await chatCompletions({ model: 'glimmer', messages: [], tools: [], onDelta: delta => deltas.push(delta) })
+      expect(request.mock.calls[0][0]).toBe(CHAT_PATH)
+      expect(JSON.parse(request.mock.calls[0][1].body).stream).toBe(true)
+      expect(deltas).toEqual(['café '])
+      expect(message.tool_calls).toEqual([{ id: 'tool-1', type: 'function', function: { name: 'status', arguments: '{}' } }])
+    } finally { vi.unstubAllGlobals() }
   })
 
-  it('throws with the status and body on a non-ok response, rather than returning a malformed message', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({
-      ok: false, status: 404, text: async () => 'model "ghost" not found'
-    })))
+  it('does not execute a streamed tool call if the response ends incomplete', async () => {
+    const surface = surfaceWith({ status: () => ({ ok: true }) })
+    vi.stubGlobal('fetch', async () => new Response(
+      event({ tool_calls: [{ index: 0, id: 'tool-1', function: { name: 'status', arguments: '{}' } }] }), { headers }
+    ))
+    try {
+      await expect(runAgentTurn({ surface, prompt: 'status?', chat: chatCompletions }))
+        .rejects.toThrow(/ended before the response was complete/)
+      expect(surface.call).not.toHaveBeenCalled()
+    } finally { vi.unstubAllGlobals() }
+  })
 
-    await expect(ollamaChat({ endpoint: 'http://127.0.0.1:11434', model: 'ghost', messages: [], tools: [] }))
-      .rejects.toThrow('404')
-    vi.unstubAllGlobals()
+  it('includes tool_call_id in follow-up messages', async () => {
+    const surface = surfaceWith({ status: () => ({ ok: true }) })
+    const seen = []
+    vi.stubGlobal('fetch', async (_url, request) => {
+      seen.push(JSON.parse(request.body))
+      const message = seen.length === 1
+        ? { role: 'assistant', tool_calls: [{ id: 'tool-1', type: 'function', function: { name: 'status', arguments: '{}' } }] }
+        : { role: 'assistant', content: 'Ready.' }
+      return Response.json({ choices: [{ message }] })
+    })
+    try {
+      await runAgentTurn({ surface, prompt: 'status?', chat: chatCompletions })
+      expect(seen[1].messages.at(-1)).toEqual({ role: 'tool', tool_call_id: 'tool-1', content: '{"ok":true}' })
+    } finally { vi.unstubAllGlobals() }
   })
 })

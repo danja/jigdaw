@@ -290,6 +290,17 @@ Run `npm run check:desktop-recovery` with the bridge port free and Chrome availa
 (`CHROME_BIN` can point to its executable). The check records audio, waits for autosave,
 crashes the renderer and checks the recovered audio through the re-paired bridge.
 
+### Connect Chat to the local model server
+
+Open the Chat tab in Advanced view. Jiggy defaults to a Basalt server at
+`http://127.0.0.1:8081` and the model ID `glimmer`. To use another loopback
+Chat Completions server, set `JIGGY_MODEL_URL` when starting Jiggy and enter the
+model ID it reports from `/v1/models`. For llama.cpp tool use, choose a model
+and chat template that support function calling. [llama.cpp tool support](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md#post-v1chatcompletions-openai-compatible-chat-completions-api)
+
+The local Jiggy HTTP server forwards the browser's same-origin Chat requests.
+The hosted static site has no local model route.
+
 ### Make a video from a rendered mix
 
 With FFmpeg and its `libx264` encoder on PATH, run the optional local utility
@@ -301,6 +312,25 @@ Use a new output filename and upload the finished file yourself.
 ```sh
 node bin/render-video.js "My mix.wav" "Cover image.png" "My mix.mp4"
 ```
+
+To let a local MCP client run the same utility, choose an existing folder for the
+WAV, still image and finished MP4. Set `JIGGY_VIDEO_DIR` to that folder and opt in
+when starting the bridge.
+
+```sh
+JIGGY_VIDEO_DIR="$PWD/exports" ./jiggy --no-freesound --video
+```
+
+Use `npm run mcp-bridge -- --video` for the standalone bridge with the same
+environment setting. A paired studio tab is optional for video encoding.
+
+- `video_export` takes the filenames `wav`, `image` and `output` and returns a job ID.
+- `video_status` takes `jobId` and returns the job state and seconds encoded.
+- `video_cancel` takes `jobId` and requests cancellation. Poll status for the final state.
+
+The bridge handles one encode at a time and retains the latest job's status for that
+run. Use plain filenames and regular files in the chosen folder. Existing output
+files are preserved. Restart the bridge without `--video` to disable these tools.
 
 ### Enable or disable Freesound
 
