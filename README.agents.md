@@ -13,6 +13,17 @@ while their consumers migrate.
 
 ## Which task are you doing
 
+For a mix change, use [audio_compare and audio_preview](docs/webmcp.md#compare-a-fader-edit-before-applying-it)
+in the studio. Compare a gain or grouped track channel edits over a beat range ending within
+120 seconds. Check repeated baseline variation on the selected track and master before
+interpreting the change. Apply the accepted changes through `graph_apply_changes` with
+the measured revision as `expectedRevision`.
+
+Run `npm run check:audio-comparison` with the configured bridge port free. Set `CHROME_BIN` to
+the Chrome executable if it lives outside `/usr/bin/google-chrome`. This builds the app and runs
+a separate MCP client against a fresh browser session, adjusting a tone to a target level and
+checking audition, undo, a stale preview and a muted track.
+
 | You are | Read, in this order | Check your work with |
 |---|---|---|
 | Writing a plugin | `docs/for-plugin-authors.md`, then `docs/plugin-profiles.md` and `docs/host-plugin-contract.md` section 3. Copy a plugin from `plugins/` that is close to yours; `plugins/boost/` is the smallest in C++ and `plugins/tremolo/` has no WebAssembly. For your own look without code, add a skin (`docs/svg-skins.md`) | `npm run validate -- <profile.ttl>`, then `npm run check-plugin -- <IRI>` |

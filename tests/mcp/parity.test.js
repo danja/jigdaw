@@ -41,6 +41,7 @@ const CLASSIFIED = {
   project: { kind: 'read' },
   revision: { kind: 'read' },
   engineNode: { kind: 'read' },
+  trackArrivalFrames: { kind: 'plumbing', why: 'offline track rendering uses the arrival time before output alignment' },
   compile: { kind: 'read' },
   transport: { kind: 'read' },
 

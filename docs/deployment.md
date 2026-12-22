@@ -18,21 +18,26 @@ changes and any regenerated release files, including the browser bundles and `we
 On `main`, the **Publish documentation** workflow builds the GitHub Pages documentation.
 The **App zip** workflow builds the installable distribution.
 
-On hyperdata, both `/jiggy/` and `/jigdaw/` use the `jigdaw` service. Its checkout is still
-`/home/github/jigdaw`. Inspect the checkout before updating. If it reports local edits, review
+On hyperdata, both `/jiggy/` and `/jigdaw/` use the `jigdaw` service. Its checkout is
+`/home/github/jiggy`. Inspect the checkout before updating. If it reports local edits, review
 them before pulling, especially if a previous release was copied directly into `web/`.
 
 ```sh
-ssh -t hyperdata 'sudo git -C /home/github/jigdaw status --short'
+ssh -t hyperdata 'sudo git -C /home/github/jiggy status --short'
 ```
 
 If `git remote get-url origin` in that checkout still shows the old GitHub name, update it once.
 Then fast-forward the deployment branch.
 
 ```sh
-ssh -t hyperdata 'sudo git -C /home/github/jigdaw remote set-url origin https://github.com/danja/jiggy.git'
-ssh -t hyperdata 'sudo git -C /home/github/jigdaw pull --ff-only origin main'
+ssh -t hyperdata 'sudo git -C /home/github/jiggy remote set-url origin https://github.com/danja/jiggy.git'
+ssh -t hyperdata 'sudo git -C /home/github/jiggy pull --ff-only origin main'
 ```
+
+If you renamed the server checkout, update the unit's working directory before starting
+Jiggy again. Install `deploy/jigdaw.service` under `/etc/systemd/system/` or set
+`WorkingDirectory=/home/github/jiggy` in a `[Service]` drop-in. Run
+`sudo systemctl daemon-reload` before restarting the service.
 
 Jiggy serves HTML and other static files from disk. Restart the service when `bin/serve.js` or
 one of its runtime imports changes.
@@ -69,10 +74,40 @@ curl -fsS https://strandz.it/jig-spec/host-plugin-contract.html |
 ```
 
 The installer verifies checksums, checks nginx and switches the `/var/www/jig-spec` symlink.
-It prints the prior release and configuration backup. Vocabulary publication is separate.
-The PURL resolves to `hyperdata.it/xmlns/jigdaw/`, which currently serves files from
-`/home/github/jigdaw/deploy/vocab/`. Propagate a spec vocabulary change to that deployment
-before relying on the new terms at the PURL.
+It prints the prior release and configuration backup.
+
+### Update the vocabulary and nginx snippets
+
+The PURL resolves to `hyperdata.it/xmlns/jigdaw/`. Keep its vocabulary files in
+`/var/www/jig-vocab` and the Jiggy and vocabulary nginx snippets in `/etc/nginx/snippets`.
+A pull of the live Jiggy checkout can then remove old deployment files without breaking nginx.
+
+Use `deploy/install-nginx-snippets.sh` to migrate a host with checkout-based includes or refresh
+the installed snippets and vocabulary. Run the following in Jiggy, with the adjacent spec
+checkout at the vocabulary revision you want to publish.
+
+```sh
+npm run build:vocab
+cmp deploy/vocab/jigdaw.ttl ../jig-spec/vocabs/jigdaw.ttl
+stage=$(mktemp -d /tmp/jig-nginx.XXXXXXXX)
+mkdir "$stage/vocab"
+cp deploy/install-nginx-snippets.sh "$stage/"
+cp deploy/nginx/jigdaw.conf "$stage/jiggy.conf"
+sed 's@/home/github/jigdaw/deploy/vocab@/var/www/jig-vocab@g' \
+    deploy/nginx/vocab.conf > "$stage/jig-vocab.conf"
+cp deploy/vocab/index.html deploy/vocab/jigdaw.ttl "$stage/vocab/"
+(
+    cd "$stage"
+    sha256sum install-nginx-snippets.sh jiggy.conf jig-vocab.conf vocab/index.html vocab/jigdaw.ttl > SHA256SUMS
+)
+release=${stage##*/}
+rsync -a "$stage/" "hyperdata:$release/"
+ssh -t hyperdata "sudo bash './$release/install-nginx-snippets.sh' './$release'"
+```
+
+The installer tests nginx before reloading and verifies the vocabulary HTML and Turtle on the
+public URL. If the local Turtle comparison fails, update Jiggy's vocabulary copy from jig-spec
+before generating the HTML.
 
 ## Update Jig Essentials
 

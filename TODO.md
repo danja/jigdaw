@@ -8,21 +8,21 @@ whatever it left undone as an item of its own. Review periodically. What is buil
 Sections: [Next](#next), [Decisions](#decisions-for-the-maintainer), [Checks in a real browser](#checks-in-a-real-browser-or-by-a-person),
 [Plugins](#plugins), [Livecoding](#livecoding-reel), [The main view](#the-main-view-track-oriented-arrange),
 [DAW features by phase](#daw-features-by-phase), [Web-native and PWA](#web-native-jiggy-and-a-mobile-pwa),
-[Docs and cross-links](#docs-and-cross-links), [Larger directions](#larger-directions-not-started),
+[Docs and cross-links](#docs-and-cross-links), [Desktop and agents](#desktop-and-agents),
 [Before there is code](#before-there-is-code), [Loose ends](#loose-ends), [Recurring](#recurring-check-periodically).
 
 ## Next
 
-Where to start, in order, reviewed 2026-12-19. The thread is making Jiggy behave like a DAW a Reaper user already knows, so
-correctness of what is already built comes first, then the editing a person meets in the first hour. Everything below this
-section is not ordered. What only a person can do (hearing, a real phone, a screen reader, Reaper) is in HUMANS.md and is not
-repeated here.
+Where to start, reviewed 2026-12-22. Follow the phases within each checklist in order.
+Checks that need a person are in [HUMANS.md](HUMANS.md).
 
-1. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
+1. **Extend the agent's audio check.** Continue [desktop phase 1](#desktop-and-agents) with variable
+   sources and longer passages. Run `npm run check:audio-comparison` to check the existing gain loop.
+2. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
    region are available in WAV export.
-2. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
-3. **Finish the [repository split](docs/repo-split.md).** The repository names and ownership are settled. Establish
-   the spec build and mirrors before switching consumers and removing the migration copies from Jiggy.
+3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
+4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
+   spec tools before removing the migration copies from Jiggy.
 
 ## Decisions for the maintainer
 
@@ -569,19 +569,49 @@ plugins are IRIs" premise.
 
 ## Docs and cross-links
 
-- [ ] **Publish the remaining navigation updates.** The specification and both Jiggy routes are live on
-      strandz.it. Public HTTP checks confirmed the spec release and equivalent Pulse Turtle responses through
-      `/jiggy/` and `/jigdaw/`. The deployed Jiggy and Jig Essentials landing pages still need their new
-      cross-links. Verify a browser plugin load through `/jiggy/` after updating Jiggy.
 - [ ] **Cross-link the JigDAW pages, Jiggy and `~/github/plugin-universe`.** Plugin-universe's own pages should link back to
       the spec and to Jiggy at strandz.it/jiggy/ (a change in that repository, made and checked there). Nothing checks that an
       external link resolves, so a moved page still passes. A check needs network access, which the offline-first test rule
       argues against, so a scheduled check is the likelier shape.
 
-## Larger directions, not started
+## Desktop and agents
 
-- [ ] **A desktop Jiggy built on Electron** (inbox, 2026-09-25): packaging, auto-update, native audio device handling, and what
-      happens to the dereferenceable-IRI premise when the host is an installed application.
+Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current development checkout.
+
+### 1. Evaluate an edit by rendering it
+
+- [ ] Use the baseline variation report to test a real variable generator, then replay one captured
+      performance through both candidates. Include a live input recorded first.
+- [ ] Support later passages without retaining the full lead-in in memory. The current grouped
+      channel comparison renders from beat zero and limits the end to 120 seconds.
+
+### 2. Package the local application
+
+- [ ] Ship a launcher, Node runtime and optional paired HTTP MCP bridge. Test startup, second launch,
+      session recovery, bridge disconnect and shutdown on Linux, macOS and Windows.
+- [ ] Test an upgrade with existing media and plugin IRIs. Assess Electron for window, update and audio device needs.
+
+### 3. Complete MCP coverage
+
+- [ ] Audit the existing WebMCP gaps against the dispatcher. Drive an open, edit, audition, save,
+      reopen and stems export cycle from an external client. Verify revision notifications and failure reporting.
+
+### 4. Add services
+
+- [ ] Connect an external MCP service with explicit permissions, credential storage, cancellation and timeouts.
+- [ ] Search and preview Freesound, import a licensed sample and place it on a track. Check attribution,
+      offline reopening and transfer to another machine.
+
+### 5. Add Chat
+
+- [ ] Run the same tools from a Chat tab with local and remote models. Show context and outgoing data,
+      stream progress, and test cancel, audition, apply, undo and optional project history.
+
+### 6. Work on a song remotely
+
+- [ ] Extend the existing [live collaboration tests](docs/collaboration.md) to a band and an agent.
+      Check room permissions, media transfer, concurrent edits and reconnects during a private preview.
+      Reject stale proposals and verify all replicas converge.
 
 ## Ardour review (2026-12-21, from ~/github/ardour menus/source)
 

@@ -1,9 +1,34 @@
 # Jiggy
 
-Jiggy is the browser DAW that hosts Jigs. [jig-spec](https://github.com/danja/jig-spec) owns the
-format and its normative documents. [jig-essentials](https://github.com/danja/jig-essentials)
-owns the essential plugin collection. See [the repository split](docs/repo-split.md) for the
-migration order.
+Jiggy is a browser DAW. A musician at the controls and an agent using MCP edit the same
+song through the same dispatcher. Keep the hosted DAW usable on its own as the desktop
+distribution gains a launcher, local services and a Chat tab.
+
+## Start here
+
+1. Read [INBOX.md](INBOX.md) and [Next in TODO.md](TODO.md#next). Check the
+   [working rules](#working-rules) before touching the checkout. Run Git commands only
+   with explicit user approval.
+2. Check [Jiggy features](docs/jiggy-features.md) for shipped behaviour and the
+   [desktop plan](docs/desktop-plan.md) for proposed work. Follow the
+   [phased checklist](TODO.md#desktop-and-agents). The first milestone is an agent that
+   renders an edit, measures its effect and can revise it. Use the existing development
+   bridge and range bounce so the same checks can catch regressions during development.
+3. Before adding a component, find the existing caller, implementation and tests. Check
+   [local precedents](docs/local-references.md) for a worked example. Verify the relevant
+   behaviour before relying on a sibling project's README.
+
+## Where a change belongs
+
+| Repository | Responsibility |
+|---|---|
+| Jiggy | Browser DAW, desktop distribution, engine, operations, MCP tools, service integration and user documentation |
+| [jig-spec](https://github.com/danja/jig-spec) | Host and plugin contract, format documents, vocabulary, shapes, conformance examples and shared readers and validators |
+| [jig-essentials](https://github.com/danja/jig-essentials) | Essential plugin implementations, builds, profiles, manuals and collection site |
+
+Follow [the repository split](docs/repo-split.md) when moving shared code. Identify consumers,
+including release workflows, before retiring a local copy. Keep existing session and plugin
+IRIs usable. Publish shared tooling before a consumer release needs it.
 
 Read [docs/architecture.md](docs/architecture.md) and the
 [host and plugin contract](https://github.com/danja/jig-spec/blob/main/docs/host-plugin-contract.md)
@@ -31,24 +56,72 @@ so asking for it in a chat message that scrolls away is how the ask gets lost. S
 tool is, what it would let the work do that it currently cannot, and what is being done
 instead in the meantime.
 
-There should be no inline fallbacks, as this leads to indeterminate code. If a value is not
-successfully retrieved from config then that is an error that needs fixing.
-
-## Mission
+## Module boundaries
 
 Keep four concerns separate: RDF persistence, the project model, the compiled audio graph,
 and real-time processing.
 
 ```
- ui/ (browser)          webmcp/ (agent surface)
-        \                 /
-         \               /
-            ops/            every operation is one Op
- ============ | ================ message thread only ====
-      rdf/ . model/ . compiler/
- ============ | ================ real-time boundary =====
-           engine/ . AudioWorklet . wasm
+ Browser controls       WebMCP       Paired MCP bridge
+        |                  \             /
+        |                  src/mcp/tools.js
+        \                        /
+              src/ops/OpDispatcher.js
+                         |
+       RDF <--------> project model ----> compiler
+                                             |
+                                           engine
+ ===================== real-time boundary ================
+                                  AudioWorklet / Wasm
 ```
+
+- Keep each rule in the module that owns it. Pass dependencies explicitly. Isolate browser
+  APIs, Node I/O, model providers and MCP transports behind small interfaces. A model edit
+  or offline measurement should be testable without a browser window or provider account.
+- Validate configuration at the boundary. Report the missing or invalid setting by name.
+  Never invent an inline fallback when configuration lookup fails.
+- When extracting a module, preserve its public entry point and test through existing callers.
+  See [repository conventions](#repository-conventions) for the size and re-export guidelines.
+
+## How an agent checks an edit
+
+Start with a musical question, the passage and the signal to measure. For example, did the
+bass come up 3 dB in the chorus and did the master stay below full scale?
+
+- Render the baseline and candidate from the same project revision. Use the existing bounce
+  path, matching rate, range, initial state, lead-in and tails. Keep previews off the live
+  graph. Replay captured MIDI or audio when a performance varies. Otherwise repeat the
+  baseline and report how much it varies.
+- Measure the affected track and the master separately. Record the tap, frame count, units,
+  peak, RMS, silent spans, full-scale and non-finite samples. Distinguish a missing capture
+  from captured silence. Keep analysis outside `process()`. Share it with the offline tests.
+- Test a known gain change, an unchanged control, a muted track beside an audible one and
+  a failed capture. Check each operation's result. A successful parameter write alone says
+  nothing about what reached the output.
+- Bound retries and honour cancellation. Show the proposed edit, previews and measurements.
+  Leave subjective preferences to the listener. Apply an accepted edit as one undoable change
+  after checking the revision. Recompute a stale comparison before applying it.
+
+## Desktop, MCP and shared sessions
+
+- The [app package](docs/deployment.md#the-app-as-a-zip) serves the DAW locally. The
+  [development bridge](docs/webmcp.md) pairs one browser tab at a time. That tab owns
+  the session and audio engine. Test disconnect, replacement and reconnect so a delayed
+  call cannot change the wrong song.
+- Keep the local bridge opt-in and bound to loopback. Preserve pairing, Host and Origin
+  checks. Exercise discovery and a real call from an MCP client. Keep SDK and provider
+  dependencies out of the hosted server's built-in-only import graph.
+- Route Chat and external agents through the same tool definitions. Expose context,
+  permissions, cancellation and errors. Keep credentials out of sessions and logs.
+  Make clear which audio or project data will leave the machine before sending it.
+- Application services such as Freesound run asynchronously outside the audio graph.
+  Opening a song must never install or launch a service named in it. Preserve the source
+  IRI, licence, credit, digest and preview status of imported media. Check offline reopening
+  and portability. A service timeout must leave playback running.
+- Follow the [collaboration design](docs/collaboration.md) for remote bands. Each member
+  has a local replica and audio engine. Separate shared edits from media transfer and local
+  monitoring. Respect room permissions and undo policy. Test convergence after concurrent
+  edits and reconnects, including an agent preview that finishes after a peer edits the song.
 
 ## Non-negotiable real-time rules
 
@@ -87,6 +160,14 @@ and real-time processing.
 
 ## RDF conventions
 
+- Use Jiggy's RDF knowledge base and Linked Data techniques wherever practical. Give
+  resources stable, dereferenceable IRIs, reuse published vocabularies and link to
+  existing descriptions. Query the graph before adding a separate store or index.
+- **Prefer Turtle for data serialisation.** Use JSON only for a strong engineering
+  reason, such as a required wire format (MCP uses JSON-RPC), compatibility with an
+  existing consumer or a measured performance constraint. Document the reason where
+  the format is chosen. When JSON exposes graph data, derive it from the RDF source
+  and preserve resource identity and provenance.
 - One namespace of our own: `http://purl.org/stuff/jigdaw/`, prefix `jig:`, trailing slash.
 - Mint under the PURL, never under the host that happens to serve it. The PURL is the
   identity and the host is an implementation detail; minting under the serving domain breaks
@@ -94,7 +175,8 @@ and real-time processing.
   people's files. See [docs/namespace.md](docs/namespace.md).
 - `src/rdf/Vocabulary.js` is the single source of IRI truth, frozen string constants only.
   Never hardcode a namespace IRI in any other module.
-- New terms go in `vocabs/` first. Code follows the ontology, not the reverse.
+- Define new format terms in the `jig-spec` vocabulary first. Keep migration copies,
+  shapes, readers and query tests in step with the published contract.
 - Reuse before inventing. Musical semantics are `trn:`, parameters are `lv2:` and `units:`,
   provenance is `prov:`. A term general enough to belong to `trn:` is proposed upstream to
   the transmission repository rather than forked into `jig:`.
@@ -113,7 +195,8 @@ and real-time processing.
 
 ## Repository conventions
 
-- ES modules throughout. Node 20 or later. npm. Scripts run from the repository root.
+- ES modules throughout. Use npm and the Node version required by `package.json`.
+  Scripts run from the repository root.
 - TypeScript only as `.d.ts` declaration files for public interfaces. No TypeScript build.
 - Vitest, with `tests/` mirroring `src/` exactly. Cover valid, invalid and failure cases.
 - Small modules with explicit dependencies and dependency injection.
@@ -360,6 +443,12 @@ exists where there is one.
 
 **Process**
 
+- **A deployment depends on paths outside the checkout.** Renaming the server checkout
+  left systemd pointing at the old directory. Removing nginx includes from it broke the
+  next reload and vocabulary delivery. Keep installed snippets and vocabulary outside the
+  checkout. Follow [the deployment runbook](docs/deployment.md), check the running service's
+  working directory and test public URLs after a reload. Exercise installer commands with
+  the target tools. Shell syntax checks missed a variable name reserved by gawk.
 - **Read a region back after an edit that deletes, and anchor a scripted replace on text
   that occurs once.** One edit deleted two live TODO items; a replace of `<#transport>` hit
   the project header instead of the node. Run a Turtle file through its parser before moving on.
@@ -413,13 +502,20 @@ exists where there is one.
 
 ## Related repositories
 
-Prior art and seed data, described in [docs/local-references.md](docs/local-references.md).
-JigDAW depends on none of them.
+See [local references](docs/local-references.md) for the relevant README sections and
+checks to try. Keep sibling checkouts optional for running Jiggy.
 
+- `~/github/valis` has `valis-shot` for render comparisons, instruments as RDF and the
+  ontology to registry symmetry test. Check units, analysis windows and peak definitions
+  before comparing results.
+- `~/github/reaper-mcp` covers render bounds, audio analysis and reconnects.
+- `~/github/peasant` and `~/github/localix-cli` show MCP clients and service permissions.
+- `~/github/freesound-mcp-server` fetches previews and writes credits compatible with Valis.
+- `~/github/melogen` demonstrates audition and voting. `~/github/sp-midi` runs generation
+  in a browser worker and records a performance as MIDI.
 - `~/github/transmission` gives the `trn:` vocabulary and the discovered/curated split, and
   now hosts Jigs itself by linking `jigdaw_core`, which makes it the one place a
   change to that library is felt outside this repository
-- `~/github/downspout` gives 52 hand-written profiles, the format in real use
-- `~/github/valis` gives instruments as RDF, and the ontology to registry symmetry test
+- `~/github/downspout` gives hand-written profiles and examples of composing with agents.
 - `~/github/plugin-universe` is live at plugin-universe.com, with a public SPARQL endpoint
   and MCP endpoint over a catalogue of hundreds of plugins

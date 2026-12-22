@@ -8,14 +8,14 @@
 # the worst mistake available in this project.
 
 [Unit]
-Description=JigDAW
-Documentation=https://strandz.it/jigdaw/
+Description=Jiggy
+Documentation=https://strandz.it/jiggy/
 After=network.target
 
 [Service]
 Type=simple
 User=www-data
-WorkingDirectory=/home/github/jigdaw
+WorkingDirectory=/home/github/jiggy
 Environment=NODE_ENV=production
 Environment=PORT=6011
 Environment=HOST=127.0.0.1

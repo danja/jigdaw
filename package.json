@@ -34,7 +34,8 @@
     "build": "npm run build:index && npm run build:vocab && npm run build:web",
     "build:loops": "node bin/write-loops.js",
     "build:icons": "node bin/build-icons.js",
-    "build:precache": "node bin/build-precache.js"
+    "build:precache": "node bin/build-precache.js",
+    "check:audio-comparison": "npm run build:web && node bin/check-audio-comparison.js"
   },
   "dependencies": {
     "@rdfjs/parser-n3": "^2.2.0",

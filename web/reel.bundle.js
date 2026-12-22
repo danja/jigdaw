@@ -27621,6 +27621,457 @@ function readHostConfig(json) {
   return Object.freeze(settings);
 }
 
+// src/engine/AudioAnalysis.js
+var db = (amplitude) => amplitude === 0 ? null : 20 * Math.log10(amplitude);
+function measureStereo(buffer, firstChannel) {
+  const left = buffer.getChannelData(firstChannel);
+  const right = buffer.getChannelData(firstChannel + 1);
+  if (!buffer.length || left?.length !== buffer.length || right?.length !== buffer.length) {
+    throw new Error("Missing or incomplete stereo capture");
+  }
+  let peak = 0;
+  let sum = 0;
+  let nonFinite = 0;
+  let fullScale = 0;
+  let silentFrames = 0;
+  let silentSpans = 0;
+  let longestSilence = 0;
+  let run = 0;
+  for (let frame = 0; frame < buffer.length; frame++) {
+    if (left[frame] === 0 && right[frame] === 0) {
+      if (run === 0) silentSpans++;
+      silentFrames++;
+      longestSilence = Math.max(longestSilence, ++run);
+      continue;
+    }
+    run = 0;
+    for (let channel = 0; channel < 2; channel++) {
+      const sample = channel === 0 ? left[frame] : right[frame];
+      if (!Number.isFinite(sample)) {
+        nonFinite++;
+        continue;
+      }
+      peak = Math.max(peak, Math.abs(sample));
+      if (Math.abs(sample) >= 1) fullScale++;
+      sum += sample * sample;
+    }
+  }
+  return {
+    peakDbFS: nonFinite ? null : db(peak),
+    rmsDbFS: nonFinite ? null : db(Math.sqrt(sum / (2 * buffer.length))),
+    fullScale,
+    nonFinite,
+    silentFrames,
+    silentSpans,
+    longestSilentFrames: longestSilence
+  };
+}
+function compareLevels(before, after) {
+  const delta = (key) => before[key] === null || after[key] === null ? null : after[key] - before[key];
+  return { peakDb: delta("peakDbFS"), rmsDb: delta("rmsDbFS") };
+}
+function baselineVariation(original, repeat, reference, buffer, firstChannel) {
+  const delta = compareLevels(original, repeat);
+  if (original.nonFinite || repeat.nonFinite) return { ...delta, status: "invalid" };
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(firstChannel + channel);
+    const saved = reference[firstChannel + channel];
+    for (let i2 = 0; i2 < samples.length; i2++) {
+      if (samples[i2] !== saved[i2]) return { ...delta, status: "variable" };
+    }
+  }
+  return { ...delta, status: "identical" };
+}
+
+// src/model/ClipEdit.js
+function partitionControllers(events, at) {
+  const left = [];
+  const right = [];
+  const held = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    if (e.atBeat < at) {
+      left.push({ ...e });
+      held.set(e.controller, e.value);
+    } else right.push({ ...e, atBeat: e.atBeat - at });
+  }
+  for (const [controller, value2] of held) {
+    if (!right.some((e) => e.controller === controller && e.atBeat === 0)) right.push({ atBeat: 0, controller, value: value2 });
+  }
+  return { left, right };
+}
+function audioFrom(clip, cut, transport) {
+  const end = clip.startBeat + clip.lengthBeats;
+  const at = clip.startBeat + cut;
+  const loop = clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.loopBeats : null;
+  const round = loop === null ? 0 : Math.floor(cut / loop + 1e-9);
+  const repeat = clip.startBeat + round * (loop ?? 0);
+  const into = at - repeat > 1e-9 ? transport.secondsAtBeat(at) - transport.secondsAtBeat(repeat) : 0;
+  const next = loop === null ? end : Math.min(end, repeat + loop);
+  const looped = (startBeat, lengthBeats) => ({ startBeat, lengthBeats, offsetSeconds: clip.offsetSeconds, ...lengthBeats > loop ? { loopBeats: loop } : {} });
+  if (loop !== null && into === 0) return [looped(at, end - at)];
+  const first2 = { startBeat: at, lengthBeats: next - at, offsetSeconds: clip.offsetSeconds + into };
+  return end - next > 1e-9 ? [first2, looped(next, end - next)] : [first2];
+}
+function audioPieces(clip, pieces2, { firstId } = {}) {
+  return pieces2.map((piece, i2) => ({
+    op: "addClip",
+    ...i2 === 0 && firstId ? { id: firstId } : {},
+    track: clip.track,
+    kind: "audio",
+    startBeat: piece.startBeat,
+    lengthBeats: piece.lengthBeats,
+    muted: clip.muted,
+    ...clip.label ? { label: clip.label } : {},
+    source: clip.source,
+    offsetSeconds: piece.offsetSeconds,
+    fadeOutBeats: i2 === pieces2.length - 1 ? clip.fadeOutBeats : 0,
+    ...piece.loopBeats ? { loopBeats: piece.loopBeats } : {}
+  }));
+}
+function partition(notes, at) {
+  const left = [];
+  const right = [];
+  for (const note of notes) {
+    const end = note.startBeat + note.lengthBeats;
+    if (end <= at) left.push({ ...note });
+    else if (note.startBeat >= at) right.push({ ...note, startBeat: note.startBeat - at });
+    else {
+      left.push({ ...note, lengthBeats: at - note.startBeat });
+      right.push({ ...note, startBeat: 0, lengthBeats: end - at });
+    }
+  }
+  return { left, right };
+}
+function splitClip(project, id, atBeat, { transport = null, newId = project.nextId("clip") } = {}) {
+  const clip = project.clip(id);
+  if (!clip) throw new Error(`no such clip: ${id}`);
+  if (!(atBeat > clip.startBeat && atBeat < clip.startBeat + clip.lengthBeats)) {
+    throw new Error("the cut must fall inside the clip");
+  }
+  const first2 = atBeat - clip.startBeat;
+  const second = clip.lengthBeats - first2;
+  if (clip.kind === "midi") {
+    const played = playedContent(clip);
+    const { left, right } = partition(played.notes, first2);
+    const events = partitionControllers(played.controllers, first2);
+    return [
+      { op: "setClip", id, lengthBeats: first2, ...clip.loopBeats ? { loopBeats: null } : {} },
+      { op: "setClipNotes", id, notes: left },
+      ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: events.left }] : [],
+      { op: "addClip", id: newId, track: clip.track, kind: "midi", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: right, controllers: events.right }
+    ];
+  }
+  if (!transport) throw new Error("splitting an audio clip needs the transport, to turn beats into seconds");
+  return [
+    { op: "setClip", id, lengthBeats: first2, fadeOutBeats: 0, ...clip.loopBeats && clip.loopBeats >= first2 ? { loopBeats: null } : {} },
+    ...audioPieces(clip, audioFrom(clip, first2, transport), { firstId: newId })
+  ];
+}
+function duplicateClip(project, id, { track, startBeat } = {}) {
+  const clip = project.clip(id);
+  if (!clip) throw new Error(`no such clip: ${id}`);
+  const at = startBeat ?? clip.startBeat + clip.lengthBeats;
+  const where = track ?? clip.track;
+  return [clip.kind === "midi" ? { op: "addClip", track: where, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
+}
+function trimClip(project, id, { from, to } = {}, { transport = null } = {}) {
+  const clip = project.clip(id);
+  if (!clip) throw new Error(`no such clip: ${id}`);
+  const end = clip.startBeat + clip.lengthBeats;
+  const start = from ?? clip.startBeat;
+  const stop = to ?? end;
+  if (!(start >= clip.startBeat && stop <= end && stop > start)) {
+    throw new Error("a trim must leave some of the clip, between its start and its end");
+  }
+  const cut = start - clip.startBeat;
+  const change = { op: "setClip", id, startBeat: start, lengthBeats: stop - start };
+  if (clip.kind === "audio") {
+    if (from !== void 0 && from > clip.startBeat) change.fadeInBeats = 0;
+    if (to !== void 0 && to < end) change.fadeOutBeats = 0;
+    if (cut > 0) {
+      if (!transport) throw new Error("trimming the start of an audio clip needs the transport, to turn beats into seconds");
+      const [kept, ...rest] = audioFrom({ ...clip, lengthBeats: stop - clip.startBeat }, cut, transport);
+      Object.assign(change, { lengthBeats: kept.lengthBeats, offsetSeconds: kept.offsetSeconds });
+      if (clip.loopBeats && !kept.loopBeats) change.loopBeats = null;
+      if (rest.length === 0) return [change];
+      const fadeOutBeats = change.fadeOutBeats ?? clip.fadeOutBeats;
+      return [{ ...change, fadeOutBeats: 0 }, ...audioPieces({ ...clip, fadeOutBeats }, rest)];
+    }
+    return [change];
+  }
+  if (cut === 0) return [change];
+  const played = playedContent(clip);
+  const { right } = partition(played.notes, cut);
+  if (clip.loopBeats) change.loopBeats = null;
+  return [change, { op: "setClipNotes", id, notes: right }, ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: partitionControllers(played.controllers, cut).right }] : []];
+}
+function copyClips(project, ids) {
+  const clips = ids.map((id) => {
+    const clip = project.clip(id);
+    if (!clip) throw new Error(`no such clip: ${id}`);
+    return clip;
+  });
+  if (clips.length === 0) throw new Error("there is nothing selected to copy");
+  const first2 = Math.min(...clips.map((c3) => c3.startBeat));
+  return clips.map((c3) => ({
+    track: c3.track,
+    kind: c3.kind,
+    offset: c3.startBeat - first2,
+    lengthBeats: c3.lengthBeats,
+    muted: c3.muted,
+    ...c3.label ? { label: c3.label } : {},
+    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} }
+  }));
+}
+function pasteClips(project, copied, { startBeat, track = null } = {}) {
+  if (!Array.isArray(copied) || copied.length === 0) throw new Error("there is nothing copied to paste");
+  return copied.map((c3) => {
+    const where = track ?? c3.track;
+    if (!project.track(where)) throw new Error(`the track this was copied from is gone: ${where}`);
+    const common = { op: "addClip", track: where, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted, ...c3.label ? { label: c3.label } : {} };
+    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
+  });
+}
+
+// src/ops/OpenProject.js
+function inSignalOrder(nodes, connections) {
+  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
+  for (const c3 of connections) {
+    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
+      feeding.get(c3.to.node).add(c3.from.node);
+    }
+  }
+  const placed = /* @__PURE__ */ new Set();
+  const ordered = [];
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const node of nodes) {
+      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
+      placed.add(node.id);
+      ordered.push(node);
+      progress = true;
+      break;
+    }
+  }
+  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
+}
+function openProject(dispatcher, read, options = {}) {
+  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
+}
+async function loadProject(dispatcher, read, { onLoading = () => {
+}, onCleared = () => {
+} }) {
+  const existing = [
+    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
+    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
+  ];
+  if (existing.length > 0) {
+    const cleared = dispatcher.apply(existing);
+    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
+  }
+  onCleared();
+  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
+  if (tracks.length > 0) {
+    const added = dispatcher.apply(tracks);
+    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
+  }
+  const errors = [];
+  const loaded = /* @__PURE__ */ new Set();
+  const additions = inSignalOrder(
+    read.changes.filter((c3) => c3.op === "addNode"),
+    read.changes.filter((c3) => c3.op === "addConnection")
+  );
+  for (const [at, change] of additions.entries()) {
+    onLoading(change.pluginIri, at + 1, additions.length);
+    const { op, pluginIri, ...node } = change;
+    const result = await dispatcher.addPlugin(pluginIri, node);
+    if (!result.ok) {
+      errors.push(`${change.id}: ${result.message}`);
+      continue;
+    }
+    loaded.add(change.id);
+    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
+      const set = dispatcher.setParameter(change.id, symbol, value2);
+      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
+    }
+  }
+  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
+  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
+  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
+  if (rest.length > 0) {
+    const applied = dispatcher.apply(rest);
+    if (!applied.ok) errors.push(applied.message);
+  }
+  dispatcher.clearHistory();
+  return { ok: true, loaded, total: additions.length, errors };
+}
+
+// web/app/TrackRender.js
+async function captureRenderSnapshot(dispatcher, signal) {
+  signal?.throwIfAborted();
+  const project = dispatcher.project;
+  const snapshot = project.snapshot();
+  await Promise.all(snapshot.nodes.map(async (node) => {
+    const state = await dispatcher.getNodeState(node.id, { signal });
+    if (state !== null) node.state = encodeState(state);
+  }));
+  signal?.throwIfAborted();
+  if (dispatcher.project !== project || project.revision !== snapshot.revision) {
+    throw new Error("The project changed while preparing the render. Render again to use the new version.");
+  }
+  return snapshot;
+}
+
+// web/app/AudioComparison.js
+function channelChanges(project, trackId, gain, changes) {
+  if (gain !== void 0 && changes !== void 0) throw new Error("Supply gain or changes, not both");
+  const edits = changes === void 0 ? [{ op: "setTrackChannel", track: trackId, gain }] : changes;
+  if (!Array.isArray(edits) || !edits.length) throw new Error("Supply a nonempty array of channel changes");
+  for (const edit of edits) {
+    if (edit?.op !== "setTrackChannel" || !project.track(edit.track)) throw new Error("Expected setTrackChannel on an existing track");
+    const keys = Object.keys(edit).filter((key) => key !== "op" && key !== "track");
+    if (!keys.length) throw new Error("Missing channel setting");
+    for (const key of keys) {
+      const value2 = edit[key];
+      if (key === "gain") {
+        if (!Number.isFinite(value2) || value2 < 0 || !Number.isFinite(Math.fround(value2))) throw new Error("Expected a non-negative linear gain");
+      } else if (key === "pan") {
+        if (!Number.isFinite(value2) || Math.abs(value2) > 1) throw new Error("Expected pan between -1 and 1");
+      } else if (!["muted", "soloed"].includes(key) || typeof value2 !== "boolean") {
+        throw new Error("Invalid channel setting: " + key);
+      }
+    }
+  }
+  return edits;
+}
+function createAudioComparison(ctx2, dispatcher) {
+  let pending = null;
+  let previews = null;
+  let playing = null;
+  function stop() {
+    playing?.stop();
+    playing = null;
+  }
+  async function compare({ trackId, fromBeat, toBeat, gain, changes, expectedRevision }) {
+    if (pending || ctx2.bounce.busy) throw new Error("A render is already running");
+    const project = dispatcher.project;
+    const revision = project.revision;
+    const align = dispatcher.alignTracks;
+    const context = ctx2.engine.context;
+    const { sampleRate } = context;
+    if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
+    const track = project.track(trackId);
+    if (!track) throw new Error("Unknown track: " + trackId);
+    const edits = channelChanges(project, trackId, gain, changes);
+    if (!Number.isFinite(fromBeat) || !Number.isFinite(toBeat) || fromBeat < 0 || toBeat <= fromBeat) {
+      throw new Error("Choose a finite, increasing beat range starting at or after zero");
+    }
+    const timing = Transport.fromProject(project, sampleRate);
+    const end = Math.round(timing.secondsAtBeat(toBeat) * sampleRate);
+    const frames = end - Math.round(timing.secondsAtBeat(fromBeat) * sampleRate);
+    if (!Number.isSafeInteger(end) || end > 120 * sampleRate || !(frames > 0)) {
+      throw new Error("Choose at least one frame ending within the first 120 seconds");
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    pending = controller;
+    stop();
+    previews = null;
+    function check() {
+      signal.throwIfAborted();
+      if (dispatcher.project !== project || project.revision !== revision || dispatcher.alignTracks !== align || ctx2.engine.context !== context) throw new Error("Project or render settings changed during comparison");
+    }
+    try {
+      const snapshot = await captureRenderSnapshot(dispatcher, signal);
+      const audio = {};
+      let reference;
+      let variation;
+      async function pass(name, comparison) {
+        check();
+        const { buffer, errors } = await ctx2.bounce.render({
+          snapshot,
+          comparison,
+          signal,
+          range: { fromBeat, toBeat },
+          exactRange: true,
+          announce: false
+        });
+        check();
+        if (errors.length) throw new Error(errors.join("; "));
+        if (buffer.numberOfChannels !== 4 || buffer.length !== frames || buffer.sampleRate !== sampleRate) {
+          throw new Error("Incomplete track or master capture");
+        }
+        const master = measureStereo(buffer, 0);
+        const track2 = measureStereo(buffer, 2);
+        if (name === "before") {
+          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2).slice());
+        }
+        if (name === "repeat") {
+          variation = {
+            master: baselineVariation(before.master, master, reference, buffer, 0),
+            track: baselineVariation(before.track, track2, reference, buffer, 2)
+          };
+          reference = null;
+        } else if (!master.nonFinite && !track2.nonFinite) {
+          const preview = context.createBuffer(2, frames, sampleRate);
+          for (let channel = 0; channel < 2; channel++) preview.copyToChannel(buffer.getChannelData(channel), channel);
+          audio[name] = preview;
+        }
+        return { track: track2, master };
+      }
+      const before = await pass("before", { trackId });
+      const repeat = await pass("repeat", { trackId });
+      const after = await pass("after", { trackId, changes: edits });
+      check();
+      const previewId = audio.before && audio.after && !repeat.track.nonFinite && !repeat.master.nonFinite ? crypto.randomUUID() : null;
+      if (previewId) previews = { previewId, audio, check };
+      return {
+        revision,
+        trackId,
+        fromBeat,
+        toBeat,
+        sampleRate,
+        frames,
+        previewId,
+        originalGain: track.channel.gain,
+        gain,
+        changes: edits,
+        before,
+        after,
+        variation,
+        delta: { track: compareLevels(before.track, after.track), master: compareLevels(before.master, after.master) }
+      };
+    } finally {
+      pending = null;
+    }
+  }
+  function audition({ action: action2, previewId }) {
+    if (action2 === "cancel") {
+      pending?.abort();
+      stop();
+      previews = null;
+      return;
+    }
+    if (action2 === "stop") return stop();
+    if (!["before", "after"].includes(action2)) throw new Error("Choose before, after, stop or cancel");
+    if (!previews || previews.previewId !== previewId) throw new Error("Unknown or expired preview");
+    previews.check();
+    const context = ctx2.engine.context;
+    if (context.state !== "running") throw new Error("Activate audio in the studio first");
+    stop();
+    const source = context.createBufferSource();
+    source.buffer = previews.audio[action2];
+    source.connect(context.destination);
+    source.onended = () => {
+      if (playing === source) playing = null;
+    };
+    source.start();
+    playing = source;
+  }
+  return { compare, audition };
+}
+
 // src/catalogue/facets.js
 var TRN3 = "http://purl.org/stuff/transmissions/";
 var FACETS = Object.freeze({
@@ -28267,156 +28718,6 @@ function arrangementTools({ dispatcher }) {
       pick: withId("regionId", [])
     })
   ];
-}
-
-// src/model/ClipEdit.js
-function partitionControllers(events, at) {
-  const left = [];
-  const right = [];
-  const held = /* @__PURE__ */ new Map();
-  for (const e of events) {
-    if (e.atBeat < at) {
-      left.push({ ...e });
-      held.set(e.controller, e.value);
-    } else right.push({ ...e, atBeat: e.atBeat - at });
-  }
-  for (const [controller, value2] of held) {
-    if (!right.some((e) => e.controller === controller && e.atBeat === 0)) right.push({ atBeat: 0, controller, value: value2 });
-  }
-  return { left, right };
-}
-function audioFrom(clip, cut, transport) {
-  const end = clip.startBeat + clip.lengthBeats;
-  const at = clip.startBeat + cut;
-  const loop = clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.loopBeats : null;
-  const round = loop === null ? 0 : Math.floor(cut / loop + 1e-9);
-  const repeat = clip.startBeat + round * (loop ?? 0);
-  const into = at - repeat > 1e-9 ? transport.secondsAtBeat(at) - transport.secondsAtBeat(repeat) : 0;
-  const next = loop === null ? end : Math.min(end, repeat + loop);
-  const looped = (startBeat, lengthBeats) => ({ startBeat, lengthBeats, offsetSeconds: clip.offsetSeconds, ...lengthBeats > loop ? { loopBeats: loop } : {} });
-  if (loop !== null && into === 0) return [looped(at, end - at)];
-  const first2 = { startBeat: at, lengthBeats: next - at, offsetSeconds: clip.offsetSeconds + into };
-  return end - next > 1e-9 ? [first2, looped(next, end - next)] : [first2];
-}
-function audioPieces(clip, pieces2, { firstId } = {}) {
-  return pieces2.map((piece, i2) => ({
-    op: "addClip",
-    ...i2 === 0 && firstId ? { id: firstId } : {},
-    track: clip.track,
-    kind: "audio",
-    startBeat: piece.startBeat,
-    lengthBeats: piece.lengthBeats,
-    muted: clip.muted,
-    ...clip.label ? { label: clip.label } : {},
-    source: clip.source,
-    offsetSeconds: piece.offsetSeconds,
-    fadeOutBeats: i2 === pieces2.length - 1 ? clip.fadeOutBeats : 0,
-    ...piece.loopBeats ? { loopBeats: piece.loopBeats } : {}
-  }));
-}
-function partition(notes, at) {
-  const left = [];
-  const right = [];
-  for (const note of notes) {
-    const end = note.startBeat + note.lengthBeats;
-    if (end <= at) left.push({ ...note });
-    else if (note.startBeat >= at) right.push({ ...note, startBeat: note.startBeat - at });
-    else {
-      left.push({ ...note, lengthBeats: at - note.startBeat });
-      right.push({ ...note, startBeat: 0, lengthBeats: end - at });
-    }
-  }
-  return { left, right };
-}
-function splitClip(project, id, atBeat, { transport = null, newId = project.nextId("clip") } = {}) {
-  const clip = project.clip(id);
-  if (!clip) throw new Error(`no such clip: ${id}`);
-  if (!(atBeat > clip.startBeat && atBeat < clip.startBeat + clip.lengthBeats)) {
-    throw new Error("the cut must fall inside the clip");
-  }
-  const first2 = atBeat - clip.startBeat;
-  const second = clip.lengthBeats - first2;
-  if (clip.kind === "midi") {
-    const played = playedContent(clip);
-    const { left, right } = partition(played.notes, first2);
-    const events = partitionControllers(played.controllers, first2);
-    return [
-      { op: "setClip", id, lengthBeats: first2, ...clip.loopBeats ? { loopBeats: null } : {} },
-      { op: "setClipNotes", id, notes: left },
-      ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: events.left }] : [],
-      { op: "addClip", id: newId, track: clip.track, kind: "midi", startBeat: atBeat, lengthBeats: second, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: right, controllers: events.right }
-    ];
-  }
-  if (!transport) throw new Error("splitting an audio clip needs the transport, to turn beats into seconds");
-  return [
-    { op: "setClip", id, lengthBeats: first2, fadeOutBeats: 0, ...clip.loopBeats && clip.loopBeats >= first2 ? { loopBeats: null } : {} },
-    ...audioPieces(clip, audioFrom(clip, first2, transport), { firstId: newId })
-  ];
-}
-function duplicateClip(project, id, { track, startBeat } = {}) {
-  const clip = project.clip(id);
-  if (!clip) throw new Error(`no such clip: ${id}`);
-  const at = startBeat ?? clip.startBeat + clip.lengthBeats;
-  const where = track ?? clip.track;
-  return [clip.kind === "midi" ? { op: "addClip", track: where, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
-}
-function trimClip(project, id, { from, to } = {}, { transport = null } = {}) {
-  const clip = project.clip(id);
-  if (!clip) throw new Error(`no such clip: ${id}`);
-  const end = clip.startBeat + clip.lengthBeats;
-  const start = from ?? clip.startBeat;
-  const stop = to ?? end;
-  if (!(start >= clip.startBeat && stop <= end && stop > start)) {
-    throw new Error("a trim must leave some of the clip, between its start and its end");
-  }
-  const cut = start - clip.startBeat;
-  const change = { op: "setClip", id, startBeat: start, lengthBeats: stop - start };
-  if (clip.kind === "audio") {
-    if (from !== void 0 && from > clip.startBeat) change.fadeInBeats = 0;
-    if (to !== void 0 && to < end) change.fadeOutBeats = 0;
-    if (cut > 0) {
-      if (!transport) throw new Error("trimming the start of an audio clip needs the transport, to turn beats into seconds");
-      const [kept, ...rest] = audioFrom({ ...clip, lengthBeats: stop - clip.startBeat }, cut, transport);
-      Object.assign(change, { lengthBeats: kept.lengthBeats, offsetSeconds: kept.offsetSeconds });
-      if (clip.loopBeats && !kept.loopBeats) change.loopBeats = null;
-      if (rest.length === 0) return [change];
-      const fadeOutBeats = change.fadeOutBeats ?? clip.fadeOutBeats;
-      return [{ ...change, fadeOutBeats: 0 }, ...audioPieces({ ...clip, fadeOutBeats }, rest)];
-    }
-    return [change];
-  }
-  if (cut === 0) return [change];
-  const played = playedContent(clip);
-  const { right } = partition(played.notes, cut);
-  if (clip.loopBeats) change.loopBeats = null;
-  return [change, { op: "setClipNotes", id, notes: right }, ...played.controllers.length ? [{ op: "setClipControllers", id, controllers: partitionControllers(played.controllers, cut).right }] : []];
-}
-function copyClips(project, ids) {
-  const clips = ids.map((id) => {
-    const clip = project.clip(id);
-    if (!clip) throw new Error(`no such clip: ${id}`);
-    return clip;
-  });
-  if (clips.length === 0) throw new Error("there is nothing selected to copy");
-  const first2 = Math.min(...clips.map((c3) => c3.startBeat));
-  return clips.map((c3) => ({
-    track: c3.track,
-    kind: c3.kind,
-    offset: c3.startBeat - first2,
-    lengthBeats: c3.lengthBeats,
-    muted: c3.muted,
-    ...c3.label ? { label: c3.label } : {},
-    ...c3.kind === "midi" ? { notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} }
-  }));
-}
-function pasteClips(project, copied, { startBeat, track = null } = {}) {
-  if (!Array.isArray(copied) || copied.length === 0) throw new Error("there is nothing copied to paste");
-  return copied.map((c3) => {
-    const where = track ?? c3.track;
-    if (!project.track(where)) throw new Error(`the track this was copied from is gone: ${where}`);
-    const common = { op: "addClip", track: where, kind: c3.kind, startBeat: startBeat + c3.offset, lengthBeats: c3.lengthBeats, muted: c3.muted, ...c3.label ? { label: c3.label } : {} };
-    return c3.kind === "midi" ? { ...common, notes: c3.notes.map((n2) => ({ ...n2 })), controllers: (c3.controllers ?? []).map((e) => ({ ...e })), ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} } : { ...common, source: c3.source, offsetSeconds: c3.offsetSeconds, fadeInBeats: c3.fadeInBeats, fadeOutBeats: c3.fadeOutBeats, ...c3.loopBeats ? { loopBeats: c3.loopBeats } : {} };
-  });
 }
 
 // src/model/Scale.js
@@ -29304,6 +29605,74 @@ function graphTools({ dispatcher }) {
   ];
 }
 
+// src/mcp/tools/audioTools.js
+function audioTools(comparison) {
+  return [
+    {
+      name: "audio_compare",
+      description: "Compare the current mix with either an absolute linear gain or grouped setTrackChannel changes offline. Measure trackId and master over a range ending within 120 seconds. Check variation before interpreting peak/RMS dB differences. Audition with previewId. After acceptance use graph_apply_changes with the returned changes and revision as expectedRevision.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          trackId: { type: "string" },
+          gain: { type: "number", minimum: 0 },
+          changes: {
+            type: "array",
+            minItems: 1,
+            items: {
+              type: "object",
+              additionalProperties: false,
+              properties: {
+                op: { type: "string", enum: ["setTrackChannel"] },
+                track: { type: "string" },
+                gain: { type: "number", minimum: 0 },
+                pan: { type: "number", minimum: -1, maximum: 1 },
+                muted: { type: "boolean" },
+                soloed: { type: "boolean" }
+              },
+              required: ["op", "track"]
+            }
+          },
+          fromBeat: { type: "number", minimum: 0 },
+          toBeat: { type: "number", minimum: 0 },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["trackId", "fromBeat", "toBeat"],
+        oneOf: [{ required: ["gain"] }, { required: ["changes"] }]
+      },
+      async handler(input) {
+        if (!comparison) return failed("Audio comparison requires the Jiggy studio");
+        try {
+          return ok(await comparison.compare(input));
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_preview",
+      description: "Play the before or after master from audio_compare using its previewId. Stop playback with stop, or cancel the comparison and discard previews with cancel.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          previewId: { type: "string" },
+          action: { type: "string", enum: ["before", "after", "stop", "cancel"] }
+        },
+        required: ["action"]
+      },
+      async handler(input) {
+        if (!comparison) return failed("Audio preview requires the Jiggy studio");
+        try {
+          comparison.audition(input);
+          return ok({ action: input.action });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    }
+  ];
+}
+
 // src/mcp/tools/performanceTools.js
 function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel }) {
   return [
@@ -29503,7 +29872,7 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel 
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
+function createTools({ dispatcher, comparison = null, catalogue = null, loadPlugin = null, openCollection = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   return [
     ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection }),
@@ -29511,13 +29880,14 @@ function createTools({ dispatcher, catalogue = null, loadPlugin = null, openColl
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
+    ...audioTools(comparison),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel })
   ];
 }
 
 // src/mcp/adapter.js
-function registerTools({ dispatcher, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher = null, reel = null, target: target2 = globalThis } = {}) {
-  const tools = createTools({ dispatcher, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher, reel });
+function registerTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher = null, reel = null, target: target2 = globalThis } = {}) {
+  const tools = createTools({ dispatcher, comparison, catalogue, loadPlugin, openCollection, onPlay, onStop, onPanic, launcher, reel });
   const surface = {
     tools,
     names: tools.map((t) => t.name),
@@ -29628,6 +29998,7 @@ function createRuntime(ctx2) {
     if (ctx2.browser) {
       const registration = registerTools({
         dispatcher,
+        comparison: createAudioComparison(ctx2, dispatcher),
         catalogue: ctx2.browser.catalogue(),
         loadPlugin: (iri3, options) => dispatcher.addPlugin(iri3, options),
         openCollection: (iri3) => ctx2.browser.loadCollection(iri3),
@@ -30331,83 +30702,9 @@ function peakDb(peak) {
 function litBars(peak, bars, { floorDb = FLOOR_DB } = {}) {
   if (!(bars > 0)) throw new Error(`a meter has at least one bar: ${bars}`);
   if (!(floorDb < 0)) throw new Error(`a meter's floor is below 0 dB: ${floorDb}`);
-  const db = peakDb(peak);
-  if (!(db > floorDb)) return 0;
-  return Math.min(bars, Math.max(1, Math.round((db - floorDb) / -floorDb * bars)));
-}
-
-// src/ops/OpenProject.js
-function inSignalOrder(nodes, connections) {
-  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
-  for (const c3 of connections) {
-    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
-      feeding.get(c3.to.node).add(c3.from.node);
-    }
-  }
-  const placed = /* @__PURE__ */ new Set();
-  const ordered = [];
-  let progress = true;
-  while (progress) {
-    progress = false;
-    for (const node of nodes) {
-      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
-      placed.add(node.id);
-      ordered.push(node);
-      progress = true;
-      break;
-    }
-  }
-  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
-}
-function openProject(dispatcher, read, options = {}) {
-  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
-}
-async function loadProject(dispatcher, read, { onLoading = () => {
-}, onCleared = () => {
-} }) {
-  const existing = [
-    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
-    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
-  ];
-  if (existing.length > 0) {
-    const cleared = dispatcher.apply(existing);
-    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
-  }
-  onCleared();
-  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
-  if (tracks.length > 0) {
-    const added = dispatcher.apply(tracks);
-    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
-  }
-  const errors = [];
-  const loaded = /* @__PURE__ */ new Set();
-  const additions = inSignalOrder(
-    read.changes.filter((c3) => c3.op === "addNode"),
-    read.changes.filter((c3) => c3.op === "addConnection")
-  );
-  for (const [at, change] of additions.entries()) {
-    onLoading(change.pluginIri, at + 1, additions.length);
-    const { op, pluginIri, ...node } = change;
-    const result = await dispatcher.addPlugin(pluginIri, node);
-    if (!result.ok) {
-      errors.push(`${change.id}: ${result.message}`);
-      continue;
-    }
-    loaded.add(change.id);
-    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
-      const set = dispatcher.setParameter(change.id, symbol, value2);
-      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
-    }
-  }
-  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
-  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
-  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
-  if (rest.length > 0) {
-    const applied = dispatcher.apply(rest);
-    if (!applied.ok) errors.push(applied.message);
-  }
-  dispatcher.clearHistory();
-  return { ok: true, loaded, total: additions.length, errors };
+  const db2 = peakDb(peak);
+  if (!(db2 > floorDb)) return 0;
+  return Math.min(bars, Math.max(1, Math.round((db2 - floorDb) / -floorDb * bars)));
 }
 
 // src/host/EffectAudition.js

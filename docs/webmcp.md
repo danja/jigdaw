@@ -56,6 +56,53 @@ It is a development tool and is never deployed: it needs the MCP SDK, a dev depe
 deployment runs no `npm install`. `bridgePort` in `web/host.json` is read by both ends, so they
 cannot disagree about where the bridge is.
 
+## Compare a fader edit before applying it
+
+In the Jiggy studio, call `audio_compare` with `trackId`, absolute linear `gain`, `fromBeat`,
+`toBeat` and optionally `expectedRevision`. To test a 3 dB increase, multiply the current
+gain by `10 ** (3 / 20)`. Each comparison starts from a captured project and plugin state.
+The offline dispatcher renders the baseline twice and applies the proposed gain for the third
+pass. The live mix stays untouched.
+
+For a grouped edit supply `changes` instead of `gain`. Each item is a `setTrackChannel` Op
+with a track ID in `track` and one or more of `gain`, `pan`, `muted` and `soloed`.
+The top-level `trackId` selects the signal to measure, even when the edits affect other tracks.
+For example, compare two bass takes over the same four beats.
+
+```json
+{
+  "trackId": "track-1", "fromBeat": 0, "toBeat": 4,
+  "changes": [
+    { "op": "setTrackChannel", "track": "track-1", "muted": true },
+    { "op": "setTrackChannel", "track": "track-2", "muted": false }
+  ]
+}
+```
+
+Rendering starts at beat zero. The measured interval includes its start, excludes its end
+and has no extra tail. The end must fall within the first 120 seconds to bound the offline
+buffers. Each pass captures the stereo post-fader, post-pan track before alignment and the
+stereo master together. Mutes, solos, automation and effects can change the measured result.
+Record live inputs first. Inspect `variation.track` and `variation.master` before attributing
+a difference to the edit. Each reports the repeated baseline's signed changes in peak and
+RMS and a status of `identical`, `variable` or `invalid`. Different samples count as variable
+even at identical levels. Two runs only measure observed variation. If it could explain the
+result, capture one performance and compare edits using that recording.
+
+The result includes the revision, sample rate, frame count, gains, before and after readings
+and signed dB differences. Peak is sample peak. RMS averages squared samples over both
+channels. Silence counts frames where both channels are exactly zero, runs of such frames
+and the longest run. Full-scale and non-finite counts are per sample across both channels.
+Silence or invalid samples give null levels and undefined differences are null. A failed
+render returns an error. Invalid samples suppress audition.
+
+Call `audio_preview` with the returned `previewId` and action `before` or `after` to hear
+the master in the browser. Activate audio in the studio first. Action `stop` stops the
+preview. Action `cancel` also aborts pending comparison work and discards previews.
+Only the latest pair is kept. A project change invalidates it. After acceptance, pass the
+returned `changes` to `graph_apply_changes` with the returned revision as `expectedRevision`.
+Use `history_undo` to undo the whole group.
+
 ## Search is demand-driven
 
 The catalogue holds hundreds of plugins and an agent cannot read them all. So discovery is

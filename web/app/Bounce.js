@@ -51,7 +51,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * render still starts at beat zero, so everything is in the state it would be in playing, and what comes
    * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept.
    */
-  async function render ({ onlyTrack = null, announce = true, range = null, directTrack = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
+  async function render ({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
     if (busy) throw new Error('a render is already running')
     busy = true
     try {
@@ -82,13 +82,14 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         hostConfig: ctx.hostConfig,
         seconds,
         sampleRate,
+        comparison,
         onlyTrack,
         directTrack,
         preFader,
         captureModuleUrl: preFader ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
         captureRange,
         onWaveform,
-        audition: ctx.engine.inputTrackIds().length === 0,
+        audition: !comparison && ctx.engine.inputTrackIds().length === 0,
         alignTracks: d.alignTracks ?? true,
         onProgress: ratio => {
           const percent = Math.floor(ratio * 10) * 10

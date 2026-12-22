@@ -19,7 +19,7 @@ import { createAutomationHost } from './AutomationHost.js'
 import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
-import { connectTrackCapture, readTrackCapture } from './TrackCapture.js'
+import { connectComparison, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
 import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
 const QUANTUM = 128
@@ -53,7 +53,7 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
-  directTrack = false, preFader = false, captureModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
+  comparison = null, directTrack = false, preFader = false, captureModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
   alignTracks = true, OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
@@ -66,8 +66,10 @@ export async function bounce ({
 
   if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error('pre-fader rendering needs a track and a capture module')
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM
-  const context = new OfflineContext({ numberOfChannels: preFader ? 3 : 2, length: frames, sampleRate })
-  const output = directTrack ? context.createGain() : null
+  if (comparison && (directTrack || onlyTrack !== null)) throw new Error('Compare levels on the full mix')
+  const numberOfChannels = comparison ? 4 : preFader ? 3 : 2
+  const context = new OfflineContext({ numberOfChannels, length: frames, sampleRate })
+  const output = directTrack || comparison ? context.createGain() : null
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
   const dispatcher = new OpDispatcher({ engine, alignTracks })
 
@@ -98,7 +100,13 @@ export async function bounce ({
   checkCancellation()
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
 
-  if (directTrack) {
+  if (comparison) {
+    if (comparison.changes) {
+      const edit = dispatcher.apply(comparison.changes)
+      if (!edit.ok) throw new Error(edit.message)
+    }
+    connectComparison(context, output, engine.trackTap(comparison.trackId))
+  } else if (directTrack) {
     // Listen directly to the fader, before output routing and latency alignment.
     // Other strips can still feed its inputs and sidechains.
     const done = dispatcher.apply([

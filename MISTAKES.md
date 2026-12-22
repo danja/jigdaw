@@ -5,6 +5,14 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Pulling Jiggy removed nginx includes (2026-12-22)
+
+The Jiggy pull removed two nginx configuration files still included by the live server and the
+vocabulary files they served. The running nginx workers kept serving Jiggy, but the vocabulary
+returned 404 and the Jig Essentials installer stopped at `nginx -t`. Install the snippets under
+`/etc/nginx/snippets` and the vocabulary under `/var/www/jig-vocab` so checkout changes cannot
+remove them. Test nginx after changing its includes or their targets.
+
 ## Mirror installer stopped at the nginx include (2026-12-22)
 
 The staged installer used `include` as an awk variable. Gawk reserves that name, so activation

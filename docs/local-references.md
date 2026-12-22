@@ -3,6 +3,50 @@
 Prior art and seed data. JigDAW depends on none of them, and none should become a
 dependency.
 
+## Where to start on the desktop plan
+
+These are leads from the sibling READMEs for the [desktop plan](desktop-plan.md).
+The proposed checks below still need to run against Jiggy.
+
+### Compare the same audio in two tools
+
+- [Valis, Checking a sound without ears](../../valis/README.md#checking-a-sound-without-ears)
+  describes `valis-shot measure` and `compare`. Give it the same pair of WAVs as Jiggy's
+  first offline check. Start with a steady tone and a known gain change. Compare like units
+  and windows. A distance between renders in dB is a different quantity from the signed
+  gain change. Valis also reports true peak, where the first Jiggy check measures sample
+  peak. Its optional `listen` models still need calibration against listeners.
+- [REAPER MCP](../../reaper-mcp/README.md#tools-80) lists selection and stem renders,
+  dynamics, spectrum, stereo field, transients and clipping. Its fork notes suggest three
+  regression cases for Jiggy. Start the bridge before the DAW, render a selection with a
+  nonzero start, and check a dB adjustment against the resulting linear amplitude.
+- [Transmission](../../transmission/README.md#built-in-diagnostics) uses peaks, transport
+  and connection checks to trace silence. Return those observations alongside an agent's
+  failed preview so it can distinguish a stopped transport from a silent signal.
+- [Melogen](../../melogen/README.md#using-it) lets the listener audition candidates and
+  change a vote. Try that interaction for subjective requests such as a warmer bass sound.
+
+### Connect a sample service and a chat client
+
+- [Freesound MCP Server](../../freesound-mcp-server/README.md#available-tools) already
+  offers search, metadata and `fetch_sound`. The latter downloads a preview and writes a
+  JSON credit file compatible with Valis. Import the file and credit together, verify the
+  digest and give the browser a stable media URL. Preserve the preview designation after
+  WAV conversion. Fetching originals would require a separate OAuth2 flow.
+- [Peasant](../../peasant/README.md#mcp) describes stdio and Streamable HTTP clients,
+  tool discovery and permissions scoped to a workspace. Test it as an external client
+  before building Chat. Check that the user can allow search while withholding download.
+- [Localix CLI](../../localix-cli/README.md#plugins-llx-loads) separates installing
+  agent plugins from opening a repository. Apply the same rule to songs. Opening a
+  shared session should never launch a service named by the sender.
+
+### Keep generated parts comparable
+
+[sp-midi](../../sp-midi/README.md#in-the-browser) runs its models in a browser worker,
+keeps state between chunks and exports the notes it played. Capture one performance as
+MIDI and replay it for both mixes when testing an effect on a generated part. Otherwise
+a different performance can account for the difference between renders.
+
 ## `~/github/transmission`
 
 A VST3 host with an RDF plugin catalogue and an MCP face. The direct ancestor, and now also a
@@ -36,7 +80,7 @@ calls `setlocale`.
 
 ## `~/github/downspout`
 
-52 VST3 plugins, each with a hand-written `plugins/<name>/profile.ttl`. The profile format
+A collection of VST3 plugins with hand-written profiles. The profile format
 in real use, at a scale where its gaps show.
 
 - `plugins/magneto/magneto-profile.ttl` uses the homepage-as-subject form with a
@@ -44,6 +88,9 @@ in real use, at a scale where its gaps show.
   JigDAW profile.
 - `README.agents.md` is a README written for machine consumers, as a linked-data discovery
   entry point.
+- The [composing guide](../../downspout/docs/pages/composing.md) combines the generated
+  plugin catalogue, REAPER MCP and Valis. Use a worked chain from it to test whether an
+  agent can discover compatible plugins, wire them and verify the resulting sound in Jiggy.
 - `docs/campione-profiles/01-descriptor-spec.md` is the register JigDAW's contract is
   written in: versioned, normative, RFC 2119, with a stated rationale wherever an
   implementer would be tempted to revert the decision. Its section 1.3 is the source of the

@@ -12,6 +12,7 @@ import { Engine } from '../../src/engine/Engine.js'
 import { OpDispatcher } from '../../src/ops/OpDispatcher.js'
 import { ClipPlayer } from '../../src/engine/ClipPlayer.js'
 import { readHostConfig } from '../../src/host/HostConfig.js'
+import { createAudioComparison } from './AudioComparison.js'
 import { registerTools } from '../../src/mcp/adapter.js'
 import { createTools } from '../../src/mcp/tools.js'
 
@@ -120,6 +121,7 @@ export function createRuntime (ctx) {
     if (ctx.browser) {
       const registration = registerTools({
         dispatcher,
+        comparison: createAudioComparison(ctx, dispatcher),
         catalogue: ctx.browser.catalogue(),
         loadPlugin: (iri, options) => dispatcher.addPlugin(iri, options),
         openCollection: iri => ctx.browser.loadCollection(iri),

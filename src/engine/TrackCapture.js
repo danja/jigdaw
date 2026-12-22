@@ -52,3 +52,19 @@ export function readTrackCapture (buffer, { start = 0, end = buffer.length } = {
     }
   }
 }
+
+/** One pass keeps the master and the post-fader tap on the same performance. */
+export function connectComparison (context, master, track) {
+  const merged = context.createChannelMerger(4)
+  for (const [offset, tap] of [[0, master], [2, track]]) {
+    const stereo = context.createGain()
+    stereo.channelCount = 2
+    stereo.channelCountMode = 'explicit'
+    const split = context.createChannelSplitter(2)
+    tap.connect(stereo)
+    stereo.connect(split)
+    split.connect(merged, 0, offset)
+    split.connect(merged, 1, offset + 1)
+  }
+  merged.connect(context.destination)
+}
