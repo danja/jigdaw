@@ -91,6 +91,17 @@ describe('bounce', () => {
     expect(progress.every((p, i) => i === 0 || p > progress[i - 1])).toBe(true)
   })
 
+  it('does not queue another suspension when cancelled during a render', async () => {
+    const controller = new AbortController()
+    await expect(bounce({
+      snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0),
+      hostConfig: HOST, seconds: 1, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode,
+      signal: controller.signal, onProgress: () => controller.abort()
+    })).rejects.toMatchObject({ name: 'AbortError' })
+    expect(StrictOffline.last.suspends).toHaveLength(1)
+    expect(StrictOffline.last.resumed).toBe(1)
+  })
+
   it('rounds the length up to whole render quanta', async () => {
     await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5001, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode })
     expect(StrictOffline.last.length % 128).toBe(0)
@@ -123,6 +134,7 @@ describe('how long a render is', () => {
   })
   it('follows the loop end when the loop is on, and ignores it when it is off', () => {
     expect(bounceSeconds(project([], { loopEnabled: true, loopEnd: 40 }), timing)).toBe(40 / 2 + 2)
+    expect(bounceSeconds(project([], { loopEnabled: true, loopEnd: 40 }), timing, { includeLoop: false })).toBe(16 / 2 + 2)
     expect(bounceSeconds(project([], { loopEnabled: false, loopEnd: 40 }), timing)).toBe(16 / 2 + 2)
   })
   it('takes the tail and the minimum as given', () => {

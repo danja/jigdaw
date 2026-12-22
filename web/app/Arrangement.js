@@ -99,6 +99,7 @@ export function createArrangement (ctx) {
     // from the time selection; the button is offered only while there is one.
     onAddMarker: () => addMarker(),
     onAddRegion: () => addRegion(),
+    onExportRegion: regionId => ctx.bounce.exportWav({ scope: 'region', regionId }).catch(error => log(error.message, 'error')),
     onRenameClip: (id, label) => edit([{ op: 'setClip', id, label }]),
     onRenameMarker: (kind, id, label) => edit([{ op: kind === 'region' ? 'setRegion' : 'setMarker', id, label }]),
     onRemoveMarker: (kind, id) => edit([{ op: kind === 'region' ? 'removeRegion' : 'removeMarker', id }]),
@@ -216,7 +217,7 @@ export function createArrangement (ctx) {
       field?.focus()
       field?.select()
     },
-    onRenderTrack: trackId => ctx.bounce.renderTrack(trackId),
+    trackRenderActions: trackId => ctx.bounce.trackActions(trackId),
     onDeleteTrack: trackId => ctx.dock.deleteTrack(trackId),
     // The same Op as Remove on the Plugins tab, healing the chain where the plugin stood.
     onRemoveNode: nodeId => {

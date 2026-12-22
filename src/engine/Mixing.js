@@ -152,14 +152,15 @@ export class Mixing {
    * the graph when the destination changed, since the dispatcher says it for every track on every rebuild.
    * A node with no audio input cannot take it, and is refused here rather than failing inside Web Audio.
    */
-  setTrackArrival (trackId, nodeId) {
+  setTrackArrival (trackId, nodeId, { muted = false } = {}) {
     const strip = this.#tracks.get(trackId)
     if (!strip) throw new Error(`no such track strip: ${trackId}`)
     const node = this.#arrivalNode(nodeId)
-    if (node === strip.arrival) return
+    if (node === strip.arrival && muted === Boolean(strip.arrivalMuted)) return
     try { strip.arrive.disconnect() } catch { /* nothing was connected */ }
-    strip.arrive.connect(node ?? strip.pre)
+    if (!muted) strip.arrive.connect(node ?? strip.pre)
     strip.arrival = node
+    strip.arrivalMuted = muted
   }
 
   /** The same for the master: where the mix of every track goes before the master's fader. */

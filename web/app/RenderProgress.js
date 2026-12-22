@@ -1,13 +1,13 @@
 // web/app/RenderProgress.js
 
 /** A preview of the samples rendered so far, with a text equivalent for progress. */
-export function openRenderProgress (document, label) {
+export function openRenderProgress (document, label, action = 'Render to audio', { cancel = null } = {}) {
   const dialog = document.createElement('dialog')
   dialog.className = 'chooser render-progress'
   dialog.setAttribute('aria-labelledby', 'render-heading')
   const heading = document.createElement('h2')
   heading.id = 'render-heading'
-  heading.textContent = `Render ${label} to audio`
+  heading.textContent = action === 'Render to audio' ? `Render ${label} to audio` : `${action} · ${label}`
   heading.tabIndex = -1
   const canvas = document.createElement('canvas')
   canvas.width = 800
@@ -15,15 +15,33 @@ export function openRenderProgress (document, label) {
   canvas.setAttribute('aria-hidden', 'true')
   const status = document.createElement('p')
   status.setAttribute('role', 'status')
-  status.textContent = 'Preparing offline render…'
+  status.textContent = action === 'Unfreeze track' ? 'Restoring plugins…' : 'Preparing offline render…'
   const done = document.createElement('button')
   done.type = 'button'
   done.textContent = 'Done'
   done.hidden = true
   done.onclick = () => dialog.close()
-  dialog.addEventListener('cancel', event => { if (done.hidden) event.preventDefault() })
+  const stop = document.createElement('button')
+  stop.type = 'button'
+  stop.textContent = 'Cancel render'
+  stop.hidden = !cancel
+  let cancelling = false
+  function requestCancel () {
+    if (!cancel || cancelling) return
+    cancelling = true
+    status.textContent = 'Cancelling render…'
+    heading.focus()
+    stop.hidden = true
+    cancel()
+  }
+  stop.onclick = requestCancel
+  dialog.addEventListener('cancel', event => {
+    if (!done.hidden) return
+    event.preventDefault()
+    requestCancel()
+  })
   dialog.addEventListener('close', () => dialog.remove(), { once: true })
-  dialog.append(heading, canvas, status, done)
+  dialog.append(heading, canvas, status, stop, done)
   document.body.append(dialog)
   dialog.showModal()
   heading.focus()
@@ -45,8 +63,9 @@ export function openRenderProgress (document, label) {
   }
 
   return {
-    update (peaks, ratio) {
-      draw(peaks, ratio)
+    update (peaks, ratio, waveformRatio = ratio) {
+      if (cancelling) return
+      draw(peaks, waveformRatio)
       const next = Math.floor(ratio * 10) * 10
       if (next !== percent) {
         percent = next
@@ -66,8 +85,74 @@ export function openRenderProgress (document, label) {
         draw(peaks, 1)
       }
       status.textContent = message
+      stop.hidden = true
       done.hidden = false
       done.focus()
     }
   }
+}
+
+/** Let the person choose what to export when a selection or region is available. */
+export function chooseRenderRange (document, { canLoop, regions }) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'chooser render-options'
+  dialog.setAttribute('aria-labelledby', 'export-range-heading')
+  const heading = document.createElement('h2')
+  heading.id = 'export-range-heading'
+  heading.textContent = 'Render mix to WAV'
+  const form = document.createElement('form')
+  form.method = 'dialog'
+  const radio = (value, label, checked) => {
+    const input = document.createElement('input')
+    input.type = 'radio'
+    input.name = 'render-range'
+    input.value = value
+    input.checked = checked
+    const row = document.createElement('label')
+    row.append(input, label)
+    form.append(row)
+    return input
+  }
+  const whole = radio('project', 'Whole project', true)
+  const loop = canLoop ? radio('loop', 'Time selection (loop range)', false) : null
+  const byRegion = regions.length ? radio('region', 'Named region', false) : null
+  const region = document.createElement('select')
+  if (byRegion) {
+    const label = document.createElement('label')
+    label.className = 'render-region'
+    label.append('Region to render ', region)
+    for (const entry of regions) {
+      const option = document.createElement('option')
+      option.value = entry.id
+      option.textContent = entry.label
+      region.append(option)
+    }
+    region.addEventListener('change', () => { byRegion.checked = true })
+    form.append(label)
+  }
+  const submit = document.createElement('button')
+  submit.type = 'submit'
+  submit.textContent = 'Render WAV'
+  const cancel = document.createElement('button')
+  cancel.type = 'button'
+  cancel.textContent = 'Cancel'
+  cancel.onclick = () => dialog.close()
+  form.append(submit, cancel)
+  let choice = null
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    if (byRegion?.checked) choice = { scope: 'region', regionId: region.value }
+    else choice = { scope: loop?.checked ? 'loop' : 'project' }
+    dialog.close()
+  })
+  dialog.append(heading, form)
+  document.body.append(dialog)
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      dialog.remove()
+      resolve(choice)
+    }, { once: true })
+    dialog.showModal()
+    whole.focus()
+  })
 }

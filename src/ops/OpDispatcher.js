@@ -209,6 +209,7 @@ export class OpDispatcher {
   get alignTracks () { return this.#latency.alignTracks }
   setAlignTracks (on) { this.#latency.setAlignTracks(on) }
   trackLatencies () { return this.#latency.trackLatencies() }
+  trackArrivalFrames (trackId) { return this.#latency.trackArrivalFrames(trackId) }
 
   /** The engine node behind a flat id: a plain node, or a member of a composite. */
   #engineIdOf (flatId) {
@@ -474,7 +475,7 @@ export class OpDispatcher {
   setParameters (settings, options) { return this.#parameters.setParameters(settings, options) }
   resetParameter (nodeId, symbol) { return this.#parameters.resetParameter(nodeId, symbol) }
   triggerParameter (nodeId, symbol) { return this.#parameters.triggerParameter(nodeId, symbol) }
-  getNodeState (nodeId) { return this.#parameters.getNodeState(nodeId) }
+  getNodeState (nodeId, options) { return this.#parameters.getNodeState(nodeId, options) }
   loadAsset (nodeId, key, bytes) { return this.#parameters.loadAsset(nodeId, key, bytes) }
   audioParams (nodeId, symbol) { return this.#parameters.audioParams(nodeId, symbol) }
 

@@ -18,8 +18,10 @@ correctness of what is already built comes first, then the editing a person meet
 section is not ordered. What only a person can do (hearing, a real phone, a screen reader, Reaper) is in HUMANS.md and is not
 repeated here.
 
-1. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
-2. **Separate the Jig specification from Jiggy** (high priority, from INBOX 2026-12-21). The repo currently holds both the
+1. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
+   region are available in WAV export.
+2. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
+3. **Separate the Jig specification from Jiggy** (high priority, from INBOX 2026-12-21). The repo currently holds both the
    normative format (docs, vocabs, examples, shapes, validators) and Jiggy plus the worked plugins and host code. Decide the
    split shape (see Decisions), then do the mechanical split: keep git history where it matters, keep CI and deploy paths
    working, and update cross-repo links and package paths. Until the split, avoid adding Jiggy-only coupling to the spec
@@ -484,9 +486,12 @@ the page, it is research, not committed.
       `UndoHistory` takes.
 - [ ] **Metering and gain staging.** Phase invert, stereo width, pan law, RMS. LUFS, phase correlation and spectrum stay
       meter-only displays if built, never claims about loudness compliance.
-- [ ] **Freeze and consolidate.** Unload the muted source's plugins to free CPU, and add an Unfreeze action that restores them.
-      Rendering onto the same track and consolidating a range still need editing actions that use the existing bounce path.
-      For rendering to an adjacent track, see [Render to audio](docs/jiggy-features.md#plugins-and-routing).
+- [ ] **Render plugin outputs and MIDI routes separately.** Freeze and Render in place can capture bus inputs, preserve
+      audio sends, and restore supported incoming plugin connections. Handling outgoing plugin connections and MIDI sends
+      requires keeping those signals live or rendering them separately. An incoming plugin connection also needs care
+      when removing it would turn the source into an audible sink or change its MIDI routing.
+- [ ] **Render a track that switches between mono and stereo.** Pre-fader renders preserve a constant channel layout.
+      To handle changes within one pass, retain the layout of each section through playback and check it against the original panner.
 
 ### Phase D. Plugin and effect workflows
 
@@ -503,10 +508,7 @@ the page, it is research, not committed.
 
 ### Phase E. Render, export and delivery
 
-- [ ] **Bounce.** A time selection, region or razor range (the loop is the only range so far); a chain that starts with an
-      effect (the live page feeds it an impulse and the bounce does not); foreign (WAM) plugins, which are not loaded
-      offline; live plugin state (the bounce uses the snapshot's); cancelling a render; and timing it against a real-time
-      capture.
+- [ ] **Bounce.** Add a razor range to the available export ranges. Support foreign (WAM) plugins in the offline host.
 - [ ] **Stems.** Stems back into the project as clips, choosing which tracks, and including sends' returns.
 - [ ] **Formats and options.** AIFF, FLAC, MP3 and OGG only if the encoder runs in the page (WebCodecs does not encode MP3 in
       every browser, so a WASM encoder may be needed), with sample rate, mono or stereo, normalize, tail and dither. No FFmpeg

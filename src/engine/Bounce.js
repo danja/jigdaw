@@ -11,9 +11,7 @@
 // without it every track plays through the master and the result is the mix. A plugin that cannot load is left out and reported, as opening a
 // session does, rather than failing the render.
 //
-// What it does not do: foreign (WAM) plugins are not loaded, state restored is the snapshot's, and a chain
-// that starts with an effect is not fed the impulse the live page feeds it. Recorded from the live mix
-// instead, those would differ.
+// Foreign (WAM) plugins are not loaded. The caller supplies the state to restore in the snapshot.
 import { Engine } from './Engine.js'
 import { Scheduler, clipNotes, clipControllers, clipAudio } from './Scheduler.js'
 import { ClipPlayer } from './ClipPlayer.js'
@@ -21,6 +19,8 @@ import { createAutomationHost } from './AutomationHost.js'
 import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
+import { connectTrackCapture, readTrackCapture } from './TrackCapture.js'
+import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
 const QUANTUM = 128
 
@@ -46,13 +46,17 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  * - `fetchBytes(iri)`: the bytes of an audio clip's file.
  * - `hostConfig`: `{ schedulerLookaheadMs, schedulerTickMs, maxTrackDelayMs }`, from web/host.json.
  * - `seconds`: how long to render. `onlyTrack`: a track id, or nothing for the mix.
+ * - `preFader`: preserve the track's channel layout before the fader. Requires `captureModuleUrl`.
+ *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
+ * - `signal`: cancellation checked while loading and at each render suspension.
  * - `OfflineContext` and `AudioWorkletNode`: the classes to render with, the page's own by default.
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
-  directTrack = false, onWaveform = null,
+  directTrack = false, preFader = false, captureModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
   alignTracks = true, OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
 }) {
+  signal?.throwIfAborted()
   if (!(seconds > 0)) throw new Error('a bounce needs a length above zero')
   if (typeof OfflineContext !== 'function') throw new Error('this browser has no OfflineAudioContext to render with')
   for (const key of ['schedulerLookaheadMs', 'schedulerTickMs', 'maxTrackDelayMs']) {
@@ -60,13 +64,38 @@ export async function bounce ({
   }
   if (onlyTrack !== null && !snapshot.tracks.some(t => t.id === onlyTrack)) throw new Error(`no such track: ${onlyTrack}`)
 
+  if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error('pre-fader rendering needs a track and a capture module')
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM
-  const context = new OfflineContext({ numberOfChannels: 2, length: frames, sampleRate })
+  const context = new OfflineContext({ numberOfChannels: preFader ? 3 : 2, length: frames, sampleRate })
   const output = directTrack ? context.createGain() : null
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
   const dispatcher = new OpDispatcher({ engine, alignTracks })
 
-  const opened = await openProject(dispatcher, { changes: changesFor(snapshot) })
+  // OfflineAudioContext has no abort method. Stop pulling real audio and let its
+  // outstanding render promise settle without playing or scheduling more worklets.
+  function discard () {
+    dispatcher.apply([
+      ...dispatcher.project.nodes.map(n => ({ op: 'removeNode', id: n.id })),
+      ...dispatcher.project.tracks.map(t => ({ op: 'removeTrack', id: t.id }))
+    ])
+  }
+  function checkCancellation () {
+    if (!signal?.aborted) return
+    discard()
+    signal.throwIfAborted()
+  }
+
+  // Every bounce makes one pass through the arrangement. The caller chooses what part to keep.
+  let opened
+  try {
+    opened = await openProject(dispatcher, {
+      changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
+    }, { onLoading: () => signal?.throwIfAborted() })
+  } catch (error) {
+    checkCancellation()
+    throw error
+  }
+  checkCancellation()
   if (!opened.ok) throw new Error(`the project could not be opened for rendering: ${opened.errors.join('; ')}`)
 
   if (directTrack) {
@@ -75,11 +104,13 @@ export async function bounce ({
     const done = dispatcher.apply([
       ...dispatcher.project.tracks.map(t => ({
         op: 'setTrackChannel', track: t.id, soloed: false, muted: t.id === onlyTrack ? false : t.channel.muted
-      })),
-      { op: 'setTransport', loopEnabled: false }
+      }))
     ])
     if (!done.ok) throw new Error(done.message)
-    engine.trackTap(onlyTrack).connect(context.destination)
+    const tap = engine.trackTap(onlyTrack, { pre: preFader })
+    if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode)
+    else tap.connect(context.destination)
+    checkCancellation()
   } else if (onlyTrack !== null) {
     // Others silenced, this one heard whatever its own mute says: a freeze of a muted track is still its sound.
     // The master is made neutral and its envelopes dropped: the frozen audio goes through the live master again,
@@ -96,6 +127,7 @@ export async function bounce ({
   const clipPlayer = new ClipPlayer({ context, fetchBytes })
   const sources = [...new Set(clipAudio(dispatcher.project).map(c => c.source))]
   await Promise.all(sources.map(iri => clipPlayer.load(iri)))
+  checkCancellation()
   const errors = [...opened.errors, ...sources.filter(iri => clipPlayer.failure(iri)).map(iri => `audio ${iri}: ${clipPlayer.failure(iri).message}`)]
 
   const playAudioClip = (clip, { when, offset, duration, fadeIn, fadeOut, part }) => {
@@ -128,30 +160,49 @@ export async function bounce ({
   scheduler.start(0)
   tick(0)
   const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1000, sampleRate)
-  const preview = onWaveform && waveformPreview(context, engine.trackTap(onlyTrack), frames, onWaveform)
+  const preview = onWaveform && waveformPreview(
+    context, directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master, frames, onWaveform, captureRange
+  )
+  const auditionSource = startEffectAudition(dispatcher, context, { when: 0, enabled: audition })
   let progressError
-  for (const time of times) {
+  function fail (error) {
+    progressError = error
+    stopEffectAudition(auditionSource)
+    clipPlayer.stopAll()
+    discard()
+  }
+
+  // Arm only the next suspension. Once cancelled there are no queued suspensions
+  // to wake the message thread while the now silent offline context drains.
+  function schedulePause (index) {
+    if (index >= times.length) return
+    const time = times[index]
     context.suspend(time).then(() => {
       try {
+        signal?.throwIfAborted()
         tick(time)
-        if (!progressError) {
-          if (preview) preview(Math.round(time * sampleRate))
-          onProgress(time / (frames / sampleRate))
-        }
+        if (preview) preview(Math.round(time * sampleRate))
+        onProgress(time / (frames / sampleRate))
+        signal?.throwIfAborted()
+        schedulePause(index + 1)
       } catch (error) {
-        progressError ??= error
+        fail(error)
       } finally {
         context.resume()
       }
-    })
+    }, fail)
   }
-  const buffer = await context.startRendering()
+  schedulePause(0)
+  const rendered = await context.startRendering()
   if (progressError) throw progressError
-  return { buffer, seconds: frames / sampleRate, errors }
+  checkCancellation()
+  const buffer = preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
+  const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0
+  return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds }
 }
 
 // Read the samples rendered since the previous suspension, on the message thread.
-function waveformPreview (context, tap, total, report) {
+function waveformPreview (context, tap, total, report, range) {
   const splitter = context.createChannelSplitter(2)
   tap.connect(splitter)
   const analysers = [0, 1].map(channel => {
@@ -162,18 +213,23 @@ function waveformPreview (context, tap, total, report) {
   })
   const bins = new Float32Array(400)
   const samples = new Float32Array(analysers[0].fftSize)
+  const first = range?.start ?? 0
+  const end = range?.end ?? total
   let previous = 0
   return frame => {
-    const count = Math.min(samples.length, frame - previous)
-    for (const analyser of analysers) {
-      analyser.getFloatTimeDomainData(samples)
-      for (let i = 0; i < count; i++) {
-        const bin = Math.floor((frame - count + i) * bins.length / total)
-        bins[bin] = Math.max(bins[bin], Math.abs(samples[samples.length - count + i]))
+    const from = Math.max(first, previous, frame - samples.length)
+    const to = Math.min(frame, end)
+    if (from < to) {
+      for (const analyser of analysers) {
+        analyser.getFloatTimeDomainData(samples)
+        for (let i = from; i < to; i++) {
+          const bin = Math.floor((i - first) * bins.length / (end - first))
+          bins[bin] = Math.max(bins[bin], Math.abs(samples[samples.length - frame + i]))
+        }
       }
     }
     previous = frame
-    report(bins, frame / total)
+    report(bins, frame / total, Math.max(0, Math.min(1, (frame - first) / (end - first))))
   }
 }
 
@@ -181,9 +237,9 @@ function waveformPreview (context, tap, total, report) {
  * How long a render should be, in seconds: the longer of the loop (when it is on), the last clip and four bars,
  * to a whole bar, with a tail for reverbs and delays to ring out.
  */
-export function bounceSeconds (project, transport, { tailSeconds = 2, minimumBars = 4 } = {}) {
+export function bounceSeconds (project, transport, { tailSeconds = 2, minimumBars = 4, includeLoop = true } = {}) {
   const beatsPerBar = project.transport.beatsPerBar
-  const loop = project.transport.loopEnabled ? project.transport.loopEnd : 0
+  const loop = includeLoop && project.transport.loopEnabled ? project.transport.loopEnd : 0
   const lastClip = Math.max(0, ...project.arrangementClips.map(c => c.startBeat + c.lengthBeats))
   const beats = Math.max(loop, lastClip, minimumBars * beatsPerBar)
   return transport.secondsAtBeat(Math.ceil(beats / beatsPerBar) * beatsPerBar) + tailSeconds

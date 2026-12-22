@@ -14,7 +14,7 @@
 import { decibels } from './Strip.js'
 import { createNoteRange } from './NoteRange.js'
 
-export function createSendsPanel (document, { onOutput, onAdd, onLevel, onTap, onRemove, onRange = null }) {
+export function createSendsPanel (document, { onOutput, onAdd, onLevel, onTap, onRemove, onRange = null, onRoutedAudio = null }) {
   for (const [name, fn] of Object.entries({ onOutput, onAdd, onLevel, onTap, onRemove })) {
     if (typeof fn !== 'function') throw new Error(`createSendsPanel needs ${name}`)
   }
@@ -79,7 +79,13 @@ export function createSendsPanel (document, { onOutput, onAdd, onLevel, onTap, o
     addLabel.hidden = list.length === 0
   }
 
-  element.append(outLabel, heading, list, addForm)
+  const arrivals = document.createElement('label')
+  arrivals.className = 'track-field'
+  const receive = document.createElement('input')
+  receive.type = 'checkbox'
+  receive.addEventListener('change', () => onRoutedAudio?.(receive.checked))
+  arrivals.append(receive, document.createTextNode(' Receive routed audio'))
+  element.append(outLabel, arrivals, heading, list, addForm)
   const rows = new Map()
 
   function fill (select, options, chosen, { blank = null } = {}) {
@@ -146,7 +152,9 @@ export function createSendsPanel (document, { onOutput, onAdd, onLevel, onTap, o
      * `{ id, toLabel, kind, level, tap }`, `kind` being 'midi' for a MIDI send, which has no level or tap.
      * `midiAddOptions` are the tracks a new MIDI send could go to, and the kind menu is offered when there are some.
      */
-    show ({ label, output: current, outputOptions, sends, addOptions, midiAddOptions = [] }) {
+    show ({ label, output: current, outputOptions, sends, addOptions, midiAddOptions = [], hasRoutedAudio = false, routedAudioMuted = false, frozen = false }) {
+      arrivals.hidden = !onRoutedAudio || frozen || !(hasRoutedAudio || routedAudioMuted)
+      receive.checked = !routedAudioMuted
       // A track already outputting somewhere is offered even if it is no longer a
       // free choice, so the select never shows something it cannot say.
       fill(output, outputOptions, current ?? '', { blank: 'Master' })

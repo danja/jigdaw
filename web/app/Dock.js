@@ -19,6 +19,7 @@ import { inSignalOrder } from '../../src/ops/OpenProject.js'
 import { describeMidi } from '../../src/ui/MidiText.js'
 import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
 import { barsOf } from '../../src/model/Bars.js'
+import { hasRoutedAudio } from './TrackRender.js'
 
 export function createDockPanel (ctx) {
   const { document, window, log } = ctx
@@ -156,10 +157,8 @@ export function createDockPanel (ctx) {
     onGroupPan: (id, amount) => shift(describePanShift, amount, groupMembers(ctx.dispatcher.project, id)),
     onExportMidi: id => exportMidi([id]),
     onMove: (id, delta) => ctx.dispatcher.project.moveTrack(id, delta),
-    onRender: id => ctx.bounce.renderTrack(id),
-    onFreeze: id => {
-      ctx.bounce.freezeTrack(id).catch(error => log(error.message, 'error'))
-    },
+    onFreeze: id => ctx.bounce.toggleFreeze(id),
+    trackRenderActions: id => ctx.bounce.trackActions(id),
     onDelete: id => deleteTrack(id)
   })
   // Output and sends of the selected track, as ordinary Ops: the model refuses a loop
@@ -169,6 +168,7 @@ export function createDockPanel (ctx) {
     if (!result.ok) log(result.message, 'error')
   }
   const sendsPanel = createSendsPanel(document, {
+    onRoutedAudio: receive => apply([{ op: 'setTrack', id: chainTrack, routedAudioMuted: !receive }]),
     onOutput: to => apply([{ op: 'setTrack', id: chainTrack, output: to }]),
     onAdd: (to, kind) => apply([kind === 'midi' ? { op: 'addSend', from: chainTrack, to, kind } : { op: 'addSend', from: chainTrack, to, level: 1, tap: 'post' }]),
     onLevel: (id, level) => apply([{ op: 'setSend', id, level }]),
@@ -276,6 +276,9 @@ export function createDockPanel (ctx) {
       sendsPanel.show({
         label: trackLabel(track),
         output: track.output,
+        hasRoutedAudio: hasRoutedAudio(project, track.id),
+        routedAudioMuted: track.routedAudioMuted,
+        frozen: Boolean(track.freezeState),
         outputOptions: outputTargets(project, track.id).map(asOption),
         sends: project.sends.filter(s => s.from === track.id).map(s => ({ id: s.id, toLabel: trackLabel(project.track(s.to)), kind: s.kind ?? 'audio', level: s.level, tap: s.tap, lowNote: s.lowNote, highNote: s.highNote })),
         addOptions: sendTargets(project, track.id).map(asOption),

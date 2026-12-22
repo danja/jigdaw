@@ -13352,6 +13352,9 @@ var init_Vocabulary = __esm({
         midiInput: `${JIG}midiInput`,
         audioInput: `${JIG}audioInput`,
         armed: `${JIG}armed`,
+        routedAudioMuted: `${JIG}routedAudioMuted`,
+        renderLatencySeconds: `${JIG}renderLatencySeconds`,
+        freezeState: `${JIG}freezeState`,
         recordSource: `${JIG}recordSource`,
         Clip: `${JIG}Clip`,
         MidiClip: `${JIG}MidiClip`,
@@ -22685,17 +22688,18 @@ var Mixing = class {
    * the graph when the destination changed, since the dispatcher says it for every track on every rebuild.
    * A node with no audio input cannot take it, and is refused here rather than failing inside Web Audio.
    */
-  setTrackArrival(trackId, nodeId) {
+  setTrackArrival(trackId, nodeId, { muted = false } = {}) {
     const strip = this.#tracks.get(trackId);
     if (!strip) throw new Error(`no such track strip: ${trackId}`);
     const node = this.#arrivalNode(nodeId);
-    if (node === strip.arrival) return;
+    if (node === strip.arrival && muted === Boolean(strip.arrivalMuted)) return;
     try {
       strip.arrive.disconnect();
     } catch {
     }
-    strip.arrive.connect(node ?? strip.pre);
+    if (!muted) strip.arrive.connect(node ?? strip.pre);
     strip.arrival = node;
+    strip.arrivalMuted = muted;
   }
   /** The same for the master: where the mix of every track goes before the master's fader. */
   setMasterArrival(nodeId) {
@@ -23364,24 +23368,36 @@ var Engine = class {
    * any other `onMessage` listener share the same port and a message meant
    * for one caller must not resolve another's promise.
    */
-  requestState(id, { timeoutMs = 2e3 } = {}) {
+  async requestState(id, { timeoutMs = 2e3, signal } = {}) {
+    signal?.throwIfAborted();
     const entry = this.get(id);
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    return new Promise((resolve) => {
-      let settled = false;
+    return new Promise((resolve, reject) => {
       const stop = this.onMessage(id, (message) => {
-        if (settled || message?.type !== "state" || message.token !== token) return;
-        settled = true;
-        stop();
+        if (message?.type !== "state" || message.token !== token) return;
+        cleanUp();
         resolve(message.state ?? null);
       });
-      entry.node.port.postMessage({ type: "stateRequest", token });
-      setTimeout(() => {
-        if (settled) return;
-        settled = true;
-        stop();
+      const abort = () => {
+        cleanUp();
+        reject(signal.reason);
+      };
+      const timer = setTimeout(() => {
+        cleanUp();
         resolve(null);
       }, timeoutMs);
+      function cleanUp() {
+        clearTimeout(timer);
+        stop();
+        signal?.removeEventListener("abort", abort);
+      }
+      signal?.addEventListener("abort", abort, { once: true });
+      try {
+        entry.node.port.postMessage({ type: "stateRequest", token });
+      } catch (error2) {
+        cleanUp();
+        reject(error2);
+      }
     });
   }
   /**
@@ -23999,6 +24015,22 @@ var CLIP_OPERATIONS = {
 };
 
 // src/model/ProjectOperations.js
+function checkFreezeState(value2) {
+  if (typeof value2 !== "string" || value2.length === 0) throw new Error("freeze state must be a non-empty string");
+  return value2;
+}
+function setRenderedRouting(track, change) {
+  if (change.routedAudioMuted !== void 0) {
+    if (checkFlag("routedAudioMuted", change.routedAudioMuted)) track.routedAudioMuted = true;
+    else delete track.routedAudioMuted;
+  }
+  if (change.renderLatencySeconds !== void 0) {
+    const seconds = change.renderLatencySeconds;
+    if (!Number.isFinite(seconds) || seconds < 0) throw new Error("render latency must be non-negative seconds");
+    if (seconds > 0) track.renderLatencySeconds = seconds;
+    else delete track.renderLatencySeconds;
+  }
+}
 var OPERATIONS = {
   ...ARRANGEMENT_OPERATIONS,
   ...CLIP_OPERATIONS,
@@ -24016,6 +24048,7 @@ var OPERATIONS = {
       channel: nextChannel(DEFAULT_CHANNEL, change.channel ?? {}),
       midiInput: null,
       audioInput: null,
+      ...change.freezeState == null ? {} : { freezeState: checkFreezeState(change.freezeState) },
       // Whether this track is armed to record MIDI or audio. A UI toggle sets it;
       // the recorder honours it when the transport runs.
       armed: false,
@@ -24024,6 +24057,7 @@ var OPERATIONS = {
       // The bus this track's output goes to instead of the master, or null.
       output: null
     });
+    setRenderedRouting(state.tracks.get(id), change);
     return id;
   },
   /** Rename a track, or name the nodes its clips play into. */
@@ -24031,6 +24065,9 @@ var OPERATIONS = {
     const track = state.tracks.get(change.id);
     if (!track) throw new Error(`no such track: ${change.id}`);
     if (change.label !== void 0) track.label = change.label;
+    setRenderedRouting(track, change);
+    if (change.freezeState === null) delete track.freezeState;
+    else if (change.freezeState !== void 0) track.freezeState = checkFreezeState(change.freezeState);
     for (const key of ["midiInput", "audioInput"]) {
       if (change[key] === void 0) continue;
       checkTrackInput(state, change.id, change[key], key);
@@ -24389,7 +24426,7 @@ function clipChange(c3) {
 }
 function changesFor(snapshot) {
   return [
-    ...snapshot.tracks.map((t) => ({ op: "addTrack", id: t.id, label: t.label, channel: t.channel })),
+    ...snapshot.tracks.map((t) => ({ op: "addTrack", id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })),
     ...snapshot.nodes.map((n2) => ({
       op: "addNode",
       id: n2.id,
@@ -25041,7 +25078,7 @@ var EngineWiring = class {
     }
     for (const track of this.#host.project.tracks) {
       this.#host.engine.setTrackOutput(track.id, track.output ?? null);
-      this.#host.engine.setTrackArrival(track.id, this.#arrivalEngineId(track.audioInput));
+      this.#host.engine.setTrackArrival(track.id, this.#arrivalEngineId(track.audioInput), { muted: track.routedAudioMuted });
     }
     this.#host.engine.setMasterArrival(this.#arrivalEngineId(this.#host.project.master.audioInput));
     this.#host.engine.setMaster(this.#host.project.master);
@@ -25380,16 +25417,17 @@ var ParameterOps = class {
    * foreign plugin, whose own adapter this does not reach into) and for a
    * plugin that never answers, which are both ordinary rather than errors.
    */
-  async getNodeState(nodeId) {
+  async getNodeState(nodeId, { signal } = {}) {
+    signal?.throwIfAborted();
     const composite = this.#host.composites.get(nodeId);
     if (composite && this.#host.engine) {
-      const state = await collectState(composite.entry.tree, (path) => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId, path))));
+      const state = await collectState(composite.entry.tree, (path) => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId, path)), { signal }));
       return state ?? null;
     }
     const engineId = this.#host.nodeIds.get(nodeId);
     if (!engineId || !this.#host.engine) return null;
     if (this.#host.engine.get(engineId)?.profile?.stateless) return null;
-    return this.#host.engine.requestState(engineId);
+    return this.#host.engine.requestState(engineId, { signal });
   }
   /**
    * Replace one `jig:userReplaceable` asset in a running node: a person
@@ -26176,21 +26214,27 @@ var EventDelivery = class {
 };
 
 // src/ops/TrackAlignment.js
-function trackDelays(tracks, own, enabled) {
+function trackArrivals(tracks, own) {
   const arrival = /* @__PURE__ */ new Map();
   const arrivalOf = (id) => {
     if (!arrival.has(id)) {
-      const before = Math.max(0, ...tracks.filter((t) => t.output === id).map((t) => arrivalOf(t.id)));
+      const track = tracks.find((t) => t.id === id);
+      const before = track?.routedAudioMuted ? 0 : Math.max(0, ...tracks.filter((t) => t.output === id).map((t) => arrivalOf(t.id)));
       arrival.set(id, (own.get(id) ?? 0) + before);
     }
     return arrival.get(id);
   };
+  for (const track of tracks) arrivalOf(track.id);
+  return arrival;
+}
+function trackDelays(tracks, own, enabled) {
+  const arrival = trackArrivals(tracks, own);
   const slowest = /* @__PURE__ */ new Map();
   for (const t of tracks) {
     const place = t.output ?? null;
-    slowest.set(place, Math.max(slowest.get(place) ?? 0, arrivalOf(t.id)));
+    slowest.set(place, Math.max(slowest.get(place) ?? 0, arrival.get(t.id)));
   }
-  return new Map(tracks.map((t) => [t.id, enabled ? slowest.get(t.output ?? null) - arrivalOf(t.id) : 0]));
+  return new Map(tracks.map((t) => [t.id, enabled ? slowest.get(t.output ?? null) - arrival.get(t.id) : 0]));
 }
 
 // src/ops/LatencyOps.js
@@ -26239,10 +26283,15 @@ var LatencyOps = class {
       alignFrames: delays.get(track.id) ?? 0
     }));
   }
+  trackArrivalFrames(trackId) {
+    const compiled = this.#host.compile();
+    if (!compiled.ok) throw new Error(compiled.errors[0].message);
+    return trackArrivals(this.#host.project.tracks, this.#trackFrames(compiled)).get(trackId);
+  }
   #trackFrames(compiled) {
     return new Map(this.#host.project.tracks.map((track) => [
       track.id,
-      this.#host.project.nodes.filter((n2) => n2.track === track.id).flatMap((n2) => this.#flatIdsOf(n2.id)).reduce((most, id) => Math.max(most, (compiled.arrival.get(id) ?? 0) + this.latencyOf(id)), 0)
+      this.#host.project.nodes.filter((n2) => n2.track === track.id).flatMap((n2) => this.#flatIdsOf(n2.id)).reduce((most, id) => Math.max(most, (compiled.arrival.get(id) ?? 0) + this.latencyOf(id)), 0) + (track.renderLatencySeconds && this.#host.engine ? Math.round(track.renderLatencySeconds * this.#host.engine.context.sampleRate) : 0)
     ]));
   }
   /** The ids a model node has in the flat graph: its own, or its members'. */
@@ -26741,7 +26790,7 @@ var UndoHistory = class {
       const targetTrackIds = new Set(target2.tracks.map((t) => t.id));
       const toAddTracks = target2.tracks.filter((t) => !currentTrackIds.has(t.id));
       if (toAddTracks.length > 0) {
-        dispatcher.apply(toAddTracks.map((t) => ({ op: "addTrack", id: t.id, label: t.label, channel: t.channel })));
+        dispatcher.apply(toAddTracks.map((t) => ({ op: "addTrack", id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })));
       }
       const toRemove = current2.nodes.filter((n2) => !targetIds.has(n2.id)).map((n2) => n2.id);
       if (toRemove.length > 0) {
@@ -26788,13 +26837,16 @@ var UndoHistory = class {
           reconcile.push({ op: "setTrackChannel", track: track.id, ...c3 });
         }
         const input = (id) => id !== null && liveIdsAfterReload.has(id) ? id : null;
-        if (live.label !== track.label || live.midiInput !== input(track.midiInput) || live.audioInput !== input(track.audioInput)) {
+        if (live.label !== track.label || live.freezeState !== track.freezeState || live.midiInput !== input(track.midiInput) || live.audioInput !== input(track.audioInput) || live.routedAudioMuted !== track.routedAudioMuted || live.renderLatencySeconds !== track.renderLatencySeconds) {
           reconcile.push({
             op: "setTrack",
             id: track.id,
             label: track.label,
+            freezeState: track.freezeState ?? null,
             midiInput: input(track.midiInput),
-            audioInput: input(track.audioInput)
+            audioInput: input(track.audioInput),
+            routedAudioMuted: track.routedAudioMuted ?? false,
+            renderLatencySeconds: track.renderLatencySeconds ?? 0
           });
         }
       }
@@ -27109,6 +27161,9 @@ var OpDispatcher = class {
   trackLatencies() {
     return this.#latency.trackLatencies();
   }
+  trackArrivalFrames(trackId) {
+    return this.#latency.trackArrivalFrames(trackId);
+  }
   /** The engine node behind a flat id: a plain node, or a member of a composite. */
   #engineIdOf(flatId) {
     return this.#nodeIds.get(flatId) ?? this.#memberIds.get(flatId);
@@ -27356,8 +27411,8 @@ var OpDispatcher = class {
   triggerParameter(nodeId, symbol) {
     return this.#parameters.triggerParameter(nodeId, symbol);
   }
-  getNodeState(nodeId) {
-    return this.#parameters.getNodeState(nodeId);
+  getNodeState(nodeId, options) {
+    return this.#parameters.getNodeState(nodeId, options);
   }
   loadAsset(nodeId, key, bytes) {
     return this.#parameters.loadAsset(nodeId, key, bytes);
@@ -30281,22 +30336,115 @@ function litBars(peak, bars, { floorDb = FLOOR_DB } = {}) {
   return Math.min(bars, Math.max(1, Math.round((db - floorDb) / -floorDb * bars)));
 }
 
-// web/app/Transport.js
-function makeSource(context) {
-  const length = Math.floor(context.sampleRate * 2);
-  const buffer = context.createBuffer(2, length, context.sampleRate);
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel);
-    for (let i2 = 0; i2 < length; i2++) {
-      const phase = i2 / context.sampleRate % 1;
-      data[i2] = phase < 4e-3 ? (Math.random() * 2 - 1) * Math.exp(-phase * 500) : 0;
+// src/ops/OpenProject.js
+function inSignalOrder(nodes, connections) {
+  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
+  for (const c3 of connections) {
+    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
+      feeding.get(c3.to.node).add(c3.from.node);
     }
   }
-  const node = context.createBufferSource();
-  node.buffer = buffer;
-  node.loop = true;
-  return node;
+  const placed = /* @__PURE__ */ new Set();
+  const ordered = [];
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const node of nodes) {
+      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
+      placed.add(node.id);
+      ordered.push(node);
+      progress = true;
+      break;
+    }
+  }
+  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
 }
+function openProject(dispatcher, read, options = {}) {
+  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
+}
+async function loadProject(dispatcher, read, { onLoading = () => {
+}, onCleared = () => {
+} }) {
+  const existing = [
+    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
+    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
+  ];
+  if (existing.length > 0) {
+    const cleared = dispatcher.apply(existing);
+    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
+  }
+  onCleared();
+  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
+  if (tracks.length > 0) {
+    const added = dispatcher.apply(tracks);
+    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
+  }
+  const errors = [];
+  const loaded = /* @__PURE__ */ new Set();
+  const additions = inSignalOrder(
+    read.changes.filter((c3) => c3.op === "addNode"),
+    read.changes.filter((c3) => c3.op === "addConnection")
+  );
+  for (const [at, change] of additions.entries()) {
+    onLoading(change.pluginIri, at + 1, additions.length);
+    const { op, pluginIri, ...node } = change;
+    const result = await dispatcher.addPlugin(pluginIri, node);
+    if (!result.ok) {
+      errors.push(`${change.id}: ${result.message}`);
+      continue;
+    }
+    loaded.add(change.id);
+    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
+      const set = dispatcher.setParameter(change.id, symbol, value2);
+      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
+    }
+  }
+  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
+  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
+  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
+  if (rest.length > 0) {
+    const applied = dispatcher.apply(rest);
+    if (!applied.ok) errors.push(applied.message);
+  }
+  dispatcher.clearHistory();
+  return { ok: true, loaded, total: additions.length, errors };
+}
+
+// src/host/EffectAudition.js
+function startEffectAudition(dispatcher, context, { when, offset = 0, enabled = true }) {
+  const { project } = dispatcher;
+  if (!enabled || project.clips.length) return null;
+  const first2 = inSignalOrder(project.nodes, project.connections)[0];
+  if (!first2 || first2.bypassed || project.connections.some((c3) => c3.to.node === first2.id)) return null;
+  const entry = dispatcher.engineNode(first2.id);
+  if (!entry?.node || !(entry.profile.audioInputs > 0)) return null;
+  const { sampleRate } = context;
+  const buffer = context.createBuffer(2, sampleRate, sampleRate);
+  let state = 1;
+  for (let channel = 0; channel < 2; channel++) {
+    const samples = buffer.getChannelData(channel);
+    for (let i2 = 0; i2 < Math.floor(sampleRate * 4e-3); i2++) {
+      state = Math.imul(state, 1664525) + 1013904223 >>> 0;
+      samples[i2] = (state / 2147483648 - 1) * Math.exp(-500 * i2 / sampleRate);
+    }
+  }
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  source.connect(entry.node, 0, 0);
+  source.start(when, offset % buffer.duration);
+  return source;
+}
+function stopEffectAudition(source) {
+  if (!source) return;
+  try {
+    source.stop();
+  } catch {
+  }
+  source.disconnect();
+}
+
+// web/app/Transport.js
 var CLICK_LEAD = 0.1;
 function createTransport(ctx2) {
   const { document: document2, $: $2, log: log2 } = ctx2;
@@ -30345,14 +30493,7 @@ function createTransport(ctx2) {
       for (const { at, accent } of pre.clicks) click(heardAt + at, accent);
     }
     $2("play").setAttribute("aria-pressed", "true");
-    const first2 = d.project.nodes[0];
-    const startsWithEffect = first2 && (d.engineNode(first2.id)?.profile.audioInputs ?? 0) > 0;
-    if (startsWithEffect) {
-      source = makeSource(engine.context);
-      source.start();
-      const entry = d.engineNode(first2.id);
-      if (entry) source.connect(entry.node, 0, 0);
-    }
+    source = startEffectAudition(d, engine.context, { when: heardAt, offset: from, enabled: engine.inputTrackIds().length === 0 });
     sendTransport();
     scheduler ??= new Scheduler({
       now: () => engine.context.currentTime,
@@ -30408,7 +30549,10 @@ function createTransport(ctx2) {
     for (const entry of engine.nodes()) engine.post(entry.id, { type: "events", events: [{ frame: 0, bytes: Uint8Array.from([176, 123, 0]) }] });
     const from = timing.secondsAtBeat(beat);
     playedFrom = from;
-    startedAt = engine.context.currentTime - from;
+    const now = engine.context.currentTime;
+    startedAt = now - from;
+    stopEffectAudition(source);
+    source = startEffectAudition(ctx2.dispatcher, engine.context, { when: now, offset: from, enabled: engine.inputTrackIds().length === 0 });
     scheduler.start(startedAt, { from });
     scheduler.tick();
     metronome?.start(startedAt, { from });
@@ -30427,14 +30571,8 @@ function createTransport(ctx2) {
     cancelAnimationFrame(playheadFrame);
     ctx2.arrangement.playhead(null);
     $2("play").setAttribute("aria-pressed", "false");
-    if (source) {
-      try {
-        source.stop();
-      } catch {
-      }
-      source.disconnect();
-      source = null;
-    }
+    stopEffectAudition(source);
+    source = null;
     const { engine } = ctx2;
     for (const entry of engine?.nodes() ?? []) {
       engine.post(entry.id, { type: "events", events: [{ frame: 0, bytes: Uint8Array.from([176, 123, 0]) }] });
@@ -30669,6 +30807,9 @@ function writeProject(project, { iri: iri3, created = null } = {}) {
     if (track.audioInput) statements.push(`${term3(jig4.audioInput)} <#${track.audioInput}>`);
     if (track.output) statements.push(`${term3(jig4.output)} <#${track.output}>`);
     if (track.armed) statements.push(`${term3(jig4.armed)} true`);
+    if (track.routedAudioMuted) statements.push(`${term3(jig4.routedAudioMuted)} true`);
+    if (track.renderLatencySeconds) statements.push(`${term3(jig4.renderLatencySeconds)} ${decimal(track.renderLatencySeconds)}`);
+    if (track.freezeState) statements.push(`${term3(jig4.freezeState)} ${string(track.freezeState)}`);
     if (track.recordSource) statements.push(`${term3(jig4.recordSource)} ${string(track.recordSource)}`);
     const clips = (project.clips ?? []).filter((c3) => c3.track === track.id).sort(byId);
     if (clips.length > 0) statements.push(`${term3(jig4.clip)} ${clips.map((c3) => `<#${c3.id}>`).join(" , ")}`);
@@ -31107,6 +31248,9 @@ function readProject(dataset2) {
     audioInput: value(one2(dataset2, trackIri, jig6.audioInput)),
     output: value(one2(dataset2, trackIri, jig6.output)),
     armed: value(one2(dataset2, trackIri, jig6.armed)) === "true",
+    routedAudioMuted: readBoolean(one2(dataset2, trackIri, jig6.routedAudioMuted), jig6.routedAudioMuted),
+    renderLatencySeconds: number3(one2(dataset2, trackIri, jig6.renderLatencySeconds), jig6.renderLatencySeconds),
+    freezeState: value(one2(dataset2, trackIri, jig6.freezeState)),
     recordSource: value(one2(dataset2, trackIri, jig6.recordSource))
   }));
   const clips = [];
@@ -31212,7 +31356,15 @@ function readProject(dataset2) {
     }
   }
   for (const t of tracks) {
-    changes.push({ op: "addTrack", id: t.id, label: t.label, ...Object.keys(t.channel).length > 0 ? { channel: t.channel } : {} });
+    changes.push({
+      op: "addTrack",
+      id: t.id,
+      label: t.label,
+      ...t.freezeState ? { freezeState: t.freezeState } : {},
+      ...t.routedAudioMuted ? { routedAudioMuted: true } : {},
+      ...t.renderLatencySeconds !== null && t.renderLatencySeconds !== void 0 ? { renderLatencySeconds: t.renderLatencySeconds } : {},
+      ...Object.keys(t.channel).length > 0 ? { channel: t.channel } : {}
+    });
   }
   for (const { channel, ...node } of nodes) changes.push({ op: "addNode", ...node });
   for (const t of tracks) {
@@ -31270,80 +31422,6 @@ function readProject(dataset2) {
 
 // web/app/Sessions.js
 init_Vocabulary();
-
-// src/ops/OpenProject.js
-function inSignalOrder(nodes, connections) {
-  const feeding = new Map(nodes.map((n2) => [n2.id, /* @__PURE__ */ new Set()]));
-  for (const c3 of connections) {
-    if (feeding.has(c3.to.node) && feeding.has(c3.from.node) && c3.from.node !== c3.to.node) {
-      feeding.get(c3.to.node).add(c3.from.node);
-    }
-  }
-  const placed = /* @__PURE__ */ new Set();
-  const ordered = [];
-  let progress = true;
-  while (progress) {
-    progress = false;
-    for (const node of nodes) {
-      if (placed.has(node.id) || [...feeding.get(node.id)].some((id) => !placed.has(id))) continue;
-      placed.add(node.id);
-      ordered.push(node);
-      progress = true;
-      break;
-    }
-  }
-  return [...ordered, ...nodes.filter((n2) => !placed.has(n2.id))];
-}
-function openProject(dispatcher, read, options = {}) {
-  return dispatcher.withWiringHeld(() => loadProject(dispatcher, read, options));
-}
-async function loadProject(dispatcher, read, { onLoading = () => {
-}, onCleared = () => {
-} }) {
-  const existing = [
-    ...[...dispatcher.project.nodes].map((n2) => ({ op: "removeNode", id: n2.id })),
-    ...[...dispatcher.project.tracks].map((t) => ({ op: "removeTrack", id: t.id }))
-  ];
-  if (existing.length > 0) {
-    const cleared = dispatcher.apply(existing);
-    if (!cleared.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [cleared.message] };
-  }
-  onCleared();
-  const tracks = read.changes.filter((c3) => c3.op === "addTrack");
-  if (tracks.length > 0) {
-    const added = dispatcher.apply(tracks);
-    if (!added.ok) return { ok: false, loaded: /* @__PURE__ */ new Set(), total: 0, errors: [added.message] };
-  }
-  const errors = [];
-  const loaded = /* @__PURE__ */ new Set();
-  const additions = inSignalOrder(
-    read.changes.filter((c3) => c3.op === "addNode"),
-    read.changes.filter((c3) => c3.op === "addConnection")
-  );
-  for (const [at, change] of additions.entries()) {
-    onLoading(change.pluginIri, at + 1, additions.length);
-    const { op, pluginIri, ...node } = change;
-    const result = await dispatcher.addPlugin(pluginIri, node);
-    if (!result.ok) {
-      errors.push(`${change.id}: ${result.message}`);
-      continue;
-    }
-    loaded.add(change.id);
-    for (const [symbol, value2] of Object.entries(change.settings ?? {})) {
-      const set = dispatcher.setParameter(change.id, symbol, value2);
-      if (!set.ok) errors.push(`${change.id}.${symbol}: ${set.message}`);
-    }
-  }
-  const loadedOrNull = (id) => id === null || loaded.has(id) ? id : null;
-  const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack" && (c3.op !== "addConnection" || loaded.has(c3.from.node) && loaded.has(c3.to.node)) && // An envelope on a node that failed to load has nothing to move.
-  (c3.op !== "addEnvelope" || c3.target.node === void 0 || loaded.has(c3.target.node))).map((c3) => c3.op === "setTrack" && ("midiInput" in c3 || "audioInput" in c3) ? { ...c3, midiInput: loadedOrNull(c3.midiInput ?? null), audioInput: loadedOrNull(c3.audioInput ?? null) } : c3);
-  if (rest.length > 0) {
-    const applied = dispatcher.apply(rest);
-    if (!applied.ok) errors.push(applied.message);
-  }
-  dispatcher.clearHistory();
-  return { ok: true, loaded, total: additions.length, errors };
-}
 
 // src/ui/Presets.js
 async function fetchOk(fetch2, url) {
@@ -31594,7 +31672,7 @@ function createSessions(ctx2) {
     const savedAt = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
     ctx2.script?.captureInto(dispatcher.project, savedAt);
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt });
-    const held = media.heldUnderBase([...new Set(clipAudio(dispatcher.project).map((c3) => c3.source))]);
+    const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source))]);
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
@@ -31795,9 +31873,10 @@ function createMedia(document2) {
       return iris.filter((iri3) => files.has(iri3) && iri3.startsWith(base));
     },
     /** A file's bytes, from what is held or else the network. */
-    async fetchBytes(iri3) {
+    async fetchBytes(iri3, { signal } = {}) {
+      signal?.throwIfAborted();
       if (files.has(iri3)) return files.get(iri3).bytes.slice().buffer;
-      const response = await fetch(iri3);
+      const response = await fetch(iri3, { signal });
       if (!response.ok) throw new Error(`${iri3} answered ${response.status}`);
       return response.arrayBuffer();
     }

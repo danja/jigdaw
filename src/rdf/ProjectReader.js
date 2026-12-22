@@ -233,6 +233,9 @@ export function readProject (dataset) {
       audioInput: value(one(dataset, trackIri, jig.audioInput)),
       output: value(one(dataset, trackIri, jig.output)),
       armed: value(one(dataset, trackIri, jig.armed)) === 'true',
+      routedAudioMuted: readBoolean(one(dataset, trackIri, jig.routedAudioMuted), jig.routedAudioMuted),
+      renderLatencySeconds: number(one(dataset, trackIri, jig.renderLatencySeconds), jig.renderLatencySeconds),
+      freezeState: value(one(dataset, trackIri, jig.freezeState)),
       recordSource: value(one(dataset, trackIri, jig.recordSource))
     }))
 
@@ -353,7 +356,13 @@ export function readProject (dataset) {
   // Tracks, then nodes, which name them, then the tracks' inputs, which name
   // nodes, then connections: the order changesFor in the model uses.
   for (const t of tracks) {
-    changes.push({ op: 'addTrack', id: t.id, label: t.label, ...(Object.keys(t.channel).length > 0 ? { channel: t.channel } : {}) })
+    changes.push({
+      op: 'addTrack', id: t.id, label: t.label,
+      ...(t.freezeState ? { freezeState: t.freezeState } : {}),
+      ...(t.routedAudioMuted ? { routedAudioMuted: true } : {}),
+      ...(t.renderLatencySeconds !== null && t.renderLatencySeconds !== undefined ? { renderLatencySeconds: t.renderLatencySeconds } : {}),
+      ...(Object.keys(t.channel).length > 0 ? { channel: t.channel } : {})
+    })
   }
   for (const { channel, ...node } of nodes) changes.push({ op: 'addNode', ...node })
   for (const t of tracks) {

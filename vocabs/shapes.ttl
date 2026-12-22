@@ -526,6 +526,9 @@ jig:TrackShape a sh:NodeShape ;
     sh:property [ sh:path jig:muted  ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
     sh:property [ sh:path jig:soloed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
     sh:property [ sh:path jig:armed ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "A track is armed or it is not: jig:armed is one true or false." ] ;
+    sh:property [ sh:path jig:routedAudioMuted ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ;
+    sh:property [ sh:path jig:renderLatencySeconds ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path jig:freezeState ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
     sh:property [ sh:path jig:recordSource ; sh:maxCount 1 ; sh:in ( "midi" "audio" ) ; sh:message "jig:recordSource is \"midi\" or \"audio\", once." ] ;
     sh:property [
         sh:path jig:midiInput ;

@@ -160,6 +160,14 @@ async function reopen (turtle, baseIRI = IRI) {
 }
 
 describe('a project survives being written and read back', () => {
+  it('keeps the muted arrivals and the latency already printed on a rendered track', async () => {
+    const original = builtProject()
+    const { id } = original.tracks[0]
+    original.apply([{ op: 'setTrack', id, routedAudioMuted: true, renderLatencySeconds: 0.0125 }])
+    const { project } = await reopen(writeProject(original, { iri: IRI }))
+    expect(project.track(id)).toMatchObject({ routedAudioMuted: true, renderLatencySeconds: 0.0125 })
+  })
+
   it('keeps a clip\'s name, quotes and all, and writes none for a clip with no name', async () => {
     const original = builtProject()
     const clip = original.clips.find(c => c.kind === 'midi')

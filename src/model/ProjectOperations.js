@@ -9,6 +9,24 @@ import { isMidiSignal } from './Endpoints.js'
 import { CLIP_OPERATIONS } from './ProjectClipOperations.js'
 import { DEFAULT_CHANNEL, checkEndpoint, noteExplicitId, isLoadableIRI, connectionKey, checkScene, nextChannel, checkTrackInput, checkFlag, releaseInputs, checkPlace } from './ProjectRules.js'
 
+function checkFreezeState (value) {
+  if (typeof value !== 'string' || value.length === 0) throw new Error('freeze state must be a non-empty string')
+  return value
+}
+
+function setRenderedRouting (track, change) {
+  if (change.routedAudioMuted !== undefined) {
+    if (checkFlag('routedAudioMuted', change.routedAudioMuted)) track.routedAudioMuted = true
+    else delete track.routedAudioMuted
+  }
+  if (change.renderLatencySeconds !== undefined) {
+    const seconds = change.renderLatencySeconds
+    if (!Number.isFinite(seconds) || seconds < 0) throw new Error('render latency must be non-negative seconds')
+    if (seconds > 0) track.renderLatencySeconds = seconds
+    else delete track.renderLatencySeconds
+  }
+}
+
 export const OPERATIONS = {
   ...ARRANGEMENT_OPERATIONS,
   ...CLIP_OPERATIONS,
@@ -28,6 +46,7 @@ export const OPERATIONS = {
       channel: nextChannel(DEFAULT_CHANNEL, change.channel ?? {}),
       midiInput: null,
       audioInput: null,
+      ...(change.freezeState == null ? {} : { freezeState: checkFreezeState(change.freezeState) }),
       // Whether this track is armed to record MIDI or audio. A UI toggle sets it;
       // the recorder honours it when the transport runs.
       armed: false,
@@ -36,6 +55,7 @@ export const OPERATIONS = {
       // The bus this track's output goes to instead of the master, or null.
       output: null
     })
+    setRenderedRouting(state.tracks.get(id), change)
     return id
   },
 
@@ -44,6 +64,9 @@ export const OPERATIONS = {
     const track = state.tracks.get(change.id)
     if (!track) throw new Error(`no such track: ${change.id}`)
     if (change.label !== undefined) track.label = change.label
+    setRenderedRouting(track, change)
+    if (change.freezeState === null) delete track.freezeState
+    else if (change.freezeState !== undefined) track.freezeState = checkFreezeState(change.freezeState)
     for (const key of ['midiInput', 'audioInput']) {
       if (change[key] === undefined) continue
       checkTrackInput(state, change.id, change[key], key)

@@ -29,7 +29,7 @@ export function colorName (value) {
   return COLORS.find(c => c.value === value)?.name ?? (value ? value : 'None')
 }
 
-export function createTrackPanel (document, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, onRender = null, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
+export function createTrackPanel (document, { onRename, onColor, onFolder, onMove, onDelete, onFreeze, trackRenderActions = null, onGroupLevel = null, onGroupPan = null, onExportMidi = null }) {
   for (const [name, fn] of Object.entries({ onRename, onColor, onFolder, onMove, onDelete, onFreeze })) {
     if (typeof fn !== 'function') throw new Error(`createTrackPanel needs ${name}`)
   }
@@ -115,17 +115,8 @@ export function createTrackPanel (document, { onRename, onColor, onFolder, onMov
   remove.className = 'danger'
   remove.addEventListener('click', () => onDelete(trackId))
 
-  // Render the track as heard to an audio clip on a new track, and mute this one (web/app/Bounce.js).
-  const freeze = document.createElement('button')
-  freeze.type = 'button'
-  freeze.id = 'track-freeze'
-  freeze.textContent = 'Freeze track'
-  freeze.title = 'Render this track as heard to an audio clip on a new track, and mute this one'
-  freeze.addEventListener('click', () => onFreeze(trackId))
-  const render = document.createElement('button')
-  render.type = 'button'
-  render.textContent = 'Render to audio'
-  if (onRender) render.addEventListener('click', () => onRender(trackId))
+  const rendering = document.createElement('div')
+  rendering.className = 'track-actions'
 
   // A bus or folder's own level for its members: each moves by the same decibels (src/model/GroupChannel.js).
   // Left out unless the track has members, and unless the host can act on it.
@@ -171,13 +162,37 @@ export function createTrackPanel (document, { onRename, onColor, onFolder, onMov
 
   const actions = document.createElement('div')
   actions.className = 'track-actions track-main-actions'
-  actions.append(position, up, down, freeze, ...(onRender ? [render] : []), ...(onExportMidi ? [exportMidi] : []), remove)
+  actions.append(position, up, down, ...(onExportMidi ? [exportMidi] : []), remove)
   // Name and folder share one row, wrapping on a narrow dock; the actions follow, with Delete at the far end.
   const fields = document.createElement('div')
   fields.className = 'track-fields'
   fields.append(nameLabel, folderLabel)
-  element.append(fields, colorGroup, group, actions)
+  element.append(fields, colorGroup, group, rendering, actions)
 
+  const renderButtons = new Map()
+  function showRenderActions (id) {
+    const entries = trackRenderActions ? trackRenderActions(id) : [{ label: 'Freeze track', run: () => onFreeze(id) }]
+    for (const [label, button] of renderButtons) {
+      if (!entries.some(entry => entry.label === label)) {
+        button.remove()
+        renderButtons.delete(label)
+      }
+    }
+    for (const entry of entries) {
+      let button = renderButtons.get(entry.label)
+      if (!button) {
+        button = document.createElement('button')
+        button.type = 'button'
+        button.textContent = entry.label
+        button.addEventListener('click', () => button.renderAction())
+        if (entry.label === 'Freeze track') button.id = 'track-freeze'
+        renderButtons.set(entry.label, button)
+        rendering.append(button)
+      }
+      button.renderAction = entry.run
+    }
+    rendering.hidden = entries.length === 0
+  }
   return {
     element,
     get trackId () { return trackId },
@@ -188,6 +203,7 @@ export function createTrackPanel (document, { onRename, onColor, onFolder, onMov
      */
     show ({ id, name: current, defaultName, layout, index, count, plugins, folders = [], members = 0, hasMidi = false }) {
       trackId = id
+      showRenderActions(id)
       // A name being typed is not overwritten by a redraw.
       if (document.activeElement !== name) name.value = current ?? ''
       name.placeholder = defaultName

@@ -719,6 +719,21 @@ jig:armed a owl:DatatypeProperty ;
         kept on it. Which kind of take is jig:recordSource. Absent means false, and a host
         writes it only where it is true.""" .
 
+jig:routedAudioMuted a owl:DatatypeProperty ;
+    rdfs:domain jig:Track ;
+    rdfs:range xsd:boolean ;
+    rdfs:comment "Suppress audio arriving through track outputs and audio sends. Absent means false." .
+
+jig:renderLatencySeconds a owl:DatatypeProperty ;
+    rdfs:domain jig:Track ;
+    rdfs:range xsd:decimal ;
+    rdfs:comment "The processing latency already present in rendered audio on this track, in seconds." .
+
+jig:freezeState a owl:DatatypeProperty ;
+    rdfs:domain jig:Track ;
+    rdfs:range xsd:string ;
+    rdfs:comment "Host restoration data for a track whose processing has been rendered to a clip." .
+
 jig:recordSource a owl:DatatypeProperty ;
     rdfs:domain jig:Track ; rdfs:range xsd:string ;
     rdfs:label "record source" ;

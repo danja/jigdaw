@@ -112,7 +112,7 @@ export class UndoHistory {
 
       const toAddTracks = target.tracks.filter(t => !currentTrackIds.has(t.id))
       if (toAddTracks.length > 0) {
-        dispatcher.apply(toAddTracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel })))
+        dispatcher.apply(toAddTracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })))
       }
 
       const toRemove = current.nodes.filter(n => !targetIds.has(n.id)).map(n => n.id)
@@ -169,11 +169,13 @@ export class UndoHistory {
         // An input naming a node a reload could not restore is dropped rather
         // than refusing the whole step, the same as a connection to one.
         const input = id => (id !== null && liveIdsAfterReload.has(id) ? id : null)
-        if (live.label !== track.label || live.midiInput !== input(track.midiInput) ||
-            live.audioInput !== input(track.audioInput)) {
+        if (live.label !== track.label || live.freezeState !== track.freezeState || live.midiInput !== input(track.midiInput) ||
+            live.audioInput !== input(track.audioInput) || live.routedAudioMuted !== track.routedAudioMuted ||
+            live.renderLatencySeconds !== track.renderLatencySeconds) {
           reconcile.push({
-            op: 'setTrack', id: track.id, label: track.label,
-            midiInput: input(track.midiInput), audioInput: input(track.audioInput)
+            op: 'setTrack', id: track.id, label: track.label, freezeState: track.freezeState ?? null,
+            midiInput: input(track.midiInput), audioInput: input(track.audioInput),
+            routedAudioMuted: track.routedAudioMuted ?? false, renderLatencySeconds: track.renderLatencySeconds ?? 0
           })
         }
       }

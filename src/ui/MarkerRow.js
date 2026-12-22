@@ -22,7 +22,7 @@ import { uniformBars } from '../model/Bars.js'
 /** The height of one lane, markers or regions; index.html draws them at this height. */
 export const LANE_PX = 28
 
-export function createMarkerRow (document, { view, bpb, bars = () => uniformBars(bpb()), onSeek, onRename, onRemove, onLoop, menu = null }) {
+export function createMarkerRow (document, { view, bpb, bars = () => uniformBars(bpb()), onSeek, onRename, onRemove, onLoop, onExportRegion = null, menu = null }) {
   for (const [name, fn] of Object.entries({ onSeek, onRename, onRemove, onLoop, bpb })) {
     if (typeof fn !== 'function') throw new Error(`createMarkerRow needs ${name}`)
   }
@@ -104,6 +104,7 @@ export function createMarkerRow (document, { view, bpb, bars = () => uniformBars
       attachMenu(button, menu, () => [
         { label: 'Go to', run: () => onSeek(start) },
         ...(loop ? [{ label: kind === 'region' ? 'Loop this region' : 'Loop to the next marker', run: loop }] : []),
+        ...(kind === 'region' && onExportRegion ? [{ label: 'Render region to WAV', run: () => onExportRegion(item.id) }] : []),
         { label: 'Rename', run: () => rename(button, kind, item, name) },
         '-',
         { label: 'Remove', danger: true, run: () => remove(button, kind, item) }

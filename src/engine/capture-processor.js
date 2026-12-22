@@ -72,3 +72,14 @@ class CaptureProcessor extends AudioWorkletProcessor {
 }
 
 registerProcessor('jigdaw-capture', CaptureProcessor)
+
+// An offline render needs the source's channel count, which cannot be inferred
+// from sample values. A stereo signal can have identical left and right channels.
+class CaptureLayoutProcessor extends AudioWorkletProcessor {
+  process (inputs, outputs) {
+    outputs[0][0].fill(inputs[0].length)
+    return true
+  }
+}
+
+registerProcessor('jigdaw-capture-layout', CaptureLayoutProcessor)

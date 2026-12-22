@@ -37,10 +37,11 @@ export function createMedia (document) {
     heldUnderBase (iris) { return iris.filter(iri => files.has(iri) && iri.startsWith(base)) },
 
     /** A file's bytes, from what is held or else the network. */
-    async fetchBytes (iri) {
+    async fetchBytes (iri, { signal } = {}) {
+      signal?.throwIfAborted()
       // A copy: decoding takes the buffer it is given.
       if (files.has(iri)) return files.get(iri).bytes.slice().buffer
-      const response = await fetch(iri)
+      const response = await fetch(iri, { signal })
       if (!response.ok) throw new Error(`${iri} answered ${response.status}`)
       return response.arrayBuffer()
     }

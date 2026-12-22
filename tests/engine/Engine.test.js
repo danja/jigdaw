@@ -19,6 +19,21 @@ const noLoader = { loadProfile: async () => { throw new Error('not used') } }
 // engine be driven without a browser. Nothing here constructs one.
 const noWorkletNode = class { }
 
+describe('asking for plugin state', () => {
+  it('removes its message listener when the render cancels a pending state request', async () => {
+    const engine = new Engine({ context: fakeContext(), loader: noLoader, AudioWorkletNode: noWorkletNode })
+    const messages = []
+    const entry = { node: { port: { postMessage: message => messages.push(message) } } }
+    engine.get = () => entry
+    const controller = new AbortController()
+    const pending = engine.requestState('fx', { signal: controller.signal })
+    expect(messages).toMatchObject([{ type: 'stateRequest' }])
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(entry.handlers.size).toBe(0)
+  })
+})
+
 /** An AudioParam that remembers what was connected into it. */
 const fakeParam = () => ({
   value: 0,
@@ -635,6 +650,17 @@ describe('arrival points and the master chain', () => {
     engine.setTrackArrival('bus', null)
     expect(reaches(engine.trackTap('a'), engine.trackInput('bus'))).toBe(true)
     expect(reaches(engine.trackTap('a'), effect)).toBe(false)
+  })
+
+  it('mutes bus and send arrivals while leaving the bus clip input and output connected', () => {
+    const { engine } = make()
+    engine.setTrackOutput('a', 'bus')
+    engine.addSend('s1', 'a', 'bus', { tap: 'pre' })
+    engine.setTrackArrival('bus', null, { muted: true })
+    expect(reaches(engine.trackTap('a', { pre: true }), engine.trackInput('bus'))).toBe(false)
+    expect(reaches(engine.trackInput('bus'), engine.master)).toBe(true)
+    engine.setTrackArrival('bus', null)
+    expect(reaches(engine.trackTap('a', { pre: true }), engine.trackInput('bus'))).toBe(true)
   })
 
   it('touches the graph only when the destination changed', () => {

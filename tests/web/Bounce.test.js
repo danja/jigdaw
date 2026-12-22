@@ -7,6 +7,7 @@ import { createBounce } from '../../web/app/Bounce.js'
 import { Project } from '../../src/model/Project.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { readZip } from '../../src/host/Zip.js'
+import { decodeState } from '../../src/host/StateCodec.js'
 
 const buffer = (left, right = left, sampleRate = 48000) => ({
   length: left.length, sampleRate, numberOfChannels: 2,
@@ -14,7 +15,7 @@ const buffer = (left, right = left, sampleRate = 48000) => ({
 })
 const tone = frames => Float32Array.from({ length: frames }, (_, i) => Math.sin(i / 20) * 0.5)
 
-function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null } = {}) {
+function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null, progressOpened = () => {} } = {}) {
   const project = new Project()
   project.apply([{ op: 'addTrack', id: 't1', label: 'Bass' }, { op: 'addTrack', id: 't2' }])
   project.label = 'My song'
@@ -27,20 +28,32 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
     transport: () => Transport.fromProject(project, 48000),
     apply: changes => project.apply(changes) && { ok: true },
     alignTracks: true,
+    getNodeState: async () => null,
+    grouped: fn => fn(),
+    withWiringHeld: fn => fn(),
+    addPlugin: async (pluginIri, node) => {
+      const id = node.id ?? project.nextId('node')
+      return { ...dispatcher.apply([{ ...node, op: 'addNode', pluginIri, id }]), nodeId: id }
+    },
     engineNode: id => ({ profile: { audioOutputs: id === 'n1' ? 1 : 0 } })
   }
   dispatcher.apply = changes => { try { project.apply(changes); return { ok: true } } catch (error) { return { ok: false, message: error.message } } }
   const ctx = {
+    document: { baseURI: 'https://s.test/' },
     log: (message, kind = 'info') => logs.push({ message, kind }),
     dispatcher,
     runtime: { ensureRunning: async () => dispatcher, shapeValidator: async () => ({}) },
     hostConfig: { schedulerLookaheadMs: 200, schedulerTickMs: 50, maxTrackDelayMs: 100 },
     hostCapabilities: new Set(),
-    engine: { context: { sampleRate: 48000 } },
+    engine: { context: { sampleRate: 48000 }, inputTrackIds: () => [] },
     media: { fetchBytes: async () => new ArrayBuffer(0), iriFor: (hex, ext) => `https://s.test/media/${hex}.${ext}`, put: (iri, bytes, type) => media.set(iri, { bytes, type }) },
     rack: { trackLabel: (track, index) => track.label ?? `Track ${index + 1}` }
   }
   const bounce = createBounce(ctx, {
+    showProgress: (_document, _label, _action, options) => {
+      progressOpened(options)
+      return { update () {}, finish () {} }
+    },
     download: (bytes, name, type) => downloads.push({ bytes, name, type }),
     bounceFn: async options => { calls.push(options); options.onProgress?.(0.5); const buf = renderFor ? renderFor(options.onlyTrack) : rendered; return { buffer: buf, seconds: buf.length / 48000, errors } }
   })
@@ -48,6 +61,29 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
 }
 
 describe('export', () => {
+  it('uses the live plugin state without editing the saved state or the project revision', async () => {
+    const { bounce, calls, ctx, project } = setup()
+    project.apply([{ op: 'addNode', id: 'fx', pluginIri: 'https://s.test/fx', track: 't1', state: '{"old":true}' }])
+    const revision = project.revision
+    const bytes = Uint8Array.of(7, 42).buffer
+    ctx.dispatcher.getNodeState = async id => id === 'fx' ? { bytes } : null
+    await bounce.exportWav()
+    expect(decodeState(calls[0].snapshot.nodes[0].state)).toEqual({ bytes })
+    expect(project.node('fx').state).toBe('{"old":true}')
+    expect(project.revision).toBe(revision)
+  })
+
+  it('refuses a mix whose project changed while plugin state was being read', async () => {
+    const { bounce, calls, ctx, project } = setup()
+    project.apply([{ op: 'addNode', id: 'fx', pluginIri: 'https://s.test/fx', track: 't1' }])
+    ctx.dispatcher.getNodeState = async () => {
+      project.apply([{ op: 'setTrack', id: 't1', label: 'Changed' }])
+      return null
+    }
+    await expect(bounce.exportWav()).rejects.toThrow('The project changed while preparing the render')
+    expect(calls).toHaveLength(0)
+  })
+
   it('hands over the mix as a WAV named for the project, and says how big it is', async () => {
     const { bounce, downloads, logs, calls } = setup()
     const { bytes, name } = await bounce.exportWav()
@@ -59,7 +95,22 @@ describe('export', () => {
     expect(String.fromCharCode(...bytes.slice(0, 4))).toBe('RIFF')
     expect(calls[0].onlyTrack).toBe(null)
     expect(calls[0].seconds).toBeGreaterThan(8)
-    expect(logs.at(-1).message).toMatch(/exported My-song\.wav, 10\.0 seconds/)
+    expect(logs.at(-1).message).toMatch(/Exported My-song\.wav, 10\.0 seconds/)
+  })
+
+  it('does not download when cancelled and can export again afterwards', async () => {
+    let first = true
+    const { bounce, downloads } = setup({
+      progressOpened ({ cancel }) {
+        if (first) cancel()
+        first = false
+      }
+    })
+    await bounce.exportWav()
+    expect(downloads).toHaveLength(0)
+    expect(bounce.busy).toBe(false)
+    await bounce.exportWav()
+    expect(downloads).toHaveLength(1)
   })
 
   it('reports each ten percent as it renders, and what could not be loaded as an error', async () => {
@@ -79,65 +130,113 @@ describe('export', () => {
   })
 })
 
-describe('freeze', () => {
-  it('renders the one track, puts it on a new track as a clip from the start, and mutes the original in one edit', async () => {
-    const { bounce, project, calls, media, logs } = setup()
-    const result = await bounce.freezeTrack('t1')
+describe('track rendering', () => {
+  it('unloads plugins on freeze and restores them and the source clips on unfreeze', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([
+      { op: 'addNode', id: 'fx', pluginIri: 'https://s.test/fx', track: 't1' },
+      { op: 'setTrack', id: 't1', audioInput: 'fx' },
+      { op: 'addClip', id: 'original', kind: 'midi', track: 't1', startBeat: 0, lengthBeats: 4 }
+    ])
+    await bounce.toggleFreeze('t1')
     expect(calls[0].onlyTrack).toBe('t1')
-    expect(project.tracks.map(t => [t.label, t.channel.muted])).toEqual([['Bass', true], [null, false], ['Bass (frozen)', false]])
-    const clip = project.clips[0]
-    expect(clip).toMatchObject({ kind: 'audio', track: result.frozen, startBeat: 0, offsetSeconds: 0 })
-    expect(clip.lengthBeats).toBeCloseTo(20, 1)
-    expect(media.get(clip.source).type).toBe('audio/wav')
-    expect(logs.at(-1).message).toMatch(/froze Bass into "Bass \(frozen\)"; the original is muted, not removed/)
+    expect(project.nodes).toHaveLength(0)
+    expect(project.track('t1').freezeState).toBeTruthy()
+    expect(project.clip('original').muted).toBe(true)
+    expect(project.clips.find(c => c.kind === 'audio')).toMatchObject({ track: 't1', startBeat: 0 })
+    await bounce.toggleFreeze('t1')
+    expect(project.track('t1').freezeState).toBeUndefined()
+    expect(project.track('t1').audioInput).toBe('fx')
+    expect(project.nodes.map(n => n.id)).toEqual(['fx'])
+    expect(project.clips.map(c => [c.id, c.muted])).toEqual([['original', false]])
   })
 
-  it('names a track with no label of its own by its place', async () => {
-    const { bounce, project } = setup()
-    await bounce.freezeTrack('t2')
-    expect(project.tracks.at(-1).label).toBe('Track 2 (frozen)')
+  it('prints a bus before its fader, keeps the routes and blocks duplicate live input until unfreeze', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([
+      { op: 'addTrack', id: 'fx-return' },
+      { op: 'setTrack', id: 't2', output: 't1' },
+      { op: 'setTrackChannel', track: 't1', gain: 0.4, pan: -0.3 },
+      { op: 'addSend', id: 's1', from: 't1', to: 'fx-return', tap: 'pre' }
+    ])
+    await bounce.toggleFreeze('t1')
+    expect(calls[0]).toMatchObject({ preFader: true, onlyTrack: 't1' })
+    expect(project.track('t1')).toMatchObject({ routedAudioMuted: true, channel: { gain: 0.4, pan: -0.3 } })
+    expect(project.track('t2').output).toBe('t1')
+    expect(project.sends[0]).toMatchObject({ id: 's1', from: 't1', to: 'fx-return', tap: 'pre' })
+    await bounce.toggleFreeze('t1')
+    expect(project.track('t1').routedAudioMuted).toBeUndefined()
+    expect(project.track('t2').output).toBe('t1')
   })
 
-  it('keeps a file by its content, so freezing the same sound twice is one file', async () => {
-    const { bounce, media } = setup()
-    await bounce.freezeTrack('t1')
-    await bounce.freezeTrack('t1')
-    expect(media.size).toBe(1)
-  })
-
-  it('freezes nothing when the track made no sound, and says so', async () => {
+  it('keeps the original project intact when a freeze is silent', async () => {
     const { bounce, project, logs } = setup({ rendered: buffer(new Float32Array(480000)) })
-    expect(await bounce.freezeTrack('t1')).toBeNull()
+    await bounce.toggleFreeze('t1')
     expect(project.clips).toEqual([])
-    expect(project.track('t1').channel.muted).toBe(false)
-    expect(logs.at(-1)).toEqual({ message: 'Bass made no sound, so nothing was frozen', kind: 'error' })
+    expect(project.track('t1').freezeState).toBeUndefined()
+    expect(logs.at(-1).message).toMatch(/silent/)
   })
 
-  it('refuses a track that is not there', async () => {
-    const { bounce } = setup()
-    await expect(bounce.freezeTrack('ghost')).rejects.toThrow(/no such track/)
+  it('consolidates the enabled range and preserves the pieces outside it', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([
+      { op: 'setTransport', loopStart: 2, loopEnd: 6, loopEnabled: true },
+      { op: 'addClip', kind: 'audio', track: 't1', startBeat: 0, lengthBeats: 8, source: 'https://s.test/take.wav' }
+    ])
+    await bounce.renderTrack('t1', 'consolidate')
+    expect(calls[0].snapshot.nodes).toEqual([])
+    const clips = [...project.clips].sort((a, b) => a.startBeat - b.startBeat)
+    expect(clips.map(c => [c.startBeat, c.lengthBeats])).toEqual([[0, 2], [2, 4], [6, 2]])
+    expect(clips[1].source).not.toBe(clips[0].source)
+    expect(clips[2].source).toBe(clips[0].source)
+    expect(clips[2].offsetSeconds).toBe(3)
   })
 })
 
 describe('a range, and stems', () => {
-  it('renders the loop when the loop is on, drops what comes before it, and names the file for it', async () => {
-    const { bounce, project, calls, downloads, logs } = setup()
-    // Four beats at 120 a minute is two seconds: the loop runs from 2 s to 6 s.
-    project.apply([{ op: 'setTransport', loopStart: 4, loopEnd: 12, loopEnabled: true }])
-    const { name, bytes } = await bounce.exportWav()
+  it('exports a named region with the tempo map and no samples outside it', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([
+      { op: 'setTransport', tempoPoints: [{ atBeat: 0, bpm: 120 }, { atBeat: 4, bpm: 60 }] },
+      { op: 'addRegion', id: 'bridge', label: 'Pont / retour', startBeat: 2, lengthBeats: 3 }
+    ])
+    const { name, bytes } = await bounce.exportWav({ scope: 'region', regionId: 'bridge' })
+    expect(name).toBe('My-song-Pont-retour.wav')
+    expect(calls[0].captureRange).toEqual({ start: 48000, end: 144000 })
+    expect(calls[0].seconds).toBe(3)
+    expect(bytes.byteLength).toBe(44 + 96000 * 4)
+  })
+
+  it('does not render a region deleted before the export begins', async () => {
+    const { bounce, calls, downloads } = setup()
+    await expect(bounce.exportWav({ scope: 'region', regionId: 'missing' })).rejects.toThrow('That region is no longer available')
+    expect(calls).toHaveLength(0)
+    expect(downloads).toHaveLength(0)
+  })
+
+  it('renders just the stored loop when requested, even if looping is off', async () => {
+    const { bounce, project, calls, downloads } = setup()
+    project.apply([{ op: 'setTransport', loopStart: 4, loopEnd: 12, loopEnabled: false }])
+    const { name, bytes } = await bounce.exportWav({ scope: 'loop' })
     expect(name).toBe('My-song-loop.wav')
-    expect(calls[0].seconds).toBeCloseTo(6 + 2, 6)
-    // 480000 frames rendered, the first two seconds dropped, two channels of 16 bits and a 44 byte header.
-    expect(bytes.byteLength).toBe(44 + (480000 - 96000) * 4)
-    expect(logs.some(l => /the loop is on/.test(l.message))).toBe(true)
+    expect(calls[0].seconds).toBeCloseTo(6, 6)
+    expect(bytes.byteLength).toBe(44 + (6 - 2) * 48000 * 4)
     expect(downloads).toHaveLength(1)
   })
 
-  it('renders the whole project when the loop is off', async () => {
-    const { bounce, calls } = setup()
+  it('exports the whole project by default even if a longer loop is enabled', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([{ op: 'setTransport', loopStart: 4, loopEnd: 80, loopEnabled: true }])
     const { name } = await bounce.exportWav()
     expect(name).toBe('My-song.wav')
     expect(calls[0].seconds).toBeCloseTo(8 + 2, 6)
+    expect(project.transport.loopEnabled).toBe(true)
+  })
+
+  it('does not download an incomplete mix', async () => {
+    const { bounce, downloads } = setup({ errors: ['missing take'] })
+    await expect(bounce.exportWav()).rejects.toThrow('missing take')
+    expect(downloads).toHaveLength(0)
   })
 
   it('renders each track that makes sound alone, leaves out one that is silent, and zips the rest', async () => {

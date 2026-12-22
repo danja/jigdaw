@@ -59,7 +59,7 @@ export class EngineWiring {
     }
     for (const track of this.#host.project.tracks) {
       this.#host.engine.setTrackOutput(track.id, track.output ?? null)
-      this.#host.engine.setTrackArrival(track.id, this.#arrivalEngineId(track.audioInput))
+      this.#host.engine.setTrackArrival(track.id, this.#arrivalEngineId(track.audioInput), { muted: track.routedAudioMuted })
     }
     this.#host.engine.setMasterArrival(this.#arrivalEngineId(this.#host.project.master.audioInput))
     this.#host.engine.setMaster(this.#host.project.master)

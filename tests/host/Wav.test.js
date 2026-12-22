@@ -6,6 +6,16 @@ const ascii = (bytes, from, to) => String.fromCharCode(...bytes.slice(from, to))
 const viewOf = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
 
 describe('encodeWav', () => {
+  it('keeps samples above unity in a float WAV with a fact chunk', () => {
+    const bytes = encodeWav([new Float32Array([1.5, -2])], 48000, { float: true })
+    const view = new DataView(bytes.buffer)
+    expect(view.getUint16(20, true)).toBe(3)
+    expect(view.getUint16(34, true)).toBe(32)
+    expect(view.getUint32(46, true)).toBe(2)
+    expect(view.getFloat32(58, true)).toBe(1.5)
+    expect(view.getFloat32(62, true)).toBe(-2)
+  })
+
   it('writes the RIFF/WAVE/fmt /data header fields for a known buffer', () => {
     const left = Float32Array.from([0, 0.5, -1, 1])
     const right = Float32Array.from([0, -0.5, 1, -1])

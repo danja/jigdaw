@@ -14,19 +14,26 @@
  *
  * `own` is each track's own latency by id. With `enabled` false every delay is zero.
  */
-export function trackDelays (tracks, own, enabled) {
+export function trackArrivals (tracks, own) {
   const arrival = new Map()
   const arrivalOf = id => {
     if (!arrival.has(id)) {
-      const before = Math.max(0, ...tracks.filter(t => t.output === id).map(t => arrivalOf(t.id)))
+      const track = tracks.find(t => t.id === id)
+      const before = track?.routedAudioMuted ? 0 : Math.max(0, ...tracks.filter(t => t.output === id).map(t => arrivalOf(t.id)))
       arrival.set(id, (own.get(id) ?? 0) + before)
     }
     return arrival.get(id)
   }
+  for (const track of tracks) arrivalOf(track.id)
+  return arrival
+}
+
+export function trackDelays (tracks, own, enabled) {
+  const arrival = trackArrivals(tracks, own)
   const slowest = new Map()
   for (const t of tracks) {
     const place = t.output ?? null
-    slowest.set(place, Math.max(slowest.get(place) ?? 0, arrivalOf(t.id)))
+    slowest.set(place, Math.max(slowest.get(place) ?? 0, arrival.get(t.id)))
   }
-  return new Map(tracks.map(t => [t.id, enabled ? slowest.get(t.output ?? null) - arrivalOf(t.id) : 0]))
+  return new Map(tracks.map(t => [t.id, enabled ? slowest.get(t.output ?? null) - arrival.get(t.id) : 0]))
 }

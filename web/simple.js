@@ -298,7 +298,7 @@ $('play').addEventListener('click', () => ctx.transport.play().catch(error => lo
 $('stop').addEventListener('click', () => ctx.transport.stop())
 $('save').addEventListener('click', () => ctx.sessions.saveSession().catch(error => log(error.message, 'error')))
 // The whole piece as a WAV, rendered in the page faster than it plays; the status line says how far it is.
-$('export').addEventListener('click', () => ctx.bounce.exportWav().catch(error => log(error.message, 'error')))
+$('export').addEventListener('click', () => ctx.bounce.chooseWavExport().catch(error => log(error.message, 'error')))
 
 // ── voice ─────────────────────────────────────────────────────────────────────
 

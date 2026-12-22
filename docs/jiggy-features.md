@@ -207,8 +207,17 @@ starts on the simple page.
 
 ## Rendering
 
-- **Export** renders the mix to a WAV in the page, faster than it plays, without disturbing playback. The loop,
-  when it is on, is what is rendered.
+- **Export** renders the whole arrangement to a stereo WAV, including audio after an enabled playback loop.
+  The output runs from the start through the final bar and gives effects two more seconds to ring out.
+  Choose **Time selection** to export the loop range, or **Named region** to export a saved section of the arrangement.
+  The menu on a region also offers **Render region to WAV**. These exports end at the selected boundary.
+  The progress dialog draws the mix as it renders. Export runs offline and leaves the live transport alone.
+  **Cancel render** or Escape cancels an export or a track render without saving a partial result.
+  Jiggy asks plugins for their current state, so an asset replaced during the session can be rendered before saving.
+  The offline mix matched the live master sample for sample in Chromium with faded audio clips, a bus and a send.
+  A separate check matched on Pulse with MIDI notes, automated cutoff and automated master level.
+- A session with no clips that starts with an effect gets the same repeating test burst in Play and in offline renders.
+  Sessions with clips play their own material. Connecting a live audio input also suppresses the test burst.
 - **Stems** render every track that makes sound to its own WAV in one zip.
 - **Export MIDI** saves the notes of every unmuted MIDI clip as a Standard MIDI File (format 1, 480 ticks to the quarter): a conductor track with the tempo and time signature changes, then one track per project track that has notes, each on its own channel from 1 (10 is skipped, as General MIDI keeps it for drums). Audio clips, muted clips and mixing are not in it.
 - **Controller and pitch bend lanes** sit under the note roll: velocity bars for each note, or a lane for pitch bend, modulation, volume, pan, expression, sustain or any controller number. A clip holds the events as a step curve, plays them with its notes, and carries them through split, copy and MIDI import and export. Where a loop comes round, or playing starts part way in, each controller is set to what it held at that point, and a pitch bend wheel with nothing earlier to say goes back to rest.
@@ -225,7 +234,19 @@ starts on the simple page.
   (one undo). A project with no MIDI clips yet also takes the file's tempo and time signature changes; one that already has
   music keeps its own and only gains the notes, and the log says which. A file that counts time in frames, is cut short, or
   is not MIDI is refused with the reason and changes nothing. Files over 8 MB are not imported.
-- **Freeze** renders one track as heard to an audio clip on a new track and mutes the original, in one edit.
+- **Freeze track** puts the render on the same track, mutes its source clips and unloads its plugins.
+  **Unfreeze track** reloads the plugins and restores the source clips. Save and reopen a frozen session to pick up where you left off.
+- **Render in place** replaces the track's arrangement clips and plugins with the render in one undoable edit.
+  Freeze and Render in place keep the track fader, pan, output and audio sends active. Incoming bus audio and sends are
+  included in the render and muted at the destination so they are not heard twice. Unfreeze restores those feeds.
+  Mono stays mono, so the track panner handles it as before. If the audible material changes between mono and stereo
+  during a pre-fader render, Jiggy leaves the track alone and asks you to render those sections separately.
+  After Render in place, **Receive routed audio** in the track's routing lets you bring them back manually.
+  A track that sends MIDI or feeds another plugin directly cannot be replaced with a single audio clip.
+  An incoming plugin connection can be rendered where its source can keep feeding the rest of the graph.
+  Render in place also requires unlocked arrangement clips and no launcher clips on that track.
+- **Consolidate range** uses the enabled loop range to combine a track's unmuted audio clips into one clip.
+  Audio before and after the range stays in place. The track's plugins and channel settings still apply to the consolidated clip.
 - Rendering uses a second engine built from a snapshot of the session: the same plugins, scheduler, clips,
   envelopes and transport messages, with the audio context suspended each tick.
 

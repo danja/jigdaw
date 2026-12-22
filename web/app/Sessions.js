@@ -16,7 +16,6 @@ import { vocabulary } from '../../src/rdf/Vocabulary.js'
 import { openProject } from '../../src/ops/OpenProject.js'
 import { listPresets, fetchPreset } from '../../src/ui/Presets.js'
 import { encodeState } from '../../src/host/StateCodec.js'
-import { clipAudio } from '../../src/engine/Scheduler.js'
 import { createLoadProgress } from './LoadProgress.js'
 import { readZip } from '../../src/host/Zip.js'
 import { packSession, unpackSession } from '../../src/host/SessionArchive.js'
@@ -54,7 +53,7 @@ export function createSessions (ctx) {
     // so leaves whatever the session already holds, carried through unchanged.
     ctx.script?.captureInto(dispatcher.project, savedAt)
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt })
-    const held = media.heldUnderBase([...new Set(clipAudio(dispatcher.project).map(c => c.source))])
+    const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter(c => c.kind === 'audio').map(c => c.source))])
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,

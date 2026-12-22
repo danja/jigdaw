@@ -400,6 +400,8 @@ exists where there is one.
   one be committed. A scanner cannot tell an invented fixture from a live credential.
 - Do not run any `git` operations unless the user explicitly approves them.
 - Before creating a file, list the directory it is going into.
+- Choose the tool that fits the job. Use a patch tool for targeted edits and a format-aware tool
+  for structured data. Use Python when a script is the clearest way to do the work.
 - Run the program after any change to imports, wiring or startup. The test suite does not
   catch that class of failure.
 - When a tool that would make this easier or more certain appears unavailable, such as a

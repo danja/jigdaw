@@ -11,23 +11,7 @@ import { Metronome, countIn } from '../../src/engine/Metronome.js'
 import { createClickVoice } from './Click.js'
 import { createClipHold } from '../../src/ui/ClipHold.js'
 import { litBars } from '../../src/ui/MeterModel.js'
-
-/** A repeating impulse, so an effect has something to work on. */
-function makeSource (context) {
-  const length = Math.floor(context.sampleRate * 2)
-  const buffer = context.createBuffer(2, length, context.sampleRate)
-  for (let channel = 0; channel < 2; channel++) {
-    const data = buffer.getChannelData(channel)
-    for (let i = 0; i < length; i++) {
-      const phase = (i / context.sampleRate) % 1
-      data[i] = phase < 0.004 ? (Math.random() * 2 - 1) * Math.exp(-phase * 500) : 0
-    }
-  }
-  const node = context.createBufferSource()
-  node.buffer = buffer
-  node.loop = true
-  return node
-}
+import { startEffectAudition, stopEffectAudition } from '../../src/host/EffectAudition.js'
 
 /** Seconds between asking for the count-in and its first click. */
 const CLICK_LEAD = 0.1
@@ -110,18 +94,7 @@ export function createTransport (ctx) {
     }
     $('play').setAttribute('aria-pressed', 'true')
 
-    // Only run the impulse source if the chain starts with something that takes
-    // audio. An instrument or a MIDI generator makes its own signal, and
-    // feeding it impulses is noise, or nothing.
-    const first = d.project.nodes[0]
-    const startsWithEffect = first && (d.engineNode(first.id)?.profile.audioInputs ?? 0) > 0
-
-    if (startsWithEffect) {
-      source = makeSource(engine.context)
-      source.start()
-      const entry = d.engineNode(first.id)
-      if (entry) source.connect(entry.node, 0, 0)
-    }
+    source = startEffectAudition(d, engine.context, { when: heardAt, offset: from, enabled: engine.inputTrackIds().length === 0 })
 
     sendTransport()
     // The clips. Beat zero is heard at startedAt, and the scheduler sends each
@@ -185,7 +158,10 @@ export function createTransport (ctx) {
     for (const entry of engine.nodes()) engine.post(entry.id, { type: 'events', events: [{ frame: 0, bytes: Uint8Array.from([0xb0, 123, 0]) }] })
     const from = timing.secondsAtBeat(beat)
     playedFrom = from
-    startedAt = engine.context.currentTime - from
+    const now = engine.context.currentTime
+    startedAt = now - from
+    stopEffectAudition(source)
+    source = startEffectAudition(ctx.dispatcher, engine.context, { when: now, offset: from, enabled: engine.inputTrackIds().length === 0 })
     scheduler.start(startedAt, { from })
     scheduler.tick()
     metronome?.start(startedAt, { from })
@@ -206,7 +182,8 @@ export function createTransport (ctx) {
     cancelAnimationFrame(playheadFrame)
     ctx.arrangement.playhead(null)
     $('play').setAttribute('aria-pressed', 'false')
-    if (source) { try { source.stop() } catch { /* already stopped */ } source.disconnect(); source = null }
+    stopEffectAudition(source)
+    source = null
     const { engine } = ctx
     for (const entry of engine?.nodes() ?? []) {
       // All notes off, so nothing is left sounding.

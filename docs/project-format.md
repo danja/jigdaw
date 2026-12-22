@@ -127,6 +127,13 @@ silent whether or not it is soloed. Absent means unity, centre, heard.
 `jig:armed` says the track is armed to record and `jig:recordSource` (`"midi"` or `"audio"`) what it records. A writer
 puts them down only where they are set; absent means not armed, and the host chooses the source from what the track takes in.
 
+A frozen track may carry a single `jig:freezeState` string. Jiggy uses it to restore clips and plugins on Unfreeze.
+The rendered audio and muted source clips remain ordinary clips. A host that does not implement Unfreeze can still play the rendered audio.
+
+`jig:routedAudioMuted` suppresses audio arriving via track outputs and audio sends without removing those routes.
+Audio clips on the destination track still play. Absent means the routes are heard. `jig:renderLatencySeconds` gives
+the processing latency already in rendered audio, so the host can count it when aligning tracks. Absent means zero.
+
 Membership is stated on the node with `jig:onTrack`, not listed on the track, so that moving a
 node between tracks is one triple and nothing about it is an ordering.
 

@@ -487,24 +487,36 @@ export class Engine {
    * any other `onMessage` listener share the same port and a message meant
    * for one caller must not resolve another's promise.
    */
-  requestState (id, { timeoutMs = 2000 } = {}) {
+  async requestState (id, { timeoutMs = 2000, signal } = {}) {
+    signal?.throwIfAborted()
     const entry = this.get(id)
     const token = `${Date.now()}-${Math.random().toString(36).slice(2)}`
-    return new Promise(resolve => {
-      let settled = false
+    return new Promise((resolve, reject) => {
       const stop = this.onMessage(id, message => {
-        if (settled || message?.type !== 'state' || message.token !== token) return
-        settled = true
-        stop()
+        if (message?.type !== 'state' || message.token !== token) return
+        cleanUp()
         resolve(message.state ?? null)
       })
-      entry.node.port.postMessage({ type: 'stateRequest', token })
-      setTimeout(() => {
-        if (settled) return
-        settled = true
-        stop()
+      const abort = () => {
+        cleanUp()
+        reject(signal.reason)
+      }
+      const timer = setTimeout(() => {
+        cleanUp()
         resolve(null)
       }, timeoutMs)
+      function cleanUp () {
+        clearTimeout(timer)
+        stop()
+        signal?.removeEventListener('abort', abort)
+      }
+      signal?.addEventListener('abort', abort, { once: true })
+      try {
+        entry.node.port.postMessage({ type: 'stateRequest', token })
+      } catch (error) {
+        cleanUp()
+        reject(error)
+      }
     })
   }
 

@@ -149,18 +149,19 @@ export class ParameterOps {
    * foreign plugin, whose own adapter this does not reach into) and for a
    * plugin that never answers, which are both ordinary rather than errors.
    */
-  async getNodeState (nodeId) {
+  async getNodeState (nodeId, { signal } = {}) {
+    signal?.throwIfAborted()
     // A composite has no processor to ask, so the host assembles its state from its members (section 6).
     const composite = this.#host.composites.get(nodeId)
     if (composite && this.#host.engine) {
-      const state = await collectState(composite.entry.tree, path => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId, path))))
+      const state = await collectState(composite.entry.tree, path => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId, path)), { signal }))
       return state ?? null
     }
     const engineId = this.#host.nodeIds.get(nodeId)
     if (!engineId || !this.#host.engine) return null
     // A plugin that declares jig:stateless never answers: asking would only wait out the timeout.
     if (this.#host.engine.get(engineId)?.profile?.stateless) return null
-    return this.#host.engine.requestState(engineId)
+    return this.#host.engine.requestState(engineId, { signal })
   }
 
   /**

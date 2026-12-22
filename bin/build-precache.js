@@ -37,6 +37,7 @@ export function shellFiles () {
     web('host.json'),
     web('manifest.webmanifest'),
     ['vocabs/shapes.ttl', 'vocabs/shapes.ttl'],
+    ['src/engine/capture-processor.js', 'src/engine/capture-processor.js'],
     ...inDir('icons', f => f.endsWith('.png')),
     ...inDir('presets', f => f.endsWith('.ttl') || f === 'index.json'),
     ...inDir('loops', f => f === 'index.json')

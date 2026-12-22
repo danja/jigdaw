@@ -75,6 +75,11 @@
   .chooser h2 { font-size:1.1rem; margin:0 0 .5rem; }
   .render-progress canvas { display:block; width:100%; height:auto; background:var(--bg); color:var(--accent); }
   .render-progress button { min-height:44px; min-width:44px; }
+  .render-options label { display:flex; align-items:center; gap:.5rem; min-height:44px; }
+  .render-options .render-region { flex-wrap:wrap; margin-inline-start:1.5rem; }
+  .render-region select { min-width:0; max-width:100%; min-height:44px; }
+  .render-options button { min-height:44px; margin:4px; }
+
 
   .sound-scroll { max-height:50vh; overflow:auto; margin:.5rem 0 1rem; }
   .sound-scroll h3 { margin:12px 0 0; font-size:13px; font-weight:600; letter-spacing:.4px; color:var(--dim); }
@@ -991,7 +996,7 @@
   <div class="tgroup" id="group-file" role="group" aria-label="File">
       <button id="save" data-icon="save" title="Save this session as RDF">Save</button>
       <button id="open" data-icon="open" title="Open a saved session">Open</button>
-      <button id="export" data-icon="download" title="Render the mix to a WAV file (the loop, when the loop is on)">Export</button>
+      <button id="export" data-icon="download" title="Render the project mix to a WAV file" aria-haspopup="dialog">Export</button>
       <button id="export-midi" data-icon="midiExport" title="Save the notes of every MIDI clip to a Standard MIDI file, one track each">Export MIDI</button>
       <button id="import-midi" data-icon="midiImport" title="Add the parts of a Standard MIDI file as new tracks">Import MIDI</button>
       <input type="file" id="openfile" accept=".ttl,text/turtle,.zip,application/zip" class="visually-hidden">

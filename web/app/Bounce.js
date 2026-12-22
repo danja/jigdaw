@@ -1,15 +1,18 @@
 // web/app/Bounce.js
 //
 // Rendering the project to audio inside the page (src/engine/Bounce.js), and what that is used for:
-// Export WAV (the mix) and Freeze track (one track as heard, kept as an audio clip on a new track while the
-// original is muted, not removed). The render is an offline engine of its own, so playing is not disturbed
+// Export WAV and track rendering. The render is an offline engine of its own, so playing is not disturbed
 // and a long project takes less time than it lasts.
 import { PluginLoader } from '../../src/host/PluginLoader.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
+import { Transport } from '../../src/engine/Transport.js'
+import { barsOf } from '../../src/model/Bars.js'
+import { barBeat } from '../../src/ui/ClipText.js'
 import { encodeWav } from '../../src/host/Wav.js'
 import { writeZip } from '../../src/host/Zip.js'
-import { openRenderProgress } from './RenderProgress.js'
+import { captureRenderSnapshot, captureTrack, checkTrackReplacement, consolidateChanges, hasRoutedAudio, restoreTrack } from './TrackRender.js'
+import { chooseRenderRange, openRenderProgress } from './RenderProgress.js'
 
 // How long reverbs and delays are given to ring out past the end of what is rendered.
 const TAIL_SECONDS = 2
@@ -19,24 +22,27 @@ async function sha256hex (bytes) {
   return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
-export function createBounce (ctx, { download = defaultDownload, bounceFn = bounce } = {}) {
+export function createBounce (ctx, { download = defaultDownload, bounceFn = bounce, showProgress = openRenderProgress } = {}) {
   const { log } = ctx
   let busy = false
   let stemming = false
+  let editing = false
 
   /** The loop, when it is on, as the part of the project to render; otherwise null for the whole of it. */
-  function loopRange (project) {
+  function loopRange (project, { requireEnabled = true } = {}) {
     const t = project.transport
-    return t.loopEnabled && t.loopEnd > t.loopStart ? { fromBeat: t.loopStart, toBeat: t.loopEnd } : null
+    return (t.loopEnabled || !requireEnabled) && t.loopEnd > t.loopStart ? { fromBeat: t.loopStart, toBeat: t.loopEnd } : null
   }
 
   /** A buffer's samples from `seconds` on, in the shape the encoder reads. */
-  function from (buffer, seconds) {
+  function from (buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
     const start = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate))
+    const end = Math.min(buffer.length, Math.round(endSeconds * buffer.sampleRate))
     return {
       sampleRate: buffer.sampleRate,
-      length: buffer.length - start,
-      getChannelData: channel => buffer.getChannelData(channel).subarray(start)
+      numberOfChannels: buffer.numberOfChannels,
+      length: end - start,
+      getChannelData: channel => buffer.getChannelData(channel).subarray(start, end)
     }
   }
 
@@ -45,56 +51,139 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * render still starts at beat zero, so everything is in the state it would be in playing, and what comes
    * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept.
    */
-  async function render ({ onlyTrack = null, announce = true, range = null, directTrack = false, onWaveform = null } = {}) {
+  async function render ({ onlyTrack = null, announce = true, range = null, directTrack = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
     if (busy) throw new Error('a render is already running')
     busy = true
     try {
       const d = await ctx.runtime.ensureRunning()
+      signal?.throwIfAborted()
       const validator = await ctx.runtime.shapeValidator()
-      const timing = d.transport()
-      const seconds = range ? timing.secondsAtBeat(range.toBeat) + TAIL_SECONDS : bounceSeconds(d.project, timing, { tailSeconds: TAIL_SECONDS })
+      signal?.throwIfAborted()
+      const captured = snapshot ?? await captureRenderSnapshot(d, signal)
+      const sampleRate = ctx.engine.context.sampleRate
+      const timing = Transport.fromProject(captured, sampleRate)
+      const arrangement = { transport: captured.transport, arrangementClips: captured.clips.filter(c => c.scene === undefined) }
+      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : TAIL_SECONDS) : bounceSeconds(arrangement, timing, { tailSeconds: TAIL_SECONDS, includeLoop })
+      const captureRange = range && exactRange ? {
+        start: Math.round(timing.secondsAtBeat(range.fromBeat) * sampleRate),
+        end: Math.round(timing.secondsAtBeat(range.toBeat) * sampleRate)
+      } : null
+      if (captureRange && captureRange.end <= captureRange.start) throw new Error('The render range is shorter than one audio sample.')
       let said = -1
       if (announce) log(`rendering ${seconds.toFixed(1)} seconds`)
       const result = await bounceFn({
-        snapshot: d.project.snapshot(),
-        makeLoader: () => new PluginLoader({ directory: ctx.browser?.directory, parse: parseText, validator, capabilities: ctx.hostCapabilities }),
-        fetchBytes: iri => ctx.media.fetchBytes(iri),
+        snapshot: captured,
+        makeLoader: () => new PluginLoader({
+          directory: ctx.browser?.directory, parse: parseText, validator, capabilities: ctx.hostCapabilities,
+          fetch: (input, init) => fetch(input, { ...init, signal: signal ?? init?.signal })
+        }),
+        fetchBytes: iri => ctx.media.fetchBytes(iri, { signal }),
+        signal,
         hostConfig: ctx.hostConfig,
         seconds,
-        sampleRate: ctx.engine.context.sampleRate,
+        sampleRate,
         onlyTrack,
         directTrack,
+        preFader,
+        captureModuleUrl: preFader ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
+        captureRange,
         onWaveform,
+        audition: ctx.engine.inputTrackIds().length === 0,
         alignTracks: d.alignTracks ?? true,
         onProgress: ratio => {
           const percent = Math.floor(ratio * 10) * 10
           if (announce && percent !== said && percent > 0) { said = percent; log(`rendering ${percent}%`) }
         }
       })
+      signal?.throwIfAborted()
       for (const error of result.errors) log(`render: ${error}`, 'error')
       if (!range) return result
       const start = timing.secondsAtBeat(range.fromBeat)
-      return { ...result, buffer: from(result.buffer, start), seconds: result.seconds - start }
+      const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds
+      return { ...result, buffer: from(result.buffer, start, end), seconds: end - start }
     } finally {
       busy = false
     }
   }
 
-  const wavOf = buffer => encodeWav([buffer.getChannelData(0), buffer.getChannelData(1)], buffer.sampleRate)
+  const channelsOf = buffer => Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
+  const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options)
 
   const baseName = () => (ctx.dispatcher.project.label ?? 'jiggy').replace(/[^\w.-]+/g, '-')
 
-  /** The mix as a WAV file, handed to the person: the loop when the loop is on, otherwise the whole project. */
-  async function exportWav () {
+  /** Regions are numbered by timeline position, as they are above the ruler. */
+  function namedRegions (project) {
+    return [...project.regions]
+      .sort((a, b) => a.startBeat - b.startBeat || a.id.localeCompare(b.id))
+      .map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }))
+  }
+
+  /** Export the mix from beat zero by default, or keep an exact range. */
+  async function exportWav ({ scope = 'project', regionId } = {}) {
+    if (busy || stemming || editing) throw new Error('a render is already running')
+    if (!['project', 'loop', 'region'].includes(scope)) throw new Error('Choose the whole project, time selection, or a region.')
+    editing = true
+    let progress
+    const controller = new AbortController()
+    const { signal } = controller
+    try {
+      await ctx.runtime.ensureRunning()
+      const project = ctx.dispatcher.project
+      let range = null
+      let label = 'Whole project'
+      let suffix = ''
+      if (scope === 'loop') {
+        range = loopRange(project, { requireEnabled: false })
+        if (!range) throw new Error('Set a time selection to render it.')
+        label = 'Time selection'
+        suffix = '-loop'
+      } else if (scope === 'region') {
+        const region = namedRegions(project).find(r => r.id === regionId)
+        if (!region) throw new Error('That region is no longer available.')
+        range = { fromBeat: region.startBeat, toBeat: region.startBeat + region.lengthBeats }
+        label = region.name
+        const filename = label.replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '')
+        suffix = `-${filename || 'region'}`
+      }
+      const name = `${baseName()}${suffix}.wav`
+      progress = showProgress(ctx.document, label, 'Render WAV', {
+        cancel: () => controller.abort()
+      })
+      const { buffer, errors } = await render({
+        range, exactRange: Boolean(range), includeLoop: false, announce: false, onWaveform: progress.update, signal
+      })
+      if (errors.length) throw new Error(errors.join('. '))
+      const bytes = wavOf(buffer)
+      download(bytes, name, 'audio/wav')
+      const message = `Exported ${name}, ${(buffer.length / buffer.sampleRate).toFixed(1)} seconds, ${(bytes.byteLength / 1048576).toFixed(1)} MB`
+      progress.finish(message, buffer)
+      log(message, 'ok')
+      return { bytes, name }
+    } catch (error) {
+      if (signal.aborted) {
+        progress.finish('Render cancelled.')
+        return
+      }
+      progress?.finish(`Render failed. ${error.message}`)
+      throw error
+    } finally {
+      editing = false
+    }
+  }
+
+  /** The file button's choice. Skip the picker when only the whole project is available. */
+  async function chooseWavExport () {
+    if (busy || stemming || editing) throw new Error('a render is already running')
     await ctx.runtime.ensureRunning()
-    const range = loopRange(ctx.dispatcher.project)
-    if (range) log('the loop is on, so the loop is what is rendered')
-    const { buffer } = await render({ range })
-    const bytes = wavOf(buffer)
-    const name = `${baseName()}${range ? '-loop' : ''}.wav`
-    download(bytes, name, 'audio/wav')
-    log(`exported ${name}, ${(buffer.length / buffer.sampleRate).toFixed(1)} seconds, ${(bytes.byteLength / 1048576).toFixed(1)} MB`, 'ok')
-    return { bytes, name }
+    const project = ctx.dispatcher.project
+    const canLoop = Boolean(loopRange(project, { requireEnabled: false }))
+    const bars = barsOf(project.transport)
+    const regions = namedRegions(project).map(r => ({
+      id: r.id,
+      label: `${r.name} · ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
+    }))
+    const choice = canLoop || regions.length ? await chooseRenderRange(ctx.document, { canLoop, regions }) : { scope: 'project' }
+    if (choice) return exportWav(choice)
   }
 
   /**
@@ -102,7 +191,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * the master not applied, so the stems can be mixed again elsewhere. A track that is silent is left out.
    */
   async function exportStems () {
-    if (stemming || busy) throw new Error('a render is already running')
+    if (stemming || busy || editing) throw new Error('a render is already running')
     stemming = true
     try {
       const d = await ctx.runtime.ensureRunning()
@@ -110,11 +199,12 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       const makers = d.project.tracks.filter(track => d.project.nodes.some(n => n.track === track.id && (d.engineNode(n.id)?.profile?.audioOutputs ?? 0) > 0) ||
         d.project.clips.some(c => c.track === track.id && c.kind === 'audio'))
       if (makers.length === 0) throw new Error('no track makes sound, so there are no stems')
+      const snapshot = await captureRenderSnapshot(d)
       const entries = []
       for (const [index, track] of makers.entries()) {
         const label = ctx.rack.trackLabel(track, d.project.tracks.indexOf(track))
         log(`stem ${index + 1} of ${makers.length}: ${label}`)
-        const { buffer } = await render({ onlyTrack: track.id, announce: false, range })
+        const { buffer } = await render({ onlyTrack: track.id, announce: false, range, snapshot })
         const peak = Math.max(...[0, 1].map(c => buffer.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
         if (peak < 1e-5) { log(`${label} made no sound, so it is left out`); continue }
         entries.push({ name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`, bytes: wavOf(buffer) })
@@ -130,82 +220,152 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     }
   }
 
-  /**
-   * One track as heard, through its own chain and fader, as an audio clip on a new track from beat zero. The
-   * original is muted and kept, so Undo brings everything back and nothing is lost. The master is not baked in.
-   */
-  async function freezeTrack (trackId) {
-    const d = await ctx.runtime.ensureRunning()
-    const track = d.project.track(trackId)
-    if (!track) throw new Error(`no such track: ${trackId}`)
-    const label = ctx.rack.trackLabel(track, d.project.tracks.indexOf(track))
-    const { buffer, seconds } = await render({ onlyTrack: trackId })
-    const peak = Math.max(...[0, 1].map(c => buffer.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
-    if (peak < 1e-5) {
-      log(`${label} made no sound, so nothing was frozen`, 'error')
-      return null
-    }
-    const bytes = wavOf(buffer)
-    const iri = ctx.media.iriFor(await sha256hex(bytes), 'wav')
-    ctx.media.put(iri, bytes, 'audio/wav')
-    const frozen = d.project.nextId('track')
-    const lengthBeats = d.transport().beatAtSeconds(seconds)
-    const result = d.apply([
-      { op: 'addTrack', id: frozen, label: `${label} (frozen)` },
-      { op: 'addClip', track: frozen, kind: 'audio', startBeat: 0, lengthBeats, source: iri, offsetSeconds: 0 },
-      { op: 'setTrackChannel', track: trackId, muted: true }
-    ])
-    if (!result.ok) throw new Error(result.message)
-    log(`froze ${label} into "${label} (frozen)"; the original is muted, not removed. Undo brings it back`, 'ok')
-    return { frozen, iri, seconds }
-  }
-
-  async function renderTrack (trackId) {
+  async function renderTrack (trackId, mode = 'adjacent') {
     const project = ctx.dispatcher?.project
     const track = project?.track(trackId)
-    if (!track || busy || stemming) {
+    if (!track || busy || stemming || editing) {
       log(track ? 'A render is already running.' : 'The track is no longer available.', 'error')
       return
     }
 
     const label = ctx.rack.trackLabel(track, project.tracks.indexOf(track))
-    const progress = openRenderProgress(ctx.document, label)
+    editing = true
+    const action = { adjacent: 'Render to audio', replace: 'Render in place', freeze: 'Freeze track', consolidate: 'Consolidate range' }[mode]
+    const controller = new AbortController()
+    const { signal } = controller
+    const progress = showProgress(ctx.document, label, action, { cancel: () => controller.abort() })
     const revision = project.revision
     const timing = ctx.dispatcher.transport()
     try {
-      const { buffer, seconds, errors } = await render({
-        onlyTrack: trackId, directTrack: true, announce: false, onWaveform: progress.update
+      if (track.freezeState && mode !== 'adjacent') throw new Error('Unfreeze this track first.')
+      let snapshot
+      const clips = project.clips.filter(c => c.track === trackId)
+      const renderedClip = project.nextId('clip')
+      let archive
+      let range
+      let replacement = []
+      const sameTrack = mode === 'freeze' || mode === 'replace'
+      if (sameTrack) {
+        checkTrackReplacement(project, trackId)
+        if (mode === 'replace' && clips.some(c => c.locked || c.scene !== undefined)) {
+          throw new Error('Render in place requires unlocked arrangement clips. Move launcher clips first.')
+        }
+        snapshot = await captureRenderSnapshot(ctx.dispatcher, signal)
+        archive = captureTrack(snapshot, trackId, renderedClip)
+        replacement = [
+          ...archive.nodes.map(n => ({ op: 'removeNode', id: n.id })),
+          ...clips.flatMap(c => mode === 'replace' ? [{ op: 'removeClip', id: c.id }] :
+            c.muted ? [] : [{ op: 'setClip', id: c.id, muted: true }])
+        ]
+      } else if (mode === 'consolidate') {
+        range = loopRange(project)
+        if (!range) throw new Error('Set and enable a loop range to consolidate.')
+        const inside = clips.filter(c => c.kind === 'audio' && c.startBeat < range.toBeat && c.startBeat + c.lengthBeats > range.fromBeat)
+        if (!inside.some(c => !c.muted)) throw new Error('The range contains no unmuted audio clips.')
+        const heard = inside.filter(c => !c.muted)
+        replacement = consolidateChanges(project, heard, range, timing)
+        snapshot = {
+          ...project.snapshot(), tracks: [{ ...track, channel: { gain: 1, pan: 0, soloed: false, muted: false }, audioInput: null, midiInput: null, output: null }],
+          nodes: [], connections: [], sends: [], envelopes: [], clips: heard, master: { ...project.master, audioInput: null }
+        }
+      }
+      signal.throwIfAborted()
+      const { buffer, seconds, errors, trackLatencySeconds } = await render({
+        onlyTrack: trackId, directTrack: true, preFader: sameTrack || mode === 'consolidate', announce: false, onWaveform: progress.update,
+        snapshot, range, exactRange: Boolean(range), signal
       })
       if (errors.length) throw new Error(errors[0])
-      const bytes = wavOf(buffer)
+      if (sameTrack && !channelsOf(buffer).some(channel => channel.some(sample => Math.abs(sample) >= 1e-5))) {
+        throw new Error('The rendered track was silent.')
+      }
+      const bytes = wavOf(buffer, { float: mode !== 'adjacent' })
       const iri = ctx.media.iriFor(await sha256hex(bytes), 'wav')
+      signal.throwIfAborted()
       if (ctx.dispatcher.project !== project || project.revision !== revision) {
         throw new Error('The project changed during rendering. Render the track again to use the new version.')
       }
 
+      if (sameTrack) {
+        replacement.push({
+          op: 'setTrack', id: trackId,
+          routedAudioMuted: Boolean(track.routedAudioMuted) || hasRoutedAudio(project, trackId),
+          renderLatencySeconds: trackLatencySeconds,
+          ...(mode === 'freeze' ? { freezeState: JSON.stringify(archive) } : {})
+        })
+      }
+
       ctx.media.put(iri, bytes, 'audio/wav')
-      const id = project.nextId('track')
+      const adjacent = mode === 'adjacent'
+      const id = adjacent ? project.nextId('track') : trackId
       const renderedLabel = `${label} (audio)`
+      const startBeat = range?.fromBeat ?? 0
+      const lengthBeats = range ? range.toBeat - range.fromBeat : timing.beatAtSeconds(seconds)
       const result = ctx.dispatcher.apply([
-        { op: 'addTrack', id, label: renderedLabel, channel: { soloed: track.channel.soloed } },
-        { op: 'addClip', track: id, kind: 'audio', startBeat: 0, lengthBeats: timing.beatAtSeconds(seconds), source: iri, offsetSeconds: 0 },
-        { op: 'setTrackChannel', track: trackId, muted: true, soloed: false }
+        ...(adjacent ? [{ op: 'addTrack', id, label: renderedLabel, channel: { soloed: track.channel.soloed } }] : []),
+        { op: 'addClip', id: renderedClip, track: id, kind: 'audio', startBeat, lengthBeats, source: iri, offsetSeconds: 0, label: action },
+        ...replacement,
+        ...(adjacent ? [{ op: 'setTrackChannel', track: trackId, muted: true, soloed: false }] : [])
       ])
       if (!result.ok) throw new Error(result.message)
-      const order = project.orderedTracks
-      const after = order.findIndex(t => t.id === trackId) + 1
-      project.moveTrack(id, after - order.findIndex(t => t.id === id))
-      const { folder } = project.trackLayout(trackId)
-      if (folder) project.setTrackLayout(id, { folder })
-      progress.finish(`Added ${renderedLabel} below ${label} and muted the original.`, buffer)
+      if (adjacent) {
+        const order = project.orderedTracks
+        const after = order.findIndex(t => t.id === trackId) + 1
+        project.moveTrack(id, after - order.findIndex(t => t.id === id))
+        const { folder } = project.trackLayout(trackId)
+        if (folder) project.setTrackLayout(id, { folder })
+      }
+      progress.finish(adjacent ? `Added ${renderedLabel} below ${label} and muted the original.` : `${action} complete for ${label}.`, buffer)
+      return { trackId: id, iri, seconds }
     } catch (error) {
+      if (signal.aborted) {
+        progress.finish('Render cancelled.')
+        return
+      }
       const message = `Render failed. ${error.message}`
       log(message, 'error')
       progress.finish(message)
+    } finally {
+      editing = false
     }
   }
 
-  return { render, exportWav, exportStems, freezeTrack, renderTrack, get busy () { return busy || stemming } }
+  async function toggleFreeze (trackId) {
+    const track = ctx.dispatcher.project.track(trackId)
+    if (!track?.freezeState) return renderTrack(trackId, 'freeze')
+    if (busy || stemming || editing) return
+    editing = true
+    const progress = showProgress(ctx.document, ctx.rack.trackLabel(track, ctx.dispatcher.project.tracks.indexOf(track)), 'Unfreeze track')
+    try {
+      await restoreTrack(ctx.dispatcher, track)
+      progress.finish('Restored the original clips and plugins.')
+    } catch (error) {
+      progress.finish(`Unfreeze failed. ${error.message}`)
+    } finally {
+      editing = false
+    }
+  }
+
+  function trackActions (trackId) {
+    const project = ctx.dispatcher.project
+    const track = project.track(trackId)
+    if (!track) return []
+    const actions = [{ label: 'Render to audio', run: () => renderTrack(trackId) }]
+    if (track.freezeState) return [...actions, { label: 'Unfreeze track', run: () => toggleFreeze(trackId) }]
+    const clips = project.clips.filter(c => c.track === trackId)
+    const range = loopRange(project)
+    if (range && clips.some(c => c.kind === 'audio' && !c.muted &&
+        c.startBeat < range.toBeat && c.startBeat + c.lengthBeats > range.fromBeat)) {
+      actions.push({ label: 'Consolidate range', run: () => renderTrack(trackId, 'consolidate') })
+    }
+    try { checkTrackReplacement(project, trackId) } catch { return actions }
+    actions.push({ label: 'Freeze track', run: () => toggleFreeze(trackId) })
+    if (!clips.some(c => c.locked || c.scene !== undefined)) {
+      actions.push({ label: 'Render in place', run: () => renderTrack(trackId, 'replace') })
+    }
+    return actions
+  }
+
+  return { render, exportWav, chooseWavExport, exportStems, toggleFreeze, renderTrack, trackActions, get busy () { return busy || stemming || editing } }
 }
 
 /** Hand bytes to the person as a file, the way a link with a download name does. */

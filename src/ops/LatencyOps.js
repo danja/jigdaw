@@ -7,7 +7,7 @@
 //
 //   engine, project, composites     the running engine or null, the model, and the composites by node id (read each time)
 //   engineIdOf(flatId), compile(), emit(event)
-import { trackDelays } from './TrackAlignment.js'
+import { trackArrivals, trackDelays } from './TrackAlignment.js'
 
 export class LatencyOps {
   #host
@@ -56,13 +56,20 @@ export class LatencyOps {
     }))
   }
 
+  trackArrivalFrames (trackId) {
+    const compiled = this.#host.compile()
+    if (!compiled.ok) throw new Error(compiled.errors[0].message)
+    return trackArrivals(this.#host.project.tracks, this.#trackFrames(compiled)).get(trackId)
+  }
+
   #trackFrames (compiled) {
     return new Map(this.#host.project.tracks.map(track => [
       track.id,
       this.#host.project.nodes
         .filter(n => n.track === track.id)
         .flatMap(n => this.#flatIdsOf(n.id))
-        .reduce((most, id) => Math.max(most, (compiled.arrival.get(id) ?? 0) + this.latencyOf(id)), 0)
+        .reduce((most, id) => Math.max(most, (compiled.arrival.get(id) ?? 0) + this.latencyOf(id)), 0) +
+        (track.renderLatencySeconds && this.#host.engine ? Math.round(track.renderLatencySeconds * this.#host.engine.context.sampleRate) : 0)
     ]))
   }
 

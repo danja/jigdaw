@@ -185,7 +185,7 @@ $('signature').addEventListener('change', async () => {
   transport.setSignature($('signature').value)
 })
 applyIcons(document)
-$('export').addEventListener('click', () => ctx.bounce.exportWav().catch(error => log(error.message, 'error')))
+$('export').addEventListener('click', () => ctx.bounce.chooseWavExport().catch(error => log(error.message, 'error')))
 $('export-stems').addEventListener('click', () => ctx.bounce.exportStems().catch(error => log(error.message, 'error')))
 ctx.midiExport = createMidiExport(ctx)
 $('export-midi').addEventListener('click', () => { try { ctx.midiExport.exportMidi() } catch (error) { log(error.message, 'error') } })

@@ -67,7 +67,7 @@ export function clipChange (c) {
  */
 export function changesFor (snapshot) {
   return [
-    ...snapshot.tracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel })),
+    ...snapshot.tracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })),
     ...snapshot.nodes.map(n => ({
       op: 'addNode', id: n.id, pluginIri: n.pluginIri, label: n.label, track: n.track, settings: n.settings, state: n.state, bypassed: n.bypassed
     })),
