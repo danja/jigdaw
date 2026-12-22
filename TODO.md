@@ -21,24 +21,12 @@ repeated here.
 1. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
    region are available in WAV export.
 2. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
-3. **Separate the Jig specification from Jiggy** (high priority, from INBOX 2026-12-21). The repo currently holds both the
-   normative format (docs, vocabs, examples, shapes, validators) and Jiggy plus the worked plugins and host code. Decide the
-   split shape (see Decisions), then do the mechanical split: keep git history where it matters, keep CI and deploy paths
-   working, and update cross-repo links and package paths. Until the split, avoid adding Jiggy-only coupling to the spec
-   documents or vocabulary packages.
+3. **Finish the [repository split](docs/repo-split.md).** The repository names and ownership are settled. Establish
+   the spec build and mirrors before switching consumers and removing the migration copies from Jiggy.
 
 ## Decisions for the maintainer
 
 Each of these is blocked on a choice, not on work.
-
-- [ ] **Repo split shape (high priority, 2026-12-21).** "Jig" is the specification; "Jiggy" is the browser host. Two plausible routes:
-      (A) rename this repo to `jiggy` (or keep as `jigdaw` for history) and create a new `jig`/`jig-spec` repo containing `docs/`,
-      `vocabs/`, `examples/`, `src/rdf/`, `src/validate/`, validation/bin scripts and the spec tests; Jiggy would depend on it as a
-      package or git dependency. (B) rename this repo to `jig`/`jig-spec` and create a new `jiggy` repo for the host, plugins and web
-      app, which pulls the spec in. A favours keeping the larger working tree (host, plugins, web, native, tests) in place and extracting
-      the smaller spec surface; B favours making the spec the named, stable artefact at this repo's URL. Either way: decide the canonical
-      names, what happens to the GitHub Pages/docs URL and package name, how worked plugins are owned (`jig-essentials` already exists as a
-      separate repo), and how `plugin-universe`/`transmission` cross-links move. Do not run git renames/removals before the choice is made.
 
 - [ ] **A latency that is part frames and part time.** JigLimit's is 44 fixed frames (clipper and true-peak detector)
       plus its lookahead in milliseconds, so neither `jig:latencyFrames 140` nor `jig:latencySeconds` is right at every rate
@@ -581,15 +569,12 @@ plugins are IRIs" premise.
 
 ## Docs and cross-links
 
-- [ ] **Mirror spec/Jiggy/jig-essentials to strandz.it and script the deploys (2026-12-21).** Jiggy is already served at
-      `strandz.it/jigdaw/` and jig-essentials at `strandz.it/jig-essentials/`. The spec is published to GitHub Pages by
-      `.github/workflows/docs.yml` but has no strandz.it mirror. Add helper scripts (in `deploy/` or `bin/`) that publish the built
-      spec docs site to strandz.it, redeploy Jiggy, and redeploy jig-essentials from their release/build outputs, with the same
-      safety shape as existing deploy scripts (staged copy, checksum/curl check, explicit install step, no secrets committed).
-      Document the target paths and nginx locations; keep the existing GitHub Pages workflow as the canonical spec publish unless the
-      maintainer chooses otherwise.
+- [ ] **Activate the strandz.it mirrors.** The spec release and nginx snippet are staged on hyperdata.
+      `/jiggy/` shares the current Jiggy upstream, `/jigdaw/` keeps serving existing app and plugin URLs,
+      and `/jig-essentials/` already serves the collection. Activation needs interactive sudo (see HUMANS.md).
+      Follow the [mirror runbook](docs/deployment.md) with public HTTP checks and a browser plugin load.
 - [ ] **Cross-link the JigDAW pages, Jiggy and `~/github/plugin-universe`.** Plugin-universe's own pages should link back to
-      the spec and to Jiggy at strandz.it/jigdaw (a change in that repository, made and checked there). Nothing checks that an
+      the spec and to Jiggy at strandz.it/jiggy/ (a change in that repository, made and checked there). Nothing checks that an
       external link resolves, so a moved page still passes. A check needs network access, which the offline-first test rule
       argues against, so a scheduled check is the likelier shape.
 

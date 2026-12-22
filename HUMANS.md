@@ -5,6 +5,11 @@ Actions only you can take. Everything else is in [AGENTS.md](AGENTS.md) and
 
 Ordered by what blocks most.
 
+## Activate the Jig and Jiggy mirrors on strandz.it
+
+Run `ssh -t hyperdata 'sudo bash ~/jig-mirrors.yVg5cKwr/install-mirrors.sh ~/jig-mirrors.yVg5cKwr'`.
+The spec release and nginx snippet are staged. The host requires an interactive sudo password.
+
 ## Publish the FX chain editor on strandz.it
 
 Run `ssh -t hyperdata 'cd ~/jiggy-fx-IRNR7iDR && sudo bash install-fx.sh'`.

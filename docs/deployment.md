@@ -4,6 +4,43 @@
 systemd on port 6011, loopback only, behind nginx. This document was written before any of
 that existed and said "planned, nothing is deployed yet" for some time after it was.
 
+## Strandz.it mirrors
+
+The specification is a static build from the adjacent `jig-spec` checkout. Jiggy's
+`/jiggy/` route uses the existing Jiggy service and the same nginx rules as `/jigdaw/`.
+Jig Essentials is published separately at `/jig-essentials/` using the runbook in its checkout.
+
+Build and stage the specification and route configuration from the Jiggy checkout.
+
+```sh
+npm --prefix ../jig-spec ci
+npm --prefix ../jig-spec run build:docs
+stage=$(mktemp -d /tmp/jig-mirrors.XXXXXXXX)
+cp -R ../jig-spec/docs-site "$stage/"
+cp deploy/nginx/jig-mirrors.conf deploy/install-mirrors.sh "$stage/"
+(
+    cd "$stage"
+    find docs-site -type f -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+    sha256sum jig-mirrors.conf install-mirrors.sh >> SHA256SUMS
+)
+release=${stage##*/}
+rsync -a "$stage/" "hyperdata:$release/"
+ssh -t hyperdata "sudo bash './$release/install-mirrors.sh' './$release'"
+```
+
+The installer verifies checksums, creates a release in `/var/www/jig-spec-releases/`,
+checks nginx, and points `/var/www/jig-spec` at the new release. It prints the previous release
+and configuration backup for use if a public check fails.
+
+After activation, check the contract page, the app service worker, and the plugin's Turtle response.
+
+```sh
+curl -fsS -o /dev/null https://strandz.it/jig-spec/host-plugin-contract.html
+curl -fsS -o /dev/null https://strandz.it/jiggy/sw.js
+curl -fsS -H 'Accept: text/turtle' https://strandz.it/jiggy/plugins/pulse/
+curl -fsS -o /dev/null https://strandz.it/jig-essentials/
+```
+
 ## Redeploying
 
 Two commands, and which one you need depends on what changed.

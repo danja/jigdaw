@@ -1,24 +1,16 @@
-# JigDAW
+# Jiggy
 
-JigDAW is a web-native plugin format. A Jig is a plugin conforming to it. Everything runs in the browser, everything is
-identified by a dereferenceable IRI, and the signal processing is usually WebAssembly:
-`jig:module` is optional, for a plugin simple enough that its AudioWorklet processor is
-plain JavaScript.
+Jiggy is the browser DAW that hosts Jigs. [jig-spec](https://github.com/danja/jig-spec) owns the
+format and its normative documents. [jig-essentials](https://github.com/danja/jig-essentials)
+owns the essential plugin collection. See [the repository split](docs/repo-split.md) for the
+migration order.
 
-The specification is complete and normative, and **Jiggy**, a browser host, implements it: 39
-worked plugins, undo and redo, a catalogue search, a WebMCP surface, sessions that save and
-reopen as RDF. A second host, a native VST3/CLAP/LV2 adapter, implements it independently. Read
-[docs/architecture.md](docs/architecture.md) for the shape of the thing, then
-[docs/host-plugin-contract.md](docs/host-plugin-contract.md), which is normative and which
-the rest hang off, before making structural changes.
+Read [docs/architecture.md](docs/architecture.md) and the
+[host and plugin contract](https://github.com/danja/jig-spec/blob/main/docs/host-plugin-contract.md)
+before making structural changes. The contract, messaging, latency and project format documents
+govern host behaviour. During the migration, the local `docs/` and `vocabs/` copies still
+feed Jiggy's builds and tests.
 
-The normative documents are the contract,
-[docs/messaging.md](docs/messaging.md) for the wire format between host, processor and user
-interface, [docs/latency.md](docs/latency.md) for compensation and feedback, and
-[docs/project-format.md](docs/project-format.md) for the session graph.
-[docs/plugin-profiles.md](docs/plugin-profiles.md), [docs/svg-skins.md](docs/svg-skins.md) and
-[docs/webmcp.md](docs/webmcp.md) describe the profile format, a plugin interface as data (a skin)
-and the agent tool surface.
 [README.agents.md](README.agents.md) is the entry point written for an agent outside this
 repository, so keep it true when the contract or the commands change.
 

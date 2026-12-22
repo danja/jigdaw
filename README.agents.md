@@ -6,11 +6,10 @@ plugin simple enough that its AudioWorklet processor is plain JavaScript. A digi
 workstation in the browser is the reference host: it exists to hold the format up rather than
 the other way round.
 
-This file is the entry point for an agent writing a plugin or a host, and for linked data discovery. The specification is complete and
-normative, and two independent hosts implement it, one in the browser and one as a native
-VST3, CLAP and LV2. 39 worked plugins are in `plugins/`. The rendered specification is at
-[danja.github.io/jigdaw](https://danja.github.io/jigdaw/); the markdown in `docs/` is
-authoritative.
+This file describes the tools and fixtures available in the Jiggy checkout. The specification
+lives in [jig-spec](https://github.com/danja/jig-spec), and [Jig Essentials](https://github.com/danja/jig-essentials)
+owns the essential plugin collection. Jiggy still carries local examples and validation tools
+while their consumers migrate.
 
 ## Which task are you doing
 
