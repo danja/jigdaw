@@ -66,6 +66,8 @@ import { createTogether } from './app/Together.js'
 import { createPaletteOpener } from './app/Palette.js'
 import { createVersions } from './app/Versions.js'
 import { createChains } from '../src/host/Chains.js'
+import { createPluginPresets } from '../src/host/PluginPresets.js'
+import { createPresetBars } from './app/PluginPresets.js'
 
 const $ = id => document.getElementById(id)
 
@@ -124,6 +126,8 @@ ctx.sessions = createSessions(ctx)
 ctx.history = createHistory(ctx)
 ctx.versions = createVersions(ctx)
 ctx.chains = createChains({ iri: new URL('chains/', document.baseURI).href })
+ctx.presets = createPluginPresets()
+ctx.presetBars = createPresetBars(ctx)
 ctx.projectInfo = createProjectInfo(ctx)
 ctx.templates = createTemplatesPanel(ctx)
 ctx.agent = createAgent(ctx)

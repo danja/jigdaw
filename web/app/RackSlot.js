@@ -81,6 +81,7 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     let panel = cache.get(node.id)
     // A panel drawn before its skin arrived is drawn again with it. Asking also starts the fetch.
     const skinReady = ctx.skins.ready(profile)
+    const bar = panel?.bar ?? ctx.presetBars.create(node.id, scope)
     if (panel && panel.skinned !== skinReady) panel = null
     if (!panel) {
       const skin = skinReady ? ctx.skins.prepare(profile, scope) : null
@@ -100,6 +101,7 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
           if (!pressed.ok) log(`${node.id}.${symbol}: ${pressed.message}`, 'error')
         }
       })
+      panel.bar = bar
       cache.set(node.id, panel)
       showAssetText(panel, profile, dispatcher, node.id)
     }
@@ -118,6 +120,7 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     for (const port of profile.ports ?? []) {
       if (!node.settings.has(port.symbol)) panel.update(port.symbol, port.defaultValue)
     }
+    ctx.presetBars.show(panel.bar)
     // The generated panel brings its own heading, which the slot already has.
     panel.element.querySelector('h3')?.remove()
     return panel
@@ -365,6 +368,8 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
       return
     }
     const panel = panelFor(node, profile, panels)
+    // Outside the generated controls, since a preset is as much for a plugin that has an editor.
+    element.append(panel.bar.element)
     if (hasEditor) {
       // A details element is a button and a state to assistive technology and to the keyboard without any code of ours.
       const details = document.createElement('details')

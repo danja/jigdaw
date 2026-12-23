@@ -495,8 +495,10 @@ the page, it is research, not committed.
 ### Phase D. Plugin and effect workflows
 
 - [ ] **Safe mode.** An open-with-FX-bypassed recovery path.
-- [ ] **Plugin presets and A/B compare.** Named parameter sets per plugin IRI, saved beside the session, with A/B slots that
-      swap without a revision.
+- [ ] **Plugin presets and A/B compare: what is left.** Built 2026-12-23 (`src/ops/PluginSettings.js`, `src/host/PluginPresets.js`,
+      `web/app/PluginPresets.js`, the `preset_` tools and `plugin_compare`, `npm run check:plugin-presets`). Presets are kept in the browser by plugin IRI, not in the
+      session. A swap between A and B is a revision, since what is heard and saved has changed, but to and fro is at most one undo step. Not built: presets a plugin's
+      author ships in its profile (LV2 has `pset:Preset` for this), saving one to a file, with kept chains, and A and B on the simple page.
 - [ ] **Kept chains: what is left.** Built 2026-12-23 (`src/ops/TrackChain.js`, `src/host/Chains.js`, `web/app/Chains.js`, the `chain_` tools,
       `npm run check:chains`): a track's plugins kept in the browser as a one-track project, and used on any track. Not built: saving one to a file and
       reading one from a file, for another browser or another person; automation in a chain; foreign plugins, which a chain refuses to load as copying a track does.

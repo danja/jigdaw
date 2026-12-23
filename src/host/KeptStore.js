@@ -1,10 +1,12 @@
 // src/host/KeptStore.js
 //
-// Things a person keeps in this browser under a name: templates (Templates.js) and plugin chains (Chains.js). In IndexedDB, because either
-// can hold audio. What is kept stays until it is removed.
+// Things a person keeps in this browser under a name: templates (Templates.js), plugin chains (Chains.js) and plugin presets (PluginPresets.js).
+// In IndexedDB, because any of them can hold audio. What is kept stays until it is removed.
 //
 // Layout: one record for each under `t:<name>`, and one `index` record listing the names, when each was saved and what the list says about
 // it, so listing never reads the audio. Both are written in one transaction, so the index never names something that is not there.
+//
+// `of` is what a thing is kept for, where the same name can be had by two: a preset is kept for a plugin, by its IRI. It is then in the key.
 const INDEX = 'index'
 export const NAME_LIMIT = 60
 
@@ -51,10 +53,13 @@ export function createKeptStore ({ database, store: storeName, what, indexedDB =
     } finally { db.close() }
   }
 
+  const keyOf = (name, of) => (of === null ? `t:${name}` : `t:${of} ${name}`)
+  // Kept before `of` there was, an entry has none.
+  const isThis = (entry, name, of) => entry.name === name && (entry.of ?? null) === of
   const readIndex = async store => (await asPromise(store.get(INDEX))) ?? []
 
   return {
-    /** Everything kept, by name: `[{ name, savedAt, ...about }]`. */
+    /** Everything kept, by name: `[{ name, savedAt, ...about }]`, and `of` where it is for something. */
     list () {
       return within('readonly', async store => [...(await readIndex(store))].sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)))
     },
@@ -63,30 +68,30 @@ export function createKeptStore ({ database, store: storeName, what, indexedDB =
      * Keep `record` under a name, with `about` in the list beside it. Replaces what has that name, unless `replace` is false: then nothing
      * is written and null comes back. Otherwise the name as kept.
      */
-    async save (name, record, { about = {}, replace = true } = {}) {
+    async save (name, record, { about = {}, replace = true, of = null } = {}) {
       const key = keptName(name, what)
       const savedAt = now()
       return within('readwrite', async store => {
         const index = await readIndex(store)
-        if (!replace && index.some(entry => entry.name === key)) return null
-        await asPromise(store.put({ ...record, savedAt }, `t:${key}`))
-        await asPromise(store.put([...index.filter(entry => entry.name !== key), { ...about, name: key, savedAt }], INDEX))
+        if (!replace && index.some(entry => isThis(entry, key, of))) return null
+        await asPromise(store.put({ ...record, savedAt }, keyOf(key, of)))
+        await asPromise(store.put([...index.filter(entry => !isThis(entry, key, of)), { ...about, name: key, savedAt, ...(of === null ? {} : { of }) }], INDEX))
         return key
       })
     },
 
     /** The record kept under a name, or null when there is none. */
-    get (name) {
+    get (name, { of = null } = {}) {
       const key = keptName(name, what)
-      return within('readonly', async store => (await asPromise(store.get(`t:${key}`))) ?? null)
+      return within('readonly', async store => (await asPromise(store.get(keyOf(key, of)))) ?? null)
     },
 
     /** Forget one. Removing one that is not there is not an error. */
-    remove (name) {
+    remove (name, { of = null } = {}) {
       const key = keptName(name, what)
       return within('readwrite', async store => {
-        const index = (await readIndex(store)).filter(entry => entry.name !== key)
-        await asPromise(store.delete(`t:${key}`))
+        const index = (await readIndex(store)).filter(entry => !isThis(entry, key, of))
+        await asPromise(store.delete(keyOf(key, of)))
         await asPromise(store.put(index, INDEX))
       })
     }

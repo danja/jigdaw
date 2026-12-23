@@ -317,7 +317,11 @@ starts on the simple page.
   is there, instead of it, or as a new track. A chain of effects used instead leaves the instrument. In the FX window, in Add a track (Your chains, with
   Hear), in Find an action, and in the agents' `chain_` tools. They stay in the browser, not in the session. A kept chain is a project file with one track, not a
   format of its own (`src/ops/TrackChain.js`, `src/host/Chains.js`).
-- **89 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **Presets, and A and B.** Keep what a plugin is set to under a name, and put it on any instance of that plugin in any session. Beside them, A and B
+  hold two settings of one plugin to go between while it plays, and going to and fro leaves at most one undo step. Both are above a plugin's controls
+  wherever those are in the studio, and in the agents' `preset_` tools and `plugin_compare`, so an agent can put its idea on B and leave the choice to a
+  person. Presets stay in the browser; A and B last while the session is open (`src/host/PluginPresets.js`, `src/ops/PluginSettings.js`).
+- **93 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

@@ -1051,6 +1051,19 @@
   .fx-editor .fx-add { min-height:44px; }
   .fx-editor .fx-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; }
   .fx-editor :is(.fx-search,.fx-kind) { font-size:1rem; }
+  /* A plugin's presets, and A and B. The side that is on is underlined as well as filled. */
+  .preset-bar, .preset-form, .preset-compare { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; }
+  .preset-bar { margin:0 0 .75rem; }
+  .slot > .preset-bar { margin-top:.6rem; }
+  .preset-form, .preset-bar select { flex:1 1 11rem; min-width:0; }
+  .preset-form input { flex:1 1 9rem; min-width:0; }
+  .preset-bar :is(select, input, button) { min-height:44px; padding:.4rem .7rem; font:inherit; color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .preset-bar :is(select, input) { font-size:1rem; background:var(--field); }
+  .preset-bar button { font-size:13px; background:var(--control); cursor:pointer; }
+  .preset-bar select { max-width:20rem; }
+  .preset-compare button[aria-pressed] { min-width:44px; font-weight:600; }
+  .preset-compare button[aria-pressed=true] { background:var(--accent); border-color:var(--accent); color:#fff; text-decoration:underline; text-underline-offset:3px; }
+  .preset-status { flex-basis:100%; margin:0; color:var(--dim); font-size:13px; }
   .fx-kept { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); }
   .fx-kept h3 { margin-bottom:.25rem; }
   .fx-kept .note { margin:0 0 .6rem; }

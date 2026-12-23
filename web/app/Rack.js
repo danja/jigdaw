@@ -440,10 +440,16 @@ export function createRack (ctx) {
     forgetNode,
     /** Drop every cache, for reopening a session over whatever was there before. */
     reset () { panels.clear(); dockPanels.clear(); loadTarget = null },
-    /** The control panel of a node for the dock, a second one beside the Plugins tab's own; null where the plugin has no profile. */
+    /** The presets and the control panel of a node for the dock, a second one beside the Plugins tab's own; null where the plugin has no profile. */
     panelFor (node, cache = dockPanels, scope = `dock-panel-${node.id}`) {
       const profile = ctx.dispatcher.engineNode(node.id)?.profile
-      return profile ? slots.panelFor(node, profile, cache, scope).element : null
+      if (!profile) return null
+      const panel = slots.panelFor(node, profile, cache, scope)
+      if (!panel.whole) {
+        panel.whole = document.createElement('div')
+        panel.whole.append(panel.bar.element, panel.element)
+      }
+      return panel.whole
     },
     /** The track the Load onto menu names, or null for a new one. */
     targetTrack () { return $('target').value === NEW_TRACK ? null : $('target').value },

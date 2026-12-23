@@ -15,6 +15,14 @@ by pressing JigLoop's Play a hundred times in Chrome. Prevention: a press starts
 both ends clear of one, and contract 5.6 says so. Try anything timed against the audio clock some hundreds of times in a browser, since once is not
 evidence.
 
+## Undoing "go to a version" unplugged a plugin (found 2026-12-23)
+
+A plugin that holds something for itself, such as a sample, is taken out and loaded again to be given it back. Undo works out what the project should be a second time after that,
+from the project as it then is, and by then the plugin's joins, its automation and the track's note input had gone with it, so they were taken for somebody's later edit and left out.
+Going to the version was right, since that goes to a whole snapshot; only taking it back was wrong. The test for it used a plugin with nothing joined to it. Found by reading the
+code before building presets on it, and shown by a test before it was mended (`UndoHistory.bring` puts back what its own unloading took). Prevention: a test that a thing survives
+being taken out and put back has something attached to it.
+
 ## An agent's effects were not connected to anything (found 2026-12-23)
 
 `plugin_load` with a `track` put the plugin on the track and joined it to nothing. The page joined it, in `web/app/Loading.js`, after the shared load: a

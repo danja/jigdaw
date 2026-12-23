@@ -1290,6 +1290,35 @@ describe('audio files that could not be had', () => {
   })
 })
 
+describe('plugin presets and comparing', () => {
+  const made = presets => {
+    const dispatcher = new OpDispatcher()
+    dispatcher.apply([{ op: 'addTrack', id: 't' }, { op: 'addNode', id: 'n', track: 't', pluginIri: 'https://x.test/p/', label: 'P' }])
+    const tools = createTools({ dispatcher, presets, by: 'bass' })
+    return { dispatcher, call: (name, args) => tools.find(t => t.name === name).handler(args) }
+  }
+  it('are listed for the plugin a node is, kept in the name of the agent, and used', async () => {
+    const asked = []
+    const { dispatcher, call } = made({
+      list: async plugin => { asked.push(['list', plugin]); return [{ name: 'Warm', plugin, settings: { a: 1 }, by: null }] },
+      keep: async (d, id, options) => { asked.push(['keep', d === dispatcher, id, options]); return { ok: true, name: options.name } },
+      use: async (d, id, name) => { asked.push(['use', d === dispatcher, id, name]); return { ok: true, changed: ['a'], notes: [] } }
+    })
+    expect(await call('preset_list', { nodeId: 'n' })).toMatchObject({ ok: true, plugin: 'https://x.test/p/', presets: [{ name: 'Warm', settings: { a: 1 }, by: null }] })
+    expect(await call('preset_keep', { nodeId: 'n', name: 'Mine' })).toMatchObject({ ok: true, name: 'Mine' })
+    expect(await call('preset_use', { nodeId: 'n', name: 'Warm' })).toMatchObject({ ok: true, changed: ['a'] })
+    expect(asked).toEqual([['list', 'https://x.test/p/'], ['keep', true, 'n', { name: 'Mine', by: 'bass' }], ['use', true, 'n', 'Warm']])
+  })
+  it('say why not', async () => {
+    const { call } = made({ list: async () => [], use: async () => ({ ok: false, kind: 'claimed', message: 'Keys is claimed by keys' }) })
+    expect(await call('preset_use', { nodeId: 'n', name: 'X' })).toMatchObject({ ok: false, kind: 'claimed', error: 'Keys is claimed by keys' })
+    expect((await call('preset_list', { nodeId: 'zz' })).error).toBe('no such node: zz')
+    expect((await call('preset_keep', { nodeId: 'n' })).error).toBe('a preset needs a name')
+    expect((await call('plugin_compare', { nodeId: 'n' })).error).toBe('P is not loaded, so it cannot be set')
+    for (const name of ['preset_list', 'preset_keep', 'preset_use']) expect((await made(null).call(name, { nodeId: 'n', name: 'X' })).error).toBe('this host keeps no plugin presets')
+  })
+})
+
 describe('kept chains', () => {
   const made = chains => {
     const dispatcher = new OpDispatcher()

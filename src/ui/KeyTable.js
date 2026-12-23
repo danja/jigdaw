@@ -111,6 +111,7 @@ export const KEY_ROWS = Object.freeze([
 // Files that handle keydown and whose keys are not in the table above. Each is a reason or a promise, so a new file
 // with a keydown handler cannot appear without a decision (tests/ui/KeyTable.test.js walks src/ and web/).
 export const UNLISTED_KEY_FILES = Object.freeze({
+  'web/app/PluginPresets.js': 'Escape gives up naming a preset, as in any field that opens for a name',
   'src/ui/Tabs.js': 'the tabs pattern: arrows, Home and End, as in the WAI-ARIA authoring practices',
   'web/jigeq-abc.js': 'the tabs pattern on the JigEQ A/B/C comparison page: arrows, Home and End',
   'src/ui/LaneResize.js': 'Escape cancels a lane drag; no other key is read',

@@ -26,6 +26,7 @@ import { revisionTools } from './tools/revisionTools.js'
 import { sharedTools } from './tools/sharedTools.js'
 import { versionTools } from './tools/versionTools.js'
 import { chainTools } from './tools/chainTools.js'
+import { presetTools } from './tools/presetTools.js'
 
 /**
  * Build the tool list.
@@ -38,7 +39,7 @@ import { chainTools } from './tools/chainTools.js'
  * `by` is the name of the agent these tools are for, and null for the person's own console and scripts. Its edits are signed
  * by the dispatcher it is handed (src/ops/Attribution.js); the name is needed here for what is not an edit.
  */
-export function createTools ({ dispatcher, projectFiles = null, comparison = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+export function createTools ({ dispatcher, projectFiles = null, comparison = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error('the tool surface needs a dispatcher')
 
   const revisions = revisionTools(dispatcher, shared)
@@ -50,6 +51,7 @@ export function createTools ({ dispatcher, projectFiles = null, comparison = nul
     ...projectFileTools(dispatcher, projectFiles, by),
     ...trackTools({ dispatcher }),
     ...chainTools({ dispatcher, chains, by }),
+    ...presetTools({ dispatcher, presets, by }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),

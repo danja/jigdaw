@@ -26,7 +26,7 @@ export class Versions {
 
   /**
    * `host` is the dispatcher's own: `project`, `getNodeState(id)`, `claimRefusal(trackIds, { by })`, `withoutRecording(fn)`,
-   * `restore(snapshot, { label, by, reload })`, `emit(event)` and `subscribe(listener)`.
+   * `restore(targetNow, { label, by, reload })`, `emit(event)` and `subscribe(listener)`.
    */
   constructor (host, { now = () => Date.now() } = {}) {
     this.#host = host
@@ -104,7 +104,7 @@ export class Versions {
       const wrote = await this.#host.withoutRecording(d => d.apply(unwritten.map(({ id }) => ({ op: 'setNodeState', node: id, state: states.get(id) }))))
       if (!wrote.ok) return wrote
     }
-    const result = await this.#host.restore(version.snapshot, { label: `Go to version "${version.name}"`, by, reload })
+    const result = await this.#host.restore(() => version.snapshot, { label: `Go to version "${version.name}"`, by, reload })
     if (!result.ok) return result
     version.since.clear()
     this.#host.emit({ type: 'versions', action: 'open', name: version.name, by })

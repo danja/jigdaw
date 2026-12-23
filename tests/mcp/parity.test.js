@@ -30,6 +30,11 @@ const CLASSIFIED = {
   setParameters: { kind: 'op', tool: 'parameters_set_batch' },
   unpackComposite: { kind: 'op', tool: 'node_unpack' },
   swapPlugin: { kind: 'op', tool: 'node_swap' },
+  comparePlugin: { kind: 'op', tool: 'plugin_compare' },
+  // The presets are the page's (src/host/PluginPresets.js), so the tools call them and they call these.
+  setPluginSettings: { kind: 'injected', tool: 'preset_use' },
+  getPluginSettings: { kind: 'plumbing', why: 'keeping a preset reads what a plugin is set to; an agent reads the settings themselves' },
+  comparedSide: { kind: 'plumbing', why: 'which of A and B the page shows as pressed; plugin_compare returns it' },
   loadAgain: { kind: 'op', tool: 'node_load_again' },
   missing: { kind: 'read' },
   loadFailure: { kind: 'read' },
@@ -106,7 +111,7 @@ describe('the dispatcher and the agent surface', () => {
       expect(toolNames, `${name} -> ${c.tool}`).toContain(c.tool)
       expect(used(name), `${c.tool} does not call dispatcher.${name}`).toBe(true)
     }
-    expect(toolNames).toContain(CLASSIFIED.addPlugin.tool)
+    for (const c of Object.values(CLASSIFIED)) if (c.kind === 'injected') expect(toolNames).toContain(c.tool)
   })
 
   it('finds every read in use, and no plumbing or known gap in use', () => {

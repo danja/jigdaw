@@ -27,6 +27,7 @@ import { expandComposites } from './CompositeExpansion.js'
 import { Transport } from '../engine/Transport.js'
 import { Inspections } from '../host/Inspections.js'
 import { UndoHistory } from './UndoHistory.js'
+import { PluginSettings } from './PluginSettings.js'
 import { Versions } from './Versions.js'
 import { stepLabel } from './StepLabel.js'
 import { touchedTracks } from './TouchedTracks.js'
@@ -76,6 +77,7 @@ export class OpDispatcher {
   #missing
   #delivery
   #versions
+  #settings
 
   constructor ({ project = new Project(), engine = null, foreign = null, inspections = new Inspections(), alignTracks = false } = {}) {
     this.#project = project
@@ -178,7 +180,22 @@ export class OpDispatcher {
       getNodeState: id => self.getNodeState(id),
       claimRefusal: (trackIds, options) => self.claimRefusal(trackIds, options),
       withoutRecording: fn => self.withoutRecording(fn),
-      restore: (snapshot, options) => self.#restore(snapshot, options),
+      restore: (targetNow, options) => self.#restore(targetNow, options),
+      emit: event => self.#emit(event),
+      subscribe: listener => self.subscribe(listener)
+    })
+    this.#settings = new PluginSettings({
+      get project () { return self.#project },
+      engineNode: id => self.engineNode(id),
+      getNodeState: id => self.getNodeState(id),
+      claimRefusal: (trackIds, options) => self.claimRefusal(trackIds, options),
+      grouped: (fn, options) => self.grouped(fn, options),
+      withoutRecording: fn => self.withoutRecording(fn),
+      restore: (targetNow, options) => self.#restore(targetNow, options),
+      undo: options => self.undo(options),
+      redo: options => self.redo(options),
+      nextUndo: () => self.nextUndo(),
+      nextRedo: () => self.nextRedo(),
       emit: event => self.#emit(event),
       subscribe: listener => self.subscribe(listener)
     })
@@ -365,8 +382,8 @@ export class OpDispatcher {
    * One step of the history was made, taken back or brought back: who by, what, and on which tracks. Raised once per step,
    * where 'changed' is raised for every change inside it, so it is what a log of the work listens to.
    */
-  #emitEdited (action, label, by, touched) {
-    this.#emit({ type: 'edited', action, label, by, tracks: [...touched.values()], revision: this.#project.revision })
+  #emitEdited (action, label, by, touched, mark = null) {
+    this.#emit({ type: 'edited', action, label, by, tracks: [...touched.values()], revision: this.#project.revision, ...(mark ? { mark } : {}) })
   }
 
   /** The edit undo would take back and the one redo would bring back, as `{ label, by }` or null. */
@@ -394,6 +411,7 @@ export class OpDispatcher {
   clearHistory () {
     this.#history.clear()
     this.#versions.clear()
+    this.#settings.clear()
   }
 
   /**
@@ -422,10 +440,10 @@ export class OpDispatcher {
   /** Versions of the open session: keep, list, open and forget (Versions.js). Each takes who asks, since this is not signed by Attribution.js. */
   get versions () { return this.#versions }
 
-  /** Bring the project to a snapshot, as one step. Undo and redo wait for it as they do for each other. */
-  async #restore (snapshot, { label, by, reload }) {
+  /** Bring the project to what `targetNow(now)` says (UndoHistory.bring), as one step. Undo and redo wait for it as they do for each other. */
+  async #restore (targetNow, { reload, ...options }) {
     while (this.#stepping) await this.#stepping
-    const step = this.grouped(d => this.#history.bring(d, () => snapshot, { reload }), { label, by, reload })
+    const step = this.grouped(d => this.#history.bring(d, targetNow, { reload }), { ...options, reload })
     this.#stepping = step.then(() => {}, () => {})
     try { return await step } finally { this.#stepping = null }
   }
@@ -440,8 +458,9 @@ export class OpDispatcher {
     this.#stepping = step.then(() => {}, () => {})
     try {
       const result = await step
-      if (result.ok) this.#emitEdited(action, result.label, by, group.touched)
-      return result
+      if (result.ok) this.#emitEdited(action, result.label, by, group.touched, result.mark)
+      const { mark, ...said } = result
+      return said
     } finally {
       this.#stepping = null
     }
@@ -458,19 +477,22 @@ export class OpDispatcher {
    *
    * The step is the edits fn makes through the dispatcher it is handed, and nothing else: loading a plugin takes seconds, and
    * what anybody else does meanwhile is a step of its own. So fn must not use the dispatcher it was called on.
-   * `reload` is the plugins the step loads again to give them another state (UndoHistory.record).
+   * `reload` is the plugins the step loads again to give them another state, and `mark` what its maker knows it by (UndoHistory.record).
    */
-  async grouped (fn, { label = 'Several changes', by = null, group: outer = null, reload = [] } = {}) {
-    if (isOpen(outer)) return fn(stampedDispatcher(this, { by, group: outer }))
-    const group = { spans: [], touched: new Map() }
+  async grouped (fn, { label = 'Several changes', by = null, group: outer = null, reload = [], mark = null } = {}) {
+    if (isOpen(outer)) {
+      for (const id of reload) outer.reload?.add(id)
+      return fn(stampedDispatcher(this, { by, group: outer }))
+    }
+    const group = { spans: [], touched: new Map(), reload: new Set(reload) }
     try {
       return await fn(stampedDispatcher(this, { by, group }))
     } finally {
       const { spans } = group
       group.closed = true
       if (!changesNothing(spans, this.#snapshot())) {
-        this.#history.record(spans, label, by, [...group.touched.keys()], reload)
-        this.#emitEdited('edit', label, by, group.touched)
+        this.#history.record(spans, label, by, [...group.touched.keys()], [...group.reload], mark)
+        this.#emitEdited('edit', label, by, group.touched, mark)
       }
     }
   }
@@ -608,6 +630,12 @@ export class OpDispatcher {
   getNodeState (nodeId, options) { return this.#parameters.getNodeState(nodeId, options) }
   loadAsset (nodeId, key, bytes) { return this.#parameters.loadAsset(nodeId, key, bytes) }
   audioParams (nodeId, symbol) { return this.#parameters.audioParams(nodeId, symbol) }
+
+  // Everything one plugin is set to, as one thing, and comparing two such settings by ear: PluginSettings.js.
+  getPluginSettings (nodeId) { return this.#settings.read(nodeId) }
+  setPluginSettings (nodeId, wanted, options) { return this.#settings.set(nodeId, wanted, options) }
+  comparePlugin (nodeId, options) { return this.#settings.compare(nodeId, options) }
+  comparedSide (nodeId) { return this.#settings.side(nodeId) }
 
   /** Set any of a track's channel strip: gain, pan, mute, solo. */
   setTrackChannel (trackId, change, options = {}) {

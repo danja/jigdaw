@@ -210,6 +210,30 @@ describe('versions with plugins', () => {
     expect(await d.versions.open(version.id)).toMatchObject({ ok: true, reloaded: [] })
   })
 
+  it('leaves a plugin that is loaded again joined, automated and played into as it was, there and back', async () => {
+    const { nodeId: sam, trackId: track } = await d.addPlugin(SAM)
+    const { nodeId: boost } = await d.addPlugin(BOOST, { track })
+    const made = d.apply([
+      { op: 'setTrack', id: track, midiInput: sam },
+      { op: 'addConnection', from: { node: sam, portIndex: 0 }, to: { node: boost, portIndex: 0 }, signalKind: 'http://purl.org/stuff/transmissions/Audio' },
+      { op: 'addEnvelope', id: 'e', target: { node: sam, symbol: d.engineNode(sam).profile.ports[0].symbol }, points: [{ atBeat: 0, value: 1 }] }
+    ])
+    expect(made.ok, made.message).toBe(true)
+    const around = () => ({ joins: d.project.connections.map(c => [c.from.node, c.to.node]), plays: d.project.track(track).midiInput, automated: d.project.envelopes.map(e => e.target.node) })
+    const was = { joins: [[sam, boost]], plays: sam, automated: [sam] }
+    expect(around()).toEqual(was)
+    say(sam, 'first words')
+    const { version } = await d.versions.keep()
+    say(sam, 'second words')
+    expect(await d.versions.open(version.id)).toMatchObject({ ok: true, reloaded: [sam] })
+    expect(around(), 'going to it').toEqual(was)
+    expect((await d.undo()).ok).toBe(true)
+    expect(around(), 'undone').toEqual(was)
+    expect((await d.redo()).ok).toBe(true)
+    expect(around(), 'redone').toEqual(was)
+    expect(await words(sam)).toBe('first words')
+  })
+
   it('is not fooled by an id that another plugin has since', async () => {
     const { nodeId } = await d.addPlugin(BOOST)
     const { version } = await d.versions.keep()

@@ -9,7 +9,7 @@
 //
 import { clipChange, arrangementReconcile } from '../model/Project.js'
 import { connectionKey } from '../model/ProjectRules.js'
-import { mergeSpans } from './SnapshotMerge.js'
+import { mergeSpans, mergeStep } from './SnapshotMerge.js'
 
 // Bounded so a long session's history is not an unbounded array of full
 // project snapshots. 100 undoable edits is far past what anyone steps back
@@ -40,7 +40,7 @@ export class UndoHistory {
   /** The edit redo would bring back, in the same form. */
   nextRedo () { return this.#described(this.#redoStack.at(-1)) }
 
-  #described (entry) { return entry ? { label: entry.label, by: entry.by } : null }
+  #described (entry) { return entry ? { label: entry.label, by: entry.by, ...(entry.mark ? { mark: entry.mark } : {}) } : null }
 
   /**
    * What the history holds, as the words for each edit, signed where an agent made it: `done` from the oldest to the latest (so the last is what undo would take
@@ -61,10 +61,10 @@ export class UndoHistory {
    * Record a step: the spans it was made in, each the project `before` and `after`, with a few words saying what it was.
    * One span, unless somebody else edited in the middle of it. Called by OpDispatcher, never from here, because only it
    * knows whether an edit it just committed should be undoable. `tracks` is the ids of the tracks it touched, and `reload` of the plugins it
-   * loaded again to give them another state, which taking it back has to do as well.
+   * loaded again to give them another state, which taking it back has to do as well. `mark` is for whoever made it to know it again by.
    */
-  record (spans, label = 'Edit', by = null, tracks = [], reload = []) {
-    this.#undoStack.push({ spans, label, by, tracks, reload })
+  record (spans, label = 'Edit', by = null, tracks = [], reload = [], mark = null) {
+    this.#undoStack.push({ spans, label, by, tracks, reload, mark })
     if (this.#undoStack.length > this.#limit) this.#undoStack.shift()
     this.#redoStack.length = 0
   }
@@ -96,20 +96,20 @@ export class UndoHistory {
     // Before anything moves: a step taken out in several edits must not be stopped half way.
     const refused = refusal(entry.tracks)
     if (refused) return { ok: false, kind: 'claimed', message: refused }
-    const merged = () => mergeSpans(entry.spans, dispatcher.project.snapshot(), { back })
+    const merged = (now = dispatcher.project.snapshot()) => mergeSpans(entry.spans, now, { back })
     const { conflicts } = merged()
     if (owner !== undefined && conflicts.length > 0) {
       return { ok: false, kind: 'later-work', message: `"${entry.label}" cannot be ${back ? 'undone' : 'redone'} without losing later work on ${conflicts.join(', ')}` }
     }
     from.splice(at, 1)
     onto.push(entry)
-    const result = await this.bring(dispatcher, () => merged().target, { reload: entry.reload })
+    const result = await this.bring(dispatcher, now => merged(now).target, { reload: entry.reload })
     if (!result.ok) {
       onto.splice(onto.indexOf(entry), 1)
       from.splice(at, 0, entry)
       return { ok: false, kind: result.kind, message: `could not ${verb} "${entry.label}": ${result.message}` }
     }
-    return { ok: true, revision: dispatcher.project.revision, label: entry.label }
+    return { ok: true, revision: dispatcher.project.revision, label: entry.label, mark: entry.mark }
   }
 
   /**
@@ -120,8 +120,9 @@ export class UndoHistory {
    * handed records none of it: every apply()/addPlugin()/setParameter() call
    * this makes is the mechanism of the undo or redo, not a further edit.
    *
-   * `targetNow()` says what the snapshot is, and is asked again after the
-   * plugins have loaded, because somebody may have edited while they did.
+   * `targetNow(now)` says what the snapshot is, given the project as it is, and
+   * is asked again after the plugins have loaded, because somebody may have
+   * edited while they did.
    *
    * Tracks are added before any node is reloaded, because a node names its
    * track, and removed only after every node has moved off them or gone,
@@ -139,8 +140,8 @@ export class UndoHistory {
    * plugin's now, which an undo followed by a different edit can make it. Used by undo, by redo and by going to a version (Versions.js).
    */
   async bring (dispatcher, targetNow, { reload = [] } = {}) {
-    let target = targetNow()
     const current = dispatcher.project.snapshot()
+    let target = targetNow(current)
     const wanted = new Map(target.nodes.map(n => [n.id, n]))
     const staying = current.nodes.filter(n => wanted.get(n.id)?.pluginIri === n.pluginIri && !reload.includes(n.id))
     const currentIds = new Set(staying.map(n => n.id))
@@ -151,10 +152,21 @@ export class UndoHistory {
       dispatcher.apply(toAddTracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })))
     }
 
-    const toRemove = current.nodes.filter(n => !currentIds.has(n.id)).map(n => n.id)
-    if (toRemove.length > 0) {
-      const removed = dispatcher.apply(toRemove.map(id => ({ op: 'removeNode', id })))
+    // The ones to be loaded again go last, by themselves: their joins, their automation and what plays into them go with them, and are no
+    // part of the change being made, so they are put back before the target is worked out again.
+    const again = n => wanted.get(n.id)?.pluginIri === n.pluginIri
+    const leaving = current.nodes.filter(n => !currentIds.has(n.id))
+    let whole = null
+    for (const nodes of [leaving.filter(n => !again(n)), leaving.filter(again)]) {
+      if (nodes.length === 0) continue
+      whole = dispatcher.project.snapshot()
+      const removed = dispatcher.apply(nodes.map(({ id }) => ({ op: 'removeNode', id })))
       if (!removed.ok) return removed
+    }
+    const without = leaving.some(again) ? { ...dispatcher.project.snapshot(), nodes: whole.nodes } : null
+    const present = () => {
+      const now = dispatcher.project.snapshot()
+      return without ? mergeStep(without, whole, now).target : now
     }
 
     for (const node of target.nodes) {
@@ -177,7 +189,7 @@ export class UndoHistory {
       }
     }
 
-    target = targetNow()
+    target = targetNow(present())
     const keep = new Set(target.nodes.map(n => n.id))
     const reconcile = dispatcher.project.nodes.filter(n => !keep.has(n.id)).map(n => ({ op: 'removeNode', id: n.id }))
     for (const node of target.nodes) {

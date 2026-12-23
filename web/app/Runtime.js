@@ -106,6 +106,7 @@ export function createRuntime (ctx) {
       // What was applied, told to an open editor, whoever applied it: the editor
       // itself, the panel, undo, a session opening or an agent. messaging.md 2.3.
       if (event.type === 'warning') ctx.log(event.message, 'error')
+      if (event.type === 'compare') ctx.presetBars?.draw()
       if (event.type === 'parameter') ctx.editors.parameter(event.nodeId, event.symbol, event.value)
       // Kept, gone to or forgotten by anybody, or an edit, after which the piece is no longer as one has it.
       if (event.type === 'versions' || event.type === 'edited') ctx.versions?.draw()
@@ -139,6 +140,7 @@ export function createRuntime (ctx) {
         loadPlugin: (iri, options, d) => d.addPlugin(iri, options),
         openCollection: iri => ctx.browser.loadCollection(iri),
         chains: ctx.chains,
+        presets: ctx.presets,
         onPlay: options => ctx.transport.play(options),
         onStop: async () => { ctx.transport.stop() },
         onPanic: async () => { ctx.transport.panic() },

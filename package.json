@@ -46,6 +46,7 @@
     "check:stems": "npm run build:web && node bin/check-stems.js",
     "check:versions": "npm run build:web && node bin/check-versions.js",
     "check:chains": "npm run build:web && node bin/check-chains.js",
+    "check:plugin-presets": "npm run build:web && node bin/check-plugin-presets.js",
     "check:palette": "npm run build:web && node bin/check-palette.js",
     "check:pages": "npm run build:web && node bin/check-pages.js",
     "check:visuals": "npm run build:web && node bin/check-visuals.js",

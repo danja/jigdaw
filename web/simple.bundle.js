@@ -2239,7 +2239,7 @@ var require_errors = __commonJS({
         msg += "must be ";
         const types = [];
         const instances = [];
-        const other = [];
+        const other2 = [];
         for (const value2 of expected) {
           assert(typeof value2 === "string", "All expected entries have to be of type string");
           if (kTypes.includes(value2)) {
@@ -2248,7 +2248,7 @@ var require_errors = __commonJS({
             instances.push(value2);
           } else {
             assert(value2 !== "object", 'The value "object" should be written as "Object"');
-            other.push(value2);
+            other2.push(value2);
           }
         }
         if (instances.length > 0) {
@@ -2271,7 +2271,7 @@ var require_errors = __commonJS({
               msg += `one of type ${types.join(", ")}, or ${last}`;
             }
           }
-          if (instances.length > 0 || other.length > 0) {
+          if (instances.length > 0 || other2.length > 0) {
             msg += " or ";
           }
         }
@@ -2288,25 +2288,25 @@ var require_errors = __commonJS({
               msg += `an instance of ${instances.join(", ")}, or ${last}`;
             }
           }
-          if (other.length > 0) {
+          if (other2.length > 0) {
             msg += " or ";
           }
         }
-        switch (other.length) {
+        switch (other2.length) {
           case 0:
             break;
           case 1:
-            if (other[0].toLowerCase() !== other[0]) {
+            if (other2[0].toLowerCase() !== other2[0]) {
               msg += "an ";
             }
-            msg += `${other[0]}`;
+            msg += `${other2[0]}`;
             break;
           case 2:
-            msg += `one of ${other[0]} or ${other[1]}`;
+            msg += `one of ${other2[0]} or ${other2[1]}`;
             break;
           default: {
-            const last = other.pop();
-            msg += `one of ${other.join(", ")}, or ${last}`;
+            const last = other2.pop();
+            msg += `one of ${other2.join(", ")}, or ${last}`;
           }
         }
         if (actual == null) {
@@ -9897,8 +9897,8 @@ var init_BlankNode = __esm({
       constructor(id) {
         this.value = id;
       }
-      equals(other) {
-        return !!other && other.termType === this.termType && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === this.termType && other2.value === this.value;
       }
     };
     BlankNode.prototype.termType = "BlankNode";
@@ -9911,8 +9911,8 @@ var DefaultGraph, DefaultGraph_default;
 var init_DefaultGraph = __esm({
   "node_modules/@rdfjs/data-model/lib/DefaultGraph.js"() {
     DefaultGraph = class {
-      equals(other) {
-        return !!other && other.termType === this.termType;
+      equals(other2) {
+        return !!other2 && other2.termType === this.termType;
       }
     };
     DefaultGraph.prototype.termType = "DefaultGraph";
@@ -9968,8 +9968,8 @@ var init_Literal = __esm({
         this.datatype = datatype;
         this.direction = direction;
       }
-      equals(other) {
-        return !!other && other.termType === this.termType && other.value === this.value && other.language === this.language && other.datatype.equals(this.datatype) && (other.direction || "") === this.direction;
+      equals(other2) {
+        return !!other2 && other2.termType === this.termType && other2.value === this.value && other2.language === this.language && other2.datatype.equals(this.datatype) && (other2.direction || "") === this.direction;
       }
     };
     Literal.prototype.termType = "Literal";
@@ -9985,8 +9985,8 @@ var init_NamedNode = __esm({
       constructor(iri4) {
         this.value = iri4;
       }
-      equals(other) {
-        return !!other && other.termType === this.termType && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === this.termType && other2.value === this.value;
       }
     };
     NamedNode.prototype.termType = "NamedNode";
@@ -10005,8 +10005,8 @@ var init_Quad = __esm({
         this.object = object;
         this.graph = graph;
       }
-      equals(other) {
-        return !!other && (other.termType === "Quad" || !other.termType) && other.subject.equals(this.subject) && other.predicate.equals(this.predicate) && other.object.equals(this.object) && other.graph.equals(this.graph);
+      equals(other2) {
+        return !!other2 && (other2.termType === "Quad" || !other2.termType) && other2.subject.equals(this.subject) && other2.predicate.equals(this.predicate) && other2.object.equals(this.object) && other2.graph.equals(this.graph);
       }
     };
     Quad.prototype.termType = "Quad";
@@ -10023,8 +10023,8 @@ var init_Variable = __esm({
       constructor(name) {
         this.value = name;
       }
-      equals(other) {
-        return !!other && other.termType === this.termType && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === this.termType && other2.value === this.value;
       }
     };
     Variable.prototype.termType = "Variable";
@@ -10135,14 +10135,14 @@ var init_Formats = __esm({
         this.parsers = new sink_map_default();
         this.serializers = new sink_map_default();
       }
-      import(other) {
-        if (other.parsers) {
-          for (const [mediaType, parser] of other.parsers) {
+      import(other2) {
+        if (other2.parsers) {
+          for (const [mediaType, parser] of other2.parsers) {
             this.parsers.set(mediaType, new parser.constructor({ factory: this.factory }));
           }
         }
-        if (other.serializers) {
-          for (const [mediaType, serializer] of other.serializers) {
+        if (other2.serializers) {
+          for (const [mediaType, serializer] of other2.serializers) {
             this.serializers.set(mediaType, new serializer.constructor({ factory: this.factory }));
           }
         }
@@ -13080,8 +13080,8 @@ var init_Dataset = __esm({
       deleteMatches(...args) {
         return (0, import_deleteMatch2.default)(this, ...args);
       }
-      equals(...[other]) {
-        return (0, import_equals2.default)(this, other);
+      equals(...[other2]) {
+        return (0, import_equals2.default)(this, other2);
       }
       forEach(callback) {
         Array.from(this).forEach((quad3) => callback(quad3, this));
@@ -13095,8 +13095,8 @@ var init_Dataset = __esm({
       match(...args) {
         return super.match(...args);
       }
-      merge(...[other]) {
-        return (0, import_addAll3.default)(new this.constructor([...this]), other);
+      merge(...[other2]) {
+        return (0, import_addAll3.default)(new this.constructor([...this]), other2);
       }
     };
   }
@@ -14604,10 +14604,10 @@ var init_N3DataFactory = __esm({
         return this.id;
       }
       // ### Returns whether this object represents the same term as the other
-      equals(other) {
-        if (other instanceof _Term)
-          return this.id === other.id;
-        return !!other && this.termType === other.termType && this.value === other.value;
+      equals(other2) {
+        if (other2 instanceof _Term)
+          return this.id === other2.id;
+        return !!other2 && this.termType === other2.termType && this.value === other2.value;
       }
       // ### Implement hashCode for Immutable.js, since we implement `equals`
       // https://immutable-js.com/docs/v4.0.0/ValueObject/#hashCode()
@@ -14684,10 +14684,10 @@ var init_N3DataFactory = __esm({
         );
       }
       // ### Returns whether this object represents the same term as the other
-      equals(other) {
-        if (other instanceof _Literal)
-          return this.id === other.id;
-        return !!other && !!other.datatype && this.termType === other.termType && this.value === other.value && this.language === other.language && (this.direction === other.direction || this.direction === "" && !other.direction) && this.datatype.value === other.datatype.value;
+      equals(other2) {
+        if (other2 instanceof _Literal)
+          return this.id === other2.id;
+        return !!other2 && !!other2.datatype && this.termType === other2.termType && this.value === other2.value && this.language === other2.language && (this.direction === other2.direction || this.direction === "" && !other2.direction) && this.datatype.value === other2.datatype.value;
       }
       toJSON() {
         return {
@@ -14752,8 +14752,8 @@ var init_N3DataFactory = __esm({
         return "DefaultGraph";
       }
       // ### Returns whether this object represents the same term as the other
-      equals(other) {
-        return this === other || !!other && this.termType === other.termType;
+      equals(other2) {
+        return this === other2 || !!other2 && this.termType === other2.termType;
       }
     };
     DEFAULTGRAPH = new DefaultGraph2();
@@ -14798,8 +14798,8 @@ var init_N3DataFactory = __esm({
         };
       }
       // ### Returns whether this object represents the same quad as the other
-      equals(other) {
-        return !!other && this._subject.equals(other.subject) && this._predicate.equals(other.predicate) && this._object.equals(other.object) && this._graph.equals(other.graph);
+      equals(other2) {
+        return !!other2 && this._subject.equals(other2.subject) && this._predicate.equals(other2.predicate) && this._object.equals(other2.object) && this._graph.equals(other2.graph);
       }
     };
   }
@@ -16703,8 +16703,8 @@ var require_BlankNode = __commonJS({
         this.termType = "BlankNode";
         this.value = value2;
       }
-      equals(other) {
-        return !!other && other.termType === "BlankNode" && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === "BlankNode" && other2.value === this.value;
       }
     };
     exports.BlankNode = BlankNode3;
@@ -16722,8 +16722,8 @@ var require_DefaultGraph = __commonJS({
         this.termType = "DefaultGraph";
         this.value = "";
       }
-      equals(other) {
-        return !!other && other.termType === "DefaultGraph";
+      equals(other2) {
+        return !!other2 && other2.termType === "DefaultGraph";
       }
     };
     exports.DefaultGraph = DefaultGraph3;
@@ -16742,8 +16742,8 @@ var require_NamedNode = __commonJS({
         this.termType = "NamedNode";
         this.value = value2;
       }
-      equals(other) {
-        return !!other && other.termType === "NamedNode" && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === "NamedNode" && other2.value === this.value;
       }
     };
     exports.NamedNode = NamedNode3;
@@ -16781,8 +16781,8 @@ var require_Literal = __commonJS({
           this.direction = "";
         }
       }
-      equals(other) {
-        return !!other && other.termType === "Literal" && other.value === this.value && other.language === this.language && (other.direction === this.direction || !other.direction && this.direction === "") && this.datatype.equals(other.datatype);
+      equals(other2) {
+        return !!other2 && other2.termType === "Literal" && other2.value === this.value && other2.language === this.language && (other2.direction === this.direction || !other2.direction && this.direction === "") && this.datatype.equals(other2.datatype);
       }
     };
     exports.Literal = Literal3;
@@ -16807,8 +16807,8 @@ var require_Quad = __commonJS({
         this.object = object;
         this.graph = graph;
       }
-      equals(other) {
-        return !!other && (other.termType === "Quad" || !other.termType) && this.subject.equals(other.subject) && this.predicate.equals(other.predicate) && this.object.equals(other.object) && this.graph.equals(other.graph);
+      equals(other2) {
+        return !!other2 && (other2.termType === "Quad" || !other2.termType) && this.subject.equals(other2.subject) && this.predicate.equals(other2.predicate) && this.object.equals(other2.object) && this.graph.equals(other2.graph);
       }
     };
     exports.Quad = Quad3;
@@ -16826,8 +16826,8 @@ var require_Variable = __commonJS({
         this.termType = "Variable";
         this.value = value2;
       }
-      equals(other) {
-        return !!other && other.termType === "Variable" && other.value === this.value;
+      equals(other2) {
+        return !!other2 && other2.termType === "Variable" && other2.value === this.value;
       }
     };
     exports.Variable = Variable3;
@@ -18156,10 +18156,10 @@ var init_ForeignSupport = __esm({
 
 // src/ui/AssetText.js
 var decoder = new TextDecoder();
-async function showAssetText(panel, profile, dispatcher, nodeId) {
+async function showAssetText(panel, profile, dispatcher, nodeId2) {
   const keys = (profile.assets ?? []).filter((a2) => a2.userReplaceable && a2.mediaType === "text/plain").map((a2) => a2.iri.split("#").pop());
   if (keys.length === 0) return;
-  const state = await dispatcher.getNodeState(nodeId);
+  const state = await dispatcher.getNodeState(nodeId2);
   for (const key of keys) {
     if (state?.[key] instanceof ArrayBuffer) panel.setAssetText(key, decoder.decode(state[key]));
   }
@@ -22187,9 +22187,9 @@ function bundleSubjects(dataset2) {
   for (const quad3 of dataset2) {
     if (quad3.predicate.value !== rdf2.type || quad3.object.value !== jig8.Bundle) continue;
     subjects.add(quad3.subject.value);
-    for (const other of dataset2) {
-      if (other.subject.value === quad3.subject.value && other.predicate.value === prov.wasGeneratedBy) {
-        subjects.add(other.object.value);
+    for (const other2 of dataset2) {
+      if (other2.subject.value === quad3.subject.value && other2.predicate.value === prov.wasGeneratedBy) {
+        subjects.add(other2.object.value);
       }
     }
   }
@@ -22603,8 +22603,8 @@ function dropForTrack(state, trackId) {
   for (const [id, s] of [...state.sends]) if (s.from === trackId || s.to === trackId) state.sends.delete(id);
   for (const t of state.tracks.values()) if (t.output === trackId) t.output = null;
 }
-function dropForNode(state, nodeId) {
-  for (const [id, e] of [...state.envelopes]) if (e.target.node === nodeId) state.envelopes.delete(id);
+function dropForNode(state, nodeId2) {
+  for (const [id, e] of [...state.envelopes]) if (e.target.node === nodeId2) state.envelopes.delete(id);
 }
 function checkSignaturePoints(initialBeatsPerBar, points) {
   if (!Array.isArray(points)) throw new Error("signaturePoints must be an array");
@@ -22643,20 +22643,20 @@ function arrangementReconcile(current2, target2) {
     ["regions", "removeRegion", "addRegion"],
     ["envelopes", "removeEnvelope", "addEnvelope"]
   ];
-  const same2 = (a2, b) => JSON.stringify(a2) === JSON.stringify(b);
+  const same3 = (a2, b) => JSON.stringify(a2) === JSON.stringify(b);
   for (const [key, remove] of table) {
     const wanted = new Map(target2[key].map((x) => [x.id, x]));
-    for (const item of current2[key]) if (!same2(wanted.get(item.id), item)) changes.push({ op: remove, id: item.id });
+    for (const item of current2[key]) if (!same3(wanted.get(item.id), item)) changes.push({ op: remove, id: item.id });
   }
   const outputs = (t) => t.output ?? null;
   const currentTracks = new Map(current2.tracks.map((t) => [t.id, t]));
   for (const t of target2.tracks) {
     if (outputs(currentTracks.get(t.id) ?? {}) !== outputs(t)) changes.push({ op: "setTrack", id: t.id, output: outputs(t) });
   }
-  if (!same2(current2.master, target2.master)) changes.push({ op: "setMaster", ...target2.master });
+  if (!same3(current2.master, target2.master)) changes.push({ op: "setMaster", ...target2.master });
   for (const [key, , add] of table) {
     const live = new Map(current2[key].map((x) => [x.id, x]));
-    for (const item of target2[key]) if (!same2(live.get(item.id), item)) changes.push({ op: add, ...item });
+    for (const item of target2[key]) if (!same3(live.get(item.id), item)) changes.push({ op: add, ...item });
   }
   return changes;
 }
@@ -22830,9 +22830,9 @@ var Mixing = class {
     this.#masterArrivals = nodes;
   }
   #arrivalNodes(nodeIds) {
-    return nodeIds.map((nodeId) => {
-      const { node } = this.#host.get(nodeId);
-      if (!(node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`);
+    return nodeIds.map((nodeId2) => {
+      const { node } = this.#host.get(nodeId2);
+      if (!(node.numberOfInputs > 0)) throw new Error(`node ${nodeId2} has no audio input, so nothing can arrive at it`);
       return node;
     });
   }
@@ -23816,9 +23816,9 @@ function isLoadableIRI(value2) {
 var connectionKey = (c3) => `${c3.signalKind}|${c3.from.node}:${c3.from.portIndex ?? c3.from.portSymbol}->${c3.to.node}:${c3.to.portIndex ?? c3.to.portSymbol}`;
 function checkScene(state, trackId, scene, exceptId = null) {
   if (!Number.isInteger(scene) || scene < 0) throw new Error(`a scene is a whole number from zero: ${scene}`);
-  for (const other of state.clips.values()) {
-    if (other.id !== exceptId && other.track === trackId && other.scene === scene) {
-      throw new Error(`scene ${scene} on ${trackId} already holds ${other.id}`);
+  for (const other2 of state.clips.values()) {
+    if (other2.id !== exceptId && other2.track === trackId && other2.scene === scene) {
+      throw new Error(`scene ${scene} on ${trackId} already holds ${other2.id}`);
     }
   }
   return scene;
@@ -23854,11 +23854,11 @@ function nextChannel(channel, change) {
   if (change.soloed !== void 0) next.soloed = Boolean(change.soloed);
   return next;
 }
-function checkTrackInput(state, trackId, nodeId, what) {
-  if (nodeId === null) return;
-  const node = state.nodes.get(nodeId);
-  if (!node) throw new Error(`${what} names no such node: ${nodeId}`);
-  if (node.track !== trackId) throw new Error(`${what} ${nodeId} is not on track ${trackId}`);
+function checkTrackInput(state, trackId, nodeId2, what) {
+  if (nodeId2 === null) return;
+  const node = state.nodes.get(nodeId2);
+  if (!node) throw new Error(`${what} names no such node: ${nodeId2}`);
+  if (node.track !== trackId) throw new Error(`${what} ${nodeId2} is not on track ${trackId}`);
 }
 function checkNotes(notes) {
   if (!Array.isArray(notes)) throw new Error("notes must be an array");
@@ -23921,12 +23921,12 @@ function checkPlacement(startBeat, lengthBeats) {
   if (!(Number.isFinite(startBeat) && startBeat >= 0)) throw new Error("a clip needs a startBeat at or after zero");
   if (!(Number.isFinite(lengthBeats) && lengthBeats > 0)) throw new Error("a clip needs a lengthBeats above zero");
 }
-function releaseInputs(state, nodeId) {
+function releaseInputs(state, nodeId2) {
   for (const track of state.tracks.values()) {
-    if (track.midiInput === nodeId) track.midiInput = null;
-    if (track.audioInput === nodeId) track.audioInput = null;
+    if (track.midiInput === nodeId2) track.midiInput = null;
+    if (track.audioInput === nodeId2) track.audioInput = null;
   }
-  if (state.master.audioInput === nodeId) state.master = { ...state.master, audioInput: null };
+  if (state.master.audioInput === nodeId2) state.master = { ...state.master, audioInput: null };
 }
 function checkPlace(state, track) {
   if (track !== MASTER_TRACK && !state.tracks.has(track)) throw new Error(`no such track: ${track}`);
@@ -25210,19 +25210,19 @@ var EngineWiring = class {
     this.#host.engine.setMaster(this.#host.project.master);
   }
   /** Whether a node is out of the signal: bypassed, or its plugin could not be loaded. */
-  #isOut(nodeId) {
-    return this.#host.project.node(nodeId)?.bypassed === true || this.#host.isMissing(nodeId);
+  #isOut(nodeId2) {
+    return this.#host.project.node(nodeId2)?.bypassed === true || this.#host.isMissing(nodeId2);
   }
   /**
    * The engine nodes audio arriving at a track or the master goes to, none for the fader. An input that is out of the signal
    * passes it on to what it feeds, as it would pass on a connection: sent into the plugin itself it would go no further, and
    * bypassing the first plugin on the master would silence the piece.
    */
-  #arrivalsAt(nodeId, seen = /* @__PURE__ */ new Set()) {
-    if (!nodeId || seen.has(nodeId)) return [];
-    seen.add(nodeId);
-    if (!this.#isOut(nodeId)) return [this.#host.engineIdOf(nodeId)].filter(Boolean);
-    const onward = this.#host.project.connections.filter((c3) => c3.from.node === nodeId && !isMidi(c3.signalKind) && intoMain(c3));
+  #arrivalsAt(nodeId2, seen = /* @__PURE__ */ new Set()) {
+    if (!nodeId2 || seen.has(nodeId2)) return [];
+    seen.add(nodeId2);
+    if (!this.#isOut(nodeId2)) return [this.#host.engineIdOf(nodeId2)].filter(Boolean);
+    const onward = this.#host.project.connections.filter((c3) => c3.from.node === nodeId2 && !isMidi(c3.signalKind) && intoMain(c3));
     return [...new Set(onward.flatMap((c3) => this.#arrivalsAt(c3.to.node, seen)))];
   }
   #applyChannels() {
@@ -25270,15 +25270,15 @@ var EngineWiring = class {
    * taken to pass on whatever kind is joined on both sides of it.
    */
   #stepOverBypassed() {
-    const passes = (nodeId, kind) => {
-      if (this.#host.isMissing(nodeId)) return true;
-      const profile = this.#host.engineNode(nodeId)?.profile;
+    const passes = (nodeId2, kind) => {
+      if (this.#host.isMissing(nodeId2)) return true;
+      const profile = this.#host.engineNode(nodeId2)?.profile;
       if (!profile) return false;
       if (kind === "audio") return (profile.audioInputs ?? 0) > 0 && (profile.audioOutputs ?? 0) > 0;
       return (profile.accepts ?? []).some(isMidi) && (profile.produces ?? []).some(isMidi);
     };
     return effectiveConnections(this.#host.project.connections, {
-      bypassed: (nodeId) => this.#isOut(nodeId),
+      bypassed: (nodeId2) => this.#isOut(nodeId2),
       passes
     });
   }
@@ -25348,7 +25348,7 @@ var EngineWiring = class {
 
 // src/ops/CompositeExpansion.js
 var innerId = (parentId, memberIri) => JSON.stringify([parentId, memberIri]);
-var flatIdOf = (nodeId, path) => path.reduce(innerId, nodeId);
+var flatIdOf = (nodeId2, path) => path.reduce(innerId, nodeId2);
 var keyOf = (kind, index) => `${kind}\0${index}`;
 function boundaryOf(parent, composite) {
   const rename = (e) => ({ ...e, node: innerId(parent.id, e.node) });
@@ -25438,17 +25438,17 @@ var ParameterOps = class {
    * and then writing the clamped one was two revisions for one edit, and the
    * second went straight to the project, around this dispatcher's own gate.
    */
-  setParameter(nodeId, symbol, value2, { by, group } = {}) {
+  setParameter(nodeId2, symbol, value2, { by, group } = {}) {
     let prepared;
     try {
-      prepared = this.prepareParameter(nodeId, symbol, value2);
+      prepared = this.prepareParameter(nodeId2, symbol, value2);
     } catch (error2) {
       return { ok: false, kind: "change", message: error2.message };
     }
-    const result = this.#host.apply([{ op: "setSetting", node: nodeId, symbol, value: prepared.applied }], { by, group });
+    const result = this.#host.apply([{ op: "setSetting", node: nodeId2, symbol, value: prepared.applied }], { by, group });
     if (!result.ok) return result;
     prepared.push();
-    this.#host.emit({ type: "parameter", nodeId, symbol, value: prepared.applied });
+    this.#host.emit({ type: "parameter", nodeId: nodeId2, symbol, value: prepared.applied });
     return { ...result, value: prepared.applied };
   }
   /**
@@ -25458,25 +25458,25 @@ var ParameterOps = class {
    * exposed port declares and sent unchanged to every real parameter that port drives (section 2.2), each of
    * which clamps it again to its own. Throws, before anything has changed, for a parameter that is not there.
    */
-  prepareParameter(nodeId, symbol, value2) {
-    const profile = this.#host.engineNode(nodeId)?.profile;
+  prepareParameter(nodeId2, symbol, value2) {
+    const profile = this.#host.engineNode(nodeId2)?.profile;
     if (profile?.ports?.find((p) => p.symbol === symbol)?.trigger) {
       throw new Error(`${profile.label}'s "${symbol}" is a trigger: press it (parameter_trigger) rather than set it`);
     }
-    const composite = this.#host.composites.get(nodeId);
+    const composite = this.#host.composites.get(nodeId2);
     if (composite) {
       const port = composite.entry.profile.ports.find((p) => p.symbol === symbol);
       if (!port) throw new Error(`${composite.entry.profile.label} has no parameter "${symbol}"`);
       const bounded = Math.min(port.maximum ?? Infinity, Math.max(port.minimum ?? -Infinity, value2));
       const targets = parameterTargets(composite.entry.tree, symbol).map((target2) => {
-        const engineId2 = this.#host.memberIds.get(flatIdOf(nodeId, target2.path));
+        const engineId2 = this.#host.memberIds.get(flatIdOf(nodeId2, target2.path));
         return { engineId: engineId2, symbol: target2.symbol, value: this.#host.engine ? this.#host.engine.clampParameter(engineId2, target2.symbol, bounded) : bounded };
       });
       return { applied: bounded, push: () => {
         for (const t of targets) this.#host.engine?.setParameter(t.engineId, t.symbol, t.value);
       } };
     }
-    const engineId = this.#host.nodeIds.get(nodeId);
+    const engineId = this.#host.nodeIds.get(nodeId2);
     const applied = engineId && this.#host.engine ? this.#host.engine.clampParameter(engineId, symbol, value2) : value2;
     return { applied, push: () => {
       if (engineId && this.#host.engine) this.#host.engine.setParameter(engineId, symbol, applied);
@@ -25487,22 +25487,22 @@ var ParameterOps = class {
    * revision and the undo history are untouched, as for a note played on the keys. Refused for a port that is a setting.
    * A composite's exposed trigger presses every real parameter it drives.
    */
-  triggerParameter(nodeId, symbol) {
+  triggerParameter(nodeId2, symbol) {
     try {
       const engine = this.#host.engine;
       if (!engine) throw new Error("nothing is running to press it in");
-      const composite = this.#host.composites.get(nodeId);
+      const composite = this.#host.composites.get(nodeId2);
       if (composite) {
         const port = composite.entry.profile.ports.find((p) => p.symbol === symbol);
         if (!port) throw new Error(`${composite.entry.profile.label} has no parameter "${symbol}"`);
         if (!port.trigger) throw new Error(`${composite.entry.profile.label}'s "${symbol}" is a setting, not a trigger, so it is set rather than pressed`);
         for (const target2 of parameterTargets(composite.entry.tree, symbol)) {
-          engine.pulseParameter(this.#host.memberIds.get(flatIdOf(nodeId, target2.path)), target2.symbol);
+          engine.pulseParameter(this.#host.memberIds.get(flatIdOf(nodeId2, target2.path)), target2.symbol);
         }
         return { ok: true };
       }
-      const engineId = this.#host.nodeIds.get(nodeId);
-      if (!engineId) throw new Error(`no node "${nodeId}" is loaded`);
+      const engineId = this.#host.nodeIds.get(nodeId2);
+      if (!engineId) throw new Error(`no node "${nodeId2}" is loaded`);
       engine.pulseParameter(engineId, symbol);
       return { ok: true };
     } catch (error2) {
@@ -25516,8 +25516,8 @@ var ParameterOps = class {
    * restoring "no setting" in the model alone left the AudioParam, the panel
    * and an open editor all at the value being undone.
    */
-  resetParameter(nodeId, symbol, { by, group } = {}) {
-    const composite = this.#host.composites.get(nodeId);
+  resetParameter(nodeId2, symbol, { by, group } = {}) {
+    const composite = this.#host.composites.get(nodeId2);
     let value2 = null;
     let prepared = null;
     try {
@@ -25525,25 +25525,25 @@ var ParameterOps = class {
         const port = composite.entry.profile.ports.find((p) => p.symbol === symbol);
         if (!port) throw new Error(`${composite.entry.profile.label} has no parameter "${symbol}"`);
         value2 = port.defaultValue;
-        prepared = this.prepareParameter(nodeId, symbol, value2);
+        prepared = this.prepareParameter(nodeId2, symbol, value2);
       } else {
-        const engineId2 = this.#host.nodeIds.get(nodeId);
+        const engineId2 = this.#host.nodeIds.get(nodeId2);
         if (engineId2 && this.#host.engine) value2 = this.#host.engine.defaultParameter(engineId2, symbol);
       }
     } catch (error2) {
       return { ok: false, kind: "change", message: error2.message };
     }
-    const result = this.#host.apply([{ op: "clearSetting", node: nodeId, symbol }], { by, group });
+    const result = this.#host.apply([{ op: "clearSetting", node: nodeId2, symbol }], { by, group });
     if (!result.ok) return result;
     if (prepared) {
       prepared.push();
-      this.#host.emit({ type: "parameter", nodeId, symbol, value: prepared.applied });
+      this.#host.emit({ type: "parameter", nodeId: nodeId2, symbol, value: prepared.applied });
       return { ...result, value: prepared.applied };
     }
-    const engineId = this.#host.nodeIds.get(nodeId);
+    const engineId = this.#host.nodeIds.get(nodeId2);
     if (engineId && this.#host.engine && value2 !== null) {
       this.#host.engine.setParameter(engineId, symbol, value2);
-      this.#host.emit({ type: "parameter", nodeId, symbol, value: value2 });
+      this.#host.emit({ type: "parameter", nodeId: nodeId2, symbol, value: value2 });
     }
     return { ...result, value: value2 };
   }
@@ -25558,14 +25558,14 @@ var ParameterOps = class {
    * foreign plugin, whose own adapter this does not reach into) and for a
    * plugin that never answers, which are both ordinary rather than errors.
    */
-  async getNodeState(nodeId, { signal } = {}) {
+  async getNodeState(nodeId2, { signal } = {}) {
     signal?.throwIfAborted();
-    const composite = this.#host.composites.get(nodeId);
+    const composite = this.#host.composites.get(nodeId2);
     if (composite && this.#host.engine) {
-      const state = await collectState(composite.entry.tree, (path) => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId, path)), { signal }));
+      const state = await collectState(composite.entry.tree, (path) => this.#host.engine.requestState(this.#host.memberIds.get(flatIdOf(nodeId2, path)), { signal }));
       return state ?? null;
     }
-    const engineId = this.#host.nodeIds.get(nodeId);
+    const engineId = this.#host.nodeIds.get(nodeId2);
     if (!engineId || !this.#host.engine) return null;
     if (this.#host.engine.get(engineId)?.profile?.stateless) return null;
     return this.#host.engine.requestState(engineId, { signal });
@@ -25578,9 +25578,9 @@ var ParameterOps = class {
    * `jig:nodeState` exists to carry, and the next `getNodeState` reflects it
    * without this needing to touch the project itself.
    */
-  loadAsset(nodeId, key, bytes) {
-    const engineId = this.#host.nodeIds.get(nodeId);
-    if (this.#host.composites.has(nodeId)) return { ok: false, message: "a composite plugin has no assets of its own to replace" };
+  loadAsset(nodeId2, key, bytes) {
+    const engineId = this.#host.nodeIds.get(nodeId2);
+    if (this.#host.composites.has(nodeId2)) return { ok: false, message: "a composite plugin has no assets of its own to replace" };
     if (!engineId || !this.#host.engine) {
       return { ok: false, message: "no such node, or nothing to load an asset into" };
     }
@@ -25609,10 +25609,10 @@ var ParameterOps = class {
       return { ok: false, kind: "change", message: "needs a non-empty list of settings" };
     }
     const applied = [];
-    for (const { nodeId, symbol, value: value2 } of settings) {
+    for (const { nodeId: nodeId2, symbol, value: value2 } of settings) {
       try {
-        const prepared = this.prepareParameter(nodeId, symbol, value2);
-        applied.push({ nodeId, symbol, value: prepared.applied, push: prepared.push });
+        const prepared = this.prepareParameter(nodeId2, symbol, value2);
+        applied.push({ nodeId: nodeId2, symbol, value: prepared.applied, push: prepared.push });
       } catch (error2) {
         return { ok: false, kind: "change", message: error2.message };
       }
@@ -25626,18 +25626,18 @@ var ParameterOps = class {
       a2.push();
       this.#host.emit({ type: "parameter", nodeId: a2.nodeId, symbol: a2.symbol, value: a2.value });
     }
-    return { ...result, applied: applied.map(({ nodeId, symbol, value: value2 }) => ({ nodeId, symbol, value: value2 })) };
+    return { ...result, applied: applied.map(({ nodeId: nodeId2, symbol, value: value2 }) => ({ nodeId: nodeId2, symbol, value: value2 })) };
   }
   /**
    * The AudioParams a node's parameter is, for automation: one for a plugin, and for a composite one for every
    * member parameter the exposed port drives. Empty for a parameter that is not there or a node not loaded.
    */
-  audioParams(nodeId, symbol) {
-    const composite = this.#host.composites.get(nodeId);
+  audioParams(nodeId2, symbol) {
+    const composite = this.#host.composites.get(nodeId2);
     if (composite && this.#host.engine) {
-      return parameterTargets(composite.entry.tree, symbol).map((target2) => this.#host.engine.get(this.#host.memberIds.get(flatIdOf(nodeId, target2.path))).node.parameters?.get(target2.symbol)).filter(Boolean);
+      return parameterTargets(composite.entry.tree, symbol).map((target2) => this.#host.engine.get(this.#host.memberIds.get(flatIdOf(nodeId2, target2.path))).node.parameters?.get(target2.symbol)).filter(Boolean);
     }
-    const param = this.#host.engineNode(nodeId)?.node?.parameters?.get(symbol);
+    const param = this.#host.engineNode(nodeId2)?.node?.parameters?.get(symbol);
     return param ? [param] : [];
   }
 };
@@ -25649,18 +25649,18 @@ var shallow = (tree) => ({
   ...tree,
   members: tree.members.map((m) => ({ ...m, tree: { kind: "plugin", iri: m.plugin, profile: {}, granted: [] } }))
 });
-function planUnpack({ project, nodeId, tree, state = null }) {
-  const node = project.node(nodeId);
-  if (!node) throw new Error(`no such node: ${nodeId}`);
+function planUnpack({ project, nodeId: nodeId2, tree, state = null }) {
+  const node = project.node(nodeId2);
+  if (!node) throw new Error(`no such node: ${nodeId2}`);
   const composite = tree.composite;
   const flat = expandComposites({
     nodes: project.nodes.map((n2) => ({ id: n2.id })),
     connections: project.connections,
-    treeOf: (id) => id === nodeId ? shallow(tree) : null
+    treeOf: (id) => id === nodeId2 ? shallow(tree) : null
   });
-  const memberOfFlat = new Map(flat.nodes.filter((n2) => n2.path[0] === nodeId && n2.path.length === 2).map((n2) => [n2.id, n2.path[1]]));
+  const memberOfFlat = new Map(flat.nodes.filter((n2) => n2.path[0] === nodeId2 && n2.path.length === 2).map((n2) => [n2.id, n2.path[1]]));
   const endpoint2 = (e) => memberOfFlat.has(e.node) ? { ...e, node: void 0, member: memberOfFlat.get(e.node) } : e;
-  const untouched = new Set(project.connections.filter((c3) => c3.from.node !== nodeId && c3.to.node !== nodeId).map(keyOf2));
+  const untouched = new Set(project.connections.filter((c3) => c3.from.node !== nodeId2 && c3.to.node !== nodeId2).map(keyOf2));
   const connections = flat.connections.filter((c3) => !untouched.has(keyOf2(c3))).map((c3) => ({ from: clean(endpoint2(c3.from)), to: clean(endpoint2(c3.to)), signalKind: c3.signalKind }));
   const settings = new Map(composite.members.map((m) => [m.id, Object.fromEntries(m.settings.map((s) => [s.symbol, s.value]))]));
   for (const port of composite.ports) {
@@ -25686,9 +25686,9 @@ function planUnpack({ project, nodeId, tree, state = null }) {
     const via = composite.connections.find((c3) => c3.from.node === composite.iri && c3.signalKind === kind);
     if (!via) return null;
     const probe = expandComposites({
-      nodes: [{ id: OUTSIDE }, { id: nodeId }],
-      connections: [{ id: "p", from: { node: OUTSIDE, portIndex: 0 }, to: { node: nodeId, portIndex: 0 }, signalKind: kind }],
-      treeOf: (id) => id === nodeId ? shallow(tree) : null
+      nodes: [{ id: OUTSIDE }, { id: nodeId2 }],
+      connections: [{ id: "p", from: { node: OUTSIDE, portIndex: 0 }, to: { node: nodeId2, portIndex: 0 }, signalKind: kind }],
+      treeOf: (id) => id === nodeId2 ? shallow(tree) : null
     });
     const hit = probe.connections.find((c3) => memberOfFlat.has(c3.to.node));
     return hit ? memberOfFlat.get(hit.to.node) : null;
@@ -25701,8 +25701,8 @@ function planUnpack({ project, nodeId, tree, state = null }) {
     bypassed: node.bypassed === true,
     members,
     connections,
-    midiInput: track?.midiInput === nodeId && midiKind ? takeover(midiKind) : null,
-    audioInput: track?.audioInput === nodeId && audioKind ? takeover(audioKind) : null
+    midiInput: track?.midiInput === nodeId2 && midiKind ? takeover(midiKind) : null,
+    audioInput: track?.audioInput === nodeId2 && audioKind ? takeover(audioKind) : null
   };
 }
 function clean(e) {
@@ -25711,19 +25711,19 @@ function clean(e) {
 
 // src/ops/SwapPlugin.js
 var NEW_NODE = "\0new";
-function planSwap({ project, nodeId, oldProfile, newProfile }) {
-  const node = project.node(nodeId);
-  if (!node) throw new Error(`no such node: ${nodeId}`);
-  const name = node.label ?? oldProfile?.label ?? nodeId;
+function planSwap({ project, nodeId: nodeId2, oldProfile, newProfile }) {
+  const node = project.node(nodeId2);
+  if (!node) throw new Error(`no such node: ${nodeId2}`);
+  const name = node.label ?? oldProfile?.label ?? nodeId2;
   const replacement = newProfile.label ?? "the new plugin";
-  if (project.envelopes.some((e) => e.target.node === nodeId)) {
+  if (project.envelopes.some((e) => e.target.node === nodeId2)) {
     throw new Error(`${name} has automation on it, which swapping would lose. Remove its envelopes first.`);
   }
   const dropped = [];
   const connections = [];
   for (const c3 of project.connections) {
-    const outgoing = c3.from.node === nodeId;
-    const incoming = c3.to.node === nodeId;
+    const outgoing = c3.from.node === nodeId2;
+    const incoming = c3.to.node === nodeId2;
     if (!outgoing && !incoming) continue;
     const swapped = {
       from: outgoing ? { ...c3.from, node: NEW_NODE } : { ...c3.from },
@@ -25733,10 +25733,10 @@ function planSwap({ project, nodeId, oldProfile, newProfile }) {
     const checks = [];
     if (outgoing) checks.push(findPort(newProfile, swapped.from, "from", c3.signalKind));
     if (incoming) checks.push(findPort(newProfile, swapped.to, "to", c3.signalKind));
-    const refused2 = checks.find((check) => !check.ok);
-    if (refused2) {
-      const other = project.node(outgoing ? c3.to.node : c3.from.node);
-      dropped.push(`the ${isMidi(c3.signalKind) ? "MIDI" : "audio"} join ${outgoing ? "to" : "from"} ${other?.label ?? (outgoing ? c3.to.node : c3.from.node)} was not carried: ${refused2.message}`);
+    const refused3 = checks.find((check) => !check.ok);
+    if (refused3) {
+      const other2 = project.node(outgoing ? c3.to.node : c3.from.node);
+      dropped.push(`the ${isMidi(c3.signalKind) ? "MIDI" : "audio"} join ${outgoing ? "to" : "from"} ${other2?.label ?? (outgoing ? c3.to.node : c3.from.node)} was not carried: ${refused3.message}`);
     } else {
       connections.push(swapped);
     }
@@ -25749,13 +25749,13 @@ function planSwap({ project, nodeId, oldProfile, newProfile }) {
   }
   const takes = inputsOf(newProfile).filter((p) => p.portSymbol === void 0);
   const track = project.track(node.track);
-  const heldMidi = track?.midiInput === nodeId;
-  const heldAudio = track?.audioInput === nodeId;
+  const heldMidi = track?.midiInput === nodeId2;
+  const heldAudio = track?.audioInput === nodeId2;
   const midiInput = heldMidi && takes.some((p) => isMidi(p.kind));
   const audioInput = heldAudio && takes.some((p) => !isMidi(p.kind));
   if (heldMidi && !midiInput) dropped.push(`${replacement} takes no MIDI, so the track's clips no longer play into it`);
   if (heldAudio && !audioInput) dropped.push(`${replacement} takes no audio, so the track's audio clips no longer play into it`);
-  const heldMix = project.master.audioInput === nodeId;
+  const heldMix = project.master.audioInput === nodeId2;
   const masterInput = heldMix && takes.some((p) => !isMidi(p.kind));
   if (heldMix && !masterInput) dropped.push(`${replacement} takes no audio, so the mix no longer arrives at it`);
   return {
@@ -26032,13 +26032,13 @@ var PluginEdits = class {
    * leaves the rack exactly as it was and no stray nodes behind. A composite with automation on it is refused: an envelope is on one
    * of its exposed parameters, which will not exist, and dropping it silently would lose a person's work.
    */
-  async unpackComposite(nodeId, { by, group } = {}) {
-    const composite = this.#host.composites.get(nodeId);
-    if (!composite) return { ok: false, kind: "change", message: `${nodeId} is not a composite plugin, so there is nothing to unpack` };
-    if (this.#host.project.envelopes.some((e) => e.target.node === nodeId)) {
+  async unpackComposite(nodeId2, { by, group } = {}) {
+    const composite = this.#host.composites.get(nodeId2);
+    if (!composite) return { ok: false, kind: "change", message: `${nodeId2} is not a composite plugin, so there is nothing to unpack` };
+    if (this.#host.project.envelopes.some((e) => e.target.node === nodeId2)) {
       return { ok: false, kind: "change", message: `${composite.entry.profile.label} has automation on it, which unpacking would lose. Remove its envelopes first.` };
     }
-    const plan2 = planUnpack({ project: this.#host.project, nodeId, tree: composite.entry.tree, state: await this.#host.getNodeState(nodeId) });
+    const plan2 = planUnpack({ project: this.#host.project, nodeId: nodeId2, tree: composite.entry.tree, state: await this.#host.getNodeState(nodeId2) });
     return this.#host.grouped(async (d) => {
       const made = /* @__PURE__ */ new Map();
       const abandon = async (failure) => {
@@ -26061,7 +26061,7 @@ var PluginEdits = class {
       }
       const idOf2 = (e) => e.member === void 0 ? e : { node: made.get(e.member), ...Object.fromEntries(Object.entries(e).filter(([k]) => k !== "member")) };
       const changes = [
-        { op: "removeNode", id: nodeId },
+        { op: "removeNode", id: nodeId2 },
         ...plan2.connections.map((c3) => ({ op: "addConnection", from: idOf2(c3.from), to: idOf2(c3.to), signalKind: c3.signalKind })),
         ...plan2.midiInput ? [{ op: "setTrack", id: plan2.track, midiInput: made.get(plan2.midiInput) }] : [],
         ...plan2.audioInput ? [{ op: "setTrack", id: plan2.track, audioInput: made.get(plan2.audioInput) }] : []
@@ -26078,15 +26078,15 @@ var PluginEdits = class {
    * so a plugin that will not load leaves the old one exactly as it was. Not for a composite (unpack it first), and refused when the
    * old one has automation on it.
    */
-  async swapPlugin(nodeId, iri4, { by, group } = {}) {
-    const old = this.#host.project.node(nodeId);
-    if (!old) return { ok: false, kind: "change", message: `no such node: ${nodeId}` };
-    if (this.#host.composites.has(nodeId)) return { ok: false, kind: "change", message: "a composite plugin cannot be swapped; unpack it first" };
+  async swapPlugin(nodeId2, iri4, { by, group } = {}) {
+    const old = this.#host.project.node(nodeId2);
+    if (!old) return { ok: false, kind: "change", message: `no such node: ${nodeId2}` };
+    if (this.#host.composites.has(nodeId2)) return { ok: false, kind: "change", message: "a composite plugin cannot be swapped; unpack it first" };
     if (old.pluginIri === iri4) return { ok: false, kind: "change", message: "that is the plugin already there" };
-    if (this.#host.project.envelopes.some((e) => e.target.node === nodeId)) {
-      return { ok: false, kind: "change", message: `${old.label ?? nodeId} has automation on it, which swapping would lose. Remove its envelopes first.` };
+    if (this.#host.project.envelopes.some((e) => e.target.node === nodeId2)) {
+      return { ok: false, kind: "change", message: `${old.label ?? nodeId2} has automation on it, which swapping would lose. Remove its envelopes first.` };
     }
-    const oldProfile = this.#host.engineNode(nodeId)?.profile ?? null;
+    const oldProfile = this.#host.engineNode(nodeId2)?.profile ?? null;
     return this.#host.grouped(async (d) => {
       const mine = old.label !== null && old.label !== void 0 && old.label !== oldProfile?.label;
       const added = await d.addPlugin(iri4, { track: old.track, ...mine ? { label: old.label } : {} });
@@ -26098,7 +26098,7 @@ var PluginEdits = class {
       };
       let plan2;
       try {
-        plan2 = planSwap({ project: this.#host.project, nodeId, oldProfile, newProfile: added.entry.profile });
+        plan2 = planSwap({ project: this.#host.project, nodeId: nodeId2, oldProfile, newProfile: added.entry.profile });
       } catch (error2) {
         return abandon({ ok: false, kind: "change", message: error2.message });
       }
@@ -26109,7 +26109,7 @@ var PluginEdits = class {
       }
       const idOf2 = (e) => e.node === NEW_NODE ? { ...e, node: newId } : e;
       const changes = [
-        { op: "removeNode", id: nodeId },
+        { op: "removeNode", id: nodeId2 },
         ...plan2.connections.map((c3) => ({ op: "addConnection", from: idOf2(c3.from), to: idOf2(c3.to), signalKind: c3.signalKind })),
         ...plan2.bypassed ? [{ op: "setNode", id: newId, bypassed: true }] : [],
         ...plan2.midiInput ? [{ op: "setTrack", id: plan2.track, midiInput: newId }] : [],
@@ -26118,7 +26118,7 @@ var PluginEdits = class {
       ];
       const result = d.apply(changes);
       if (!result.ok) return abandon(result);
-      return { ...result, nodeId: newId, replaced: nodeId, dropped };
+      return { ...result, nodeId: newId, replaced: nodeId2, dropped };
     }, { label: "Swap a plugin", by, group });
   }
   /**
@@ -26193,8 +26193,8 @@ var MissingPlugins = class {
     return result;
   }
   /** Why a node's plugin is not there, or null when it is. */
-  loadFailure(nodeId) {
-    return this.#host.failures.get(nodeId)?.message ?? null;
+  loadFailure(nodeId2) {
+    return this.#host.failures.get(nodeId2)?.message ?? null;
   }
   /** The nodes keeping a place, in the project's order. */
   missing() {
@@ -26241,12 +26241,12 @@ var MissingPlugins = class {
       if (found.ok) this.#host.release(found.entry);
       return { ok: false, message: "it was taken out of the project while it was loading" };
     }
-    const refused2 = found.ok ? this.#misfit(id, found.entry.profile) : found.message;
-    if (refused2) {
+    const refused3 = found.ok ? this.#misfit(id, found.entry.profile) : found.message;
+    if (refused3) {
       if (found.ok) this.#host.release(found.entry);
-      failure.message = refused2;
+      failure.message = refused3;
       this.#host.changed();
-      return { ok: false, message: refused2 };
+      return { ok: false, message: refused3 };
     }
     failures.delete(id);
     this.#host.take(id, found.entry);
@@ -26269,7 +26269,7 @@ var MissingPlugins = class {
       ...project.tracks.filter((t) => t.audioInput === id).map((t) => ({ op: "setTrack", audioInput: id })),
       ...project.master.audioInput === id ? [{ op: "setMaster", audioInput: id }] : []
     ];
-    const message = unroutableChange(joined, (other) => other === id ? profile : this.#host.engineNode(other)?.profile);
+    const message = unroutableChange(joined, (other2) => other2 === id ? profile : this.#host.engineNode(other2)?.profile);
     return message && `it loads, but it does not fit what it is joined to: ${message}`;
   }
 };
@@ -26388,8 +26388,8 @@ var PluginLoading = class {
    * reopening a session does.
    */
   async addPlugin(iri4, { position: position2, foreign = false, append = false, by, group, ...node } = {}) {
-    const refused2 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
-    if (refused2) return { ok: false, kind: "claimed", message: refused2 };
+    const refused3 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
+    if (refused3) return { ok: false, kind: "claimed", message: refused3 };
     const found = await this.load(iri4, { state: node.state, foreign });
     if (!found.ok) return found;
     const { entry } = found;
@@ -26400,37 +26400,37 @@ var PluginLoading = class {
       newTrack = this.#host.project.nextId("track");
       changes.push({ op: "addTrack", id: newTrack, label });
     }
-    const nodeId = node.id ?? this.#host.project.nextId("node");
-    changes.push({ op: "addNode", ...node, id: nodeId, track: node.track ?? newTrack, pluginIri: iri4, label });
+    const nodeId2 = node.id ?? this.#host.project.nextId("node");
+    changes.push({ op: "addNode", ...node, id: nodeId2, track: node.track ?? newTrack, pluginIri: iri4, label });
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
-      changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId });
+      changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId2 });
     }
-    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId, entry.profile));
+    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId2, entry.profile));
     const result = this.#host.apply(changes, { by, group });
     if (!result.ok) {
       this.release(entry);
       return result;
     }
-    this.take(nodeId, entry, { foreign });
-    if (position2) this.#host.project.moveNode(nodeId, position2.x, position2.y);
+    this.take(nodeId2, entry, { foreign });
+    if (position2) this.#host.project.moveNode(nodeId2, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
-    this.#host.emit({ type: "plugin-added", nodeId, trackId, entry });
+    this.#host.emit({ type: "plugin-added", nodeId: nodeId2, trackId, entry });
     const joined = changes.find((change) => change.op === "addConnection")?.from.node ?? null;
-    return { ...result, nodeId, trackId, entry, joined };
+    return { ...result, nodeId: nodeId2, trackId, entry, joined };
   }
   /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
-  #joinTo(track, nodeId, profile) {
+  #joinTo(track, nodeId2, profile) {
     const { project } = this.#host;
     const profileOf = (id) => this.#host.engineNode(id)?.profile;
     const onTrack = project.nodes.filter((existing) => existing.track === track);
     const into = inputsOf(profile).filter((port) => port.portSymbol === void 0);
-    const join = (previous2, from2, to) => from2 && to && compatible(from2, to) ? [{ op: "addConnection", from: { node: previous2.id, portIndex: from2.portIndex }, to: { node: nodeId, portIndex: to.portIndex }, signalKind: from2.kind }] : [];
+    const join = (previous2, from2, to) => from2 && to && compatible(from2, to) ? [{ op: "addConnection", from: { node: previous2.id, portIndex: from2.portIndex }, to: { node: nodeId2, portIndex: to.portIndex }, signalKind: from2.kind }] : [];
     if (track !== MASTER_TRACK) {
       const previous2 = inSignalOrder(onTrack, project.connections).at(-1);
       return previous2 ? join(previous2, outputsOf(profileOf(previous2.id))[0], into[0]) : [];
     }
     if (!(profile.audioInputs > 0)) return [];
-    if (project.master.audioInput === null) return [{ op: "setMaster", audioInput: nodeId }];
+    if (project.master.audioInput === null) return [{ op: "setMaster", audioInput: nodeId2 }];
     const ids = new Set(onTrack.map((existing) => existing.id));
     const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
     const active = /* @__PURE__ */ new Set([project.master.audioInput]);
@@ -26470,17 +26470,17 @@ var PluginLoading = class {
     for (const id of entry.composite ? entry.members.map((m) => m.entry.id) : [entry.id]) this.#host.engine.remove(id);
   }
   /** Put a loaded plugin behind the model node it is for, and wire it in. */
-  take(nodeId, entry, { foreign = false } = {}) {
+  take(nodeId2, entry, { foreign = false } = {}) {
     if (entry.composite) {
-      this.adoptComposite(nodeId, entry);
+      this.adoptComposite(nodeId2, entry);
       return;
     }
-    this.#host.nodeIds.set(nodeId, entry.id);
+    this.#host.nodeIds.set(nodeId2, entry.id);
     this.#host.rebuildLinks();
     this.#host.router?.observe(entry.id);
     if (!foreign) {
       this.#host.engine.onMessage(entry.id, (message) => {
-        if (message?.type === "latency") this.#host.onLatency(nodeId, entry.id, message);
+        if (message?.type === "latency") this.#host.onLatency(nodeId2, entry.id, message);
       });
     }
   }
@@ -26489,19 +26489,19 @@ var PluginLoading = class {
    * and everything the model says about the node (settings, bypass, track) is read through the composite's
    * exposed ports and boundary, never by reaching a member directly.
    */
-  adoptComposite(nodeId, entry) {
+  adoptComposite(nodeId2, entry) {
     const flatIds = [];
     for (const { path, entry: member } of entry.members) {
-      const flat = flatIdOf(nodeId, path);
+      const flat = flatIdOf(nodeId2, path);
       flatIds.push(flat);
       this.#host.memberIds.set(flat, member.id);
     }
-    this.#host.composites.set(nodeId, { entry, flatIds });
+    this.#host.composites.set(nodeId2, { entry, flatIds });
     this.#host.rebuildLinks();
     for (const [i2, { entry: member }] of entry.members.entries()) {
       this.#host.router?.observe(member.id);
       this.#host.engine.onMessage(member.id, (message) => {
-        if (message?.type === "latency") this.#host.onLatency(flatIds[i2], member.id, message, nodeId);
+        if (message?.type === "latency") this.#host.onLatency(flatIds[i2], member.id, message, nodeId2);
       });
     }
   }
@@ -26551,26 +26551,26 @@ var EventDelivery = class {
    * composite and nowhere, so the boundary is read by the same code that wires the engine. Empty when the
    * composite has no MIDI boundary in that direction.
    */
-  compositeMidiEnds(nodeId, direction) {
-    const composite = this.#host.composites.get(nodeId);
+  compositeMidiEnds(nodeId2, direction) {
+    const composite = this.#host.composites.get(nodeId2);
     const own = composite.entry.iri;
     const boundary = composite.entry.tree.composite.connections.find((c3) => (direction === "in" ? c3.from.node === own : c3.to.node === own) && isMidi(c3.signalKind));
     if (!boundary) return [];
     const probe = "\0outside";
-    const edge = direction === "in" ? { from: { node: probe, portIndex: 0 }, to: { node: nodeId, portIndex: 0 } } : { from: { node: nodeId, portIndex: 0 }, to: { node: probe, portIndex: 0 } };
-    const { connections } = this.#host.expand([{ id: probe }, { id: nodeId }], [{ id: probe, ...edge, signalKind: boundary.signalKind }]);
+    const edge = direction === "in" ? { from: { node: probe, portIndex: 0 }, to: { node: nodeId2, portIndex: 0 } } : { from: { node: nodeId2, portIndex: 0 }, to: { node: probe, portIndex: 0 } };
+    const { connections } = this.#host.expand([{ id: probe }, { id: nodeId2 }], [{ id: probe, ...edge, signalKind: boundary.signalKind }]);
     const crossing = connections.filter((c3) => direction === "in" ? c3.from.node === probe : c3.to.node === probe);
     return crossing.map((c3) => this.#host.memberIds.get(direction === "in" ? c3.to.node : c3.from.node)).filter(Boolean);
   }
   /** Deliver MIDI into a node, as if from outside the graph. */
-  sendEvents(nodeId, events) {
+  sendEvents(nodeId2, events) {
     if (!this.#host.router) return false;
-    if (this.#host.composites.has(nodeId)) {
-      const targets = this.compositeMidiEnds(nodeId, "in");
+    if (this.#host.composites.has(nodeId2)) {
+      const targets = this.compositeMidiEnds(nodeId2, "in");
       for (const target2 of targets) this.#host.router.send(target2, events);
       return targets.length > 0;
     }
-    const engineId = this.#host.nodeIds.get(nodeId);
+    const engineId = this.#host.nodeIds.get(nodeId2);
     if (!engineId) return false;
     this.#host.router.send(engineId, events);
     return true;
@@ -26581,8 +26581,8 @@ var EventDelivery = class {
    * records, and the host does not read it. Throttling is the caller's, which
    * is where the interface's messages arrive.
    */
-  relayToPlugin(nodeId, payload) {
-    const engineId = this.#host.nodeIds.get(nodeId);
+  relayToPlugin(nodeId2, payload) {
+    const engineId = this.#host.nodeIds.get(nodeId2);
     if (!engineId || !this.#host.engine) return false;
     this.#host.engine.post(engineId, { type: "plugin", payload });
     return true;
@@ -26592,8 +26592,8 @@ var EventDelivery = class {
    * unsubscribe function, or null for a node the engine has not loaded. Only
    * this node's payloads: 2.4 forbids one plugin's reaching another.
    */
-  onPluginMessage(nodeId, handler2) {
-    const engineId = this.#host.nodeIds.get(nodeId);
+  onPluginMessage(nodeId2, handler2) {
+    const engineId = this.#host.nodeIds.get(nodeId2);
     if (!engineId || !this.#host.engine) return null;
     return this.#host.engine.onMessage(engineId, (message) => {
       if (message?.type === "plugin") handler2(message.payload);
@@ -26683,8 +26683,8 @@ var LatencyOps = class {
     ]));
   }
   /** The ids a model node has in the flat graph: its own, or its members'. */
-  #flatIdsOf(nodeId) {
-    return this.#host.composites.get(nodeId)?.flatIds ?? [nodeId];
+  #flatIdsOf(nodeId2) {
+    return this.#host.composites.get(nodeId2)?.flatIds ?? [nodeId2];
   }
   /** Give each track the delay that lines it up, asking the engine only where it changed. */
   applyTrackDelays(compiled) {
@@ -26709,8 +26709,8 @@ var LatencyOps = class {
     for (const id of [...this.#trackDelays.keys()]) if (!this.#host.project.track(id)) this.#trackDelays.delete(id);
   }
   /** The latency each node declares, from what the engine actually loaded. */
-  latencyOf(nodeId) {
-    const engineId = this.#host.engineIdOf(nodeId);
+  latencyOf(nodeId2) {
+    const engineId = this.#host.engineIdOf(nodeId2);
     if (!engineId || !this.#host.engine) return 0;
     try {
       return this.#host.engine.get(engineId).ready?.latencyFrames ?? 0;
@@ -26730,15 +26730,15 @@ var LatencyOps = class {
    * is reported and skipped: the next full rebuild wires it with the current
    * figures.
    */
-  onLatency(nodeId, engineId, message, outerNodeId = nodeId) {
-    if (this.#host.engineIdOf(nodeId) !== engineId || !this.#host.engine) return;
+  onLatency(nodeId2, engineId, message, outerNodeId = nodeId2) {
+    if (this.#host.engineIdOf(nodeId2) !== engineId || !this.#host.engine) return;
     let entry;
     try {
       entry = this.#host.engine.get(engineId);
     } catch {
       return;
     }
-    const label = entry?.profile?.label ?? nodeId;
+    const label = entry?.profile?.label ?? nodeId2;
     const { latencyFrames, fromFrame } = message ?? {};
     if (!Number.isFinite(latencyFrames) || latencyFrames < 0) {
       console.error(`${label} reported an unusable latency: ${JSON.stringify(latencyFrames)}. A latency message carries a non-negative latencyFrames in frames.`);
@@ -27186,7 +27186,7 @@ var UndoHistory = class {
     return this.#described(this.#redoStack.at(-1));
   }
   #described(entry) {
-    return entry ? { label: entry.label, by: entry.by } : null;
+    return entry ? { label: entry.label, by: entry.by, ...entry.mark ? { mark: entry.mark } : {} } : null;
   }
   /**
    * What the history holds, as the words for each edit, signed where an agent made it: `done` from the oldest to the latest (so the last is what undo would take
@@ -27205,10 +27205,10 @@ var UndoHistory = class {
    * Record a step: the spans it was made in, each the project `before` and `after`, with a few words saying what it was.
    * One span, unless somebody else edited in the middle of it. Called by OpDispatcher, never from here, because only it
    * knows whether an edit it just committed should be undoable. `tracks` is the ids of the tracks it touched, and `reload` of the plugins it
-   * loaded again to give them another state, which taking it back has to do as well.
+   * loaded again to give them another state, which taking it back has to do as well. `mark` is for whoever made it to know it again by.
    */
-  record(spans, label = "Edit", by = null, tracks = [], reload = []) {
-    this.#undoStack.push({ spans, label, by, tracks, reload });
+  record(spans, label = "Edit", by = null, tracks = [], reload = [], mark = null) {
+    this.#undoStack.push({ spans, label, by, tracks, reload, mark });
     if (this.#undoStack.length > this.#limit) this.#undoStack.shift();
     this.#redoStack.length = 0;
   }
@@ -27234,22 +27234,22 @@ var UndoHistory = class {
     const at = owner === void 0 ? from.length - 1 : from.findLastIndex((entry2) => entry2.by === owner);
     if (at < 0) return from.length ? { ok: false, kind: "not-yours", message: `nothing of yours to ${verb}` } : { ok: false, message: `nothing to ${verb}` };
     const entry = from[at];
-    const refused2 = refusal(entry.tracks);
-    if (refused2) return { ok: false, kind: "claimed", message: refused2 };
-    const merged = () => mergeSpans(entry.spans, dispatcher.project.snapshot(), { back });
+    const refused3 = refusal(entry.tracks);
+    if (refused3) return { ok: false, kind: "claimed", message: refused3 };
+    const merged = (now = dispatcher.project.snapshot()) => mergeSpans(entry.spans, now, { back });
     const { conflicts } = merged();
     if (owner !== void 0 && conflicts.length > 0) {
       return { ok: false, kind: "later-work", message: `"${entry.label}" cannot be ${back ? "undone" : "redone"} without losing later work on ${conflicts.join(", ")}` };
     }
     from.splice(at, 1);
     onto.push(entry);
-    const result = await this.bring(dispatcher, () => merged().target, { reload: entry.reload });
+    const result = await this.bring(dispatcher, (now) => merged(now).target, { reload: entry.reload });
     if (!result.ok) {
       onto.splice(onto.indexOf(entry), 1);
       from.splice(at, 0, entry);
       return { ok: false, kind: result.kind, message: `could not ${verb} "${entry.label}": ${result.message}` };
     }
-    return { ok: true, revision: dispatcher.project.revision, label: entry.label };
+    return { ok: true, revision: dispatcher.project.revision, label: entry.label, mark: entry.mark };
   }
   /**
    * Bring the live project to match a snapshot, reusing the same paths a
@@ -27259,8 +27259,9 @@ var UndoHistory = class {
    * handed records none of it: every apply()/addPlugin()/setParameter() call
    * this makes is the mechanism of the undo or redo, not a further edit.
    *
-   * `targetNow()` says what the snapshot is, and is asked again after the
-   * plugins have loaded, because somebody may have edited while they did.
+   * `targetNow(now)` says what the snapshot is, given the project as it is, and
+   * is asked again after the plugins have loaded, because somebody may have
+   * edited while they did.
    *
    * Tracks are added before any node is reloaded, because a node names its
    * track, and removed only after every node has moved off them or gone,
@@ -27278,8 +27279,8 @@ var UndoHistory = class {
    * plugin's now, which an undo followed by a different edit can make it. Used by undo, by redo and by going to a version (Versions.js).
    */
   async bring(dispatcher, targetNow, { reload = [] } = {}) {
-    let target2 = targetNow();
     const current2 = dispatcher.project.snapshot();
+    let target2 = targetNow(current2);
     const wanted = new Map(target2.nodes.map((n2) => [n2.id, n2]));
     const staying = current2.nodes.filter((n2) => wanted.get(n2.id)?.pluginIri === n2.pluginIri && !reload.includes(n2.id));
     const currentIds = new Set(staying.map((n2) => n2.id));
@@ -27288,11 +27289,20 @@ var UndoHistory = class {
     if (toAddTracks.length > 0) {
       dispatcher.apply(toAddTracks.map((t) => ({ op: "addTrack", id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })));
     }
-    const toRemove = current2.nodes.filter((n2) => !currentIds.has(n2.id)).map((n2) => n2.id);
-    if (toRemove.length > 0) {
-      const removed = dispatcher.apply(toRemove.map((id) => ({ op: "removeNode", id })));
+    const again = (n2) => wanted.get(n2.id)?.pluginIri === n2.pluginIri;
+    const leaving = current2.nodes.filter((n2) => !currentIds.has(n2.id));
+    let whole = null;
+    for (const nodes of [leaving.filter((n2) => !again(n2)), leaving.filter(again)]) {
+      if (nodes.length === 0) continue;
+      whole = dispatcher.project.snapshot();
+      const removed = dispatcher.apply(nodes.map(({ id }) => ({ op: "removeNode", id })));
       if (!removed.ok) return removed;
     }
+    const without = leaving.some(again) ? { ...dispatcher.project.snapshot(), nodes: whole.nodes } : null;
+    const present = () => {
+      const now = dispatcher.project.snapshot();
+      return without ? mergeStep(without, whole, now).target : now;
+    };
     for (const node of target2.nodes) {
       if (currentIds.has(node.id)) continue;
       const result = await dispatcher.addPlugin(node.pluginIri, {
@@ -27319,7 +27329,7 @@ var UndoHistory = class {
         dispatcher.setParameter(node.id, symbol, value2);
       }
     }
-    target2 = targetNow();
+    target2 = targetNow(present());
     const keep = new Set(target2.nodes.map((n2) => n2.id));
     const reconcile = dispatcher.project.nodes.filter((n2) => !keep.has(n2.id)).map((n2) => ({ op: "removeNode", id: n2.id }));
     for (const node of target2.nodes) {
@@ -27410,11 +27420,160 @@ var UndoHistory = class {
   }
 };
 
+// src/ops/PluginSettings.js
+var refused = (message, kind = "change") => ({ ok: false, kind, message });
+var other = (side) => side === "A" ? "B" : "A";
+var sameSettings = (a2, b) => Object.keys(a2).length === Object.keys(b).length && Object.keys(a2).every((symbol) => a2[symbol] === b[symbol]);
+var same2 = (a2, b) => a2 === b || a2.state === b.state && sameSettings(a2.settings, b.settings);
+var settable = (profile) => (profile.ports ?? []).filter((port) => !port.trigger);
+var settingsOf = (node, profile) => Object.fromEntries(settable(profile).map(({ symbol, defaultValue }) => [symbol, node.settings.get(symbol) ?? defaultValue]));
+var PluginSettings = class {
+  #host;
+  // node id -> { id, plugin, side, A, B, step }: what each side is, as last left, and the one step the two are joined by.
+  #pairs = /* @__PURE__ */ new Map();
+  #made = 0;
+  // Comparing asks the plugin first, so a second press waits for the first.
+  #turn = Promise.resolve();
+  /**
+   * `host` is the dispatcher's own: `project`, `engineNode(id)`, `getNodeState(id)`, `claimRefusal(trackIds, { by })`, `setParameters`,
+   * `grouped`, `withoutRecording`, `restore(targetNow, { label, by, group, reload, mark })`, `undo`, `redo`, `nextUndo()`, `nextRedo()`,
+   * `emit(event)` and `subscribe(listener)`.
+   */
+  constructor(host) {
+    this.#host = host;
+    host.subscribe((event) => {
+      if (event.type === "edited") this.#follow(event);
+    });
+  }
+  /** What a plugin is set to now: `{ ok, plugin, settings, state }`. `state` is as a session holds it, and null for a plugin with none. */
+  async read(nodeId2) {
+    const found = this.#find(nodeId2);
+    if (!found.ok) return found;
+    const { node, profile } = found;
+    const settings = settingsOf(node, profile);
+    return { ok: true, plugin: node.pluginIri, settings, state: encodeState(await this.#host.getNodeState(nodeId2)) ?? node.state ?? null };
+  }
+  #find(nodeId2) {
+    const node = this.#host.project.node(nodeId2);
+    if (!node) return refused(`no such node: ${nodeId2}`);
+    const profile = this.#host.engineNode(nodeId2)?.profile;
+    return profile ? { ok: true, node, profile, name: node.label ?? profile.label } : refused(`${node.label ?? nodeId2} is not loaded, so it cannot be set`);
+  }
+  /**
+   * Set a plugin to all of `{ settings, state }`, as one step. A setting it does not name goes to its default. The plugin is loaded again only
+   * where what it holds for itself is to change, since a processor is given that as it starts and at no other time.
+   * Returns `{ ok, revision, changed, reloaded, notes }`: the symbols that changed, and what a person should know, in words.
+   */
+  async set(nodeId2, { settings, state = null }, { label = "Set a plugin", by = null, group = null, mark = null } = {}) {
+    const now = await this.read(nodeId2);
+    if (!now.ok) return now;
+    const { node, profile } = this.#find(nodeId2);
+    const claimed = this.#host.claimRefusal([node.track], { by });
+    if (claimed) return refused(claimed, "claimed");
+    const ports = settable(profile);
+    const known = new Set(ports.map((port) => port.symbol));
+    const dropped = Object.keys(settings).filter((symbol) => !known.has(symbol));
+    const wanted = Object.fromEntries(ports.map(({ symbol, defaultValue }) => [symbol, settings[symbol] ?? defaultValue]));
+    const changed = ports.map((port) => port.symbol).filter((symbol) => wanted[symbol] !== now.settings[symbol]);
+    const automated = new Set(this.#host.project.envelopes.filter((e) => e.target.node === nodeId2).map((e) => e.target.symbol));
+    const notes = [
+      ...dropped.map((symbol) => `${profile.label} has no setting ${symbol} now, so that was left out`),
+      ...ports.filter((port) => changed.includes(port.symbol) && automated.has(port.symbol)).map((port) => `${port.name ?? port.symbol} is automated, and follows that while it plays`)
+    ];
+    const reloaded = state !== now.state;
+    const options = { label, by, group, mark };
+    let result = { ok: true };
+    if (reloaded) {
+      if (now.state !== (node.state ?? null)) {
+        const wrote = await this.#host.withoutRecording((d) => d.apply([{ op: "setNodeState", node: nodeId2, state: now.state }]));
+        if (!wrote.ok) return wrote;
+      }
+      result = await this.#host.restore((project) => ({
+        ...project,
+        nodes: project.nodes.map((n2) => n2.id === nodeId2 ? { ...n2, settings: wanted, state } : n2)
+      }), { ...options, reload: [nodeId2] });
+      const failure = result.ok ? this.#find(nodeId2) : null;
+      if (failure && !failure.ok) return failure;
+    } else if (changed.length > 0) {
+      result = await this.#host.grouped(async (d) => d.setParameters(changed.map((symbol) => ({ nodeId: nodeId2, symbol, value: wanted[symbol] }))), options);
+    }
+    if (!result.ok) return result;
+    return { ok: true, revision: this.#host.project.revision, changed, reloaded, notes };
+  }
+  /** Which of the two a plugin has, `A` or `B`, or null when it is not being compared. */
+  side(nodeId2) {
+    return this.#pairOf(nodeId2)?.side ?? null;
+  }
+  #pairOf(nodeId2) {
+    const pair = this.#pairs.get(nodeId2);
+    return pair && pair.plugin === this.#host.project.node(nodeId2)?.pluginIri ? pair : null;
+  }
+  /**
+   * Compare two settings of one plugin. What it is set to when this is first asked is A, and B starts as the same. `to` is the side to go to, and
+   * the other one when it is left out; with `copy`, the plugin stays where it is and the other side becomes what this one is.
+   * Returns `{ ok, side, changed, reloaded, notes, revision }`.
+   */
+  compare(nodeId2, options = {}) {
+    const turn = this.#turn.then(() => this.#compare(nodeId2, options));
+    this.#turn = turn.then(() => {
+    }, () => {
+    });
+    return turn;
+  }
+  async #compare(nodeId2, { to, copy = false, by = null, group = null } = {}) {
+    if (to !== void 0 && to !== "A" && to !== "B") return refused("a plugin is compared as A or B");
+    const read = await this.read(nodeId2);
+    if (!read.ok) return read;
+    const { name } = this.#find(nodeId2);
+    const now = { settings: read.settings, state: read.state };
+    let pair = this.#pairOf(nodeId2);
+    if (!pair) {
+      pair = { id: ++this.#made, plugin: read.plugin, side: "A", A: now, B: now, step: null };
+      this.#pairs.set(nodeId2, pair);
+    }
+    if (!same2(now, pair[pair.side])) pair[pair.side] = now;
+    if (copy) pair[other(pair.side)] = pair[pair.side];
+    const from = pair.side;
+    const target2 = copy ? from : to ?? other(from);
+    let result = { ok: true, revision: this.#host.project.revision, changed: [], reloaded: false, notes: [] };
+    if (target2 !== from) {
+      const { step } = pair;
+      const good = step !== null && step.A === pair.A && step.B === pair.B;
+      const next = good && group === null ? step.to === from ? "undo" : "redo" : null;
+      const waiting = next === "undo" ? this.#host.nextUndo() : next === "redo" ? this.#host.nextRedo() : null;
+      if (waiting && waiting.mark === step.mark && waiting.by === by) {
+        const went = await this.#host[next]({ by, own: by !== null });
+        result = went.ok ? { ...result, revision: went.revision, reloaded: pair.A.state !== pair.B.state } : went;
+      } else {
+        const mark = { compare: pair.id, node: nodeId2, from, to: target2 };
+        result = await this.set(nodeId2, pair[target2], { label: `Compare ${name}: ${target2}`, by, group, mark });
+        if (result.ok) pair.step = { mark, to: target2, A: pair.A, B: pair.B };
+      }
+      if (!result.ok) return result;
+      pair.side = target2;
+    }
+    this.#host.emit({ type: "compare", nodeId: nodeId2, side: pair.side, by });
+    return { ...result, side: pair.side };
+  }
+  /** Undo and redo go to and fro as well, and a plugin that has gone is compared with nothing. */
+  #follow({ action: action2, mark }) {
+    for (const nodeId2 of [...this.#pairs.keys()]) if (!this.#pairOf(nodeId2)) this.#pairs.delete(nodeId2);
+    const pair = mark?.compare && action2 !== "edit" ? this.#pairs.get(mark.node) : null;
+    if (pair?.id !== mark?.compare || !pair) return;
+    pair.side = action2 === "undo" ? mark.from : mark.to;
+    this.#host.emit({ type: "compare", nodeId: mark.node, side: pair.side, by: null });
+  }
+  /** Another session has been opened. */
+  clear() {
+    this.#pairs.clear();
+  }
+};
+
 // src/ops/TouchedTracks.js
 var COLLECTIONS2 = Object.freeze(["tracks", "nodes", "connections", "clips", "sends", "envelopes"]);
 function tracksChanged(from, to, reload = []) {
   const found = /* @__PURE__ */ new Set();
-  const same2 = (a2, b) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null });
+  const same3 = (a2, b) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null });
   const nodes = [from, to].map((snapshot) => new Map(snapshot.nodes.map((node) => [node.id, node.track])));
   const add = (id, side) => {
     if (id !== void 0 && id !== null) found.add(nodes[side].get(id) ?? id);
@@ -27424,7 +27583,7 @@ function tracksChanged(from, to, reload = []) {
     const [was, is] = [from, to].map((snapshot) => new Map(snapshot[key].map((entity) => [entity.id, entity])));
     for (const id of /* @__PURE__ */ new Set([...was.keys(), ...is.keys()])) {
       const pair = [was.get(id), is.get(id)];
-      if (pair[0] && pair[1] && same2(...pair)) continue;
+      if (pair[0] && pair[1] && same3(...pair)) continue;
       pair.forEach((entity, side) => {
         if (!entity) return;
         if (key === "tracks") add(id, side);
@@ -27465,7 +27624,7 @@ function touchedTracks(project, changes, results = []) {
 // src/ops/Versions.js
 var MOST_VERSIONS = 20;
 var LONGEST_NAME = 60;
-var refused = (kind, message) => ({ ok: false, kind, message });
+var refused2 = (kind, message) => ({ ok: false, kind, message });
 var Versions = class {
   // Each `{ id, name, by, at, snapshot, since }`. `since` is who has edited since the piece was last as the version has it.
   #kept = [];
@@ -27474,7 +27633,7 @@ var Versions = class {
   #made = 0;
   /**
    * `host` is the dispatcher's own: `project`, `getNodeState(id)`, `claimRefusal(trackIds, { by })`, `withoutRecording(fn)`,
-   * `restore(snapshot, { label, by, reload })`, `emit(event)` and `subscribe(listener)`.
+   * `restore(targetNow, { label, by, reload })`, `emit(event)` and `subscribe(listener)`.
    */
   constructor(host, { now = () => Date.now() } = {}) {
     this.#host = host;
@@ -27511,10 +27670,10 @@ var Versions = class {
     return { ok: true, version: this.list().at(-1) };
   }
   #cannotKeep(name) {
-    if (name === "") return refused("change", "a version needs a name");
-    if (name.length > LONGEST_NAME) return refused("change", `a version's name is ${LONGEST_NAME} characters or fewer`);
-    if (this.#kept.some((v) => v.name === name)) return refused("change", `there is already a version called ${name}`);
-    if (this.#kept.length >= MOST_VERSIONS) return refused("change", `${MOST_VERSIONS} versions are kept already. Forget one first.`);
+    if (name === "") return refused2("change", "a version needs a name");
+    if (name.length > LONGEST_NAME) return refused2("change", `a version's name is ${LONGEST_NAME} characters or fewer`);
+    if (this.#kept.some((v) => v.name === name)) return refused2("change", `there is already a version called ${name}`);
+    if (this.#kept.length >= MOST_VERSIONS) return refused2("change", `${MOST_VERSIONS} versions are kept already. Forget one first.`);
     return null;
   }
   #unusedName() {
@@ -27528,23 +27687,23 @@ var Versions = class {
    */
   async open(id, { by = null, anyone = false } = {}) {
     const version = this.#kept.find((v) => v.id === id);
-    if (!version) return refused("change", `no such version: ${id}`);
+    if (!version) return refused2("change", `no such version: ${id}`);
     const others = [...version.since].filter((hand) => hand !== by).map((hand) => hand ?? "the person");
     if (by !== null && !anyone && others.length > 0) {
-      return refused("later-work", `${others.join(" and ")} edited since "${version.name}" was kept, and going to it would lose that`);
+      return refused2("later-work", `${others.join(" and ")} edited since "${version.name}" was kept, and going to it would lose that`);
     }
     const states = await this.#states();
     const { project } = this.#host;
     const reload = version.snapshot.nodes.filter((node) => states.has(node.id) && states.get(node.id) !== (node.state ?? null)).map((node) => node.id);
     const tracks = tracksChanged(project.snapshot(), version.snapshot, reload);
     const claimed = this.#host.claimRefusal(tracks, { by });
-    if (claimed) return refused("claimed", claimed);
+    if (claimed) return refused2("claimed", claimed);
     const unwritten = project.nodes.filter((node) => states.has(node.id) && states.get(node.id) !== (node.state ?? null));
     if (unwritten.length > 0) {
       const wrote = await this.#host.withoutRecording((d) => d.apply(unwritten.map(({ id: id2 }) => ({ op: "setNodeState", node: id2, state: states.get(id2) }))));
       if (!wrote.ok) return wrote;
     }
-    const result = await this.#host.restore(version.snapshot, { label: `Go to version "${version.name}"`, by, reload });
+    const result = await this.#host.restore(() => version.snapshot, { label: `Go to version "${version.name}"`, by, reload });
     if (!result.ok) return result;
     version.since.clear();
     this.#host.emit({ type: "versions", action: "open", name: version.name, by });
@@ -27553,8 +27712,8 @@ var Versions = class {
   /** Let a version go. An agent only one that it kept. */
   forget(id, { by = null } = {}) {
     const version = this.#kept.find((v) => v.id === id);
-    if (!version) return refused("change", `no such version: ${id}`);
-    if (by !== null && version.by !== by) return refused("not-yours", `"${version.name}" was kept by ${version.by ?? "the person"}`);
+    if (!version) return refused2("change", `no such version: ${id}`);
+    if (by !== null && version.by !== by) return refused2("not-yours", `"${version.name}" was kept by ${version.by ?? "the person"}`);
     this.#kept = this.#kept.filter((v) => v !== version);
     this.#host.emit({ type: "versions", action: "forget", name: version.name, by });
     return { ok: true, name: version.name };
@@ -27627,6 +27786,8 @@ var SIGNED = Object.freeze({
   setTrackChannel: 2,
   unpackComposite: 1,
   swapPlugin: 2,
+  setPluginSettings: 2,
+  comparePlugin: 1,
   claimRefusal: 1,
   undo: 0,
   redo: 0
@@ -27689,6 +27850,7 @@ var OpDispatcher = class {
   #missing;
   #delivery;
   #versions;
+  #settings;
   constructor({ project = new Project(), engine = null, foreign = null, inspections = new Inspections(), alignTracks = false } = {}) {
     this.#project = project;
     this.#engine = engine;
@@ -27793,7 +27955,7 @@ var OpDispatcher = class {
       isMissing: (id) => self2.#failures.has(id),
       claimRefusal: (trackIds, options) => self2.claimRefusal(trackIds, options),
       rebuildLinks: () => self2.#rebuildLinks(self2.compile()),
-      onLatency: (nodeId, engineId, message, outerNodeId) => self2.#latency.onLatency(nodeId, engineId, message, outerNodeId)
+      onLatency: (nodeId2, engineId, message, outerNodeId) => self2.#latency.onLatency(nodeId2, engineId, message, outerNodeId)
     });
     this.#missing = new MissingPlugins({
       get project() {
@@ -27803,7 +27965,7 @@ var OpDispatcher = class {
       engineNode: (id) => self2.engineNode(id),
       apply: (changes, options) => self2.apply(changes, options),
       load: (iri4, options) => self2.#loading.load(iri4, options),
-      take: (nodeId, entry) => self2.#loading.take(nodeId, entry),
+      take: (nodeId2, entry) => self2.#loading.take(nodeId2, entry),
       release: (entry) => self2.#loading.release(entry),
       prepareParameter: (id, symbol, value2) => self2.#parameters.prepareParameter(id, symbol, value2),
       // The project is as it was, and what can be heard and shown of it is not.
@@ -27816,7 +27978,24 @@ var OpDispatcher = class {
       getNodeState: (id) => self2.getNodeState(id),
       claimRefusal: (trackIds, options) => self2.claimRefusal(trackIds, options),
       withoutRecording: (fn) => self2.withoutRecording(fn),
-      restore: (snapshot, options) => self2.#restore(snapshot, options),
+      restore: (targetNow, options) => self2.#restore(targetNow, options),
+      emit: (event) => self2.#emit(event),
+      subscribe: (listener) => self2.subscribe(listener)
+    });
+    this.#settings = new PluginSettings({
+      get project() {
+        return self2.#project;
+      },
+      engineNode: (id) => self2.engineNode(id),
+      getNodeState: (id) => self2.getNodeState(id),
+      claimRefusal: (trackIds, options) => self2.claimRefusal(trackIds, options),
+      grouped: (fn, options) => self2.grouped(fn, options),
+      withoutRecording: (fn) => self2.withoutRecording(fn),
+      restore: (targetNow, options) => self2.#restore(targetNow, options),
+      undo: (options) => self2.undo(options),
+      redo: (options) => self2.redo(options),
+      nextUndo: () => self2.nextUndo(),
+      nextRedo: () => self2.nextRedo(),
       emit: (event) => self2.#emit(event),
       subscribe: (listener) => self2.subscribe(listener)
     });
@@ -27863,14 +28042,14 @@ var OpDispatcher = class {
   midiActivity(connectionId) {
     return this.#delivery.midiActivity(connectionId);
   }
-  sendEvents(nodeId, events) {
-    return this.#delivery.sendEvents(nodeId, events);
+  sendEvents(nodeId2, events) {
+    return this.#delivery.sendEvents(nodeId2, events);
   }
-  relayToPlugin(nodeId, payload) {
-    return this.#delivery.relayToPlugin(nodeId, payload);
+  relayToPlugin(nodeId2, payload) {
+    return this.#delivery.relayToPlugin(nodeId2, payload);
   }
-  onPluginMessage(nodeId, handler2) {
-    return this.#delivery.onPluginMessage(nodeId, handler2);
+  onPluginMessage(nodeId2, handler2) {
+    return this.#delivery.onPluginMessage(nodeId2, handler2);
   }
   get project() {
     return this.#project;
@@ -27936,8 +28115,8 @@ var OpDispatcher = class {
    */
   apply(changes, { expectedRevision, dryRun = false, by = null, group = null } = {}) {
     if (by !== null && this.#guard) {
-      const refused2 = this.#guard(by, touchedTracks(this.#project, changes).map((t) => t.id));
-      if (refused2) return { ok: false, kind: "claimed", revision: this.#project.revision, message: refused2 };
+      const refused3 = this.#guard(by, touchedTracks(this.#project, changes).map((t) => t.id));
+      if (refused3) return { ok: false, kind: "claimed", revision: this.#project.revision, message: refused3 };
     }
     const unroutable = unroutableChange(changes, (id) => this.engineNode(id)?.profile);
     if (unroutable) {
@@ -27989,8 +28168,8 @@ var OpDispatcher = class {
    * One step of the history was made, taken back or brought back: who by, what, and on which tracks. Raised once per step,
    * where 'changed' is raised for every change inside it, so it is what a log of the work listens to.
    */
-  #emitEdited(action2, label, by, touched) {
-    this.#emit({ type: "edited", action: action2, label, by, tracks: [...touched.values()], revision: this.#project.revision });
+  #emitEdited(action2, label, by, touched, mark = null) {
+    this.#emit({ type: "edited", action: action2, label, by, tracks: [...touched.values()], revision: this.#project.revision, ...mark ? { mark } : {} });
   }
   /** The edit undo would take back and the one redo would bring back, as `{ label, by }` or null. */
   nextUndo() {
@@ -28023,6 +28202,7 @@ var OpDispatcher = class {
   clearHistory() {
     this.#history.clear();
     this.#versions.clear();
+    this.#settings.clear();
   }
   /**
    * Step the project back to how it was before the last recorded edit.
@@ -28049,10 +28229,10 @@ var OpDispatcher = class {
   get versions() {
     return this.#versions;
   }
-  /** Bring the project to a snapshot, as one step. Undo and redo wait for it as they do for each other. */
-  async #restore(snapshot, { label, by, reload }) {
+  /** Bring the project to what `targetNow(now)` says (UndoHistory.bring), as one step. Undo and redo wait for it as they do for each other. */
+  async #restore(targetNow, { reload, ...options }) {
     while (this.#stepping) await this.#stepping;
-    const step = this.grouped((d) => this.#history.bring(d, () => snapshot, { reload }), { label, by, reload });
+    const step = this.grouped((d) => this.#history.bring(d, targetNow, { reload }), { ...options, reload });
     this.#stepping = step.then(() => {
     }, () => {
     });
@@ -28074,8 +28254,9 @@ var OpDispatcher = class {
     });
     try {
       const result = await step;
-      if (result.ok) this.#emitEdited(action2, result.label, by, group.touched);
-      return result;
+      if (result.ok) this.#emitEdited(action2, result.label, by, group.touched, result.mark);
+      const { mark, ...said } = result;
+      return said;
     } finally {
       this.#stepping = null;
     }
@@ -28091,19 +28272,22 @@ var OpDispatcher = class {
    *
    * The step is the edits fn makes through the dispatcher it is handed, and nothing else: loading a plugin takes seconds, and
    * what anybody else does meanwhile is a step of its own. So fn must not use the dispatcher it was called on.
-   * `reload` is the plugins the step loads again to give them another state (UndoHistory.record).
+   * `reload` is the plugins the step loads again to give them another state, and `mark` what its maker knows it by (UndoHistory.record).
    */
-  async grouped(fn, { label = "Several changes", by = null, group: outer = null, reload = [] } = {}) {
-    if (isOpen(outer)) return fn(stampedDispatcher(this, { by, group: outer }));
-    const group = { spans: [], touched: /* @__PURE__ */ new Map() };
+  async grouped(fn, { label = "Several changes", by = null, group: outer = null, reload = [], mark = null } = {}) {
+    if (isOpen(outer)) {
+      for (const id of reload) outer.reload?.add(id);
+      return fn(stampedDispatcher(this, { by, group: outer }));
+    }
+    const group = { spans: [], touched: /* @__PURE__ */ new Map(), reload: new Set(reload) };
     try {
       return await fn(stampedDispatcher(this, { by, group }));
     } finally {
       const { spans } = group;
       group.closed = true;
       if (!changesNothing(spans, this.#snapshot())) {
-        this.#history.record(spans, label, by, [...group.touched.keys()], reload);
-        this.#emitEdited("edit", label, by, group.touched);
+        this.#history.record(spans, label, by, [...group.touched.keys()], [...group.reload], mark);
+        this.#emitEdited("edit", label, by, group.touched, mark);
       }
     }
   }
@@ -28144,8 +28328,8 @@ var OpDispatcher = class {
   holdPlace(iri4, options) {
     return this.#missing.holdPlace(iri4, options);
   }
-  loadFailure(nodeId) {
-    return this.#missing.loadFailure(nodeId);
+  loadFailure(nodeId2) {
+    return this.#missing.loadFailure(nodeId2);
   }
   missing() {
     return this.#missing.missing();
@@ -28154,11 +28338,11 @@ var OpDispatcher = class {
     return this.#missing.loadAgain(options);
   }
   // Unpacking, swapping and packing are in PluginEdits.js; the dispatcher keeps the names callers use.
-  unpackComposite(nodeId, options) {
-    return this.#edits.unpackComposite(nodeId, options);
+  unpackComposite(nodeId2, options) {
+    return this.#edits.unpackComposite(nodeId2, options);
   }
-  swapPlugin(nodeId, iri4, options) {
-    return this.#edits.swapPlugin(nodeId, iri4, options);
+  swapPlugin(nodeId2, iri4, options) {
+    return this.#edits.swapPlugin(nodeId2, iri4, options);
   }
   packSelection(options) {
     return this.#edits.packSelection(options);
@@ -28176,18 +28360,18 @@ var OpDispatcher = class {
    * effect of removing something else.
    */
   #releaseRemoved() {
-    for (const nodeId of [...this.#failures.keys()]) if (!this.#project.node(nodeId)) this.#failures.delete(nodeId);
+    for (const nodeId2 of [...this.#failures.keys()]) if (!this.#project.node(nodeId2)) this.#failures.delete(nodeId2);
     if (!this.#engine) return;
-    for (const [nodeId, engineId] of [...this.#nodeIds]) {
-      if (this.#project.node(nodeId)) continue;
+    for (const [nodeId2, engineId] of [...this.#nodeIds]) {
+      if (this.#project.node(nodeId2)) continue;
       try {
         this.#engine.remove(engineId);
       } catch {
       }
-      this.#nodeIds.delete(nodeId);
+      this.#nodeIds.delete(nodeId2);
     }
-    for (const [nodeId, composite] of [...this.#composites]) {
-      if (this.#project.node(nodeId)) continue;
+    for (const [nodeId2, composite] of [...this.#composites]) {
+      if (this.#project.node(nodeId2)) continue;
       for (const flat of composite.flatIds) {
         try {
           this.#engine.remove(this.#memberIds.get(flat));
@@ -28195,7 +28379,7 @@ var OpDispatcher = class {
         }
         this.#memberIds.delete(flat);
       }
-      this.#composites.delete(nodeId);
+      this.#composites.delete(nodeId2);
     }
   }
   /**
@@ -28243,36 +28427,49 @@ var OpDispatcher = class {
     }
   }
   // The parameter operations are in ParameterOps.js; the dispatcher keeps the names callers use.
-  setParameter(nodeId, symbol, value2, options) {
-    return this.#parameters.setParameter(nodeId, symbol, value2, options);
+  setParameter(nodeId2, symbol, value2, options) {
+    return this.#parameters.setParameter(nodeId2, symbol, value2, options);
   }
   setParameters(settings, options) {
     return this.#parameters.setParameters(settings, options);
   }
-  resetParameter(nodeId, symbol, options) {
-    return this.#parameters.resetParameter(nodeId, symbol, options);
+  resetParameter(nodeId2, symbol, options) {
+    return this.#parameters.resetParameter(nodeId2, symbol, options);
   }
-  triggerParameter(nodeId, symbol) {
-    return this.#parameters.triggerParameter(nodeId, symbol);
+  triggerParameter(nodeId2, symbol) {
+    return this.#parameters.triggerParameter(nodeId2, symbol);
   }
-  getNodeState(nodeId, options) {
-    return this.#parameters.getNodeState(nodeId, options);
+  getNodeState(nodeId2, options) {
+    return this.#parameters.getNodeState(nodeId2, options);
   }
-  loadAsset(nodeId, key, bytes) {
-    return this.#parameters.loadAsset(nodeId, key, bytes);
+  loadAsset(nodeId2, key, bytes) {
+    return this.#parameters.loadAsset(nodeId2, key, bytes);
   }
-  audioParams(nodeId, symbol) {
-    return this.#parameters.audioParams(nodeId, symbol);
+  audioParams(nodeId2, symbol) {
+    return this.#parameters.audioParams(nodeId2, symbol);
+  }
+  // Everything one plugin is set to, as one thing, and comparing two such settings by ear: PluginSettings.js.
+  getPluginSettings(nodeId2) {
+    return this.#settings.read(nodeId2);
+  }
+  setPluginSettings(nodeId2, wanted, options) {
+    return this.#settings.set(nodeId2, wanted, options);
+  }
+  comparePlugin(nodeId2, options) {
+    return this.#settings.compare(nodeId2, options);
+  }
+  comparedSide(nodeId2) {
+    return this.#settings.side(nodeId2);
   }
   /** Set any of a track's channel strip: gain, pan, mute, solo. */
   setTrackChannel(trackId, change, options = {}) {
     return this.apply([{ op: "setTrackChannel", track: trackId, ...change }], options);
   }
   /** The engine node behind a model node, if it has been loaded. */
-  engineNode(nodeId) {
-    const composite = this.#composites.get(nodeId);
+  engineNode(nodeId2) {
+    const composite = this.#composites.get(nodeId2);
     if (composite) return composite.entry;
-    const engineId = this.#nodeIds.get(nodeId);
+    const engineId = this.#nodeIds.get(nodeId2);
     return engineId && this.#engine ? this.#engine.get(engineId) : null;
   }
   /** Compile without changing anything, for diagnostics. */
@@ -29886,8 +30083,8 @@ function clipTools({ dispatcher }) {
         },
         required: ["nodeId", "trackId"]
       },
-      async handler({ nodeId, trackId, expectedRevision } = {}) {
-        const result = dispatcher.apply([{ op: "moveNodeToTrack", id: nodeId, track: trackId }], { expectedRevision });
+      async handler({ nodeId: nodeId2, trackId, expectedRevision } = {}) {
+        const result = dispatcher.apply([{ op: "moveNodeToTrack", id: nodeId2, track: trackId }], { expectedRevision });
         return result.ok ? ok({ revision: result.revision }) : failed(result.message, { kind: result.kind });
       }
     },
@@ -30209,20 +30406,20 @@ function clipTools({ dispatcher }) {
 // src/ops/ChainReorder.js
 var audioOnly = (connection) => !isMidi(connection.signalKind);
 var mainInput = (connection) => connection.to.portSymbol === void 0 && (connection.to.portIndex ?? 0) === 0;
-function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
+function chainSwapChanges(project, nodeId2, delta, { passesAudio }) {
   if (delta !== -1 && delta !== 1) throw new Error("a chain moves one place at a time");
-  const node = project.node(nodeId);
-  if (!node) throw new Error(`no such node: ${nodeId}`);
+  const node = project.node(nodeId2);
+  if (!node) throw new Error(`no such node: ${nodeId2}`);
   const audio = project.connections.filter(audioOnly);
   const into = (id) => audio.filter((c3) => c3.to.node === id && mainInput(c3));
   const outOf = (id) => audio.filter((c3) => c3.from.node === id && c3.to.portSymbol === void 0);
-  const neighbours = delta === -1 ? into(nodeId) : outOf(nodeId);
+  const neighbours = delta === -1 ? into(nodeId2) : outOf(nodeId2);
   if (neighbours.length !== 1) {
-    throw new Error(`${node.label ?? nodeId} has ${neighbours.length === 0 ? "nothing" : "several things"} ${delta === -1 ? "before" : "after"} it in an audio chain, so there is nothing to swap with`);
+    throw new Error(`${node.label ?? nodeId2} has ${neighbours.length === 0 ? "nothing" : "several things"} ${delta === -1 ? "before" : "after"} it in an audio chain, so there is nothing to swap with`);
   }
   const middle2 = neighbours[0];
-  const a2 = delta === -1 ? middle2.from.node : nodeId;
-  const b = delta === -1 ? nodeId : middle2.to.node;
+  const a2 = delta === -1 ? middle2.from.node : nodeId2;
+  const b = delta === -1 ? nodeId2 : middle2.to.node;
   const nameOf = (id) => project.node(id)?.label ?? id;
   if (!passesAudio(a2) || !passesAudio(b)) {
     throw new Error(`${nameOf(a2)} and ${nameOf(b)} cannot swap: each has to take audio and give audio`);
@@ -30298,8 +30495,8 @@ function graphTools({ dispatcher }) {
         },
         required: ["nodeId", "symbol", "points"]
       },
-      async handler({ nodeId, symbol, points, expectedRevision } = {}) {
-        const result = dispatcher.apply([{ op: "addEnvelope", target: { node: nodeId, symbol }, points }], { expectedRevision });
+      async handler({ nodeId: nodeId2, symbol, points, expectedRevision } = {}) {
+        const result = dispatcher.apply([{ op: "addEnvelope", target: { node: nodeId2, symbol }, points }], { expectedRevision });
         return result.ok ? ok({ revision: result.revision, envelopeId: result.results[0] }) : failed(result.message, { kind: result.kind });
       }
     },
@@ -30337,15 +30534,15 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" }, delta: { type: "integer", enum: [-1, 1] }, expectedRevision: { type: "integer" } },
         required: ["nodeId", "delta"]
       },
-      async handler({ nodeId, delta, expectedRevision } = {}) {
+      async handler({ nodeId: nodeId2, delta, expectedRevision } = {}) {
         try {
           const passesAudio = (id) => {
             const profile = dispatcher.engineNode(id)?.profile;
             return (profile?.audioInputs ?? 0) > 0 && (profile?.audioOutputs ?? 0) > 0;
           };
-          const changes = chainSwapChanges(dispatcher.project, nodeId, delta, { passesAudio });
+          const changes = chainSwapChanges(dispatcher.project, nodeId2, delta, { passesAudio });
           const result = dispatcher.apply(changes, { expectedRevision });
-          return result.ok ? ok({ revision: result.revision, nodeId, delta }) : failed(result.message, { kind: result.kind });
+          return result.ok ? ok({ revision: result.revision, nodeId: nodeId2, delta }) : failed(result.message, { kind: result.kind });
         } catch (error2) {
           return failed(error2.message, { kind: "change" });
         }
@@ -30359,10 +30556,10 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" } },
         required: ["nodeId"]
       },
-      async handler({ nodeId } = {}) {
-        if (typeof nodeId !== "string" || nodeId === "") return failed("node_unpack needs a nodeId");
-        const result = await dispatcher.unpackComposite(nodeId);
-        return result.ok ? ok({ revision: result.revision, unpacked: nodeId, nodeIds: result.nodeIds }) : failed(result.message, { kind: result.kind });
+      async handler({ nodeId: nodeId2 } = {}) {
+        if (typeof nodeId2 !== "string" || nodeId2 === "") return failed("node_unpack needs a nodeId");
+        const result = await dispatcher.unpackComposite(nodeId2);
+        return result.ok ? ok({ revision: result.revision, unpacked: nodeId2, nodeIds: result.nodeIds }) : failed(result.message, { kind: result.kind });
       }
     },
     {
@@ -30373,11 +30570,11 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" }, iri: { type: "string", description: "The IRI of the plugin to put in its place." } },
         required: ["nodeId", "iri"]
       },
-      async handler({ nodeId, iri: iri4 } = {}) {
-        if (typeof nodeId !== "string" || nodeId === "") return failed("node_swap needs a nodeId");
+      async handler({ nodeId: nodeId2, iri: iri4 } = {}) {
+        if (typeof nodeId2 !== "string" || nodeId2 === "") return failed("node_swap needs a nodeId");
         if (typeof iri4 !== "string" || iri4 === "") return failed("node_swap needs the iri of the replacement");
-        const result = await dispatcher.swapPlugin(nodeId, iri4);
-        return result.ok ? ok({ revision: result.revision, replaced: nodeId, nodeId: result.nodeId, dropped: result.dropped }) : failed(result.message, { kind: result.kind });
+        const result = await dispatcher.swapPlugin(nodeId2, iri4);
+        return result.ok ? ok({ revision: result.revision, replaced: nodeId2, nodeId: result.nodeId, dropped: result.dropped }) : failed(result.message, { kind: result.kind });
       }
     },
     {
@@ -30419,9 +30616,9 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" }, bypassed: { type: "boolean" }, expectedRevision: { type: "integer" } },
         required: ["nodeId", "bypassed"]
       },
-      async handler({ nodeId, bypassed, expectedRevision } = {}) {
-        const result = dispatcher.apply([{ op: "setNode", id: nodeId, bypassed }], { expectedRevision });
-        return result.ok ? ok({ revision: result.revision, nodeId, bypassed }) : failed(result.message, { kind: result.kind });
+      async handler({ nodeId: nodeId2, bypassed, expectedRevision } = {}) {
+        const result = dispatcher.apply([{ op: "setNode", id: nodeId2, bypassed }], { expectedRevision });
+        return result.ok ? ok({ revision: result.revision, nodeId: nodeId2, bypassed }) : failed(result.message, { kind: result.kind });
       }
     },
     {
@@ -30436,12 +30633,12 @@ function graphTools({ dispatcher }) {
         },
         required: ["nodeId"]
       },
-      async handler({ nodeId, heal = false, expectedRevision } = {}) {
+      async handler({ nodeId: nodeId2, heal = false, expectedRevision } = {}) {
         const before = dispatcher.project.connections.length;
-        const result = dispatcher.apply([{ op: "removeNode", id: nodeId, heal }], { expectedRevision });
+        const result = dispatcher.apply([{ op: "removeNode", id: nodeId2, heal }], { expectedRevision });
         return result.ok ? ok({
           revision: result.revision,
-          removed: nodeId,
+          removed: nodeId2,
           // How much of the graph went with it, which is the part an agent
           // cannot see from the changeset it sent.
           connectionsRemoved: before - dispatcher.project.connections.length
@@ -30520,7 +30717,7 @@ function graphTools({ dispatcher }) {
         },
         required: ["symbol", "value"]
       },
-      async handler({ nodeId, node = nodeId, symbol, value: value2 } = {}) {
+      async handler({ nodeId: nodeId2, node = nodeId2, symbol, value: value2 } = {}) {
         if (!node) return failed("parameter_set needs nodeId, the node whose parameter it sets");
         const result = dispatcher.setParameter(node, symbol, value2);
         return result.ok ? ok({ value: result.value, revision: result.revision }) : failed(result.message);
@@ -30534,8 +30731,8 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" }, symbol: { type: "string" } },
         required: ["nodeId", "symbol"]
       },
-      async handler({ nodeId, symbol } = {}) {
-        const result = dispatcher.triggerParameter(nodeId, symbol);
+      async handler({ nodeId: nodeId2, symbol } = {}) {
+        const result = dispatcher.triggerParameter(nodeId2, symbol);
         return result.ok ? ok({ pressed: symbol }) : failed(result.message, { kind: result.kind });
       }
     },
@@ -30547,7 +30744,7 @@ function graphTools({ dispatcher }) {
         properties: { nodeId: { type: "string" }, node: { type: "string", description: "The older name for nodeId" }, symbol: { type: "string" } },
         required: ["symbol"]
       },
-      async handler({ nodeId, node = nodeId, symbol } = {}) {
+      async handler({ nodeId: nodeId2, node = nodeId2, symbol } = {}) {
         if (!node) return failed("parameter_reset needs nodeId, the node whose parameter it resets");
         const result = dispatcher.resetParameter(node, symbol);
         return result.ok ? ok({ value: result.value, revision: result.revision }) : failed(result.message);
@@ -30820,14 +31017,14 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel,
       name: "launcher_launch",
       description: "Launch clip launcher slots, a performance gesture that changes no revision and is not undone. Give `clipId` for one slot (a MIDI clip with a scene), `scene` for every slot in that row, or `nodeId` with `scene` for the slot in that row on the track the plugin sits on. A slot starts at the next launch boundary (see launcher_quantise), and what else plays on its track stops there; the arrangement on that track is silent while a slot plays. If the transport is stopped it is started. Returns the beat each slot starts at.",
       inputSchema: { type: "object", properties: { clipId: { type: "string" }, scene: { type: "integer", minimum: 0 }, nodeId: { type: "string", description: "With scene: the plugin whose track holds the slot" } } },
-      async handler({ clipId, scene, nodeId } = {}) {
+      async handler({ clipId, scene, nodeId: nodeId2 } = {}) {
         if (!launcher) return failed("this host has no clip launcher");
-        if (nodeId !== void 0 && (clipId !== void 0 || scene === void 0)) return failed("give nodeId with scene, and no clipId");
-        if (nodeId === void 0 && clipId === void 0 === (scene === void 0)) return failed("give either clipId or scene");
+        if (nodeId2 !== void 0 && (clipId !== void 0 || scene === void 0)) return failed("give nodeId with scene, and no clipId");
+        if (nodeId2 === void 0 && clipId === void 0 === (scene === void 0)) return failed("give either clipId or scene");
         try {
-          if (nodeId !== void 0) {
-            const node = dispatcher.project.node(nodeId);
-            if (!node) return failed(`no node ${nodeId}`);
+          if (nodeId2 !== void 0) {
+            const node = dispatcher.project.node(nodeId2);
+            if (!node) return failed(`no node ${nodeId2}`);
             return ok({ launched: await launcher.launchSlot(node.track, scene) });
           }
           return ok({ launched: await (clipId !== void 0 ? launcher.launch(clipId) : launcher.launchScene(scene)) });
@@ -30840,13 +31037,13 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel,
       name: "launcher_stop",
       description: "Stop clip launcher slots at the next launch boundary: the slot playing on `trackId`, or every slot when no track is given. A slot still waiting for its start is called off. Changes no revision. Returns the beat the stop happens at, or null where nothing was playing.",
       inputSchema: { type: "object", properties: { trackId: { type: "string" }, nodeId: { type: "string", description: "Instead of trackId: the plugin whose track to stop" } } },
-      async handler({ trackId, nodeId } = {}) {
+      async handler({ trackId, nodeId: nodeId2 } = {}) {
         if (!launcher) return failed("this host has no clip launcher");
-        if (nodeId !== void 0 && trackId !== void 0) return failed("give trackId or nodeId, not both");
+        if (nodeId2 !== void 0 && trackId !== void 0) return failed("give trackId or nodeId, not both");
         try {
-          if (nodeId !== void 0) {
-            const node = dispatcher.project.node(nodeId);
-            if (!node) return failed(`no node ${nodeId}`);
+          if (nodeId2 !== void 0) {
+            const node = dispatcher.project.node(nodeId2);
+            if (!node) return failed(`no node ${nodeId2}`);
             trackId = node.track;
           }
           return ok({ at: await launcher.stop(trackId ?? null) });
@@ -31199,8 +31396,68 @@ function chainTools({ dispatcher, chains, by }) {
   ];
 }
 
+// src/mcp/tools/presetTools.js
+var answer3 = ({ ok: did, kind, message, ...rest }) => did ? ok(rest) : failed(message, { kind });
+var NONE2 = "this host keeps no plugin presets";
+var nodeId = { type: "string", description: "The plugin, by its node id" };
+function presetTools({ dispatcher, presets, by }) {
+  return [
+    {
+      name: "preset_list",
+      description: "The presets kept in this browser for a plugin in the session: `name`, `settings` (every parameter by symbol) and who kept it (`by`, null for the person). They outlast the session. Look here before setting a plugin up from nothing: these are settings somebody chose to keep.",
+      inputSchema: { type: "object", properties: { nodeId }, required: ["nodeId"] },
+      async handler({ nodeId: nodeId2 } = {}) {
+        if (!presets) return failed(NONE2);
+        const plugin = dispatcher.project.node(nodeId2)?.pluginIri;
+        if (!plugin) return failed(`no such node: ${nodeId2}`);
+        return ok({ plugin, presets: (await presets.list(plugin)).map(({ name, settings, by: by2 }) => ({ name, settings, by: by2 })) });
+      }
+    },
+    {
+      name: "preset_keep",
+      description: "Keep what a plugin is set to now under a name, with anything it holds for itself such as a sample, for any instance of that plugin in any session. Changes nothing in the project. It stays in the person's browser, and only they can delete it, so keep one when asked to.",
+      inputSchema: {
+        type: "object",
+        properties: { nodeId, name: { type: "string", maxLength: 60, description: 'What it sounds like or is for: "Warm and slow". Refused when this plugin has one of that name.' } },
+        required: ["nodeId", "name"]
+      },
+      async handler({ nodeId: nodeId2, name } = {}) {
+        if (!presets) return failed(NONE2);
+        if (typeof name !== "string") return failed("a preset needs a name");
+        return answer3(await presets.keep(dispatcher, nodeId2, { name, by }));
+      }
+    },
+    {
+      name: "preset_use",
+      description: "Set a plugin to one of its presets, every parameter at once, as one undo step. Returns `changed`, the symbols that changed, `reloaded` when the plugin was loaded again to be given what the preset holds for it, and `notes` for the person.",
+      inputSchema: { type: "object", properties: { nodeId, name: { type: "string", description: "A name from preset_list" } }, required: ["nodeId", "name"] },
+      async handler({ nodeId: nodeId2, name } = {}) {
+        if (!presets) return failed(NONE2);
+        if (typeof name !== "string") return failed("which preset? preset_list has their names");
+        return answer3(await presets.use(dispatcher, nodeId2, name));
+      }
+    },
+    {
+      name: "plugin_compare",
+      description: 'Hold two settings of one plugin, A and B, and go between them while it plays, for a choice made by ear. What it is set to when this is first called is A, and B starts the same: call this with to "B", set parameters, and the person can press A and B on the plugin to hear yours against theirs. Say that it is there. Both last while the session is open, and a saved session has the one it is on. Returns the `side` it is on.',
+      inputSchema: {
+        type: "object",
+        properties: {
+          nodeId,
+          to: { type: "string", enum: ["A", "B"], description: "The side to go to. Left out: the other one." },
+          copy: { type: "boolean", description: "Stay on this side, and make the other side the same as it. Default false." }
+        },
+        required: ["nodeId"]
+      },
+      async handler({ nodeId: nodeId2, to, copy = false } = {}) {
+        return answer3(await dispatcher.comparePlugin(nodeId2, { to, copy: copy === true }));
+      }
+    }
+  ];
+}
+
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher, shared);
   return [
@@ -31211,6 +31468,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, missi
     ...projectFileTools(dispatcher, projectFiles, by),
     ...trackTools({ dispatcher }),
     ...chainTools({ dispatcher, chains, by }),
+    ...presetTools({ dispatcher, presets, by }),
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
@@ -31257,8 +31515,8 @@ var TrackClaims = class {
     for (const id of ids) {
       if (!this.#describe(id)) throw new Error(`no such track: ${id}`);
     }
-    const refused2 = this.refusal(by, ids);
-    if (refused2) throw new Error(refused2);
+    const refused3 = this.refusal(by, ids);
+    if (refused3) throw new Error(refused3);
     const taken = [...new Set(ids)].filter((id) => this.#held.get(id) !== by);
     for (const id of taken) this.#held.set(id, by);
     return taken.map((id) => this.#describe(id));
@@ -31619,6 +31877,7 @@ function createRuntime(ctx2) {
     dispatcher.project.editor.subscribe(() => ctx2.rack.draw());
     dispatcher.subscribe((event) => {
       if (event.type === "warning") ctx2.log(event.message, "error");
+      if (event.type === "compare") ctx2.presetBars?.draw();
       if (event.type === "parameter") ctx2.editors.parameter(event.nodeId, event.symbol, event.value);
       if (event.type === "versions" || event.type === "edited") ctx2.versions?.draw();
       if (event.type === "changed") {
@@ -31647,6 +31906,7 @@ function createRuntime(ctx2) {
         loadPlugin: (iri4, options, d) => d.addPlugin(iri4, options),
         openCollection: (iri4) => ctx2.browser.loadCollection(iri4),
         chains: ctx2.chains,
+        presets: ctx2.presets,
         onPlay: (options) => ctx2.transport.play(options),
         onStop: async () => {
           ctx2.transport.stop();
@@ -31734,8 +31994,8 @@ function createAutomationHost(ctx2) {
       }
     },
     /** A parameter was changed by hand (or by an agent, or by undo): it takes over from its envelope until Stop. */
-    edited(nodeId, symbol, value2) {
-      const target2 = { node: nodeId, symbol };
+    edited(nodeId2, symbol, value2) {
+      const target2 = { node: nodeId2, symbol };
       for (const [param, state] of touched) {
         if (keyOf3(state.target) !== keyOf3(target2) || state.suspended) continue;
         const now = ctx2.engine.context.currentTime;
@@ -31961,9 +32221,9 @@ function launcherBetween(transport, plays, start, end) {
   if (plays.length === 0) return { notes, controllers };
   const from = transport.beatAtSeconds(start);
   const until = transport.beatAtSeconds(end);
-  const push = (map, nodeId, item) => {
-    if (!map.has(nodeId)) map.set(nodeId, []);
-    map.get(nodeId).push(item);
+  const push = (map, nodeId2, item) => {
+    if (!map.has(nodeId2)) map.set(nodeId2, []);
+    map.get(nodeId2).push(item);
   };
   for (const play of plays) {
     const stop = play.to ?? Infinity;
@@ -32093,46 +32353,46 @@ var Scheduler = class {
     if (end <= start) return;
     const transport = this.#transport();
     const outgoing = /* @__PURE__ */ new Map();
-    const add = (nodeId, frame, bytes, order) => {
-      if (!outgoing.has(nodeId)) outgoing.set(nodeId, []);
-      outgoing.get(nodeId).push({ frame, bytes, order });
+    const add = (nodeId2, frame, bytes, order) => {
+      if (!outgoing.has(nodeId2)) outgoing.set(nodeId2, []);
+      outgoing.get(nodeId2).push({ frame, bytes, order });
     };
     const playedFrom = this.#playedFrom;
     const normal = [...segments(transport, start, end, { playedFrom })];
     const passes = this.#seed === null ? normal : [{ from: this.#seed, to: normal[0]?.to ?? Infinity, lo: this.#seed, hi: normal[0]?.hi ?? Infinity, shift: 0 }, ...normal.filter((p) => p.from > 0)];
     const plays = this.#launcher ? this.#launcher() : [];
     const launched = launcherBetween(transport, plays, start, end);
-    const covered = (nodeId, beat) => plays.some((p) => p.nodeId === nodeId && beat >= p.from && beat < (p.to ?? Infinity));
-    const playing = (nodeId, notes) => plays.some((p) => p.nodeId === nodeId) ? notes.filter((n2) => !covered(nodeId, n2.on)) : notes;
-    for (const [nodeId, listed] of this.#notes()) {
-      const notes = playing(nodeId, listed);
+    const covered = (nodeId2, beat) => plays.some((p) => p.nodeId === nodeId2 && beat >= p.from && beat < (p.to ?? Infinity));
+    const playing = (nodeId2, notes) => plays.some((p) => p.nodeId === nodeId2) ? notes.filter((n2) => !covered(nodeId2, n2.on)) : notes;
+    for (const [nodeId2, listed] of this.#notes()) {
+      const notes = playing(nodeId2, listed);
       for (const note of notesBetween(transport, notes, start, end, { playedFrom })) {
-        if (!sounds(note.chance, `${nodeId}|${note.pitch}|${note.on.toFixed(6)}`)) continue;
+        if (!sounds(note.chance, `${nodeId2}|${note.pitch}|${note.on.toFixed(6)}`)) continue;
         const onFrame = this.#frame(note.on);
-        add(nodeId, onFrame, Uint8Array.from([NOTE_ON, note.pitch, note.velocity]), 1);
-        this.#sounding.push({ nodeId, pitch: note.pitch, off: note.off, onFrame });
+        add(nodeId2, onFrame, Uint8Array.from([NOTE_ON, note.pitch, note.velocity]), 1);
+        this.#sounding.push({ nodeId: nodeId2, pitch: note.pitch, off: note.off, onFrame });
       }
     }
-    for (const [nodeId, list] of launched.notes) {
+    for (const [nodeId2, list] of launched.notes) {
       for (const note of list) {
-        if (!sounds(note.chance, `${nodeId}|${note.pitch}|${note.on.toFixed(6)}`)) continue;
+        if (!sounds(note.chance, `${nodeId2}|${note.pitch}|${note.on.toFixed(6)}`)) continue;
         const onFrame = this.#frame(note.on);
-        add(nodeId, onFrame, Uint8Array.from([NOTE_ON, note.pitch, note.velocity]), 1);
-        this.#sounding.push({ nodeId, pitch: note.pitch, off: note.off, onFrame });
+        add(nodeId2, onFrame, Uint8Array.from([NOTE_ON, note.pitch, note.velocity]), 1);
+        this.#sounding.push({ nodeId: nodeId2, pitch: note.pitch, off: note.off, onFrame });
       }
     }
-    for (const [nodeId, list] of launched.controllers) {
+    for (const [nodeId2, list] of launched.controllers) {
       for (const event of list) {
-        add(nodeId, this.#frame(event.on), event.bytes, 0.5);
-        if (event.bend) this.#bent.add(nodeId);
+        add(nodeId2, this.#frame(event.on), event.bytes, 0.5);
+        if (event.bend) this.#bent.add(nodeId2);
       }
     }
     if (this.#controllers) {
-      for (const [nodeId, listed] of this.#controllers()) {
-        const events = playing(nodeId, listed);
+      for (const [nodeId2, listed] of this.#controllers()) {
+        const events = playing(nodeId2, listed);
         for (const event of notesBetween(transport, events, start, end, { playedFrom })) {
-          add(nodeId, this.#frame(event.on), event.bytes, 0.5);
-          if (event.bend) this.#bent.add(nodeId);
+          add(nodeId2, this.#frame(event.on), event.bytes, 0.5);
+          if (event.bend) this.#bent.add(nodeId2);
         }
         for (const pass of passes) {
           if (!(pass.from >= start && pass.from < end) || !(pass.lo > 0)) continue;
@@ -32140,8 +32400,8 @@ var Scheduler = class {
           for (const e of [...events].sort((a2, b) => a2.on - b.on)) if (transport.secondsAtBeat(e.on) < pass.lo) held.set(e.key, e);
           for (const e of events) if (e.bend && !held.has("bend")) held.set("bend", { ...e, bytes: BEND_CENTRE });
           for (const e of held.values()) {
-            add(nodeId, this.#frame(pass.from), e.bytes, 0.25);
-            if (e.bend) this.#bent.add(nodeId);
+            add(nodeId2, this.#frame(pass.from), e.bytes, 0.25);
+            if (e.bend) this.#bent.add(nodeId2);
           }
         }
       }
@@ -32176,9 +32436,9 @@ var Scheduler = class {
       if (!outgoing.has(s.nodeId)) outgoing.set(s.nodeId, []);
       outgoing.get(s.nodeId).push({ frame: Math.max(nowFrame, s.onFrame), bytes: Uint8Array.from([NOTE_OFF, s.pitch, 0]), order: 0 });
     }
-    for (const nodeId of this.#bent) {
-      if (!outgoing.has(nodeId)) outgoing.set(nodeId, []);
-      outgoing.get(nodeId).push({ frame: nowFrame, bytes: BEND_CENTRE, order: 2 });
+    for (const nodeId2 of this.#bent) {
+      if (!outgoing.has(nodeId2)) outgoing.set(nodeId2, []);
+      outgoing.get(nodeId2).push({ frame: nowFrame, bytes: BEND_CENTRE, order: 2 });
     }
     this.#bent.clear();
     this.#sounding = [];
@@ -32189,9 +32449,9 @@ var Scheduler = class {
   }
   /** In time order, and at one frame an off before an on, so a repeated note is retriggered rather than cut. */
   #deliver(outgoing) {
-    for (const [nodeId, events] of outgoing) {
+    for (const [nodeId2, events] of outgoing) {
       events.sort((a2, b) => a2.frame - b.frame || a2.order - b.order);
-      this.#send(nodeId, events.map(({ frame, bytes }) => ({ frame, bytes })));
+      this.#send(nodeId2, events.map(({ frame, bytes }) => ({ frame, bytes })));
     }
   }
 };
@@ -32443,7 +32703,7 @@ function createTransport(ctx2) {
       notes: () => clipNotes(d.project),
       controllers: () => clipControllers(d.project),
       transport: () => d.transport(),
-      send: (nodeId, events) => d.sendEvents(nodeId, events),
+      send: (nodeId2, events) => d.sendEvents(nodeId2, events),
       audio: () => clipAudio(d.project),
       playAudio: (clip, at) => playAudioClip(clip, at),
       stopAudio: () => clipPlayer.stopAll(),
@@ -34607,7 +34867,7 @@ async function bounce({
       notes: () => clipNotes(dispatcher.project),
       controllers: () => clipControllers(dispatcher.project),
       transport: () => dispatcher.transport(),
-      send: (nodeId, events) => dispatcher.sendEvents(nodeId, events),
+      send: (nodeId2, events) => dispatcher.sendEvents(nodeId2, events),
       audio: () => clipAudio(dispatcher.project),
       playAudio: playAudioClip,
       stopAudio: () => clipPlayer.stopAll(),
@@ -35152,8 +35412,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const range = loopRange(d.project);
       const possible = stemTracks(d);
       if (possible.length === 0) throw new Error("no track makes sound, so there are no stems");
-      const refused2 = (trackIds ?? []).find((id) => !possible.some((t) => t.id === id));
-      if (refused2 !== void 0) throw new Error(d.project.track(refused2) ? `${refused2} has nothing on it that makes sound` : `no such track: ${refused2}`);
+      const refused3 = (trackIds ?? []).find((id) => !possible.some((t) => t.id === id));
+      if (refused3 !== void 0) throw new Error(d.project.track(refused3) ? `${refused3} has nothing on it that makes sound` : `no such track: ${refused3}`);
       const chosen = trackIds ? possible.filter((t) => trackIds.includes(t.id)) : wholeMix(possible);
       if (chosen.length === 0) throw new Error(trackIds ? "choose at least one track" : "every track that makes sound is muted, so there are no stems");
       const snapshot = await captureRenderSnapshot(d);
@@ -35687,14 +35947,14 @@ function fly(b, birds, s, wide) {
   let midX = 0;
   let midY = 0;
   let seen = 0;
-  for (const other of birds) {
-    const dx = other.x - b.x;
-    const dy = other.y - b.y;
+  for (const other2 of birds) {
+    const dx = other2.x - b.x;
+    const dy = other2.y - b.y;
     const d = Math.hypot(dx, dy);
     if (d === 0 || d > SEEN) continue;
     seen += 1;
-    goX += other.vx;
-    goY += other.vy;
+    goX += other2.vx;
+    goY += other2.vy;
     midX += dx;
     midY += dy;
     if (d < NEAR) {
@@ -36655,8 +36915,8 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     last = null;
     window2.requestAnimationFrame(frame);
     own("look").focus();
-    const answer3 = await fetch2(videoUrl()).then((r) => r.ok ? r.json() : null).catch(() => null);
-    canExport = answer3?.makesVideo === true;
+    const answer4 = await fetch2(videoUrl()).then((r) => r.ok ? r.json() : null).catch(() => null);
+    canExport = answer4?.makesVideo === true;
     showExport();
   }
   function close() {
@@ -37667,6 +37927,10 @@ var NOT_SCRIPTABLE = Object.freeze({
   chain_list: "a query; a script cannot branch on a result",
   chain_keep: "writes to the person's browser, which outlasts the set",
   chain_use: "depends on what one browser holds, so a script using it would not run anywhere else",
+  preset_list: "a query; a script cannot branch on a result",
+  preset_keep: "writes to the person's browser, which outlasts the set",
+  preset_use: "depends on what one browser holds, so a script using it would not run anywhere else",
+  plugin_compare: "for a choice made by ear, and a script does not decide",
   track_bus: "arrangement editing, not yet a statement",
   track_layout: "editor layout",
   project_info: "session notes (title, author, notes), not a performance gesture",
@@ -37797,9 +38061,9 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
           return true;
         }
         if (a2.type === "launch" || a2.type === "stop") {
-          const nodeId = a2.node === null ? void 0 : idOf2(a2.node, step.line);
-          if (a2.node !== null && !nodeId) return false;
-          const args = a2.type === "launch" ? { scene: a2.scene - 1, ...nodeId ? { nodeId } : {} } : nodeId ? { nodeId } : {};
+          const nodeId2 = a2.node === null ? void 0 : idOf2(a2.node, step.line);
+          if (a2.node !== null && !nodeId2) return false;
+          const args = a2.type === "launch" ? { scene: a2.scene - 1, ...nodeId2 ? { nodeId: nodeId2 } : {} } : nodeId2 ? { nodeId: nodeId2 } : {};
           const r2 = await using[SCRIPTABLE[a2.type]](args);
           if (!r2.ok) {
             report(step.line, r2.error);
@@ -38796,8 +39060,8 @@ var KIND = { range: "dial", checkbox: "switch", select: "selector", button: "but
 function where(el) {
   const path = [];
   for (let node = el; node && node.tagName && node.tagName !== "BODY" && node.tagName !== "HTML"; node = node.parentElement) {
-    const same2 = [...node.parentElement?.children ?? []].filter((s) => s.tagName === node.tagName);
-    path.unshift(`${node.tagName.toLowerCase()}[${same2.indexOf(node) + 1}]`);
+    const same3 = [...node.parentElement?.children ?? []].filter((s) => s.tagName === node.tagName);
+    path.unshift(`${node.tagName.toLowerCase()}[${same3.indexOf(node) + 1}]`);
   }
   return path.join(" > ") || "body";
 }
@@ -40532,36 +40796,36 @@ ctx.tabs = createTabs(document, [
 ]);
 $("tabs-mount").append(ctx.tabs.element);
 var panels = /* @__PURE__ */ new Map();
-function panelFor(nodeId) {
+function panelFor(nodeId2) {
   const d = ctx.dispatcher;
-  const entry = d?.engineNode(nodeId);
+  const entry = d?.engineNode(nodeId2);
   const profile = entry?.profile;
   if (!profile) return null;
-  let panel = panels.get(nodeId);
+  let panel = panels.get(nodeId2);
   if (panel && panel.entry !== entry) {
-    panels.delete(nodeId);
+    panels.delete(nodeId2);
     panel = null;
   }
   const skinReady = ctx.skins.ready(profile);
   if (panel && panel.skinned !== skinReady) {
-    panels.delete(nodeId);
+    panels.delete(nodeId2);
     panel = null;
   }
   if (!panel) {
-    const skin = skinReady ? ctx.skins.prepare(profile, `panel-${nodeId}`) : null;
+    const skin = skinReady ? ctx.skins.prepare(profile, `panel-${nodeId2}`) : null;
     panel = createPanel(document, profile, (symbol, value2) => {
-      const applied = d.setParameter(nodeId, symbol, value2);
+      const applied = d.setParameter(nodeId2, symbol, value2);
       if (applied.ok) panel.update(symbol, applied.value);
     }, async (key, file) => {
-      const result = d.loadAsset(nodeId, key, await file.arrayBuffer());
+      const result = d.loadAsset(nodeId2, key, await file.arrayBuffer());
       if (!result.ok) log(`${key}: ${result.message}`, "error");
-      else showAssetText(panel, profile, d, nodeId);
+      else showAssetText(panel, profile, d, nodeId2);
       return result;
-    }, { scope: `panel-${nodeId}`, skin });
+    }, { scope: `panel-${nodeId2}`, skin });
     panel.element.querySelector("h3")?.remove();
     panel.entry = entry;
-    panels.set(nodeId, panel);
-    showAssetText(panel, profile, d, nodeId);
+    panels.set(nodeId2, panel);
+    showAssetText(panel, profile, d, nodeId2);
   }
   return panel.element;
 }

@@ -20,6 +20,8 @@ export const SIGNED = Object.freeze({
   setTrackChannel: 2,
   unpackComposite: 1,
   swapPlugin: 2,
+  setPluginSettings: 2,
+  comparePlugin: 1,
   claimRefusal: 1,
   undo: 0,
   redo: 0

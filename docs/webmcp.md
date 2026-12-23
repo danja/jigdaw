@@ -314,6 +314,10 @@ a whole. `node_unpack` turns it back into its members as ordinary nodes, and `co
 | `chain_list` | | `chains` kept in this browser: `name`, `plugins` in signal order, `plays`, `drums`, `effects`, `by` (null for the person) |
 | `chain_keep` | `trackId`, `name`, `effectsOnly?` | Keeps the plugins on a track, or on `master`, for any track in any session. No revision. A taken name is refused, and only the person can delete one |
 | `chain_use` | `name`, `trackId?`, `replace?` | Puts a kept chain after what is on the track, in its place, or on a new track. `nodeIds`, `removed`, `notes`. One undo step; all or nothing |
+| `preset_list` | `nodeId` | `presets` kept in this browser for that plugin: `name`, `settings` by symbol, `by` (null for the person) |
+| `preset_keep` | `nodeId`, `name` | Keeps what a plugin is set to, and what it holds for itself, for any instance of it in any session. No revision. A name that plugin already has is refused, and only the person can delete one |
+| `preset_use` | `nodeId`, `name` | Sets the plugin to a preset, all at once. `changed`, `reloaded`, `notes`. One undo step |
+| `plugin_compare` | `nodeId`, `to?` (`A` or `B`), `copy?` | Goes between two settings of one plugin and returns the `side`. A is what it was set to when first asked, and B starts the same. Going to and fro leaves at most one undo step. With `copy`, makes the other side the same as this one |
 | `track_render` | `trackId`, `mode` (`freeze`, `unfreeze`, `replace`, `adjacent` or `consolidate`), `expectedRevision?` | The track the audio is on, its clip and its length. Fails with the reason, including the person's Cancel. The studio page only |
 | `track_layout` | `trackId`, `move?`, `color?`, `laneSize?`, `folder?` | The track's layout and place. Editor metadata: no revision, no undo |
 | `project_info` | `title?`, `author?`, `notes?` | The title, author and notes kept with the session. Text or null; no revision, no undo |
