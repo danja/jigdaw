@@ -11,6 +11,23 @@
 Use three sibling checkouts on your development machine. Publish shared tooling changes in
 `jig-spec` and `jiggy` before releasing Jig Essentials, whose workflow checks out both on `main`.
 
+## Deploy with one command
+
+Each repository has a `deploy.sh` at its root that runs the steps in its section below. Commit
+and push first: the scripts never commit or push, and stop if a checkout they depend on has
+uncommitted changes or differs from `origin/main`. Each asks for the sudo password on hyperdata.
+
+| Command | Runs | Options |
+|---|---|---|
+| `jiggy/deploy.sh` | [Update Jiggy](#update-jiggy) | `--server` skips the local build and tests. `--nginx` also runs [Update the vocabulary and nginx snippets](#update-the-vocabulary-and-nginx-snippets). |
+| `jig-spec/deploy.sh` | [Update the specification](#update-the-specification) | None. Says when the vocabulary differs from Jiggy's copy. |
+| `jig-essentials/deploy.sh` | [Update Jig Essentials](#update-jig-essentials) | `--pages` also dispatches the **Release** workflow for GitHub Pages. |
+
+The Jiggy script restarts `jigdaw` only when the pull changed something under `bin/` or `src/`,
+since `bin/serve.js` imports from both. Each deploy leaves its upload folder (`jig-nginx.*`,
+`jig-mirrors.*` or `jig-essentials.*`) in the home directory on hyperdata. The scripts leave
+it in place.
+
 ## Update Jiggy
 
 Run `npm ci`, `npm run build` and `npm test` in the local Jiggy checkout. Commit and push the source
@@ -48,6 +65,40 @@ curl -fsS -o /dev/null https://strandz.it/jiggy/sw.js
 curl -fsS -H 'Accept: text/turtle' https://strandz.it/jigdaw/plugins/pulse/
 ```
 
+## Update the vocabulary and nginx snippets
+
+The PURL resolves to `hyperdata.it/xmlns/jigdaw/`. Keep its vocabulary files in
+`/var/www/jig-vocab` and the Jiggy and vocabulary nginx snippets in `/etc/nginx/snippets`.
+A pull of the live Jiggy checkout can then remove old deployment files without breaking nginx.
+
+Use `deploy/install-nginx-snippets.sh` to migrate a host with checkout-based includes or refresh
+the installed snippets and vocabulary. Run the following in Jiggy, with the adjacent spec
+checkout at the vocabulary revision you want to publish. It installs Jiggy's own snippet as
+well as the vocabulary, so run it after a change to `deploy/nginx/jigdaw.conf` too.
+
+```sh
+npm run build:vocab
+cmp deploy/vocab/jigdaw.ttl ../jig-spec/vocabs/jigdaw.ttl
+stage=$(mktemp -d /tmp/jig-nginx.XXXXXXXX)
+mkdir "$stage/vocab"
+cp deploy/install-nginx-snippets.sh "$stage/"
+cp deploy/nginx/jigdaw.conf "$stage/jiggy.conf"
+sed 's@/home/github/jigdaw/deploy/vocab@/var/www/jig-vocab@g' \
+    deploy/nginx/vocab.conf > "$stage/jig-vocab.conf"
+cp deploy/vocab/index.html deploy/vocab/jigdaw.ttl "$stage/vocab/"
+(
+    cd "$stage"
+    sha256sum install-nginx-snippets.sh jiggy.conf jig-vocab.conf vocab/index.html vocab/jigdaw.ttl > SHA256SUMS
+)
+release=${stage##*/}
+rsync -a "$stage/" "hyperdata:$release/"
+ssh -t hyperdata "sudo bash './$release/install-nginx-snippets.sh' './$release'"
+```
+
+The installer tests nginx before reloading and verifies the vocabulary HTML and Turtle on the
+public URL. If the local Turtle comparison fails, update Jiggy's vocabulary copy from jig-spec
+before generating the HTML.
+
 ## Update the specification
 
 From the local `jig-spec` checkout, run `npm ci`, validate the reference profile and run
@@ -75,39 +126,6 @@ curl -fsS https://strandz.it/jig-spec/host-plugin-contract.html |
 
 The installer verifies checksums, checks nginx and switches the `/var/www/jig-spec` symlink.
 It prints the prior release and configuration backup.
-
-### Update the vocabulary and nginx snippets
-
-The PURL resolves to `hyperdata.it/xmlns/jigdaw/`. Keep its vocabulary files in
-`/var/www/jig-vocab` and the Jiggy and vocabulary nginx snippets in `/etc/nginx/snippets`.
-A pull of the live Jiggy checkout can then remove old deployment files without breaking nginx.
-
-Use `deploy/install-nginx-snippets.sh` to migrate a host with checkout-based includes or refresh
-the installed snippets and vocabulary. Run the following in Jiggy, with the adjacent spec
-checkout at the vocabulary revision you want to publish.
-
-```sh
-npm run build:vocab
-cmp deploy/vocab/jigdaw.ttl ../jig-spec/vocabs/jigdaw.ttl
-stage=$(mktemp -d /tmp/jig-nginx.XXXXXXXX)
-mkdir "$stage/vocab"
-cp deploy/install-nginx-snippets.sh "$stage/"
-cp deploy/nginx/jigdaw.conf "$stage/jiggy.conf"
-sed 's@/home/github/jigdaw/deploy/vocab@/var/www/jig-vocab@g' \
-    deploy/nginx/vocab.conf > "$stage/jig-vocab.conf"
-cp deploy/vocab/index.html deploy/vocab/jigdaw.ttl "$stage/vocab/"
-(
-    cd "$stage"
-    sha256sum install-nginx-snippets.sh jiggy.conf jig-vocab.conf vocab/index.html vocab/jigdaw.ttl > SHA256SUMS
-)
-release=${stage##*/}
-rsync -a "$stage/" "hyperdata:$release/"
-ssh -t hyperdata "sudo bash './$release/install-nginx-snippets.sh' './$release'"
-```
-
-The installer tests nginx before reloading and verifies the vocabulary HTML and Turtle on the
-public URL. If the local Turtle comparison fails, update Jiggy's vocabulary copy from jig-spec
-before generating the HTML.
 
 ## Update Jig Essentials
 
@@ -171,8 +189,8 @@ and the runtime is a local choice. Nothing in it should depend on which one is u
 | `strandz.it/jig-spec/` | the specification |
 | `strandz.it/jig-essentials/` | the plugin collection |
 | `strandz.it/jigdaw/plugins/` | plugin profiles and their resources |
-| `sparql.` | the public read-only endpoint |
-| `mcp.` | the agent endpoint |
+| `sparql.` | the public read-only endpoint (not yet built) |
+| `mcp.` | the agent endpoint (not yet built) |
 
 The subdomain split follows plugin-universe's, so a reader who knows one knows the other.
 
@@ -241,8 +259,11 @@ things `nginx -t` cannot see.
 
 ## Three traps this configuration is built around
 
-**A pull is not a deploy.** At the top of this document, because it is the thing most often
-needed and was for a while the thing hardest to find in it.
+**A pull is not a deploy.** Pulling the server checkout updates the files Jiggy serves from
+disk, but the running process keeps the old `bin/serve.js` and its imports until `jigdaw` is
+restarted, and nginx reads the installed copies of its snippets in `/etc/nginx/snippets`, not
+the ones in the checkout. `deploy.sh` restarts when the server code changed, and `--nginx`
+installs the snippets.
 
 **The trailing slash on `proxy_pass`.** `proxy_pass http://127.0.0.1:6011/;` strips the
 `/jigdaw/` prefix, so the application serves at its own root and is identical in development

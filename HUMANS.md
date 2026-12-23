@@ -169,8 +169,9 @@ npm install --save-dev sparqljs
 
 ## Updating a deployment
 
-[docs/deployment.md](docs/deployment.md) has the update and verification commands for Jiggy,
-jig-spec and Jig Essentials.
+Commit and push, then run `./deploy.sh` in Jiggy, jig-spec or jig-essentials.
+[docs/deployment.md](docs/deployment.md#deploy-with-one-command) lists their options and the
+steps each one runs.
 
 ---
 
