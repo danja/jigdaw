@@ -262,47 +262,47 @@ var require_base64_js = __commonJS({
 var require_ieee754 = __commonJS({
   "node_modules/ieee754/index.js"(exports) {
     exports.read = function(buffer, offset, isLE, mLen, nBytes) {
-      var e, m;
+      var e, m2;
       var eLen = nBytes * 8 - mLen - 1;
       var eMax = (1 << eLen) - 1;
       var eBias = eMax >> 1;
       var nBits = -7;
       var i2 = isLE ? nBytes - 1 : 0;
-      var d = isLE ? -1 : 1;
+      var d2 = isLE ? -1 : 1;
       var s = buffer[offset + i2];
-      i2 += d;
+      i2 += d2;
       e = s & (1 << -nBits) - 1;
       s >>= -nBits;
       nBits += eLen;
-      for (; nBits > 0; e = e * 256 + buffer[offset + i2], i2 += d, nBits -= 8) {
+      for (; nBits > 0; e = e * 256 + buffer[offset + i2], i2 += d2, nBits -= 8) {
       }
-      m = e & (1 << -nBits) - 1;
+      m2 = e & (1 << -nBits) - 1;
       e >>= -nBits;
       nBits += mLen;
-      for (; nBits > 0; m = m * 256 + buffer[offset + i2], i2 += d, nBits -= 8) {
+      for (; nBits > 0; m2 = m2 * 256 + buffer[offset + i2], i2 += d2, nBits -= 8) {
       }
       if (e === 0) {
         e = 1 - eBias;
       } else if (e === eMax) {
-        return m ? NaN : (s ? -1 : 1) * Infinity;
+        return m2 ? NaN : (s ? -1 : 1) * Infinity;
       } else {
-        m = m + Math.pow(2, mLen);
+        m2 = m2 + Math.pow(2, mLen);
         e = e - eBias;
       }
-      return (s ? -1 : 1) * m * Math.pow(2, e - mLen);
+      return (s ? -1 : 1) * m2 * Math.pow(2, e - mLen);
     };
     exports.write = function(buffer, value2, offset, isLE, mLen, nBytes) {
-      var e, m, c3;
+      var e, m2, c3;
       var eLen = nBytes * 8 - mLen - 1;
       var eMax = (1 << eLen) - 1;
       var eBias = eMax >> 1;
-      var rt = mLen === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0;
+      var rt2 = mLen === 23 ? Math.pow(2, -24) - Math.pow(2, -77) : 0;
       var i2 = isLE ? 0 : nBytes - 1;
-      var d = isLE ? 1 : -1;
+      var d2 = isLE ? 1 : -1;
       var s = value2 < 0 || value2 === 0 && 1 / value2 < 0 ? 1 : 0;
       value2 = Math.abs(value2);
       if (isNaN(value2) || value2 === Infinity) {
-        m = isNaN(value2) ? 1 : 0;
+        m2 = isNaN(value2) ? 1 : 0;
         e = eMax;
       } else {
         e = Math.floor(Math.log(value2) / Math.LN2);
@@ -311,32 +311,32 @@ var require_ieee754 = __commonJS({
           c3 *= 2;
         }
         if (e + eBias >= 1) {
-          value2 += rt / c3;
+          value2 += rt2 / c3;
         } else {
-          value2 += rt * Math.pow(2, 1 - eBias);
+          value2 += rt2 * Math.pow(2, 1 - eBias);
         }
         if (value2 * c3 >= 2) {
           e++;
           c3 /= 2;
         }
         if (e + eBias >= eMax) {
-          m = 0;
+          m2 = 0;
           e = eMax;
         } else if (e + eBias >= 1) {
-          m = (value2 * c3 - 1) * Math.pow(2, mLen);
+          m2 = (value2 * c3 - 1) * Math.pow(2, mLen);
           e = e + eBias;
         } else {
-          m = value2 * Math.pow(2, eBias - 1) * Math.pow(2, mLen);
+          m2 = value2 * Math.pow(2, eBias - 1) * Math.pow(2, mLen);
           e = 0;
         }
       }
-      for (; mLen >= 8; buffer[offset + i2] = m & 255, i2 += d, m /= 256, mLen -= 8) {
+      for (; mLen >= 8; buffer[offset + i2] = m2 & 255, i2 += d2, m2 /= 256, mLen -= 8) {
       }
-      e = e << mLen | m;
+      e = e << mLen | m2;
       eLen += mLen;
-      for (; eLen > 0; buffer[offset + i2] = e & 255, i2 += d, e /= 256, eLen -= 8) {
+      for (; eLen > 0; buffer[offset + i2] = e & 255, i2 += d2, e /= 256, eLen -= 8) {
       }
-      buffer[offset + i2 - d] |= s * 128;
+      buffer[offset + i2 - d2] |= s * 128;
     };
   }
 });
@@ -433,8 +433,8 @@ var require_buffer = __commonJS({
       if (valueOf != null && valueOf !== value2) {
         return Buffer3.from(valueOf, encodingOrOffset, length);
       }
-      const b = fromObject(value2);
-      if (b) return b;
+      const b2 = fromObject(value2);
+      if (b2) return b2;
       if (typeof Symbol !== "undefined" && Symbol.toPrimitive != null && typeof value2[Symbol.toPrimitive] === "function") {
         return Buffer3.from(value2[Symbol.toPrimitive]("string"), encodingOrOffset, length);
       }
@@ -557,29 +557,29 @@ var require_buffer = __commonJS({
       }
       return Buffer3.alloc(+length);
     }
-    Buffer3.isBuffer = function isBuffer(b) {
-      return b != null && b._isBuffer === true && b !== Buffer3.prototype;
+    Buffer3.isBuffer = function isBuffer(b2) {
+      return b2 != null && b2._isBuffer === true && b2 !== Buffer3.prototype;
     };
-    Buffer3.compare = function compare(a2, b) {
+    Buffer3.compare = function compare(a2, b2) {
       if (isInstance(a2, Uint8Array)) a2 = Buffer3.from(a2, a2.offset, a2.byteLength);
-      if (isInstance(b, Uint8Array)) b = Buffer3.from(b, b.offset, b.byteLength);
-      if (!Buffer3.isBuffer(a2) || !Buffer3.isBuffer(b)) {
+      if (isInstance(b2, Uint8Array)) b2 = Buffer3.from(b2, b2.offset, b2.byteLength);
+      if (!Buffer3.isBuffer(a2) || !Buffer3.isBuffer(b2)) {
         throw new TypeError(
           'The "buf1", "buf2" arguments must be one of type Buffer or Uint8Array'
         );
       }
-      if (a2 === b) return 0;
-      let x = a2.length;
-      let y = b.length;
-      for (let i2 = 0, len = Math.min(x, y); i2 < len; ++i2) {
-        if (a2[i2] !== b[i2]) {
-          x = a2[i2];
-          y = b[i2];
+      if (a2 === b2) return 0;
+      let x2 = a2.length;
+      let y2 = b2.length;
+      for (let i2 = 0, len = Math.min(x2, y2); i2 < len; ++i2) {
+        if (a2[i2] !== b2[i2]) {
+          x2 = a2[i2];
+          y2 = b2[i2];
           break;
         }
       }
-      if (x < y) return -1;
-      if (y < x) return 1;
+      if (x2 < y2) return -1;
+      if (y2 < x2) return 1;
       return 0;
     };
     Buffer3.isEncoding = function isEncoding(encoding) {
@@ -729,10 +729,10 @@ var require_buffer = __commonJS({
       }
     }
     Buffer3.prototype._isBuffer = true;
-    function swap(b, n2, m) {
-      const i2 = b[n2];
-      b[n2] = b[m];
-      b[m] = i2;
+    function swap(b2, n2, m2) {
+      const i2 = b2[n2];
+      b2[n2] = b2[m2];
+      b2[m2] = i2;
     }
     Buffer3.prototype.swap16 = function swap16() {
       const len = this.length;
@@ -775,10 +775,10 @@ var require_buffer = __commonJS({
       return slowToString.apply(this, arguments);
     };
     Buffer3.prototype.toLocaleString = Buffer3.prototype.toString;
-    Buffer3.prototype.equals = function equals3(b) {
-      if (!Buffer3.isBuffer(b)) throw new TypeError("Argument must be a Buffer");
-      if (this === b) return true;
-      return Buffer3.compare(this, b) === 0;
+    Buffer3.prototype.equals = function equals3(b2) {
+      if (!Buffer3.isBuffer(b2)) throw new TypeError("Argument must be a Buffer");
+      if (this === b2) return true;
+      return Buffer3.compare(this, b2) === 0;
     };
     Buffer3.prototype.inspect = function inspect2() {
       let str = "";
@@ -828,20 +828,20 @@ var require_buffer = __commonJS({
       thisStart >>>= 0;
       thisEnd >>>= 0;
       if (this === target2) return 0;
-      let x = thisEnd - thisStart;
-      let y = end - start;
-      const len = Math.min(x, y);
+      let x2 = thisEnd - thisStart;
+      let y2 = end - start;
+      const len = Math.min(x2, y2);
       const thisCopy = this.slice(thisStart, thisEnd);
       const targetCopy = target2.slice(start, end);
       for (let i2 = 0; i2 < len; ++i2) {
         if (thisCopy[i2] !== targetCopy[i2]) {
-          x = thisCopy[i2];
-          y = targetCopy[i2];
+          x2 = thisCopy[i2];
+          y2 = targetCopy[i2];
           break;
         }
       }
-      if (x < y) return -1;
-      if (y < x) return 1;
+      if (x2 < y2) return -1;
+      if (y2 < x2) return 1;
       return 0;
     };
     function bidirectionalIndexOf(buffer, val, byteOffset, encoding, dir) {
@@ -1690,7 +1690,7 @@ var require_buffer = __commonJS({
       return this;
     };
     var errors = {};
-    function E(sym, getMessage, Base) {
+    function E2(sym, getMessage, Base) {
       errors[sym] = class NodeError extends Base {
         constructor() {
           super();
@@ -1719,7 +1719,7 @@ var require_buffer = __commonJS({
         }
       };
     }
-    E(
+    E2(
       "ERR_BUFFER_OUT_OF_BOUNDS",
       function(name2) {
         if (name2) {
@@ -1729,14 +1729,14 @@ var require_buffer = __commonJS({
       },
       RangeError
     );
-    E(
+    E2(
       "ERR_INVALID_ARG_TYPE",
       function(name2, actual) {
         return `The "${name2}" argument must be of type number. Received type ${typeof actual}`;
       },
       TypeError
     );
-    E(
+    E2(
       "ERR_OUT_OF_RANGE",
       function(str, range, input) {
         let msg = `The value of "${str}" is out of range.`;
@@ -2161,7 +2161,7 @@ var require_errors = __commonJS({
       }
       return format(msg, ...args);
     }
-    function E(code, message, Base) {
+    function E2(code, message, Base) {
       if (!Base) {
         Base = Error;
       }
@@ -2222,8 +2222,8 @@ var require_errors = __commonJS({
         this.name = "AbortError";
       }
     };
-    E("ERR_ASSERTION", "%s", Error);
-    E(
+    E2("ERR_ASSERTION", "%s", Error);
+    E2(
       "ERR_INVALID_ARG_TYPE",
       (name2, expected, actual) => {
         assert(typeof name2 === "string", "'name' must be a string");
@@ -2336,7 +2336,7 @@ var require_errors = __commonJS({
       },
       TypeError
     );
-    E(
+    E2(
       "ERR_INVALID_ARG_VALUE",
       (name2, value2, reason = "is invalid") => {
         let inspected = inspect2(value2);
@@ -2348,7 +2348,7 @@ var require_errors = __commonJS({
       },
       TypeError
     );
-    E(
+    E2(
       "ERR_INVALID_RETURN_VALUE",
       (input, name2, value2) => {
         var _value$constructor;
@@ -2357,7 +2357,7 @@ var require_errors = __commonJS({
       },
       TypeError
     );
-    E(
+    E2(
       "ERR_MISSING_ARGS",
       (...args) => {
         assert(args.length > 0, "At least one arg needs to be specified");
@@ -2382,7 +2382,7 @@ var require_errors = __commonJS({
       },
       TypeError
     );
-    E(
+    E2(
       "ERR_OUT_OF_RANGE",
       (str, range, input) => {
         assert(range, 'Missing "range" argument');
@@ -2403,17 +2403,17 @@ var require_errors = __commonJS({
       },
       RangeError
     );
-    E("ERR_MULTIPLE_CALLBACK", "Callback called multiple times", Error);
-    E("ERR_METHOD_NOT_IMPLEMENTED", "The %s method is not implemented", Error);
-    E("ERR_STREAM_ALREADY_FINISHED", "Cannot call %s after a stream was finished", Error);
-    E("ERR_STREAM_CANNOT_PIPE", "Cannot pipe, not readable", Error);
-    E("ERR_STREAM_DESTROYED", "Cannot call %s after a stream was destroyed", Error);
-    E("ERR_STREAM_NULL_VALUES", "May not write null values to stream", TypeError);
-    E("ERR_STREAM_PREMATURE_CLOSE", "Premature close", Error);
-    E("ERR_STREAM_PUSH_AFTER_EOF", "stream.push() after EOF", Error);
-    E("ERR_STREAM_UNSHIFT_AFTER_END_EVENT", "stream.unshift() after end event", Error);
-    E("ERR_STREAM_WRITE_AFTER_END", "write after end", Error);
-    E("ERR_UNKNOWN_ENCODING", "Unknown encoding: %s", TypeError);
+    E2("ERR_MULTIPLE_CALLBACK", "Callback called multiple times", Error);
+    E2("ERR_METHOD_NOT_IMPLEMENTED", "The %s method is not implemented", Error);
+    E2("ERR_STREAM_ALREADY_FINISHED", "Cannot call %s after a stream was finished", Error);
+    E2("ERR_STREAM_CANNOT_PIPE", "Cannot pipe, not readable", Error);
+    E2("ERR_STREAM_DESTROYED", "Cannot call %s after a stream was destroyed", Error);
+    E2("ERR_STREAM_NULL_VALUES", "May not write null values to stream", TypeError);
+    E2("ERR_STREAM_PREMATURE_CLOSE", "Premature close", Error);
+    E2("ERR_STREAM_PUSH_AFTER_EOF", "stream.push() after EOF", Error);
+    E2("ERR_STREAM_UNSHIFT_AFTER_END_EVENT", "stream.unshift() after end event", Error);
+    E2("ERR_STREAM_WRITE_AFTER_END", "write after end", Error);
+    E2("ERR_UNKNOWN_ENCODING", "Unknown encoding: %s", TypeError);
     module.exports = {
       AbortError,
       aggregateTwoErrors: hideStackFrames(aggregateTwoErrors),
@@ -2441,13 +2441,13 @@ var require_browser = __commonJS({
 var require_events = __commonJS({
   "node_modules/events/events.js"(exports, module) {
     "use strict";
-    var R = typeof Reflect === "object" ? Reflect : null;
-    var ReflectApply = R && typeof R.apply === "function" ? R.apply : function ReflectApply2(target2, receiver, args) {
+    var R2 = typeof Reflect === "object" ? Reflect : null;
+    var ReflectApply = R2 && typeof R2.apply === "function" ? R2.apply : function ReflectApply2(target2, receiver, args) {
       return Function.prototype.apply.call(target2, receiver, args);
     };
     var ReflectOwnKeys;
-    if (R && typeof R.ownKeys === "function") {
-      ReflectOwnKeys = R.ownKeys;
+    if (R2 && typeof R2.ownKeys === "function") {
+      ReflectOwnKeys = R2.ownKeys;
     } else if (Object.getOwnPropertySymbols) {
       ReflectOwnKeys = function ReflectOwnKeys2(target2) {
         return Object.getOwnPropertyNames(target2).concat(Object.getOwnPropertySymbols(target2));
@@ -2546,7 +2546,7 @@ var require_events = __commonJS({
       return true;
     };
     function _addListener(target2, type, listener, prepend) {
-      var m;
+      var m2;
       var events;
       var existing;
       checkListener(listener);
@@ -2576,8 +2576,8 @@ var require_events = __commonJS({
         } else {
           existing.push(listener);
         }
-        m = _getMaxListeners(target2);
-        if (m > 0 && existing.length > m && !existing.warned) {
+        m2 = _getMaxListeners(target2);
+        if (m2 > 0 && existing.length > m2 && !existing.warned) {
           existing.warned = true;
           var w = new Error("Possible EventEmitter memory leak detected. " + existing.length + " " + String(type) + " listeners added. Use emitter.setMaxListeners() to increase limit");
           w.name = "MaxListenersExceededWarning";
@@ -2821,9 +2821,9 @@ var require_util = __commonJS({
     var AsyncFunction = Object.getPrototypeOf(async function() {
     }).constructor;
     var Blob2 = globalThis.Blob || bufferModule.Blob;
-    var isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b) {
-      return b instanceof Blob2;
-    } : function isBlob2(b) {
+    var isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b2) {
+      return b2 instanceof Blob2;
+    } : function isBlob2(b2) {
       return false;
     };
     var validateAbortSignal = (signal, name2) => {
@@ -3038,7 +3038,7 @@ var require_validators = __commonJS({
     var validateOneOf = hideStackFrames((value2, name2, oneOf) => {
       if (!ArrayPrototypeIncludes(oneOf, value2)) {
         const allowed = ArrayPrototypeJoin(
-          ArrayPrototypeMap(oneOf, (v) => typeof v === "string" ? `'${v}'` : String2(v)),
+          ArrayPrototypeMap(oneOf, (v2) => typeof v2 === "string" ? `'${v2}'` : String2(v2)),
           ", "
         );
         const reason = "must be one of: " + allowed;
@@ -4239,9 +4239,9 @@ var require_buffer_list = __commonJS({
         this.tail = null;
         this.length = 0;
       }
-      push(v) {
+      push(v2) {
         const entry = {
-          data: v,
+          data: v2,
           next: null
         };
         if (this.length > 0) this.tail.next = entry;
@@ -4249,9 +4249,9 @@ var require_buffer_list = __commonJS({
         this.tail = entry;
         ++this.length;
       }
-      unshift(v) {
+      unshift(v2) {
         const entry = {
-          data: v,
+          data: v2,
           next: this.head
         };
         if (this.length === 0) this.tail = entry;
@@ -4368,7 +4368,7 @@ var require_buffer_list = __commonJS({
         return ret;
       }
       // Make sure the linked list only shows the minimal necessary information.
-      [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")](_, options) {
+      [/* @__PURE__ */ Symbol.for("nodejs.util.inspect.custom")](_2, options) {
         return inspect2(this, {
           ...options,
           // Only inspect one level.
@@ -6429,9 +6429,9 @@ var require_duplexify = __commonJS({
     var { createDeferredPromise } = require_util();
     var from = require_from();
     var Blob2 = globalThis.Blob || bufferModule.Blob;
-    var isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b) {
-      return b instanceof Blob2;
-    } : function isBlob2(b) {
+    var isBlob = typeof Blob2 !== "undefined" ? function isBlob2(b2) {
+      return b2 instanceof Blob2;
+    } : function isBlob2(b2) {
       return false;
     };
     var AbortController2 = globalThis.AbortController || require_browser().AbortController;
@@ -6495,7 +6495,7 @@ var require_duplexify = __commonJS({
         }
         const then2 = value2 === null || value2 === void 0 ? void 0 : value2.then;
         if (typeof then2 === "function") {
-          let d;
+          let d2;
           const promise = FunctionPrototypeCall(
             then2,
             value2,
@@ -6505,10 +6505,10 @@ var require_duplexify = __commonJS({
               }
             },
             (err) => {
-              destroyer(d, err);
+              destroyer(d2, err);
             }
           );
-          return d = new Duplexify({
+          return d2 = new Duplexify({
             // TODO (ronag): highWaterMark?
             objectMode: true,
             readable: false,
@@ -6551,21 +6551,21 @@ var require_duplexify = __commonJS({
       }
       const then = body === null || body === void 0 ? void 0 : body.then;
       if (typeof then === "function") {
-        let d;
+        let d2;
         FunctionPrototypeCall(
           then,
           body,
           (val) => {
             if (val != null) {
-              d.push(val);
+              d2.push(val);
             }
-            d.push(null);
+            d2.push(null);
           },
           (err) => {
-            destroyer(d, err);
+            destroyer(d2, err);
           }
         );
-        return d = new Duplexify({
+        return d2 = new Duplexify({
           objectMode: true,
           writable: false,
           read() {
@@ -6646,17 +6646,17 @@ var require_duplexify = __commonJS({
       let onfinish;
       let onreadable;
       let onclose;
-      let d;
+      let d2;
       function onfinished(err) {
         const cb = onclose;
         onclose = null;
         if (cb) {
           cb(err);
         } else if (err) {
-          d.destroy(err);
+          d2.destroy(err);
         }
       }
-      d = new Duplexify({
+      d2 = new Duplexify({
         // TODO (ronag): highWaterMark?
         readableObjectMode: !!(r !== null && r !== void 0 && r.readableObjectMode),
         writableObjectMode: !!(w !== null && w !== void 0 && w.writableObjectMode),
@@ -6671,14 +6671,14 @@ var require_duplexify = __commonJS({
           }
           onfinished(err);
         });
-        d._write = function(chunk, encoding, callback) {
+        d2._write = function(chunk, encoding, callback) {
           if (w.write(chunk, encoding)) {
             callback();
           } else {
             ondrain = callback;
           }
         };
-        d._final = function(callback) {
+        d2._final = function(callback) {
           w.end();
           onfinish = callback;
         };
@@ -6713,22 +6713,22 @@ var require_duplexify = __commonJS({
           }
         });
         r.on("end", function() {
-          d.push(null);
+          d2.push(null);
         });
-        d._read = function() {
+        d2._read = function() {
           while (true) {
             const buf = r.read();
             if (buf === null) {
-              onreadable = d._read;
+              onreadable = d2._read;
               return;
             }
-            if (!d.push(buf)) {
+            if (!d2.push(buf)) {
               return;
             }
           }
         };
       }
-      d._destroy = function(err, callback) {
+      d2._destroy = function(err, callback) {
         if (!err && onclose !== null) {
           err = new AbortError();
         }
@@ -6743,7 +6743,7 @@ var require_duplexify = __commonJS({
           destroyer(r, err);
         }
       };
-      return d;
+      return d2;
     }
   }
 });
@@ -7254,7 +7254,7 @@ var require_pipeline = __commonJS({
             if (!PassThrough) {
               PassThrough = require_passthrough();
             }
-            const pt = new PassThrough({
+            const pt2 = new PassThrough({
               objectMode: true
             });
             const then = (_ret2 = ret) === null || _ret2 === void 0 ? void 0 : _ret2.then;
@@ -7265,33 +7265,33 @@ var require_pipeline = __commonJS({
                 (val) => {
                   value2 = val;
                   if (val != null) {
-                    pt.write(val);
+                    pt2.write(val);
                   }
                   if (end) {
-                    pt.end();
+                    pt2.end();
                   }
                   process2.nextTick(finish);
                 },
                 (err) => {
-                  pt.destroy(err);
+                  pt2.destroy(err);
                   process2.nextTick(finish, err);
                 }
               );
             } else if (isIterable(ret, true)) {
               finishCount++;
-              pumpToNode(ret, pt, finish, {
+              pumpToNode(ret, pt2, finish, {
                 end
               });
             } else if (isReadableStream2(ret) || isTransformStream(ret)) {
               const toRead = ret.readable || ret;
               finishCount++;
-              pumpToNode(toRead, pt, finish, {
+              pumpToNode(toRead, pt2, finish, {
                 end
               });
             } else {
               throw new ERR_INVALID_RETURN_VALUE("AsyncIterable or Promise", "destination", ret);
             }
-            ret = pt;
+            ret = pt2;
             const { destroy, cleanup } = destroyer(ret, false, true);
             destroys.push(destroy);
             if (isLastStream) {
@@ -7465,23 +7465,23 @@ var require_compose = __commonJS({
       let onfinish;
       let onreadable;
       let onclose;
-      let d;
+      let d2;
       function onfinished(err) {
         const cb = onclose;
         onclose = null;
         if (cb) {
           cb(err);
         } else if (err) {
-          d.destroy(err);
+          d2.destroy(err);
         } else if (!readable && !writable) {
-          d.destroy();
+          d2.destroy();
         }
       }
       const head = streams[0];
       const tail = pipeline(streams, onfinished);
       const writable = !!(isWritable(head) || isWritableStream(head) || isTransformStream(head));
       const readable = !!(isReadable(tail) || isReadableStream2(tail) || isTransformStream(tail));
-      d = new Duplex({
+      d2 = new Duplex({
         // TODO (ronag): highWaterMark?
         writableObjectMode: !!(head !== null && head !== void 0 && head.writableObjectMode),
         readableObjectMode: !!(tail !== null && tail !== void 0 && tail.readableObjectMode),
@@ -7490,14 +7490,14 @@ var require_compose = __commonJS({
       });
       if (writable) {
         if (isNodeStream(head)) {
-          d._write = function(chunk, encoding, callback) {
+          d2._write = function(chunk, encoding, callback) {
             if (head.write(chunk, encoding)) {
               callback();
             } else {
               ondrain = callback;
             }
           };
-          d._final = function(callback) {
+          d2._final = function(callback) {
             head.end();
             onfinish = callback;
           };
@@ -7511,7 +7511,7 @@ var require_compose = __commonJS({
         } else if (isWebStream(head)) {
           const writable2 = isTransformStream(head) ? head.writable : head;
           const writer = writable2.getWriter();
-          d._write = async function(chunk, encoding, callback) {
+          d2._write = async function(chunk, encoding, callback) {
             try {
               await writer.ready;
               writer.write(chunk).catch(() => {
@@ -7521,7 +7521,7 @@ var require_compose = __commonJS({
               callback(err);
             }
           };
-          d._final = async function(callback) {
+          d2._final = async function(callback) {
             try {
               await writer.ready;
               writer.close().catch(() => {
@@ -7551,16 +7551,16 @@ var require_compose = __commonJS({
             }
           });
           tail.on("end", function() {
-            d.push(null);
+            d2.push(null);
           });
-          d._read = function() {
+          d2._read = function() {
             while (true) {
               const buf = tail.read();
               if (buf === null) {
-                onreadable = d._read;
+                onreadable = d2._read;
                 return;
               }
-              if (!d.push(buf)) {
+              if (!d2.push(buf)) {
                 return;
               }
             }
@@ -7568,15 +7568,15 @@ var require_compose = __commonJS({
         } else if (isWebStream(tail)) {
           const readable2 = isTransformStream(tail) ? tail.readable : tail;
           const reader = readable2.getReader();
-          d._read = async function() {
+          d2._read = async function() {
             while (true) {
               try {
                 const { value: value2, done } = await reader.read();
-                if (!d.push(value2)) {
+                if (!d2.push(value2)) {
                   return;
                 }
                 if (done) {
-                  d.push(null);
+                  d2.push(null);
                   return;
                 }
               } catch {
@@ -7586,7 +7586,7 @@ var require_compose = __commonJS({
           };
         }
       }
-      d._destroy = function(err, callback) {
+      d2._destroy = function(err, callback) {
         if (!err && onclose !== null) {
           err = new AbortError();
         }
@@ -7602,7 +7602,7 @@ var require_compose = __commonJS({
           }
         }
       };
-      return d;
+      return d2;
     };
   }
 });
@@ -8880,7 +8880,7 @@ var require_NQuads = __commonJS({
     }
     var _unescapeRegex = /(?:\\([tbnrf"'\\]))|(?:\\u([0-9A-Fa-f]{4}))|(?:\\U([0-9A-Fa-f]{8}))/g;
     function _unescape(s) {
-      return s.replace(_unescapeRegex, function(match, code, u2, U) {
+      return s.replace(_unescapeRegex, function(match, code, u2, U2) {
         if (code) {
           switch (code) {
             case "t":
@@ -8904,7 +8904,7 @@ var require_NQuads = __commonJS({
         if (u2) {
           return String.fromCharCode(parseInt(u2, 16));
         }
-        if (U) {
+        if (U2) {
           throw new Error("Unsupported U escape");
         }
       });
@@ -9200,8 +9200,8 @@ var require_URDNA2015Sync = __commonJS({
         return component;
       }
     };
-    function _stringHashCompare(a2, b) {
-      return a2.hash < b.hash ? -1 : a2.hash > b.hash ? 1 : 0;
+    function _stringHashCompare(a2, b2) {
+      return a2.hash < b2.hash ? -1 : a2.hash > b2.hash ? 1 : 0;
     }
   }
 });
@@ -9247,12 +9247,12 @@ var require_deleteMatch = __commonJS({
 // node_modules/rdf-dataset-ext/equals.js
 var require_equals = __commonJS({
   "node_modules/rdf-dataset-ext/equals.js"(exports, module) {
-    function equals3(a2, b) {
-      if (a2.size !== b.size) {
+    function equals3(a2, b2) {
+      if (a2.size !== b2.size) {
         return false;
       }
       for (const quad3 of a2) {
-        if (!b.has(quad3)) {
+        if (!b2.has(quad3)) {
           return false;
         }
       }
@@ -9881,8 +9881,8 @@ var init_DatasetFactoryExt = __esm({
           return (0, import_fromStream.default)(this.dataset(), stream);
         };
         this.dataset.serialize = serialize.bind(null, this);
-        this.dataset.import = async (d, stream) => {
-          return (0, import_addAll2.default)(d, await this.dataset.fromStream(stream));
+        this.dataset.import = async (d2, stream) => {
+          return (0, import_addAll2.default)(d2, await this.dataset.fromStream(stream));
         };
       }
     };
@@ -12796,7 +12796,7 @@ function termToId(term5) {
   }
 }
 function escapeQuotes(id) {
-  return id.replace(escapedLiteral, (_, quoted) => `"${quoted.replace(/"/g, '""')}`);
+  return id.replace(escapedLiteral, (_2, quoted) => `"${quoted.replace(/"/g, '""')}`);
 }
 var xsdString, escapedLiteral, DatasetCore, DatasetCore_default;
 var init_DatasetCore = __esm({
@@ -12955,11 +12955,11 @@ var init_DatasetCore = __esm({
               index2 = index1[value1];
               if (index2) {
                 const values2 = key2 ? key2 in index2 ? [key2] : [] : Object.keys(index2);
-                for (let l = 0; l < values2.length; l++) {
+                for (let l3 = 0; l3 < values2.length; l3++) {
                   const parts = {
                     [name0]: value0,
                     [name1]: value1,
-                    [name2]: values2[l]
+                    [name2]: values2[l3]
                   };
                   const quad3 = this._getQuad(parts.subject, parts.predicate, parts.object, graph);
                   if (array) {
@@ -13566,7 +13566,7 @@ function readScalePoints(dataset2, port) {
   return objects(dataset2, port, lv2.scalePoint).map((point) => ({
     label: asString(one(dataset2, point, rdfs.label)),
     value: asNumber(one(dataset2, point, rdfTerms.value))
-  })).sort((a2, b) => a2.value - b.value);
+  })).sort((a2, b2) => a2.value - b2.value);
 }
 function readController(dataset2, port) {
   const binding = one(dataset2, port, midi.binding);
@@ -13582,7 +13582,7 @@ function widgetFor(port) {
 }
 function orderPorts(ports) {
   const authored = ports.length > 0 && ports.every((p) => p.paramIndex != null);
-  return ports.sort(authored ? (a2, b) => a2.paramIndex - b.paramIndex : (a2, b) => (a2.symbol ?? "").localeCompare(b.symbol ?? ""));
+  return ports.sort(authored ? (a2, b2) => a2.paramIndex - b2.paramIndex : (a2, b2) => (a2.symbol ?? "").localeCompare(b2.symbol ?? ""));
 }
 function readDisplayPriority(dataset2, term5) {
   const priority = asNumber(one(dataset2, term5, pprops.displayPriority));
@@ -13610,20 +13610,20 @@ function readPads(dataset2, subject, ports) {
       if (port.widget !== "dial") throw new Error(`${where2}: ${predicate.slice(JIG.length)} names ${port.symbol}, which is a ${port.widget}, and a pad needs a continuous control`);
       return port.symbol;
     };
-    const x = axis(jig.padX);
-    const y = axis(jig.padY);
-    if (x === y) throw new Error(`${where2}: both axes are ${x}`);
+    const x2 = axis(jig.padX);
+    const y2 = axis(jig.padY);
+    if (x2 === y2) throw new Error(`${where2}: both axes are ${x2}`);
     let choice = null;
     const choiceTerm = one(dataset2, pad, jig.padChoice);
     if (choiceTerm) {
       const port = ports.find((p) => p.iri === choiceTerm.value);
       if (!port) throw new Error(`${where2}: padChoice names ${choiceTerm.value}, which is not a port of this profile`);
       if (port.widget !== "selector") throw new Error(`${where2}: padChoice names ${port.symbol}, which is a ${port.widget}, and a pad's choice must be a selector`);
-      if (port.symbol === x || port.symbol === y) throw new Error(`${where2}: padChoice is ${port.symbol}, which is also an axis`);
+      if (port.symbol === x2 || port.symbol === y2) throw new Error(`${where2}: padChoice is ${port.symbol}, which is also an axis`);
       choice = port.symbol;
     }
     const end = (predicate) => asString(one(dataset2, pad, predicate));
-    return { iri: pad.value, label, x, y, choice, xLow: end(jig.padXLow), xHigh: end(jig.padXHigh), yLow: end(jig.padYLow), yHigh: end(jig.padYHigh) };
+    return { iri: pad.value, label, x: x2, y: y2, choice, xLow: end(jig.padXLow), xHigh: end(jig.padXHigh), yLow: end(jig.padYLow), yHigh: end(jig.padYHigh) };
   });
 }
 function readPort(dataset2, term5) {
@@ -13798,7 +13798,7 @@ function parseIntegrity(integrity) {
 function toBase64(buffer) {
   const bytes = new Uint8Array(buffer);
   let binary = "";
-  for (const b of bytes) binary += String.fromCharCode(b);
+  for (const b2 of bytes) binary += String.fromCharCode(b2);
   return btoa(binary);
 }
 async function digestOf(bytes, algorithm = "sha384", { subtle = crypto.subtle } = {}) {
@@ -16287,11 +16287,11 @@ var init_OutgoingEvents = __esm({
 var require_ms = __commonJS({
   "node_modules/ms/index.js"(exports, module) {
     var s = 1e3;
-    var m = s * 60;
-    var h2 = m * 60;
-    var d = h2 * 24;
-    var w = d * 7;
-    var y = d * 365.25;
+    var m2 = s * 60;
+    var h2 = m2 * 60;
+    var d2 = h2 * 24;
+    var w = d2 * 7;
+    var y2 = d2 * 365.25;
     module.exports = function(val, options) {
       options = options || {};
       var type = typeof val;
@@ -16323,7 +16323,7 @@ var require_ms = __commonJS({
         case "yrs":
         case "yr":
         case "y":
-          return n2 * y;
+          return n2 * y2;
         case "weeks":
         case "week":
         case "w":
@@ -16331,7 +16331,7 @@ var require_ms = __commonJS({
         case "days":
         case "day":
         case "d":
-          return n2 * d;
+          return n2 * d2;
         case "hours":
         case "hour":
         case "hrs":
@@ -16343,7 +16343,7 @@ var require_ms = __commonJS({
         case "mins":
         case "min":
         case "m":
-          return n2 * m;
+          return n2 * m2;
         case "seconds":
         case "second":
         case "secs":
@@ -16362,14 +16362,14 @@ var require_ms = __commonJS({
     }
     function fmtShort(ms) {
       var msAbs = Math.abs(ms);
-      if (msAbs >= d) {
-        return Math.round(ms / d) + "d";
+      if (msAbs >= d2) {
+        return Math.round(ms / d2) + "d";
       }
       if (msAbs >= h2) {
         return Math.round(ms / h2) + "h";
       }
-      if (msAbs >= m) {
-        return Math.round(ms / m) + "m";
+      if (msAbs >= m2) {
+        return Math.round(ms / m2) + "m";
       }
       if (msAbs >= s) {
         return Math.round(ms / s) + "s";
@@ -16378,14 +16378,14 @@ var require_ms = __commonJS({
     }
     function fmtLong(ms) {
       var msAbs = Math.abs(ms);
-      if (msAbs >= d) {
-        return plural2(ms, msAbs, d, "day");
+      if (msAbs >= d2) {
+        return plural2(ms, msAbs, d2, "day");
       }
       if (msAbs >= h2) {
         return plural2(ms, msAbs, h2, "hour");
       }
-      if (msAbs >= m) {
-        return plural2(ms, msAbs, m, "minute");
+      if (msAbs >= m2) {
+        return plural2(ms, msAbs, m2, "minute");
       }
       if (msAbs >= s) {
         return plural2(ms, msAbs, s, "second");
@@ -16483,8 +16483,8 @@ var require_common = __commonJS({
             }
             return enabledCache;
           },
-          set: (v) => {
-            enableOverride = v;
+          set: (v2) => {
+            enableOverride = v2;
           }
         });
         if (typeof createDebug.init === "function") {
@@ -16678,11 +16678,11 @@ var require_browser4 = __commonJS({
       if (typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/(edge|trident)\/(\d+)/)) {
         return false;
       }
-      let m;
+      let m2;
       return typeof document !== "undefined" && document.documentElement && document.documentElement.style && document.documentElement.style.WebkitAppearance || // Is firebug? http://stackoverflow.com/a/398120/376773
       typeof window !== "undefined" && window.console && (window.console.firebug || window.console.exception && window.console.table) || // Is firefox >= v31?
       // https://developer.mozilla.org/en-US/docs/Tools/Web_Console#Styling_messages
-      typeof navigator !== "undefined" && navigator.userAgent && (m = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m[1], 10) >= 31 || // Double check webkit in userAgent just in case we are in a worker
+      typeof navigator !== "undefined" && navigator.userAgent && (m2 = navigator.userAgent.toLowerCase().match(/firefox\/(\d+)/)) && parseInt(m2[1], 10) >= 31 || // Double check webkit in userAgent just in case we are in a worker
       typeof navigator !== "undefined" && navigator.userAgent && navigator.userAgent.toLowerCase().match(/applewebkit\/(\d+)/);
     }
     function formatArgs(args) {
@@ -16736,9 +16736,9 @@ var require_browser4 = __commonJS({
     }
     module.exports = require_common()(exports);
     var { formatters } = module.exports;
-    formatters.j = function(v) {
+    formatters.j = function(v2) {
       try {
-        return JSON.stringify(v);
+        return JSON.stringify(v2);
       } catch (error2) {
         return "[UnexpectedJSONParseError]: " + error2.message;
       }
@@ -17017,21 +17017,21 @@ var require_DataFactory = __commonJS({
 var require_rdf_data_factory = __commonJS({
   "node_modules/rdf-data-factory/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o2, k2, desc);
-    }) : (function(o2, m, k, k2) {
+    }) : (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o2[k2] = m[k];
+      o2[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     __exportStar(require_BlankNode(), exports);
@@ -17337,21 +17337,21 @@ var require_TypeHandlerString = __commonJS({
 var require_handler = __commonJS({
   "node_modules/rdf-literal/lib/handler/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o2, k2, desc);
-    }) : (function(o2, m, k, k2) {
+    }) : (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o2[k2] = m[k];
+      o2[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     __exportStar(require_TypeHandlerBoolean(), exports);
@@ -17374,21 +17374,21 @@ var require_ITypeHandler = __commonJS({
 var require_rdf_literal = __commonJS({
   "node_modules/rdf-literal/index.js"(exports) {
     "use strict";
-    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m, k, k2) {
+    var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      var desc = Object.getOwnPropertyDescriptor(m, k);
-      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+      var desc = Object.getOwnPropertyDescriptor(m2, k);
+      if (!desc || ("get" in desc ? !m2.__esModule : desc.writable || desc.configurable)) {
         desc = { enumerable: true, get: function() {
-          return m[k];
+          return m2[k];
         } };
       }
       Object.defineProperty(o2, k2, desc);
-    }) : (function(o2, m, k, k2) {
+    }) : (function(o2, m2, k, k2) {
       if (k2 === void 0) k2 = k;
-      o2[k2] = m[k];
+      o2[k2] = m2[k];
     }));
-    var __exportStar = exports && exports.__exportStar || function(m, exports2) {
-      for (var p in m) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m, p);
+    var __exportStar = exports && exports.__exportStar || function(m2, exports2) {
+      for (var p in m2) if (p !== "default" && !Object.prototype.hasOwnProperty.call(exports2, p)) __createBinding(exports2, m2, p);
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.fromRdf = fromRdf2;
@@ -17516,28 +17516,28 @@ var init_ForeignTrust = __esm({
 // src/host/ForeignLoader.js
 async function unpackContainer(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const u162 = (at2) => view.getUint16(at2, true);
-  const u322 = (at2) => view.getUint32(at2, true);
+  const u162 = (at3) => view.getUint16(at3, true);
+  const u322 = (at3) => view.getUint32(at3, true);
   let end = -1;
-  for (let at2 = bytes.length - 22; at2 >= 0; at2--) {
-    if (u322(at2) === 101010256) {
-      end = at2;
+  for (let at3 = bytes.length - 22; at3 >= 0; at3--) {
+    if (u322(at3) === 101010256) {
+      end = at3;
       break;
     }
   }
   if (end < 0) throw new LoadError(STEPS.fetchResource, "the container is not a zip: no end of central directory record");
   const count2 = u162(end + 10);
-  let at = u322(end + 16);
+  let at2 = u322(end + 16);
   const files = /* @__PURE__ */ new Map();
   for (let i2 = 0; i2 < count2; i2++) {
-    if (u322(at) !== 33639248) throw new LoadError(STEPS.fetchResource, "the container's central directory is malformed");
-    const method = u162(at + 10);
-    const compressed = u322(at + 20);
-    const nameLength = u162(at + 28);
-    const extraLength = u162(at + 30);
-    const commentLength = u162(at + 32);
-    const offset = u322(at + 42);
-    const name2 = new TextDecoder().decode(bytes.subarray(at + 46, at + 46 + nameLength));
+    if (u322(at2) !== 33639248) throw new LoadError(STEPS.fetchResource, "the container's central directory is malformed");
+    const method = u162(at2 + 10);
+    const compressed = u322(at2 + 20);
+    const nameLength = u162(at2 + 28);
+    const extraLength = u162(at2 + 30);
+    const commentLength = u162(at2 + 32);
+    const offset = u322(at2 + 42);
+    const name2 = new TextDecoder().decode(bytes.subarray(at2 + 46, at2 + 46 + nameLength));
     const localNameLength = u162(offset + 26);
     const localExtraLength = u162(offset + 28);
     const start = offset + 30 + localNameLength + localExtraLength;
@@ -17549,7 +17549,7 @@ async function unpackContainer(bytes) {
       );
     }
     files.set(name2, method === 0 ? body : await inflate2(body));
-    at += 46 + nameLength + extraLength + commentLength;
+    at2 += 46 + nameLength + extraLength + commentLength;
   }
   return files;
 }
@@ -17964,7 +17964,7 @@ async function stage(name2, step, work, ms = 2e4) {
   try {
     return await Promise.race([
       work,
-      new Promise((_, reject) => {
+      new Promise((_2, reject) => {
         timer = setTimeout(() => reject(new LoadError(
           step,
           `${name2} did not finish within ${ms / 1e3}s, and did not fail either`
@@ -18126,7 +18126,7 @@ var init_ForeignSupport = __esm({
         if (this.#validator) {
           const report = await this.#validator.validate(dataset2);
           if (!report.conforms) {
-            const seen = report.violations.map((v) => `${v.focusNode} ${v.path ?? "(node)"}`);
+            const seen = report.violations.map((v2) => `${v2.focusNode} ${v2.path ?? "(node)"}`);
             throw new LoadError(
               STEPS.validateProfile,
               `${iri5} does not validate:
@@ -18401,12 +18401,12 @@ function readComposite(dataset2, { iri: wanted = null } = {}) {
     throw new Error(`the document declares ${subjects.length} composites (${subjects.map((s) => s.value).join(", ")}); a composite document holds one`);
   }
   const subject = subjects[0];
-  const byId3 = (a2, b) => a2.id.localeCompare(b.id);
-  const members = objects2(dataset2, subject, jig3.member).map((m) => ({
-    id: m.value,
-    plugin: first(dataset2, m, jig3.plugin),
-    pinnedDigest: first(dataset2, m, jig3.pinnedDigest),
-    settings: objects2(dataset2, m, jig3.setting).map((s) => ({ symbol: first(dataset2, s, jig3.symbol), value: number(first(dataset2, s, jig3.value)) })).sort((a2, b) => a2.symbol.localeCompare(b.symbol))
+  const byId3 = (a2, b2) => a2.id.localeCompare(b2.id);
+  const members = objects2(dataset2, subject, jig3.member).map((m2) => ({
+    id: m2.value,
+    plugin: first(dataset2, m2, jig3.plugin),
+    pinnedDigest: first(dataset2, m2, jig3.pinnedDigest),
+    settings: objects2(dataset2, m2, jig3.setting).map((s) => ({ symbol: first(dataset2, s, jig3.symbol), value: number(first(dataset2, s, jig3.value)) })).sort((a2, b2) => a2.symbol.localeCompare(b2.symbol))
   })).sort(byId3);
   const connections = objects2(dataset2, subject, jig3.connection).map((c3) => ({
     id: c3.value,
@@ -18416,8 +18416,8 @@ function readComposite(dataset2, { iri: wanted = null } = {}) {
   })).sort(byId3);
   const ports = objects2(dataset2, subject, lv22.port).map((p) => ({
     ...readPort(dataset2, p),
-    drives: objects2(dataset2, p, jig3.drives).map((d) => readEndpoint(dataset2, d))
-  })).sort((a2, b) => a2.symbol.localeCompare(b.symbol));
+    drives: objects2(dataset2, p, jig3.drives).map((d2) => readEndpoint(dataset2, d2))
+  })).sort((a2, b2) => a2.symbol.localeCompare(b2.symbol));
   return {
     iri: subject.value,
     label: first(dataset2, subject, vocabulary.rdfs.label),
@@ -18476,7 +18476,7 @@ var compositeProfile = (composite) => ({
 function checkComposite(composite) {
   const problems = [];
   const problem = (rule, message) => problems.push({ rule, message });
-  const memberIds = new Set(composite.members.map((m) => m.id));
+  const memberIds = new Set(composite.members.map((m2) => m2.id));
   const known = (id) => id === composite.iri || memberIds.has(id);
   const AUDIO5 = trn3.Audio;
   if (memberIds.has(composite.iri)) {
@@ -18508,7 +18508,7 @@ function checkComposite(composite) {
         problem("unknown-node", `port "${port.symbol}" drives ${target2.node}, which is not a member`);
         continue;
       }
-      const member = composite.members.find((m) => m.id === target2.node);
+      const member = composite.members.find((m2) => m2.id === target2.node);
       if (member.settings.some((s) => s.symbol === target2.portSymbol)) {
         problem("setting-on-driven", `${member.id} sets "${target2.portSymbol}", which port "${port.symbol}" drives`);
       }
@@ -18978,9 +18978,9 @@ function term2(node) {
   }
   throw new Error(`cannot canonicalise a ${node.termType} term`);
 }
-function byCodePoint(a2, b) {
+function byCodePoint(a2, b2) {
   const left = [...a2];
-  const right = [...b];
+  const right = [...b2];
   for (let i2 = 0; i2 < Math.min(left.length, right.length); i2++) {
     const difference = left[i2].codePointAt(0) - right[i2].codePointAt(0);
     if (difference !== 0) return difference;
@@ -19115,7 +19115,7 @@ async function resolveComposite(iri5, { loader, bundled = () => null, maxDepth =
 function checkDrives(iri5, composite, members) {
   for (const port of composite.ports) {
     for (const drive of port.drives) {
-      const member = members.find((m) => m.id === drive.node);
+      const member = members.find((m2) => m2.id === drive.node);
       if (!member) continue;
       const available = member.tree.kind === "plugin" ? member.tree.profile.ports : member.tree.composite.ports;
       const target2 = available.find((p) => p.symbol === drive.portSymbol);
@@ -19137,7 +19137,7 @@ function pluginsOf(tree) {
   const found = /* @__PURE__ */ new Map();
   const walk = (node) => {
     if (node.kind === "plugin") found.set(node.iri, node);
-    else node.members.forEach((m) => walk(m.tree));
+    else node.members.forEach((m2) => walk(m2.tree));
   };
   walk(tree);
   return [...found.values()];
@@ -19168,7 +19168,7 @@ function parameterTargets(tree, symbol) {
   const port = tree.composite.ports.find((p) => p.symbol === symbol);
   if (!port) return [];
   return port.drives.flatMap((drive) => {
-    const member = tree.members.find((m) => m.id === drive.node);
+    const member = tree.members.find((m2) => m2.id === drive.node);
     if (!member) return [];
     if (member.tree.kind === "composite") {
       return parameterTargets(member.tree, drive.portSymbol).map((t) => ({ ...t, path: [member.id, ...t.path] }));
@@ -19188,7 +19188,7 @@ function voicing(tree, prefix2 = []) {
     }
   }
   for (const member of tree.composite.members) {
-    const inner = tree.members.find((m) => m.id === member.id).tree;
+    const inner = tree.members.find((m2) => m2.id === member.id).tree;
     for (const setting of member.settings) {
       if (setting.value === null || setting.value === void 0) continue;
       if (inner.kind === "plugin") writes.push({ path: [...prefix2, member.id], symbol: setting.symbol, value: setting.value });
@@ -19228,7 +19228,7 @@ function cloneArrangement(state) {
   return {
     master: { ...state.master },
     sends: new Map([...state.sends].map(([id, s]) => [id, { ...s }])),
-    markers: new Map([...state.markers].map(([id, m]) => [id, { ...m }])),
+    markers: new Map([...state.markers].map(([id, m2]) => [id, { ...m2 }])),
     regions: new Map([...state.regions].map(([id, r]) => [id, { ...r }])),
     envelopes: new Map([...state.envelopes].map(([id, e]) => [id, {
       id,
@@ -19266,8 +19266,8 @@ function mint(state, counters, key, prefix2, id, what) {
   const table = state[key];
   const minted = id ?? `${prefix2}-${++counters[prefix2]}`;
   if (table.has(minted)) throw new Error(`${what} already exists: ${minted}`);
-  const m = new RegExp(`^${prefix2}-(\\d+)$`).exec(minted);
-  if (m) counters[prefix2] = Math.max(counters[prefix2], Number(m[1]));
+  const m2 = new RegExp(`^${prefix2}-(\\d+)$`).exec(minted);
+  if (m2) counters[prefix2] = Math.max(counters[prefix2], Number(m2[1]));
   return minted;
 }
 function checkPoints(points, target2) {
@@ -19283,7 +19283,7 @@ function checkPoints(points, target2) {
     if (target2.kind === "masterPan" && (p.value < -1 || p.value > 1)) throw new Error(`a master pan value is between -1 and 1: ${p.value}`);
     if (target2.kind === "tempo" && !(p.value > 0)) throw new Error(`a tempo value is above zero: ${p.value}`);
   }
-  return points.map((p) => ({ atBeat: p.atBeat, value: p.value, curve: p.curve ?? "linear" })).sort((a2, b) => a2.atBeat - b.atBeat);
+  return points.map((p) => ({ atBeat: p.atBeat, value: p.value, curve: p.curve ?? "linear" })).sort((a2, b2) => a2.atBeat - b2.atBeat);
 }
 function checkTarget(state, target2) {
   if (!target2 || typeof target2 !== "object") throw new Error("an envelope needs a target");
@@ -19445,7 +19445,7 @@ function dropForNode(state, nodeId) {
 }
 function checkSignaturePoints(initialBeatsPerBar, points) {
   if (!Array.isArray(points)) throw new Error("signaturePoints must be an array");
-  const sorted = [...points].sort((a2, b) => a2.atBeat - b.atBeat);
+  const sorted = [...points].sort((a2, b2) => a2.atBeat - b2.atBeat);
   let barStart = 0;
   let bar = initialBeatsPerBar;
   for (const p of sorted) {
@@ -19467,7 +19467,7 @@ function arrangementChanges(snapshot) {
     { op: "setMaster", ...snapshot.master },
     ...snapshot.tracks.filter((t) => t.output).map((t) => ({ op: "setTrack", id: t.id, output: t.output })),
     ...snapshot.sends.map((s) => ({ op: "addSend", ...s })),
-    ...snapshot.markers.map((m) => ({ op: "addMarker", ...m })),
+    ...snapshot.markers.map((m2) => ({ op: "addMarker", ...m2 })),
     ...snapshot.regions.map((r) => ({ op: "addRegion", ...r })),
     ...snapshot.envelopes.map((e) => ({ op: "addEnvelope", id: e.id, target: e.target, points: e.points }))
   ];
@@ -19480,9 +19480,9 @@ function arrangementReconcile(current, target2) {
     ["regions", "removeRegion", "addRegion"],
     ["envelopes", "removeEnvelope", "addEnvelope"]
   ];
-  const same3 = (a2, b) => JSON.stringify(a2) === JSON.stringify(b);
+  const same3 = (a2, b2) => JSON.stringify(a2) === JSON.stringify(b2);
   for (const [key, remove] of table) {
-    const wanted = new Map(target2[key].map((x) => [x.id, x]));
+    const wanted = new Map(target2[key].map((x2) => [x2.id, x2]));
     for (const item of current[key]) if (!same3(wanted.get(item.id), item)) changes.push({ op: remove, id: item.id });
   }
   const outputs = (t) => t.output ?? null;
@@ -19492,14 +19492,14 @@ function arrangementReconcile(current, target2) {
   }
   if (!same3(current.master, target2.master)) changes.push({ op: "setMaster", ...target2.master });
   for (const [key, , add] of table) {
-    const live = new Map(current[key].map((x) => [x.id, x]));
+    const live = new Map(current[key].map((x2) => [x2.id, x2]));
     for (const item of target2[key]) if (!same3(live.get(item.id), item)) changes.push({ op: add, ...item });
   }
   return changes;
 }
 
 // src/engine/Mixing.js
-var sameNodes = (a2, b) => a2.length === b.length && a2.every((node, i2) => node === b[i2]);
+var sameNodes = (a2, b2) => a2.length === b2.length && a2.every((node, i2) => node === b2[i2]);
 var Mixing = class {
   #context;
   #host;
@@ -19700,7 +19700,7 @@ var Mixing = class {
   }
   /** Change one send's level without remaking it. */
   setSendLevel(id, level) {
-    const send = this.#sends.find((x) => x.id === id);
+    const send = this.#sends.find((x2) => x2.id === id);
     if (!send) throw new Error(`no such send: ${id}`);
     send.gain.gain.setValueAtTime(level, this.#context.currentTime);
   }
@@ -19724,9 +19724,9 @@ var Mixing = class {
    */
   setMaster({ gain = 1, pan = 0, muted = false } = {}) {
     if (!this.#master) return;
-    const at = this.#context.currentTime;
-    if (!this.#masterHeld.has("gain")) this.#master.gain.setValueAtTime(muted ? 0 : gain, at);
-    if (this.#masterPanner && !this.#masterHeld.has("pan")) this.#masterPanner.pan.setValueAtTime(pan, at);
+    const at2 = this.#context.currentTime;
+    if (!this.#masterHeld.has("gain")) this.#master.gain.setValueAtTime(muted ? 0 : gain, at2);
+    if (this.#masterPanner && !this.#masterHeld.has("pan")) this.#masterPanner.pan.setValueAtTime(pan, at2);
   }
   /** Listen to the mix summed to mono, or not. A listening aid for checking how a mix folds down; nothing recorded or rendered hears it. */
   setMonitorMono(on) {
@@ -19836,9 +19836,9 @@ var Mixing = class {
   setTrackChannel(trackId, { gain = 1, pan = 0, silent = false } = {}) {
     const strip = this.#tracks.get(trackId);
     if (!strip) throw new Error(`no such track strip: ${trackId}`);
-    const at = this.#context.currentTime;
-    strip.gain.gain.setValueAtTime(silent ? 0 : gain, at);
-    if (strip.panner) strip.panner.pan.setValueAtTime(pan, at);
+    const at2 = this.#context.currentTime;
+    strip.gain.gain.setValueAtTime(silent ? 0 : gain, at2);
+    if (strip.panner) strip.panner.pan.setValueAtTime(pan, at2);
   }
 };
 
@@ -20137,7 +20137,7 @@ var Engine = class {
    * node cannot be scheduled, and a zero delay node changes nothing audible.
    */
   retime(connection, delayFrames, { atTime } = {}) {
-    const link = this.#links.find((l) => l.connection === connection && l.toId !== void 0);
+    const link = this.#links.find((l3) => l3.connection === connection && l3.toId !== void 0);
     if (!link) throw new Error(`no compensated link for connection "${connection}"`);
     const when = Math.max(atTime ?? this.#context.currentTime, this.#context.currentTime);
     const seconds = delayFrames / this.#context.sampleRate;
@@ -20292,8 +20292,9 @@ var Engine = class {
    * at the start of each quantum, and a span one quantum long contains exactly one such start wherever it falls. Two
    * messages, max then default, would both arrive before the next process() and the press would never be seen.
    *
-   * Both times are a whole frame count over the sample rate. `now + 128 / sampleRate` was measured in Chrome to land a
-   * rounding error past the next quantum's start when now was on one, and the press was then seen in two quanta.
+   * `currentTime` is always on a quantum's start, so the press begins half a quantum after it. With both ends on a start,
+   * rounding decides which side of each they fall: in Chrome 6% of presses were seen in no quantum and 7% in two. Half a
+   * quantum clear of any start, all of 5700 were seen in one.
    */
   pulseParameter(id, symbol) {
     const entry = this.get(id);
@@ -20303,7 +20304,7 @@ var Engine = class {
     const param = entry.node.parameters.get(symbol);
     if (!param) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`);
     const { currentTime, sampleRate } = this.#context;
-    const frame = Math.round(currentTime * sampleRate);
+    const frame = Math.round(currentTime * sampleRate) + RENDER_QUANTUM / 2;
     param.setValueAtTime(port.maximum, frame / sampleRate);
     param.setValueAtTime(port.defaultValue, (frame + RENDER_QUANTUM) / sampleRate);
   }
@@ -20374,21 +20375,21 @@ function valueAtSeconds(points, t) {
   let i2 = 0;
   while (points[i2 + 1].t <= t) i2++;
   const a2 = points[i2];
-  const b = points[i2 + 1];
-  const u2 = (t - a2.t) / (b.t - a2.t);
-  if (a2.curve === "linear") return a2.value + (b.value - a2.value) * u2;
-  if (a2.curve === "smooth") return a2.value + (b.value - a2.value) * smooth(u2);
+  const b2 = points[i2 + 1];
+  const u2 = (t - a2.t) / (b2.t - a2.t);
+  if (a2.curve === "linear") return a2.value + (b2.value - a2.value) * u2;
+  if (a2.curve === "smooth") return a2.value + (b2.value - a2.value) * smooth(u2);
   return a2.value;
 }
-function segment(a2, b, t0, t1, at) {
+function segment(a2, b2, t0, t1, at2) {
   if (a2.curve === "step" || !(t1 > t0)) return null;
-  const v0 = valueAtSeconds([a2, b], t0);
-  const v1 = valueAtSeconds([a2, b], t1);
-  if (a2.curve === "linear") return { kind: "ramp", at, value: v0, end: at + (t1 - t0), endValue: v1 };
+  const v0 = valueAtSeconds([a2, b2], t0);
+  const v1 = valueAtSeconds([a2, b2], t1);
+  if (a2.curve === "linear") return { kind: "ramp", at: at2, value: v0, end: at2 + (t1 - t0), endValue: v1 };
   const count2 = Math.min(MAX_SAMPLES, Math.max(2, Math.round((t1 - t0) * SAMPLES_PER_SECOND)));
   const values2 = new Float32Array(count2);
-  for (let k = 0; k < count2; k++) values2[k] = valueAtSeconds([a2, b], t0 + (t1 - t0) * (k / (count2 - 1)));
-  return { kind: "curve", at, duration: t1 - t0, values: values2 };
+  for (let k = 0; k < count2; k++) values2[k] = valueAtSeconds([a2, b2], t0 + (t1 - t0) * (k / (count2 - 1)));
+  return { kind: "curve", at: at2, duration: t1 - t0, values: values2 };
 }
 function automationBetween(transport2, points, segments2, start, end) {
   if (points.length === 0) return [];
@@ -20407,16 +20408,16 @@ function automationBetween(transport2, points, segments2, start, end) {
     for (let i2 = 0; i2 < timed.length; i2++) {
       const p = timed[i2];
       if (p.t < seg.lo || p.t >= seg.hi) continue;
-      const at = p.t + seg.shift;
-      if (!inWindow(at) || at === seg.from && inWindow(seg.from)) continue;
-      out.push({ kind: "set", at, value: p.value });
+      const at2 = p.t + seg.shift;
+      if (!inWindow(at2) || at2 === seg.from && inWindow(seg.from)) continue;
+      out.push({ kind: "set", at: at2, value: p.value });
       if (i2 < timed.length - 1) {
-        const leg = segment(p, timed[i2 + 1], p.t, Math.min(timed[i2 + 1].t, seg.hi), at);
+        const leg = segment(p, timed[i2 + 1], p.t, Math.min(timed[i2 + 1].t, seg.hi), at2);
         if (leg) out.push(leg);
       }
     }
   }
-  return out.sort((x, y) => x.at - y.at);
+  return out.sort((x2, y2) => x2.at - y2.at);
 }
 
 // src/model/ClipLoop.js
@@ -20601,8 +20602,8 @@ function launcherBetween(transport2, plays, start, end) {
         if (on < from || on >= until || on >= passEnd) continue;
         const bend = event.controller === "pitchBend";
         const bytes = bend ? Uint8Array.from([PITCH_BEND, event.value + 8192 & 127, event.value + 8192 >> 7]) : Uint8Array.from([CONTROL_CHANGE, event.controller, event.value]);
-        const at = transport2.secondsAtBeat(on);
-        push(controllers, play.nodeId, { on: at, off: at, bytes, bend });
+        const at2 = transport2.secondsAtBeat(on);
+        push(controllers, play.nodeId, { on: at2, off: at2, bytes, bend });
       }
     }
   }
@@ -20667,8 +20668,8 @@ var Scheduler = class {
     this.#controllers = controllers ?? null;
     this.#transport = transport2;
     this.#send = send;
-    const given = [audio, playAudio, stopAudio].filter((f) => f !== void 0);
-    if (given.length !== 0 && (given.length !== 3 || given.some((f) => typeof f !== "function"))) {
+    const given = [audio, playAudio, stopAudio].filter((f2) => f2 !== void 0);
+    if (given.length !== 0 && (given.length !== 3 || given.some((f2) => typeof f2 !== "function"))) {
       throw new Error("Scheduler needs all of audio, playAudio and stopAudio, or none of them");
     }
     this.#audio = audio ?? null;
@@ -20755,7 +20756,7 @@ var Scheduler = class {
         for (const pass of passes) {
           if (!(pass.from >= start && pass.from < end) || !(pass.lo > 0)) continue;
           const held = /* @__PURE__ */ new Map();
-          for (const e of [...events].sort((a2, b) => a2.on - b.on)) if (transport2.secondsAtBeat(e.on) < pass.lo) held.set(e.key, e);
+          for (const e of [...events].sort((a2, b2) => a2.on - b2.on)) if (transport2.secondsAtBeat(e.on) < pass.lo) held.set(e.key, e);
           for (const e of events) if (e.bend && !held.has("bend")) held.set("bend", { ...e, bytes: BEND_CENTRE });
           for (const e of held.values()) {
             add(nodeId, this.#frame(pass.from), e.bytes, 0.25);
@@ -20808,7 +20809,7 @@ var Scheduler = class {
   /** In time order, and at one frame an off before an on, so a repeated note is retriggered rather than cut. */
   #deliver(outgoing) {
     for (const [nodeId, events] of outgoing) {
-      events.sort((a2, b) => a2.frame - b.frame || a2.order - b.order);
+      events.sort((a2, b2) => a2.frame - b2.frame || a2.order - b2.order);
       this.#send(nodeId, events.map(({ frame, bytes }) => ({ frame, bytes })));
     }
   }
@@ -20882,8 +20883,8 @@ var ClipPlayer = class {
       let peak = 0;
       const end = Math.min(data.length, Math.floor((i2 + 1) * per));
       for (let j = Math.floor(i2 * per); j < end; j++) {
-        const v = Math.abs(data[j]);
-        if (v > peak) peak = v;
+        const v2 = Math.abs(data[j]);
+        if (v2 > peak) peak = v2;
       }
       out[i2] = peak;
     }
@@ -20962,8 +20963,8 @@ function createAutomationHost(ctx2) {
   let masterAtStart = null;
   const manualValue = ({ node, symbol, kind }) => {
     if (kind === "masterGain") {
-      const m = ctx2.dispatcher.project.master;
-      return m.muted ? 0 : m.gain;
+      const m2 = ctx2.dispatcher.project.master;
+      return m2.muted ? 0 : m2.gain;
     }
     if (kind === "masterPan") return ctx2.dispatcher.project.master.pan;
     const set = ctx2.dispatcher.project.node(node)?.settings.get(symbol);
@@ -21073,9 +21074,9 @@ var EditorState = class _EditorState {
   position(id) {
     return this.#positions.get(id) ?? { x: 0, y: 0 };
   }
-  setPosition(id, x, y) {
-    if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("a position needs finite x and y");
-    this.#positions.set(id, { x, y });
+  setPosition(id, x2, y2) {
+    if (!Number.isFinite(x2) || !Number.isFinite(y2)) throw new Error("a position needs finite x and y");
+    this.#positions.set(id, { x: x2, y: y2 });
     this.#changed();
   }
   /** Layout of one track. `order` is null until a person has placed it. */
@@ -21136,13 +21137,13 @@ var EditorState = class _EditorState {
   orderTracks(ids) {
     const placed = ids.filter((id) => this.track(id).order !== null);
     const rest = ids.filter((id) => this.track(id).order === null);
-    placed.sort((a2, b) => this.track(a2).order - this.track(b).order);
+    placed.sort((a2, b2) => this.track(a2).order - this.track(b2).order);
     return [...placed, ...rest];
   }
   /** Replace everything with what `readEditor` returned. Bad values throw and change nothing. */
   load({ positions, tracks, clips = /* @__PURE__ */ new Map() }) {
     const next = new _EditorState();
-    for (const [id, { x, y }] of positions) next.setPosition(id, x, y);
+    for (const [id, { x: x2, y: y2 }] of positions) next.setPosition(id, x2, y2);
     for (const [id, patch] of tracks) next.setTrack(id, patch);
     for (const [id, patch] of clips) next.setClip(id, patch);
     this.#positions = next.#positions;
@@ -21224,7 +21225,7 @@ var ScriptState = class _ScriptState {
   }
   /** Every script, by id, as plain objects: {id, label, language, source, savedAt}. */
   get all() {
-    return [...this.#scripts.values()].map((s) => ({ ...s })).sort((a2, b) => a2.id < b.id ? -1 : a2.id > b.id ? 1 : 0);
+    return [...this.#scripts.values()].map((s) => ({ ...s })).sort((a2, b2) => a2.id < b2.id ? -1 : a2.id > b2.id ? 1 : 0);
   }
   get(id) {
     const s = this.#scripts.get(id);
@@ -21396,7 +21397,7 @@ function checkNotes(notes) {
     }
     if (chance2 !== void 0 && !(Number.isFinite(chance2) && chance2 > 0 && chance2 <= 1)) throw new Error(`note ${i2} needs a chance above 0 and at most 1`);
     return chance2 === void 0 || chance2 === 1 ? { startBeat, lengthBeats, pitch, velocity } : { startBeat, lengthBeats, pitch, velocity, chance: chance2 };
-  }).sort((a2, b) => a2.startBeat - b.startBeat || a2.pitch - b.pitch);
+  }).sort((a2, b2) => a2.startBeat - b2.startBeat || a2.pitch - b2.pitch);
 }
 var PITCH_BEND2 = "pitchBend";
 var BEND_RANGE = Object.freeze({ min: -8192, max: 8191 });
@@ -21416,7 +21417,7 @@ function checkControllers(events) {
     return { atBeat, controller, value: value2 };
   });
   const order = (e) => e.controller === PITCH_BEND2 ? 128 : e.controller;
-  return checked.sort((a2, b) => a2.atBeat - b.atBeat || order(a2) - order(b));
+  return checked.sort((a2, b2) => a2.atBeat - b2.atBeat || order(a2) - order(b2));
 }
 function checkFade(name2, value2) {
   if (!(Number.isFinite(value2) && value2 >= 0)) throw new Error(`${name2} must be zero or more beats`);
@@ -21501,24 +21502,24 @@ var LauncherState = class {
    */
   launch(clip, nowBeat, beatsPerBar, { immediate = false } = {}) {
     if (clip?.kind !== "midi" || clip.scene === void 0) throw new Error("only a MIDI clip in a scene can be launched");
-    const at = immediate ? nowBeat : nextBoundary(nowBeat, this.#quantise, beatsPerBar);
-    const runs = this.#runsOf(clip.track).filter((run) => run.from < at);
-    for (const run of runs) if (run.to === null || run.to > at) run.to = at;
-    runs.push({ clipId: clip.id, from: at, to: null });
+    const at2 = immediate ? nowBeat : nextBoundary(nowBeat, this.#quantise, beatsPerBar);
+    const runs = this.#runsOf(clip.track).filter((run) => run.from < at2);
+    for (const run of runs) if (run.to === null || run.to > at2) run.to = at2;
+    runs.push({ clipId: clip.id, from: at2, to: null });
     this.#runs.set(clip.track, runs);
     this.#changed();
-    return at;
+    return at2;
   }
   /** Stop what plays on a track at the next boundary; a slot still waiting for its start is called off. Returns the beat, or null if nothing was there. */
   stopTrack(trackId, nowBeat, beatsPerBar) {
-    const at = nextBoundary(nowBeat, this.#quantise, beatsPerBar);
+    const at2 = nextBoundary(nowBeat, this.#quantise, beatsPerBar);
     const before = this.#runsOf(trackId);
     if (before.length === 0) return null;
-    const runs = before.filter((run) => run.from < at);
-    for (const run of runs) if (run.to === null || run.to > at) run.to = at;
+    const runs = before.filter((run) => run.from < at2);
+    for (const run of runs) if (run.to === null || run.to > at2) run.to = at2;
     this.#runs.set(trackId, runs);
     this.#changed();
-    return at;
+    return at2;
   }
   /** Stop every track at the same boundary. Returns the beat. */
   stopAll(nowBeat, beatsPerBar) {
@@ -21922,7 +21923,7 @@ var OPERATIONS = {
     order.splice(to, 0, change.id);
     state.nodes = new Map(order.map((id) => [id, state.nodes.get(id)]));
     if (from === to) return change.id;
-    const linksBetween = (a2, b) => a2 && b ? [...state.connections.values()].filter((c3) => c3.from.node === a2 && c3.to.node === b) : [];
+    const linksBetween = (a2, b2) => a2 && b2 ? [...state.connections.values()].filter((c3) => c3.from.node === a2 && c3.to.node === b2) : [];
     const bySignalKind = (links) => {
       const grouped = /* @__PURE__ */ new Map();
       for (const link of links) {
@@ -22114,7 +22115,7 @@ var OPERATIONS = {
         if (!(point.bpm > 0)) throw new Error(`a tempo point needs a bpm greater than zero: ${point.bpm}`);
         if (!(point.atBeat >= 0)) throw new Error(`a tempo point needs atBeat at or after zero: ${point.atBeat}`);
       }
-      next.tempoPoints = [...change.tempoPoints].sort((a2, b) => a2.atBeat - b.atBeat);
+      next.tempoPoints = [...change.tempoPoints].sort((a2, b2) => a2.atBeat - b2.atBeat);
     }
     if (change.signaturePoints !== void 0) next.signaturePoints = change.signaturePoints;
     next.signaturePoints = checkSignaturePoints(next.beatsPerBar, next.signaturePoints ?? []);
@@ -22227,7 +22228,7 @@ var Project = class {
   }
   /** The clips in the clip launcher, by scene and then track. */
   get launcherClips() {
-    return this.clips.filter((c3) => c3.scene !== void 0).sort((a2, b) => a2.scene - b.scene || a2.track.localeCompare(b.track));
+    return this.clips.filter((c3) => c3.scene !== void 0).sort((a2, b2) => a2.scene - b2.scene || a2.track.localeCompare(b2.track));
   }
   get transport() {
     return this.#state.transport;
@@ -22284,9 +22285,9 @@ var Project = class {
   position(id) {
     return this.#editor.position(id);
   }
-  moveNode(id, x, y) {
+  moveNode(id, x2, y2) {
     if (!this.#state.nodes.has(id)) throw new Error(`no such node: ${id}`);
-    this.#editor.setPosition(id, x, y);
+    this.#editor.setPosition(id, x2, y2);
   }
   /** Tracks as the arrangement shows them: placed ones by order, then the rest as made. */
   get orderedTracks() {
@@ -22379,9 +22380,9 @@ var Project = class {
         signaturePoints: this.#state.transport.signaturePoints.map((p) => ({ ...p }))
       },
       master: { ...this.#state.master },
-      sends: [...this.#state.sends.values()].map((x) => ({ ...x })),
-      markers: [...this.#state.markers.values()].map((x) => ({ ...x })),
-      regions: [...this.#state.regions.values()].map((x) => ({ ...x })),
+      sends: [...this.#state.sends.values()].map((x2) => ({ ...x2 })),
+      markers: [...this.#state.markers.values()].map((x2) => ({ ...x2 })),
+      regions: [...this.#state.regions.values()].map((x2) => ({ ...x2 })),
       envelopes: [...this.#state.envelopes.values()].map((e) => ({ id: e.id, target: { ...e.target }, points: e.points.map((p) => ({ ...p })) }))
     };
   }
@@ -22518,9 +22519,9 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
     compIncoming[componentIndex.get(connection.to.node)].push(connection);
     compOutgoing[componentIndex.get(connection.from.node)].push(connection);
   }
-  const remaining = components.map((_, i2) => compIncoming[i2].length);
+  const remaining = components.map((_2, i2) => compIncoming[i2].length);
   const componentOrder = [];
-  const queue = components.map((_, i2) => i2).filter((i2) => remaining[i2] === 0);
+  const queue = components.map((_2, i2) => i2).filter((i2) => remaining[i2] === 0);
   while (queue.length > 0) {
     const i2 = queue.shift();
     componentOrder.push(i2);
@@ -22713,7 +22714,7 @@ var EventRouter = class {
    */
   send(engineId, events) {
     if (!events?.length) return;
-    const ordered = [...events].sort((a2, b) => a2.frame - b.frame);
+    const ordered = [...events].sort((a2, b2) => a2.frame - b2.frame);
     this.#engine.post(engineId, { type: "events", events: ordered });
   }
   /** Broadcast a transport message to every loaded node. */
@@ -22747,9 +22748,9 @@ function effectiveConnections(connections, { bypassed, passes }) {
       if (into.length === 0 || out.length === 0) continue;
       const joined = [];
       for (const a2 of into) {
-        for (const b of out) {
-          if (a2.from.node === b.to.node) continue;
-          joined.push({ id: `${a2.id}~${b.id}`, from: a2.from, to: b.to, signalKind: a2.signalKind });
+        for (const b2 of out) {
+          if (a2.from.node === b2.to.node) continue;
+          joined.push({ id: `${a2.id}~${b2.id}`, from: a2.from, to: b2.to, signalKind: a2.signalKind });
         }
       }
       const gone = /* @__PURE__ */ new Set([...into, ...out]);
@@ -23001,12 +23002,12 @@ function expandComposites({ nodes, connections, treeOf = () => null, bypassed = 
     }
     pending = [
       ...pending.filter((n2) => n2 !== parent),
-      ...composite.members.map((m) => {
-        const tree = members.find((x) => x.id === m.id).tree;
+      ...composite.members.map((m2) => {
+        const tree = members.find((x2) => x2.id === m2.id).tree;
         return {
-          id: innerId(parent.id, m.id),
-          path: [...parent.path, m.id],
-          plugin: m.plugin,
+          id: innerId(parent.id, m2.id),
+          path: [...parent.path, m2.id],
+          plugin: m2.plugin,
           bypassed: parent.bypassed,
           tree: tree.kind === "composite" ? tree : null
         };
@@ -23243,7 +23244,7 @@ var keyOf2 = (c3) => JSON.stringify([c3.from.node, c3.from.portIndex ?? c3.from.
 var OUTSIDE = "\0outside";
 var shallow = (tree) => ({
   ...tree,
-  members: tree.members.map((m) => ({ ...m, tree: { kind: "plugin", iri: m.plugin, profile: {}, granted: [] } }))
+  members: tree.members.map((m2) => ({ ...m2, tree: { kind: "plugin", iri: m2.plugin, profile: {}, granted: [] } }))
 });
 function planUnpack({ project, nodeId, tree, state = null }) {
   const node = project.node(nodeId);
@@ -23258,7 +23259,7 @@ function planUnpack({ project, nodeId, tree, state = null }) {
   const endpoint2 = (e) => memberOfFlat.has(e.node) ? { ...e, node: void 0, member: memberOfFlat.get(e.node) } : e;
   const untouched = new Set(project.connections.filter((c3) => c3.from.node !== nodeId && c3.to.node !== nodeId).map(keyOf2));
   const connections = flat.connections.filter((c3) => !untouched.has(keyOf2(c3))).map((c3) => ({ from: clean(endpoint2(c3.from)), to: clean(endpoint2(c3.to)), signalKind: c3.signalKind }));
-  const settings = new Map(composite.members.map((m) => [m.id, Object.fromEntries(m.settings.map((s) => [s.symbol, s.value]))]));
+  const settings = new Map(composite.members.map((m2) => [m2.id, Object.fromEntries(m2.settings.map((s) => [s.symbol, s.value]))]));
   for (const port of composite.ports) {
     const value2 = node.settings.get(port.symbol) ?? port.defaultValue;
     if (value2 === null || value2 === void 0) continue;
@@ -23268,15 +23269,15 @@ function planUnpack({ project, nodeId, tree, state = null }) {
     }
   }
   const labelOf2 = (member) => {
-    const inner = tree.members.find((m) => m.id === member.id).tree;
+    const inner = tree.members.find((m2) => m2.id === member.id).tree;
     return (inner.kind === "plugin" ? inner.profile.label : inner.composite.label) ?? member.id.split("#").pop();
   };
-  const members = composite.members.map((m) => ({
-    key: m.id,
-    plugin: m.plugin,
-    label: labelOf2(m),
-    settings: settings.get(m.id),
-    state: state?.members?.[m.id] ?? null
+  const members = composite.members.map((m2) => ({
+    key: m2.id,
+    plugin: m2.plugin,
+    label: labelOf2(m2),
+    settings: settings.get(m2.id),
+    state: state?.members?.[m2.id] ?? null
   }));
   const takeover = (kind) => {
     const via = composite.connections.find((c3) => c3.from.node === composite.iri && c3.signalKind === kind);
@@ -23302,7 +23303,7 @@ function planUnpack({ project, nodeId, tree, state = null }) {
   };
 }
 function clean(e) {
-  return Object.fromEntries(Object.entries(e).filter(([, v]) => v !== void 0));
+  return Object.fromEntries(Object.entries(e).filter(([, v2]) => v2 !== void 0));
 }
 
 // src/ops/SwapPlugin.js
@@ -23424,13 +23425,13 @@ function planPack({ project, nodeIds, profileOf, expose = "set" }) {
       }
       const key = `${idOf2.get(c3.to.node)}:${c3.to.portIndex ?? 0}`;
       const { index, full } = allocate("in", c3.signalKind, key);
-      if (!connections.some((x) => x._boundary === full)) {
+      if (!connections.some((x2) => x2._boundary === full)) {
         connections.push({ _boundary: full, from: { node: null, portIndex: index }, to: { node: idOf2.get(c3.to.node), ...portOf(c3.to) }, signalKind: c3.signalKind });
       }
     } else if (fromIn) {
       const key = `${idOf2.get(c3.from.node)}:${c3.from.portIndex ?? 0}`;
       const { index, full } = allocate("out", c3.signalKind, key);
-      if (!connections.some((x) => x._boundary === full)) {
+      if (!connections.some((x2) => x2._boundary === full)) {
         connections.push({ _boundary: full, from: { node: idOf2.get(c3.from.node), ...portOf(c3.from) }, to: { node: null, portIndex: index }, signalKind: c3.signalKind });
       }
     }
@@ -23534,7 +23535,7 @@ function writeComposite(spec) {
     line(`@prefix ${`${prefix2}:`.padEnd(6)} <${iri5}> .`);
   }
   line("");
-  const connectionIds = spec.connections.map((_, i2) => `c${i2 + 1}`);
+  const connectionIds = spec.connections.map((_2, i2) => `c${i2 + 1}`);
   const head = [
     "a jig:CompositePlugin , trn:PluginProfile",
     `rdfs:label ${literal4(spec.label)}`,
@@ -23550,7 +23551,7 @@ function writeComposite(spec) {
     ...spec.inputChannels ? [`jig:inputChannels ${spec.inputChannels}`] : [],
     `jig:audioOutputs ${spec.audioOutputs}`,
     ...spec.outputChannels ? [`jig:outputChannels ${spec.outputChannels}`] : [],
-    `jig:member ${spec.members.map((m) => frag(m.id)).join(" , ")}`,
+    `jig:member ${spec.members.map((m2) => frag(m2.id)).join(" , ")}`,
     `jig:connection ${connectionIds.map(frag).join(" , ")}`,
     ...spec.ports.length > 0 ? [`lv2:port ${spec.ports.map((p) => frag(p.symbol)).join(" , ")}`] : []
   ];
@@ -23581,9 +23582,9 @@ function writeComposite(spec) {
     line("    a lv2:InputPort , lv2:ControlPort ;");
     line(`    lv2:symbol ${literal4(port.symbol)} ; lv2:name ${literal4(port.name)} ;`);
     line(`    lv2:default ${number2(port.defaultValue)} ; lv2:minimum ${number2(port.minimum)} ; lv2:maximum ${number2(port.maximum)} ;`);
-    line(`    jig:drives ${port.drives.map((_, k) => frag(`${port.symbol}-target-${k + 1}`)).join(" , ")} .`);
-    port.drives.forEach((d, k) => {
-      line(`${frag(`${port.symbol}-target-${k + 1}`)} a jig:Endpoint ; jig:endpointNode ${frag(d.member)} ; jig:portSymbol ${literal4(d.symbol)} .`);
+    line(`    jig:drives ${port.drives.map((_2, k) => frag(`${port.symbol}-target-${k + 1}`)).join(" , ")} .`);
+    port.drives.forEach((d2, k) => {
+      line(`${frag(`${port.symbol}-target-${k + 1}`)} a jig:Endpoint ; jig:endpointNode ${frag(d2.member)} ; jig:portSymbol ${literal4(d2.symbol)} .`);
     });
     line("");
   }
@@ -23635,14 +23636,14 @@ var PluginEdits = class {
       return { ok: false, kind: "change", message: `${composite.entry.profile.label} has automation on it, which unpacking would lose. Remove its envelopes first.` };
     }
     const plan2 = planUnpack({ project: this.#host.project, nodeId, tree: composite.entry.tree, state: await this.#host.getNodeState(nodeId) });
-    return this.#host.grouped(async (d) => {
+    return this.#host.grouped(async (d2) => {
       const made = /* @__PURE__ */ new Map();
       const abandon = async (failure) => {
-        for (const id of made.values()) d.apply([{ op: "removeNode", id }]);
+        for (const id of made.values()) d2.apply([{ op: "removeNode", id }]);
         return failure;
       };
       for (const member of plan2.members) {
-        const added = await d.addPlugin(member.plugin, {
+        const added = await d2.addPlugin(member.plugin, {
           track: plan2.track,
           label: member.label,
           ...member.state === null ? {} : { state: encodeState(member.state) }
@@ -23650,10 +23651,10 @@ var PluginEdits = class {
         if (!added.ok) return abandon({ ...added, message: `could not unpack ${composite.entry.profile.label}: ${member.label}: ${added.message}` });
         made.set(member.key, added.nodeId);
         for (const [symbol, value2] of Object.entries(member.settings)) {
-          const set = d.setParameter(added.nodeId, symbol, value2);
+          const set = d2.setParameter(added.nodeId, symbol, value2);
           if (!set.ok) return abandon({ ...set, message: `could not unpack ${composite.entry.profile.label}: ${member.label}: ${set.message}` });
         }
-        if (plan2.bypassed) d.apply([{ op: "setNode", id: added.nodeId, bypassed: true }]);
+        if (plan2.bypassed) d2.apply([{ op: "setNode", id: added.nodeId, bypassed: true }]);
       }
       const idOf2 = (e) => e.member === void 0 ? e : { node: made.get(e.member), ...Object.fromEntries(Object.entries(e).filter(([k]) => k !== "member")) };
       const changes = [
@@ -23662,7 +23663,7 @@ var PluginEdits = class {
         ...plan2.midiInput ? [{ op: "setTrack", id: plan2.track, midiInput: made.get(plan2.midiInput) }] : [],
         ...plan2.audioInput ? [{ op: "setTrack", id: plan2.track, audioInput: made.get(plan2.audioInput) }] : []
       ];
-      const result = d.apply(changes);
+      const result = d2.apply(changes);
       if (!result.ok) return abandon(result);
       return { ...result, nodeIds: [...made.values()] };
     }, { label: "Unpack a composite plugin", by, group });
@@ -23683,13 +23684,13 @@ var PluginEdits = class {
       return { ok: false, kind: "change", message: `${old.label ?? nodeId} has automation on it, which swapping would lose. Remove its envelopes first.` };
     }
     const oldProfile = this.#host.engineNode(nodeId)?.profile ?? null;
-    return this.#host.grouped(async (d) => {
+    return this.#host.grouped(async (d2) => {
       const mine = old.label !== null && old.label !== void 0 && old.label !== oldProfile?.label;
-      const added = await d.addPlugin(iri5, { track: old.track, ...mine ? { label: old.label } : {} });
+      const added = await d2.addPlugin(iri5, { track: old.track, ...mine ? { label: old.label } : {} });
       if (!added.ok) return added;
       const newId = added.nodeId;
       const abandon = (failure) => {
-        d.apply([{ op: "removeNode", id: newId }]);
+        d2.apply([{ op: "removeNode", id: newId }]);
         return failure;
       };
       let plan2;
@@ -23700,7 +23701,7 @@ var PluginEdits = class {
       }
       const dropped = [...plan2.dropped];
       for (const [symbol, value2] of Object.entries(plan2.settings)) {
-        const set = d.setParameter(newId, symbol, value2);
+        const set = d2.setParameter(newId, symbol, value2);
         if (!set.ok) dropped.push(`the setting ${symbol} was not carried: ${set.message}`);
       }
       const idOf2 = (e) => e.node === NEW_NODE ? { ...e, node: newId } : e;
@@ -23712,7 +23713,7 @@ var PluginEdits = class {
         ...plan2.audioInput ? [{ op: "setTrack", id: plan2.track, audioInput: newId }] : [],
         ...plan2.masterInput ? [{ op: "setMaster", audioInput: newId }] : []
       ];
-      const result = d.apply(changes);
+      const result = d2.apply(changes);
       if (!result.ok) return abandon(result);
       return { ...result, nodeId: newId, replaced: nodeId, dropped };
     }, { label: "Swap a plugin", by, group });
@@ -23738,7 +23739,7 @@ var PluginEdits = class {
     }
     const warnings = [...plan2.warnings];
     const pins = /* @__PURE__ */ new Map();
-    for (const plugin of new Set(plan2.members.map((m) => m.plugin))) {
+    for (const plugin of new Set(plan2.members.map((m2) => m2.plugin))) {
       try {
         pins.set(plugin, await this.#host.engine.profileDigest(plugin));
       } catch (error2) {
@@ -23750,7 +23751,7 @@ var PluginEdits = class {
       label: label.trim(),
       comment,
       ...plan2,
-      members: plan2.members.map((m) => ({ ...m, pinnedDigest: pins.get(m.plugin) ?? null }))
+      members: plan2.members.map((m2) => ({ ...m2, pinnedDigest: pins.get(m2.plugin) ?? null }))
     });
     return {
       ok: true,
@@ -23801,7 +23802,7 @@ var MissingPlugins = class {
    * Returns `{ ok, loaded, missing, notSet }`: the ids that loaded, those that still have not with the reason, and any setting the
    * plugin would not take. `ok` is false only for a node that is not there or is not missing, and then nothing is tried.
    */
-  async loadAgain({ nodeIds = this.missing().map((m) => m.nodeId), onLoading = () => {
+  async loadAgain({ nodeIds = this.missing().map((m2) => m2.nodeId), onLoading = () => {
   } } = {}) {
     for (const id of nodeIds) {
       if (!this.#host.project.node(id)) return { ok: false, kind: "change", message: `no such node: ${id}` };
@@ -23811,11 +23812,11 @@ var MissingPlugins = class {
     const loaded = [];
     const missing = [];
     const notSet = [];
-    for (const [at, id] of nodeIds.entries()) {
+    for (const [at2, id] of nodeIds.entries()) {
       const failure = this.#host.failures.get(id);
       if (!failure) continue;
       const { pluginIri } = this.#host.project.node(id);
-      onLoading(pluginIri, at + 1, nodeIds.length);
+      onLoading(pluginIri, at2 + 1, nodeIds.length);
       failure.trying ??= this.#tryOne(id, failure, quiet).finally(() => {
         failure.trying = null;
       });
@@ -23895,7 +23896,7 @@ function inSignalOrder(nodes, connections) {
 }
 async function openProject(dispatcher, read, { by, ...options } = {}) {
   const opened = await dispatcher.grouped(
-    (d) => d.withWiringHeld(() => loadProject(d, read, options)),
+    (d2) => d2.withWiringHeld(() => loadProject(d2, read, options)),
     { label: "Open a session", by }
   );
   if (opened.ok) dispatcher.clearHistory();
@@ -23925,8 +23926,8 @@ async function loadProject(dispatcher, read, { onLoading = () => {
     read.changes.filter((c3) => c3.op === "addNode"),
     read.changes.filter((c3) => c3.op === "addConnection")
   );
-  for (const [at, change] of additions.entries()) {
-    onLoading(change.pluginIri, at + 1, additions.length);
+  for (const [at2, change] of additions.entries()) {
+    onLoading(change.pluginIri, at2 + 1, additions.length);
     const { op, pluginIri, ...node } = change;
     const known = missing(change.id);
     const why = known ?? quiet.reason(pluginIri);
@@ -23949,7 +23950,7 @@ async function loadProject(dispatcher, read, { onLoading = () => {
     const applied = dispatcher.apply(rest);
     if (!applied.ok) errors.push(applied.message);
   }
-  return { ok: true, loaded, missing: dispatcher.missing().map((m) => m.nodeId), total: additions.length, errors };
+  return { ok: true, loaded, missing: dispatcher.missing().map((m2) => m2.nodeId), total: additions.length, errors };
 }
 
 // src/ops/PluginLoading.js
@@ -23976,9 +23977,14 @@ var PluginLoading = class {
    * in the same changeset, so dropping an instrument in makes a sound without a
    * second step. A plugin that accepts MIDI becomes that new track's MIDI
    * input, since it is the only node there for notes to go to. On an existing
-   * track nothing is guessed: which node takes the notes is a person's call.
+   * track which node takes the notes is a person's call, and is left as it is.
+   *
+   * `append` puts it after what is on its track, or on the master, joined to it,
+   * in the same changeset. It is what a person loading one plugin after another
+   * and an agent doing the same both mean. Without it the caller joins it, as
+   * reopening a session does.
    */
-  async addPlugin(iri5, { position: position2, foreign = false, appendMaster = false, by, group, ...node } = {}) {
+  async addPlugin(iri5, { position: position2, foreign = false, append = false, by, group, ...node } = {}) {
     const refused4 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
     if (refused4) return { ok: false, kind: "claimed", message: refused4 };
     const found = await this.load(iri5, { state: node.state, foreign });
@@ -23996,29 +24002,7 @@ var PluginLoading = class {
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId });
     }
-    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
-      const { project } = this.#host;
-      if (project.master.audioInput === null) changes.push({ op: "setMaster", audioInput: nodeId });
-      else {
-        const nodes = project.nodes.filter((existing) => existing.track === MASTER_TRACK);
-        const ids = new Set(nodes.map((existing) => existing.id));
-        const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
-        const active = /* @__PURE__ */ new Set([project.master.audioInput]);
-        for (const id of active) {
-          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
-        }
-        const previous = inSignalOrder(nodes.filter((existing) => active.has(existing.id)), connections).at(-1);
-        const into = inputsOf(entry.profile).filter((port) => port.portSymbol === void 0);
-        const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(this.#host.engineNode(previous?.id)?.profile).find((port) => !isMidiSignal(port.kind));
-        const to = into.find((port) => from?.kind && compatible(from, port));
-        if (to) changes.push({
-          op: "addConnection",
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        });
-      }
-    }
+    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId, entry.profile));
     const result = this.#host.apply(changes, { by, group });
     if (!result.ok) {
       this.release(entry);
@@ -24028,7 +24012,31 @@ var PluginLoading = class {
     if (position2) this.#host.project.moveNode(nodeId, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId, trackId, entry });
-    return { ...result, nodeId, trackId, entry };
+    const joined = changes.find((change) => change.op === "addConnection")?.from.node ?? null;
+    return { ...result, nodeId, trackId, entry, joined };
+  }
+  /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
+  #joinTo(track2, nodeId, profile) {
+    const { project } = this.#host;
+    const profileOf = (id) => this.#host.engineNode(id)?.profile;
+    const onTrack = project.nodes.filter((existing) => existing.track === track2);
+    const into = inputsOf(profile).filter((port) => port.portSymbol === void 0);
+    const join2 = (previous2, from2, to) => from2 && to && compatible(from2, to) ? [{ op: "addConnection", from: { node: previous2.id, portIndex: from2.portIndex }, to: { node: nodeId, portIndex: to.portIndex }, signalKind: from2.kind }] : [];
+    if (track2 !== MASTER_TRACK) {
+      const previous2 = inSignalOrder(onTrack, project.connections).at(-1);
+      return previous2 ? join2(previous2, outputsOf(profileOf(previous2.id))[0], into[0]) : [];
+    }
+    if (!(profile.audioInputs > 0)) return [];
+    if (project.master.audioInput === null) return [{ op: "setMaster", audioInput: nodeId }];
+    const ids = new Set(onTrack.map((existing) => existing.id));
+    const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
+    const active = /* @__PURE__ */ new Set([project.master.audioInput]);
+    for (const id of active) {
+      for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
+    }
+    const previous = inSignalOrder(onTrack.filter((existing) => active.has(existing.id)), connections).at(-1);
+    const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(profileOf(previous?.id)).find((port) => !isMidiSignal(port.kind));
+    return join2(previous, from, into.find((port) => from?.kind && compatible(from, port)));
   }
   /**
    * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
@@ -24056,7 +24064,7 @@ var PluginLoading = class {
   }
   /** Let go of a plugin that was loaded and is not going to be used. */
   release(entry) {
-    for (const id of entry.composite ? entry.members.map((m) => m.entry.id) : [entry.id]) this.#host.engine.remove(id);
+    for (const id of entry.composite ? entry.members.map((m2) => m2.entry.id) : [entry.id]) this.#host.engine.remove(id);
   }
   /** Put a loaded plugin behind the model node it is for, and wire it in. */
   take(nodeId, entry, { foreign = false } = {}) {
@@ -24402,8 +24410,8 @@ function createBars({ beatsPerBar, beatUnit, signaturePoints }) {
     },
     startOf,
     barLine(beat) {
-      const at = this.at(beat);
-      return at.beatInBar < EPSILON2 ? at.start : startOf(at.bar + 1);
+      const at2 = this.at(beat);
+      return at2.beatInBar < EPSILON2 ? at2.start : startOf(at2.bar + 1);
     },
     until(beat) {
       const bars = [];
@@ -24417,7 +24425,7 @@ function createBars({ beatsPerBar, beatUnit, signaturePoints }) {
 }
 function uniformBars(beatsPerBar) {
   const bars = createBars({ beatsPerBar, beatUnit: 1, signaturePoints: [] });
-  return Object.freeze({ ...bars, at: (beat) => ({ ...bars.at(beat), beatUnit: null }), until: (beat) => bars.until(beat).map((b) => ({ ...b, beatUnit: null })) });
+  return Object.freeze({ ...bars, at: (beat) => ({ ...bars.at(beat), beatUnit: null }), until: (beat) => bars.until(beat).map((b2) => ({ ...b2, beatUnit: null })) });
 }
 function barsOf(transport2) {
   return createBars({ beatsPerBar: transport2.beatsPerBar, beatUnit: transport2.beatUnit, signaturePoints: transport2.signaturePoints });
@@ -24428,7 +24436,7 @@ var MINUTE = 60;
 var SMOOTH_LEGS = 16;
 var smoothstep = (u2) => u2 * u2 * (3 - 2 * u2);
 function normalise(tempoPoints) {
-  const points = [...tempoPoints ?? []].filter((p) => Number.isFinite(p.atBeat) && p.bpm > 0).sort((a2, b) => a2.atBeat - b.atBeat);
+  const points = [...tempoPoints ?? []].filter((p) => Number.isFinite(p.atBeat) && p.bpm > 0).sort((a2, b2) => a2.atBeat - b2.atBeat);
   if (points.length === 0) return [{ atBeat: 0, bpm: 120, curve: "step" }];
   if (points[0].atBeat > 0) points.unshift({ atBeat: 0, bpm: points[0].bpm });
   const out = [];
@@ -24570,16 +24578,16 @@ var Transport = class _Transport {
       }
     }
     const beat = this.beatAtSeconds(absolute);
-    const at = this.#bars.at(beat);
+    const at2 = this.#bars.at(beat);
     return {
       beat,
       pass,
       seconds: absolute,
       tempo: this.tempoAtBeat(beat),
       beatsPerFrame: this.beatsPerFrame(beat),
-      bar: at.bar,
-      beatInBar: at.beatInBar,
-      timeSignature: { beatsPerBar: at.beatsPerBar, beatUnit: at.beatUnit }
+      bar: at2.bar,
+      beatInBar: at2.beatInBar,
+      timeSignature: { beatsPerBar: at2.beatsPerBar, beatUnit: at2.beatUnit }
     };
   }
   /**
@@ -24683,8 +24691,8 @@ var Inspections = class {
 // src/ops/SnapshotMerge.js
 var COLLECTIONS = Object.freeze(["tracks", "nodes", "connections", "clips", "sends", "markers", "regions", "envelopes"]);
 var SINGLES = Object.freeze(["transport", "master"]);
-var same = (a2, b) => a2 === b || JSON.stringify(a2) === JSON.stringify(b);
-var isObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+var same = (a2, b2) => a2 === b2 || JSON.stringify(a2) === JSON.stringify(b2);
+var isObject = (v2) => v2 !== null && typeof v2 === "object" && !Array.isArray(v2);
 var plain = ({ position: position2, ...entity }) => entity;
 var byId = (list) => new Map(list.map((entity) => [entity.id, plain(entity)]));
 function merge(from, to, now, path, conflicts) {
@@ -24698,7 +24706,7 @@ function merge(from, to, now, path, conflicts) {
     }
     return result;
   }
-  const stateless = (v) => path.length === 1 && isObject(v) ? { ...v, state: null } : v;
+  const stateless = (v2) => path.length === 1 && isObject(v2) ? { ...v2, state: null } : v2;
   if (!same(stateless(now), stateless(from))) conflicts.push(path);
   return to;
 }
@@ -24719,8 +24727,8 @@ function mergeStep(from, to, now) {
   const target2 = { ...now };
   for (const key of SINGLES) target2[key] = merge(from[key], to[key], now[key], [key], paths);
   for (const key of COLLECTIONS) {
-    const [f, t, n2] = [from[key], to[key], now[key]].map(byId);
-    target2[key] = [.../* @__PURE__ */ new Set([...n2.keys(), ...t.keys()])].map((id) => merge(f.get(id), t.get(id), n2.get(id), [id], paths)).filter((entity) => entity !== void 0);
+    const [f2, t, n2] = [from[key], to[key], now[key]].map(byId);
+    target2[key] = [.../* @__PURE__ */ new Set([...n2.keys(), ...t.keys()])].map((id) => merge(f2.get(id), t.get(id), n2.get(id), [id], paths)).filter((entity) => entity !== void 0);
   }
   const left = dangling(target2);
   for (const [key, id] of left) target2[key] = target2[key].filter((entity) => entity.id !== id);
@@ -24824,9 +24832,9 @@ var UndoHistory = class {
   }
   async #step(dispatcher, from, onto, { back, owner, refusal }) {
     const verb = back ? "undo" : "redo";
-    const at = owner === void 0 ? from.length - 1 : from.findLastIndex((entry2) => entry2.by === owner);
-    if (at < 0) return from.length ? { ok: false, kind: "not-yours", message: `nothing of yours to ${verb}` } : { ok: false, message: `nothing to ${verb}` };
-    const entry = from[at];
+    const at2 = owner === void 0 ? from.length - 1 : from.findLastIndex((entry2) => entry2.by === owner);
+    if (at2 < 0) return from.length ? { ok: false, kind: "not-yours", message: `nothing of yours to ${verb}` } : { ok: false, message: `nothing to ${verb}` };
+    const entry = from[at2];
     const refused4 = refusal(entry.tracks);
     if (refused4) return { ok: false, kind: "claimed", message: refused4 };
     const merged = () => mergeSpans(entry.spans, dispatcher.project.snapshot(), { back });
@@ -24834,12 +24842,12 @@ var UndoHistory = class {
     if (owner !== void 0 && conflicts.length > 0) {
       return { ok: false, kind: "later-work", message: `"${entry.label}" cannot be ${back ? "undone" : "redone"} without losing later work on ${conflicts.join(", ")}` };
     }
-    from.splice(at, 1);
+    from.splice(at2, 1);
     onto.push(entry);
     const result = await this.bring(dispatcher, () => merged().target, { reload: entry.reload });
     if (!result.ok) {
       onto.splice(onto.indexOf(entry), 1);
-      from.splice(at, 0, entry);
+      from.splice(at2, 0, entry);
       return { ok: false, kind: result.kind, message: `could not ${verb} "${entry.label}": ${result.message}` };
     }
     return { ok: true, revision: dispatcher.project.revision, label: entry.label };
@@ -24932,8 +24940,8 @@ var UndoHistory = class {
       const live = dispatcher.project.track(track2.id);
       if (!live) continue;
       const c3 = track2.channel;
-      const l = live.channel;
-      if (c3.gain !== l.gain || c3.pan !== l.pan || c3.muted !== l.muted || c3.soloed !== l.soloed) {
+      const l3 = live.channel;
+      if (c3.gain !== l3.gain || c3.pan !== l3.pan || c3.muted !== l3.muted || c3.soloed !== l3.soloed) {
         reconcile.push({ op: "setTrackChannel", track: track2.id, ...c3 });
       }
       const input = (id) => id !== null && liveIdsAfterReload.has(id) ? id : null;
@@ -25007,7 +25015,7 @@ var UndoHistory = class {
 var COLLECTIONS2 = Object.freeze(["tracks", "nodes", "connections", "clips", "sends", "envelopes"]);
 function tracksChanged(from, to, reload = []) {
   const found = /* @__PURE__ */ new Set();
-  const same3 = (a2, b) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null });
+  const same3 = (a2, b2) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b2, position: null, state: null });
   const nodes = [from, to].map((snapshot) => new Map(snapshot.nodes.map((node) => [node.id, node.track])));
   const add = (id, side) => {
     if (id !== void 0 && id !== null) found.add(nodes[side].get(id) ?? id);
@@ -25078,7 +25086,7 @@ var Versions = class {
   }
   /** What is kept, oldest first. `here` is whether nobody has edited since the piece was as this version has it. */
   list() {
-    return this.#kept.map(({ id, name: name2, by, at, since }) => ({ id, name: name2, by, at, here: since.size === 0 }));
+    return this.#kept.map(({ id, name: name2, by, at: at2, since }) => ({ id, name: name2, by, at: at2, here: since.size === 0 }));
   }
   /** What each plugin holds for itself now, by node id: as saving asks it, and what the model has for one that does not answer. */
   async #states() {
@@ -25106,13 +25114,13 @@ var Versions = class {
   #cannotKeep(name2) {
     if (name2 === "") return refused("change", "a version needs a name");
     if (name2.length > LONGEST_NAME) return refused("change", `a version's name is ${LONGEST_NAME} characters or fewer`);
-    if (this.#kept.some((v) => v.name === name2)) return refused("change", `there is already a version called ${name2}`);
+    if (this.#kept.some((v2) => v2.name === name2)) return refused("change", `there is already a version called ${name2}`);
     if (this.#kept.length >= MOST_VERSIONS) return refused("change", `${MOST_VERSIONS} versions are kept already. Forget one first.`);
     return null;
   }
   #unusedName() {
     let n2 = this.#kept.length + 1;
-    while (this.#kept.some((v) => v.name === `Version ${n2}`)) n2++;
+    while (this.#kept.some((v2) => v2.name === `Version ${n2}`)) n2++;
     return `Version ${n2}`;
   }
   /**
@@ -25120,7 +25128,7 @@ var Versions = class {
    * unless `anyone` says it was asked to; the person is not. Returns `{ ok, name, reloaded }`, the ids of the plugins loaded again.
    */
   async open(id, { by = null, anyone = false } = {}) {
-    const version = this.#kept.find((v) => v.id === id);
+    const version = this.#kept.find((v2) => v2.id === id);
     if (!version) return refused("change", `no such version: ${id}`);
     const others = [...version.since].filter((hand) => hand !== by).map((hand) => hand ?? "the person");
     if (by !== null && !anyone && others.length > 0) {
@@ -25134,7 +25142,7 @@ var Versions = class {
     if (claimed) return refused("claimed", claimed);
     const unwritten = project.nodes.filter((node) => states.has(node.id) && states.get(node.id) !== (node.state ?? null));
     if (unwritten.length > 0) {
-      const wrote = await this.#host.withoutRecording((d) => d.apply(unwritten.map(({ id: id2 }) => ({ op: "setNodeState", node: id2, state: states.get(id2) }))));
+      const wrote = await this.#host.withoutRecording((d2) => d2.apply(unwritten.map(({ id: id2 }) => ({ op: "setNodeState", node: id2, state: states.get(id2) }))));
       if (!wrote.ok) return wrote;
     }
     const result = await this.#host.restore(version.snapshot, { label: `Go to version "${version.name}"`, by, reload });
@@ -25145,10 +25153,10 @@ var Versions = class {
   }
   /** Let a version go. An agent only one that it kept. */
   forget(id, { by = null } = {}) {
-    const version = this.#kept.find((v) => v.id === id);
+    const version = this.#kept.find((v2) => v2.id === id);
     if (!version) return refused("change", `no such version: ${id}`);
     if (by !== null && version.by !== by) return refused("not-yours", `"${version.name}" was kept by ${version.by ?? "the person"}`);
-    this.#kept = this.#kept.filter((v) => v !== version);
+    this.#kept = this.#kept.filter((v2) => v2 !== version);
     this.#host.emit({ type: "versions", action: "forget", name: version.name, by });
     return { ok: true, name: version.name };
   }
@@ -25235,8 +25243,8 @@ function stampedDispatcher(dispatcher, stamp) {
       if (typeof value2 !== "function") return value2;
       if (!Object.hasOwn(SIGNED, key)) return value2.bind(target2);
       return (...args) => {
-        const at = SIGNED[key];
-        args[at] = { ...args[at], ...stamp };
+        const at2 = SIGNED[key];
+        args[at2] = { ...args[at2], ...stamp };
         return value2.apply(target2, args);
       };
     }
@@ -25645,7 +25653,7 @@ var OpDispatcher = class {
   /** Bring the project to a snapshot, as one step. Undo and redo wait for it as they do for each other. */
   async #restore(snapshot, { label, by, reload }) {
     while (this.#stepping) await this.#stepping;
-    const step = this.grouped((d) => this.#history.bring(d, () => snapshot, { reload }), { label, by, reload });
+    const step = this.grouped((d2) => this.#history.bring(d2, () => snapshot, { reload }), { label, by, reload });
     this.#stepping = step.then(() => {
     }, () => {
     });
@@ -26559,9 +26567,9 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
 
 // src/ui/ClipText.js
 function barBeat(beat, bars) {
-  const at = typeof bars === "number" ? { bar: Math.floor(beat / bars), start: Math.floor(beat / bars) * bars } : bars.at(beat);
-  const within = beat - at.start + 1;
-  return `bar ${at.bar + 1} beat ${Number.isInteger(within) ? within : within.toFixed(2).replace(/0+$/, "")}`;
+  const at2 = typeof bars === "number" ? { bar: Math.floor(beat / bars), start: Math.floor(beat / bars) * bars } : bars.at(beat);
+  const within = beat - at2.start + 1;
+  return `bar ${at2.bar + 1} beat ${Number.isInteger(within) ? within : within.toFixed(2).replace(/0+$/, "")}`;
 }
 var plural = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
 function describeClip(clip, { bars, playsIntoNothing = false, color = null }) {
@@ -26697,10 +26705,10 @@ function writeZip(entries) {
   end.setUint32(16, offset, true);
   const all = [...parts, ...central, new Uint8Array(end.buffer)];
   const out = new Uint8Array(all.reduce((n2, p) => n2 + p.length, 0));
-  let at = 0;
+  let at2 = 0;
   for (const p of all) {
-    out.set(p, at);
-    at += p.length;
+    out.set(p, at2);
+    at2 += p.length;
   }
   return out;
 }
@@ -26720,22 +26728,22 @@ async function readZip(input, { storedOnly = false } = {}) {
   }
   if (end < 0) throw new Error("not a zip: no end of central directory");
   const count2 = view.getUint16(end + 10, true);
-  let at = view.getUint32(end + 16, true);
+  let at2 = view.getUint32(end + 16, true);
   const decoder2 = new TextDecoder();
   const files = /* @__PURE__ */ new Map();
   let storedBytes = 0;
   for (let n2 = 0; n2 < count2; n2++) {
-    if (view.getUint32(at, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
-    const flags = view.getUint16(at + 8, true);
-    const method = view.getUint16(at + 10, true);
-    const crc = view.getUint32(at + 16, true);
-    const compressedSize = view.getUint32(at + 20, true);
-    const nameLength = view.getUint16(at + 28, true);
-    const extraLength = view.getUint16(at + 30, true);
-    const commentLength = view.getUint16(at + 32, true);
-    const localOffset = view.getUint32(at + 42, true);
-    const name2 = decoder2.decode(bytes.subarray(at + 46, at + 46 + nameLength));
-    at += 46 + nameLength + extraLength + commentLength;
+    if (view.getUint32(at2, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
+    const flags = view.getUint16(at2 + 8, true);
+    const method = view.getUint16(at2 + 10, true);
+    const crc = view.getUint32(at2 + 16, true);
+    const compressedSize = view.getUint32(at2 + 20, true);
+    const nameLength = view.getUint16(at2 + 28, true);
+    const extraLength = view.getUint16(at2 + 30, true);
+    const commentLength = view.getUint16(at2 + 32, true);
+    const localOffset = view.getUint32(at2 + 42, true);
+    const name2 = decoder2.decode(bytes.subarray(at2 + 46, at2 + 46 + nameLength));
+    at2 += 46 + nameLength + extraLength + commentLength;
     if (name2.endsWith("/")) continue;
     checkName(name2);
     if (flags & 1) throw new Error(`${name2} is encrypted, which this host does not read`);
@@ -26758,15 +26766,15 @@ async function readZip(input, { storedOnly = false } = {}) {
 }
 
 // src/model/ClipEdit.js
-function partitionControllers(events, at) {
+function partitionControllers(events, at2) {
   const left = [];
   const right = [];
   const held = /* @__PURE__ */ new Map();
   for (const e of events) {
-    if (e.atBeat < at) {
+    if (e.atBeat < at2) {
       left.push({ ...e });
       held.set(e.controller, e.value);
-    } else right.push({ ...e, atBeat: e.atBeat - at });
+    } else right.push({ ...e, atBeat: e.atBeat - at2 });
   }
   for (const [controller, value2] of held) {
     if (!right.some((e) => e.controller === controller && e.atBeat === 0)) right.push({ atBeat: 0, controller, value: value2 });
@@ -26775,15 +26783,15 @@ function partitionControllers(events, at) {
 }
 function audioFrom(clip, cut, transport2) {
   const end = clip.startBeat + clip.lengthBeats;
-  const at = clip.startBeat + cut;
+  const at2 = clip.startBeat + cut;
   const loop = clip.loopBeats && clip.loopBeats < clip.lengthBeats ? clip.loopBeats : null;
   const round3 = loop === null ? 0 : Math.floor(cut / loop + 1e-9);
   const repeat = clip.startBeat + round3 * (loop ?? 0);
-  const into = at - repeat > 1e-9 ? transport2.secondsAtBeat(at) - transport2.secondsAtBeat(repeat) : 0;
+  const into = at2 - repeat > 1e-9 ? transport2.secondsAtBeat(at2) - transport2.secondsAtBeat(repeat) : 0;
   const next = loop === null ? end : Math.min(end, repeat + loop);
   const looped = (startBeat, lengthBeats) => ({ startBeat, lengthBeats, offsetSeconds: clip.offsetSeconds, ...lengthBeats > loop ? { loopBeats: loop } : {} });
-  if (loop !== null && into === 0) return [looped(at, end - at)];
-  const first4 = { startBeat: at, lengthBeats: next - at, offsetSeconds: clip.offsetSeconds + into };
+  if (loop !== null && into === 0) return [looped(at2, end - at2)];
+  const first4 = { startBeat: at2, lengthBeats: next - at2, offsetSeconds: clip.offsetSeconds + into };
   return end - next > 1e-9 ? [first4, looped(next, end - next)] : [first4];
 }
 function audioPieces(clip, pieces, { firstId } = {}) {
@@ -26802,16 +26810,16 @@ function audioPieces(clip, pieces, { firstId } = {}) {
     ...piece.loopBeats ? { loopBeats: piece.loopBeats } : {}
   }));
 }
-function partition(notes, at) {
+function partition(notes, at2) {
   const left = [];
   const right = [];
   for (const note of notes) {
     const end = note.startBeat + note.lengthBeats;
-    if (end <= at) left.push({ ...note });
-    else if (note.startBeat >= at) right.push({ ...note, startBeat: note.startBeat - at });
+    if (end <= at2) left.push({ ...note });
+    else if (note.startBeat >= at2) right.push({ ...note, startBeat: note.startBeat - at2 });
     else {
-      left.push({ ...note, lengthBeats: at - note.startBeat });
-      right.push({ ...note, startBeat: 0, lengthBeats: end - at });
+      left.push({ ...note, lengthBeats: at2 - note.startBeat });
+      right.push({ ...note, startBeat: 0, lengthBeats: end - at2 });
     }
   }
   return { left, right };
@@ -26844,9 +26852,9 @@ function splitClip(project, id, atBeat, { transport: transport2 = null, newId = 
 function duplicateClip(project, id, { track: track2, startBeat } = {}) {
   const clip = project.clip(id);
   if (!clip) throw new Error(`no such clip: ${id}`);
-  const at = startBeat ?? clip.startBeat + clip.lengthBeats;
+  const at2 = startBeat ?? clip.startBeat + clip.lengthBeats;
   const where2 = track2 ?? clip.track;
-  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
+  return [clip.kind === "midi" ? { op: "addClip", track: where2, kind: "midi", startBeat: at2, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, notes: clip.notes.map((n2) => ({ ...n2 })), controllers: (clip.controllers ?? []).map((e) => ({ ...e })), ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} } : { op: "addClip", track: where2, kind: "audio", startBeat: at2, lengthBeats: clip.lengthBeats, muted: clip.muted, ...clip.label ? { label: clip.label } : {}, source: clip.source, offsetSeconds: clip.offsetSeconds, fadeInBeats: clip.fadeInBeats, fadeOutBeats: clip.fadeOutBeats, ...clip.loopBeats ? { loopBeats: clip.loopBeats } : {} }];
 }
 function drawCopy(project, id, { track: track2, startBeat, lengthBeats }) {
   const clip = project.clip(id);
@@ -27008,16 +27016,16 @@ async function restoreTrack(dispatcher, track2) {
     }
     return id;
   };
-  return dispatcher.grouped((d) => d.withWiringHeld(async () => {
+  return dispatcher.grouped((d2) => d2.withWiringHeld(async () => {
     const apply = (changes) => {
-      const result = d.apply(changes);
+      const result = d2.apply(changes);
       if (!result.ok) throw new Error(result.message);
     };
     try {
       for (const n2 of inSignalOrder(archive.nodes, archive.connections)) {
         const { id, pluginIri, label, settings, state, bypassed, position: position2 } = n2;
         if (loaded.has(id)) throw new Error("The saved freeze state contains duplicate plugins.");
-        const result = await d.addPlugin(pluginIri, {
+        const result = await d2.addPlugin(pluginIri, {
           id: project.node(id) ? void 0 : id,
           track: track2.id,
           label,
@@ -27029,7 +27037,7 @@ async function restoreTrack(dispatcher, track2) {
         if (!result.ok) throw new Error(result.message);
         loaded.set(id, result.nodeId);
         for (const [symbol, value2] of Object.entries(settings)) {
-          const set = d.setParameter(result.nodeId, symbol, value2);
+          const set = d2.setParameter(result.nodeId, symbol, value2);
           if (!set.ok) throw new Error(set.message);
         }
       }
@@ -27306,7 +27314,7 @@ function chooseStems(document2, tracks) {
 var TAIL_SECONDS = 2;
 async function sha256hex(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(digest)].map((b2) => b2.toString(16).padStart(2, "0")).join("");
 }
 var RENDERS = Object.freeze({
   adjacent: "Render to audio",
@@ -27338,11 +27346,11 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     if (busy) throw new Error("a render is already running");
     busy = true;
     try {
-      const d = await ctx2.runtime.ensureRunning();
+      const d2 = await ctx2.runtime.ensureRunning();
       signal?.throwIfAborted();
       const validator = await ctx2.runtime.shapeValidator();
       signal?.throwIfAborted();
-      const captured = snapshot ?? await captureRenderSnapshot(d, signal);
+      const captured = snapshot ?? await captureRenderSnapshot(d2, signal);
       const sampleRate = ctx2.engine.context.sampleRate;
       const timing = Transport.fromProject(captured, sampleRate);
       const arrangement = { transport: captured.transport, arrangementClips: captured.clips.filter((c3) => c3.scene === void 0) };
@@ -27367,9 +27375,9 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
           })
         }),
         // What the page is playing without, a render does without too, and says so.
-        missing: new Map(d.missing().map((m) => [
-          m.nodeId,
-          `${m.label ?? m.plugin} is not loaded, so this is not the whole sound. Load it again or remove it. ${m.why}`
+        missing: new Map(d2.missing().map((m2) => [
+          m2.nodeId,
+          `${m2.label ?? m2.plugin} is not loaded, so this is not the whole sound. Load it again or remove it. ${m2.why}`
         ])),
         fetchBytes: (iri5) => ctx2.media.fetchBytes(iri5, { signal }),
         signal,
@@ -27385,7 +27393,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         captureRange,
         onWaveform,
         audition: !comparison && ctx2.engine.inputTrackIds().length === 0,
-        alignTracks: d.alignTracks ?? true,
+        alignTracks: d2.alignTracks ?? true,
         onProgress: (ratio) => {
           const percent = Math.floor(ratio * 10) * 10;
           if (announce && percent !== said && percent > 0) {
@@ -27414,11 +27422,11 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     });
     return { sampleRate: buffer.sampleRate, numberOfChannels: channels.length, length: buffer.length, getChannelData: (c3) => channels[c3] };
   }
-  const channelsOf = (buffer) => Array.from({ length: buffer.numberOfChannels }, (_, i2) => buffer.getChannelData(i2));
+  const channelsOf = (buffer) => Array.from({ length: buffer.numberOfChannels }, (_2, i2) => buffer.getChannelData(i2));
   const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options);
   const baseName = () => (ctx2.dispatcher.project.label ?? "jiggy").replace(/[^\w.-]+/g, "-");
   function namedRegions(project) {
-    return [...project.regions].sort((a2, b) => a2.startBeat - b.startBeat || a2.id.localeCompare(b.id)).map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }));
+    return [...project.regions].sort((a2, b2) => a2.startBeat - b2.startBeat || a2.id.localeCompare(b2.id)).map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }));
   }
   async function exportWav({ scope = "project", regionId, expectedRevision, by = null } = {}) {
     if (busy || stemming || editing) throw new Error("a render is already running");
@@ -27495,9 +27503,9 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     const choice = canLoop || regions.length ? await chooseRenderRange(ctx2.document, { canLoop, regions }) : { scope: "project" };
     if (choice) return exportWav(choice);
   }
-  function stemTracks(d) {
-    const { project } = d;
-    const makesSound = (track2) => hasRoutedAudio(project, track2.id) || project.nodes.some((n2) => n2.track === track2.id && (d.engineNode(n2.id)?.profile?.audioOutputs ?? 0) > 0) || project.clips.some((c3) => c3.track === track2.id && c3.kind === "audio");
+  function stemTracks(d2) {
+    const { project } = d2;
+    const makesSound = (track2) => hasRoutedAudio(project, track2.id) || project.nodes.some((n2) => n2.track === track2.id && (d2.engineNode(n2.id)?.profile?.audioOutputs ?? 0) > 0) || project.clips.some((c3) => c3.track === track2.id && c3.kind === "audio");
     return project.tracks.filter(makesSound).map((track2) => ({
       id: track2.id,
       label: ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2)),
@@ -27510,23 +27518,23 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     if (stemming || busy || editing) throw new Error("a render is already running");
     stemming = true;
     try {
-      const d = await ctx2.runtime.ensureRunning();
-      if (expectedRevision !== void 0 && expectedRevision !== d.project.revision) throw new Error("Stale project revision");
-      const range = loopRange(d.project);
-      const possible = stemTracks(d);
+      const d2 = await ctx2.runtime.ensureRunning();
+      if (expectedRevision !== void 0 && expectedRevision !== d2.project.revision) throw new Error("Stale project revision");
+      const range = loopRange(d2.project);
+      const possible = stemTracks(d2);
       if (possible.length === 0) throw new Error("no track makes sound, so there are no stems");
       const refused4 = (trackIds ?? []).find((id) => !possible.some((t) => t.id === id));
-      if (refused4 !== void 0) throw new Error(d.project.track(refused4) ? `${refused4} has nothing on it that makes sound` : `no such track: ${refused4}`);
+      if (refused4 !== void 0) throw new Error(d2.project.track(refused4) ? `${refused4} has nothing on it that makes sound` : `no such track: ${refused4}`);
       const chosen = trackIds ? possible.filter((t) => trackIds.includes(t.id)) : wholeMix(possible);
       if (chosen.length === 0) throw new Error(trackIds ? "choose at least one track" : "every track that makes sound is muted, so there are no stems");
-      const snapshot = await captureRenderSnapshot(d);
+      const snapshot = await captureRenderSnapshot(d2);
       const entries = [];
       const silent = [];
       for (const [index, { id, label }] of chosen.entries()) {
         log2(`stem ${index + 1} of ${chosen.length}: ${label}`);
         const { buffer, errors, trackLatencySeconds, mixLatencySeconds } = await render({ onlyTrack: id, directTrack: true, besideMix: true, announce: false, range, snapshot });
         if (errors.length) throw new Error(`${label}: ${errors.join(". ")}`);
-        const peak = Math.max(...channelsOf(buffer).map((c3) => c3.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+        const peak = Math.max(...channelsOf(buffer).map((c3) => c3.reduce((m2, v2) => Math.max(m2, Math.abs(v2)), 0)));
         if (peak < 1e-5) {
           log2(`${label} made no sound, so it is left out`);
           silent.push(label);
@@ -27549,8 +27557,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     }
   }
   async function chooseStemsExport() {
-    const d = await ctx2.runtime.ensureRunning();
-    const tracks = stemTracks(d);
+    const d2 = await ctx2.runtime.ensureRunning();
+    const tracks = stemTracks(d2);
     if (tracks.length < 2) return exportStems();
     const whole = wholeMix(tracks);
     const trackIds = await chooseStems(ctx2.document, tracks.map((t) => ({ ...t, chosen: whole.includes(t) })));
@@ -27648,7 +27656,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const renderedLabel = `${label} (audio)`;
       const startBeat = range?.fromBeat ?? 0;
       const lengthBeats = range ? range.toBeat - range.fromBeat : timing.beatAtSeconds(seconds);
-      const result = await through.grouped((d) => d.apply([
+      const result = await through.grouped((d2) => d2.apply([
         ...adjacent ? [{ op: "addTrack", id, label: renderedLabel, channel: { soloed: track2.channel.soloed } }] : [],
         { op: "addClip", id: renderedClip, track: id, kind: "audio", startBeat, lengthBeats, source: iri5, offsetSeconds: 0, label: action2 },
         ...replacement,
@@ -27788,7 +27796,7 @@ function createContextMenu(document2) {
       focusables().at(-1)?.button.focus();
     }
   });
-  function open(items, { x = 0, y = 0, from = null } = {}) {
+  function open(items, { x: x2 = 0, y: y2 = 0, from = null } = {}) {
     close({ restore: false });
     const actions2 = items.filter((item, index, all) => item !== "-" || index > 0 && index < all.length - 1 && all[index - 1] !== "-");
     if (actions2.every((item) => item === "-")) return false;
@@ -27830,8 +27838,8 @@ function createContextMenu(document2) {
     const box = element.getBoundingClientRect?.() ?? { width: 0, height: 0 };
     const width = view?.innerWidth ?? 0;
     const height = view?.innerHeight ?? 0;
-    element.style.left = `${Math.max(0, width ? Math.min(x, width - box.width - 4) : x)}px`;
-    element.style.top = `${Math.max(0, height ? Math.min(y, height - box.height - 4) : y)}px`;
+    element.style.left = `${Math.max(0, width ? Math.min(x2, width - box.width - 4) : x2)}px`;
+    element.style.top = `${Math.max(0, height ? Math.min(y2, height - box.height - 4) : y2)}px`;
     outside = (event) => {
       if (!element.contains(event.target)) close({ restore: false });
     };
@@ -27940,11 +27948,11 @@ function createLauncherGrid(document2, { onLaunch, onAdd, onScene, onStopTrack, 
   grid2.addEventListener("keydown", (event) => {
     const step = { ArrowLeft: [0, -1], ArrowRight: [0, 1], ArrowUp: [-1, 0], ArrowDown: [1, 0] }[event.key];
     if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
-    const at = event.target.closest?.("button[data-row]");
-    if (!at) return;
+    const at2 = event.target.closest?.("button[data-row]");
+    if (!at2) return;
     event.preventDefault();
-    const row = Number(at.dataset.row) + step[0];
-    const col = Number(at.dataset.col) + step[1];
+    const row = Number(at2.dataset.row) + step[0];
+    const col = Number(at2.dataset.col) + step[1];
     cells[row]?.[col]?.focus({ preventScroll: false });
   });
   function cellButton(track2, scene, cell, trackIndex) {
@@ -27993,7 +28001,7 @@ function createLauncherGrid(document2, { onLaunch, onAdd, onScene, onStopTrack, 
       empty.textContent = tracks.length === 0 ? "No track has a MIDI input to play a clip into. Load an instrument first." : "";
       grid2.hidden = tracks.length === 0;
       stopAll.hidden = tracks.length === 0;
-      const key = JSON.stringify([tracks.map((t) => [t.id, t.label]), scenes, [...byKey].map(([k, v]) => [k, v.clipId])]);
+      const key = JSON.stringify([tracks.map((t) => [t.id, t.label]), scenes, [...byKey].map(([k, v2]) => [k, v2.clipId])]);
       if (key !== shape) {
         const restore = preserveFocus(element);
         shape = key;
@@ -28184,23 +28192,23 @@ function kicked(cast, s) {
   cast.wait = 0.25;
   return true;
 }
-var living = (things, dt) => things.filter((thing) => (thing.life -= dt) > 0);
+var living = (things, dt2) => things.filter((thing) => (thing.life -= dt2) > 0);
 var any = (list) => (random) => list[Math.floor(random() * list.length)];
 
 // src/visual/Crystal.js
 var signs = [-1, 1];
 var AXES = [0, 1, 2, 3];
 var SOLIDS = {
-  cube: signs.flatMap((a2) => signs.flatMap((b) => signs.flatMap((c3) => signs.map((d) => [a2 / 2, b / 2, c3 / 2, d / 2])))),
+  cube: signs.flatMap((a2) => signs.flatMap((b2) => signs.flatMap((c3) => signs.map((d2) => [a2 / 2, b2 / 2, c3 / 2, d2 / 2])))),
   // Every corner with two of its four numbers one or minus one.
-  twentyFour: AXES.flatMap((i2) => AXES.filter((j) => j > i2).flatMap((j) => signs.flatMap((a2) => signs.map((b) => AXES.map((k) => (k === i2 ? a2 : k === j ? b : 0) / Math.SQRT2))))),
+  twentyFour: AXES.flatMap((i2) => AXES.filter((j) => j > i2).flatMap((j) => signs.flatMap((a2) => signs.map((b2) => AXES.map((k) => (k === i2 ? a2 : k === j ? b2 : 0) / Math.SQRT2))))),
   cross: AXES.flatMap((i2) => signs.map((a2) => AXES.map((k) => k === i2 ? a2 : 0)))
 };
-var apart = (a2, b) => Math.hypot(...a2.map((v, i2) => v - b[i2]));
+var apart = (a2, b2) => Math.hypot(...a2.map((v2, i2) => v2 - b2[i2]));
 function edges(corners) {
-  const pairs = corners.flatMap((a2, i2) => corners.slice(i2 + 1).map((b, j) => [i2, i2 + 1 + j, apart(a2, b)]));
-  const least = Math.min(...pairs.map(([, , d]) => d));
-  return pairs.filter(([, , d]) => d < least + 1e-6).map(([i2, j]) => [i2, j]);
+  const pairs = corners.flatMap((a2, i2) => corners.slice(i2 + 1).map((b2, j) => [i2, i2 + 1 + j, apart(a2, b2)]));
+  const least = Math.min(...pairs.map(([, , d2]) => d2));
+  return pairs.filter(([, , d2]) => d2 < least + 1e-6).map(([i2, j]) => [i2, j]);
 }
 var PLANES = [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3]];
 var PIECES = 10;
@@ -28213,18 +28221,18 @@ var crystal = {
     const corners = SOLIDS[any(Object.keys(SOLIDS))(random)];
     return { corners, edges: edges(corners), turned: PLANES.map(() => random() * 6), speeds: PLANES.map(() => (random() < 0.5 ? -1 : 1) * (0.12 + 0.3 * random())), size: 0.6 };
   },
-  bend(x, y, r, a2, s, out) {
+  bend(x2, y2, r, a2, s, out) {
     const turn = 0.012 * s.drift[1] + 6e-3 * Math.sin(2 * r - s.time * 0.5);
     const zoom = 1 - 0.01 - 0.01 * s.bass;
-    out[0] = (x * Math.cos(turn) - y * Math.sin(turn)) * zoom;
-    out[1] = (x * Math.sin(turn) + y * Math.cos(turn)) * zoom;
+    out[0] = (x2 * Math.cos(turn) - y2 * Math.sin(turn)) * zoom;
+    out[1] = (x2 * Math.sin(turn) + y2 * Math.cos(turn)) * zoom;
   },
   draw(pen, s) {
-    const { cast, dt } = s;
+    const { cast, dt: dt2 } = s;
     cast.speeds.forEach((speed, i2) => {
-      cast.turned[i2] += speed * dt * (0.5 + 0.5 * s.mid + 2 * s.hit);
+      cast.turned[i2] += speed * dt2 * (0.5 + 0.5 * s.mid + 2 * s.hit);
     });
-    cast.size += (0.85 + 0.13 * Math.min(2.5, s.bass) - cast.size) * (1 - Math.exp(-dt * 8));
+    cast.size += (0.85 + 0.13 * Math.min(2.5, s.bass) - cast.size) * (1 - Math.exp(-dt2 * 8));
     const seen = cast.corners.map((corner) => {
       const p = [...corner];
       PLANES.forEach(([i2, j], k) => {
@@ -28245,10 +28253,10 @@ var crystal = {
       const [bx, by, bw] = seen[j];
       const length = Math.hypot(bx - ax, by - ay) + 1e-6;
       for (let k = 0; k <= PIECES; k++) {
-        const at = k / PIECES;
-        const pluck = 0.05 * Math.sin(at * Math.PI) * s.wave[(e * 7 + k * 5) % s.wave.length];
-        const deep = aw + (bw - aw) * at;
-        pen.to(ax + (bx - ax) * at - (by - ay) / length * pluck, ay + (by - ay) * at + (bx - ax) / length * pluck, 0.5 + 0.5 * deep, bright * (0.65 + 0.35 * deep), k === 0);
+        const at2 = k / PIECES;
+        const pluck = 0.05 * Math.sin(at2 * Math.PI) * s.wave[(e * 7 + k * 5) % s.wave.length];
+        const deep = aw + (bw - aw) * at2;
+        pen.to(ax + (bx - ax) * at2 - (by - ay) / length * pluck, ay + (by - ay) * at2 + (bx - ax) / length * pluck, 0.5 + 0.5 * deep, bright * (0.65 + 0.35 * deep), k === 0);
       }
     });
   }
@@ -28261,8 +28269,8 @@ function grid(cells, wide, whole = Math.round) {
   const across = whole(Math.sqrt(cells * wide));
   return { across, down: whole(cells / across) };
 }
-function due(cast, rate, dt) {
-  cast.owed += rate * dt;
+function due(cast, rate, dt2) {
+  cast.owed += rate * dt2;
   const steps = Math.floor(cast.owed);
   cast.owed -= steps;
   return steps;
@@ -28273,30 +28281,30 @@ var BRANCHES = { feed: 0.0545, kill: 0.062 };
 function drop({ prey, eater, across, down }, random, size) {
   const cx = Math.floor(random() * across);
   const cy = Math.floor(random() * down);
-  for (let y = -size; y <= size; y++) {
-    for (let x = -size; x <= size; x++) {
-      if (x * x + y * y > size * size) continue;
-      const at = (cy + y + down) % down * across + (cx + x + across) % across;
-      prey[at] = 0.5;
-      eater[at] = 0.4;
+  for (let y2 = -size; y2 <= size; y2++) {
+    for (let x2 = -size; x2 <= size; x2++) {
+      if (x2 * x2 + y2 * y2 > size * size) continue;
+      const at2 = (cy + y2 + down) % down * across + (cx + x2 + across) % across;
+      prey[at2] = 0.5;
+      eater[at2] = 0.4;
     }
   }
 }
 function react(cast, feed, kill) {
   const { across, down, prey, eater, prey2, eater2 } = cast;
-  for (let y = 0; y < down; y++) {
-    const row = y * across;
-    const above = (y === 0 ? down - 1 : y - 1) * across;
-    const below = (y === down - 1 ? 0 : y + 1) * across;
-    for (let x = 0; x < across; x++) {
-      const left = x === 0 ? across - 1 : x - 1;
-      const right = x === across - 1 ? 0 : x + 1;
-      const at = row + x;
-      const u2 = prey[at];
-      const v = eater[at];
-      const eaten = u2 * v * v;
-      prey2[at] = u2 + 0.2 * (prey[row + left] + prey[row + right] + prey[above + x] + prey[below + x] - 4 * u2) - eaten + feed * (1 - u2);
-      eater2[at] = v + 0.1 * (eater[row + left] + eater[row + right] + eater[above + x] + eater[below + x] - 4 * v) + eaten - (feed + kill) * v;
+  for (let y2 = 0; y2 < down; y2++) {
+    const row = y2 * across;
+    const above = (y2 === 0 ? down - 1 : y2 - 1) * across;
+    const below = (y2 === down - 1 ? 0 : y2 + 1) * across;
+    for (let x2 = 0; x2 < across; x2++) {
+      const left = x2 === 0 ? across - 1 : x2 - 1;
+      const right = x2 === across - 1 ? 0 : x2 + 1;
+      const at2 = row + x2;
+      const u2 = prey[at2];
+      const v2 = eater[at2];
+      const eaten = u2 * v2 * v2;
+      prey2[at2] = u2 + 0.2 * (prey[row + left] + prey[row + right] + prey[above + x2] + prey[below + x2] - 4 * u2) - eaten + feed * (1 - u2);
+      eater2[at2] = v2 + 0.1 * (eater[row + left] + eater[row + right] + eater[above + x2] + eater[below + x2] - 4 * v2) + eaten - (feed + kill) * v2;
     }
   }
   cast.prey = prey2;
@@ -28326,19 +28334,19 @@ var coral = {
     for (let i2 = 0; i2 < 14; i2++) drop(cast, random, 3);
     return cast;
   },
-  bend(x, y, r, a2, s, out) {
+  bend(x2, y2, r, a2, s, out) {
     const turn = 8e-3 * s.drift[1];
     const zoom = 1 - 8e-3 - 8e-3 * s.bass;
-    out[0] = (x * Math.cos(turn) - y * Math.sin(turn)) * zoom;
-    out[1] = (x * Math.sin(turn) + y * Math.cos(turn)) * zoom;
+    out[0] = (x2 * Math.cos(turn) - y2 * Math.sin(turn)) * zoom;
+    out[1] = (x2 * Math.sin(turn) + y2 * Math.cos(turn)) * zoom;
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
+    const { cast, dt: dt2, random } = s;
     if (kicked(cast, s)) drop(cast, random, 2 + Math.floor(random() * 3));
     const mix = 0.5 + 0.5 * s.drift[2];
     const feed = DIVIDES.feed + (BRANCHES.feed - DIVIDES.feed) * mix;
     const kill = DIVIDES.kill + (BRANCHES.kill - DIVIDES.kill) * mix;
-    for (let i2 = due(cast, 150 + 200 * Math.min(2.5, s.bass), dt); i2 > 0; i2--) react(cast, feed, kill);
+    for (let i2 = due(cast, 150 + 200 * Math.min(2.5, s.bass), dt2); i2 > 0; i2--) react(cast, feed, kill);
     const { across, down, grid: grid2, prey, eater } = cast;
     let alive = 0;
     for (let i2 = 0; i2 < eater.length; i2++) {
@@ -28360,62 +28368,62 @@ var avalanche = {
   begin(random, wide) {
     const { across, down } = grid(PILE_CELLS, wide, (odd) => 2 * Math.round((odd - 1) / 2) + 1);
     const sand = new Uint8Array(across * down);
-    for (let y = 0; y <= down / 2; y++) {
-      for (let x = 0; x <= across / 2; x++) {
+    for (let y2 = 0; y2 <= down / 2; y2++) {
+      for (let x2 = 0; x2 <= across / 2; x2++) {
         const grains = random() < 0.5 ? 3 : random() < 0.6 ? 2 : 1;
-        for (const at of quarters(x, y, across, down)) sand[at] = grains;
+        for (const at2 of quarters(x2, y2, across, down)) sand[at2] = grains;
       }
     }
     return { across, down, wait: 0, owed: 0, due: 0, sand, falls: new Uint8Array(across * down), heat: new Float32Array(across * down), still: new Float32Array(across * down).fill(1), colour: 0 };
   },
-  bend(x, y, r, a2, s, out) {
+  bend(x2, y2, r, a2, s, out) {
     const zoom = 1 - 4e-3 - 8e-3 * s.bass;
-    out[0] = x * zoom;
-    out[1] = y * zoom;
+    out[0] = x2 * zoom;
+    out[1] = y2 * zoom;
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
+    const { cast, dt: dt2, random } = s;
     const { across, down, sand, falls, heat, still } = cast;
-    const land = (x, y, grains) => {
-      for (const at of new Set(quarters(x, y, across, down))) sand[at] = Math.min(200, sand[at] + grains);
+    const land = (x2, y2, grains) => {
+      for (const at2 of new Set(quarters(x2, y2, across, down))) sand[at2] = Math.min(200, sand[at2] + grains);
     };
     if (kicked(cast, s)) {
       cast.colour += 0.31;
       land(Math.floor(Math.sqrt(random()) * across / 2), Math.floor(Math.sqrt(random()) * down / 2), 4);
     }
-    cast.due += (0.3 + 0.7 * s.treble) * dt;
+    cast.due += (0.3 + 0.7 * s.treble) * dt2;
     for (; cast.due >= 1; cast.due -= 1) land(Math.floor(random() * across / 2), Math.floor(random() * down / 2), 1);
-    const cool = Math.exp(-dt * 6);
+    const cool = Math.exp(-dt2 * 6);
     for (let i2 = 0; i2 < heat.length; i2++) {
       heat[i2] *= cool;
-      still[i2] += dt;
+      still[i2] += dt2;
     }
-    for (let step = due(cast, 45, dt); step > 0; step--) {
+    for (let step = due(cast, 45, dt2); step > 0; step--) {
       for (let i2 = 0; i2 < sand.length; i2++) falls[i2] = sand[i2] >> 2;
-      for (let y = 0; y < down; y++) {
-        for (let x = 0; x < across; x++) {
-          const at = y * across + x;
-          const each = falls[at];
+      for (let y2 = 0; y2 < down; y2++) {
+        for (let x2 = 0; x2 < across; x2++) {
+          const at2 = y2 * across + x2;
+          const each = falls[at2];
           if (each === 0) continue;
-          sand[at] -= 4 * each;
-          heat[at] = Math.max(heat[at], Math.min(1, still[at] / STILL_SECONDS) ** 1.7);
-          still[at] = 0;
-          if (x > 0) sand[at - 1] += each;
-          if (x < across - 1) sand[at + 1] += each;
-          if (y > 0) sand[at - across] += each;
-          if (y < down - 1) sand[at + across] += each;
+          sand[at2] -= 4 * each;
+          heat[at2] = Math.max(heat[at2], Math.min(1, still[at2] / STILL_SECONDS) ** 1.7);
+          still[at2] = 0;
+          if (x2 > 0) sand[at2 - 1] += each;
+          if (x2 < across - 1) sand[at2 + 1] += each;
+          if (y2 > 0) sand[at2 - across] += each;
+          if (y2 < down - 1) sand[at2 + across] += each;
         }
       }
     }
-    for (let y = 0, at = 0; y < down; y++) {
-      for (let x = 0; x < across; x++, at++) {
-        if (heat[at] > 0.03) pen.dot((x / (across - 1) * 2 - 1) * pen.wide, y / (down - 1) * 2 - 1, cast.colour + 0.7 * heat[at], 1.1 * heat[at]);
+    for (let y2 = 0, at2 = 0; y2 < down; y2++) {
+      for (let x2 = 0; x2 < across; x2++, at2++) {
+        if (heat[at2] > 0.03) pen.dot((x2 / (across - 1) * 2 - 1) * pen.wide, y2 / (down - 1) * 2 - 1, cast.colour + 0.7 * heat[at2], 1.1 * heat[at2]);
       }
     }
   }
 };
-function quarters(x, y, across, down) {
-  return [y * across + x, y * across + across - 1 - x, (down - 1 - y) * across + x, (down - 1 - y) * across + across - 1 - x];
+function quarters(x2, y2, across, down) {
+  return [y2 * across + x2, y2 * across + across - 1 - x2, (down - 1 - y2) * across + x2, (down - 1 - y2) * across + across - 1 - x2];
 }
 var LAMP_CELLS = 11664;
 var lava = {
@@ -28430,7 +28438,7 @@ var lava = {
       down,
       grid: new Float32Array(across * down * 2),
       run: 0,
-      blobs: Array.from({ length: 11 }, (_, i2) => ({
+      blobs: Array.from({ length: 11 }, (_2, i2) => ({
         home: ((i2 + 0.5) / 11 * 2 - 1) * wide * 0.85,
         band: any(["bass", "mid", "treble"])(random),
         size: 0.13 + 0.13 * random(),
@@ -28442,26 +28450,26 @@ var lava = {
       }))
     };
   },
-  bend(x, y, r, a2, s, out) {
-    out[0] = x + 3e-3 * Math.sin(3.1 * y + s.time * 0.6);
-    out[1] = y + 4e-3 + 3e-3 * Math.cos(2.7 * x - s.time * 0.5);
+  bend(x2, y2, r, a2, s, out) {
+    out[0] = x2 + 3e-3 * Math.sin(3.1 * y2 + s.time * 0.6);
+    out[1] = y2 + 4e-3 + 3e-3 * Math.cos(2.7 * x2 - s.time * 0.5);
   },
   draw(pen, s) {
-    const { cast, dt } = s;
+    const { cast, dt: dt2 } = s;
     const { across, down } = cast;
-    cast.run += dt * (0.15 + 0.35 * s.bass);
-    const places = cast.blobs.map((b) => {
-      b.swollen += (Math.min(2.5, s[b.band]) - b.swollen) * (1 - Math.exp(-dt * 6));
-      b.at += dt * b.rise * (1.2 + b.swollen);
-      const size = b.size * (0.8 + 0.3 * b.swollen);
-      return [b.home + b.sway * Math.sin(0.7 * b.at + b.phase), 0.95 * Math.sin(b.at), size * size];
+    cast.run += dt2 * (0.15 + 0.35 * s.bass);
+    const places = cast.blobs.map((b2) => {
+      b2.swollen += (Math.min(2.5, s[b2.band]) - b2.swollen) * (1 - Math.exp(-dt2 * 6));
+      b2.at += dt2 * b2.rise * (1.2 + b2.swollen);
+      const size = b2.size * (0.8 + 0.3 * b2.swollen);
+      return [b2.home + b2.sway * Math.sin(0.7 * b2.at + b2.phase), 0.95 * Math.sin(b2.at), size * size];
     });
     for (let row = 0, g = 0; row < down; row++) {
-      const y = row / (down - 1) * 2 - 1;
+      const y2 = row / (down - 1) * 2 - 1;
       for (let column = 0; column < across; column++, g += 2) {
-        const x = (column / (across - 1) * 2 - 1) * pen.wide;
+        const x2 = (column / (across - 1) * 2 - 1) * pen.wide;
         let height = 0;
-        for (const [bx, by, square] of places) height += square / ((x - bx) ** 2 + (y - by) ** 2 + 4e-3);
+        for (const [bx, by, square] of places) height += square / ((x2 - bx) ** 2 + (y2 - by) ** 2 + 4e-3);
         const inside = Math.min(1, Math.max(0, (height - 0.7) / 0.5));
         const deep = Math.log(height + 0.01);
         const line = 0.5 + 0.5 * Math.cos(TAU * (1.3 * deep - cast.run));
@@ -28484,7 +28492,7 @@ var bird = (random, wide) => {
   const a2 = random() * TAU2;
   return { x: (random() * 2 - 1) * wide, y: random() * 2 - 1, vx: 0.4 * Math.cos(a2), vy: 0.4 * Math.sin(a2), health: HEALTH, tint: random() * 0.5 };
 };
-function fly(b, birds, s, wide) {
+function fly(b2, birds, s, wide) {
   let apartX = 0;
   let apartY = 0;
   let goX = 0;
@@ -28493,48 +28501,48 @@ function fly(b, birds, s, wide) {
   let midY = 0;
   let seen = 0;
   for (const other of birds) {
-    const dx = other.x - b.x;
-    const dy = other.y - b.y;
-    const d = Math.hypot(dx, dy);
-    if (d === 0 || d > SEEN) continue;
+    const dx = other.x - b2.x;
+    const dy = other.y - b2.y;
+    const d2 = Math.hypot(dx, dy);
+    if (d2 === 0 || d2 > SEEN) continue;
     seen += 1;
     goX += other.vx;
     goY += other.vy;
     midX += dx;
     midY += dy;
-    if (d < NEAR) {
-      apartX -= dx / d * (1 - d / NEAR);
-      apartY -= dy / d * (1 - d / NEAR);
+    if (d2 < NEAR) {
+      apartX -= dx / d2 * (1 - d2 / NEAR);
+      apartY -= dy / d2 * (1 - d2 / NEAR);
     }
   }
-  let ax = -0.5 * b.x / wide + (1.6 + 1.2 * s.bass) * apartX;
-  let ay = -0.7 * b.y + (1.6 + 1.2 * s.bass) * apartY;
+  let ax = -0.5 * b2.x / wide + (1.6 + 1.2 * s.bass) * apartX;
+  let ay = -0.7 * b2.y + (1.6 + 1.2 * s.bass) * apartY;
   if (seen > 0) {
-    ax += 1.6 * (goX / seen - b.vx) + 1.2 * midX / seen;
-    ay += 1.6 * (goY / seen - b.vy) + 1.2 * midY / seen;
+    ax += 1.6 * (goX / seen - b2.vx) + 1.2 * midX / seen;
+    ay += 1.6 * (goY / seen - b2.vy) + 1.2 * midY / seen;
   }
-  b.vx += ax * s.dt;
-  b.vy += ay * s.dt;
-  const speed = Math.hypot(b.vx, b.vy);
+  b2.vx += ax * s.dt;
+  b2.vy += ay * s.dt;
+  const speed = Math.hypot(b2.vx, b2.vy);
   const wanted = Math.min(0.55 + 0.2 * s.mid, Math.max(0.3, speed));
-  b.vx *= wanted / speed;
-  b.vy *= wanted / speed;
-  b.x += b.vx * s.dt;
-  b.y += b.vy * s.dt;
-  if (Math.abs(b.x) > wide * 1.05) b.x = -Math.sign(b.x) * wide * 1.05;
-  if (Math.abs(b.y) > 1.05) b.y = -Math.sign(b.y) * 1.05;
+  b2.vx *= wanted / speed;
+  b2.vy *= wanted / speed;
+  b2.x += b2.vx * s.dt;
+  b2.y += b2.vy * s.dt;
+  if (Math.abs(b2.x) > wide * 1.05) b2.x = -Math.sign(b2.x) * wide * 1.05;
+  if (Math.abs(b2.y) > 1.05) b2.y = -Math.sign(b2.y) * 1.05;
 }
-function arc(cast, a2, b, s, wide) {
-  const length = Math.hypot(b.x - a2.x, b.y - a2.y);
+function arc(cast, a2, b2, s, wide) {
+  const length = Math.hypot(b2.x - a2.x, b2.y - a2.y);
   const count2 = Math.max(2, Math.ceil(length / 0.05));
   const stray = Math.min(0.06, 0.02 + length * 0.05);
-  const points = Array.from({ length: count2 + 1 }, (_, i2) => {
-    const at = i2 / count2;
+  const points = Array.from({ length: count2 + 1 }, (_2, i2) => {
+    const at2 = i2 / count2;
     const off = i2 === 0 || i2 === count2 ? 0 : stray;
-    return [a2.x + (b.x - a2.x) * at + (s.random() - 0.5) * 2 * off, a2.y + (b.y - a2.y) * at + (s.random() - 0.5) * 2 * off];
+    return [a2.x + (b2.x - a2.x) * at2 + (s.random() - 0.5) * 2 * off, a2.y + (b2.y - a2.y) * at2 + (s.random() - 0.5) * 2 * off];
   });
   cast.arcs.push({ points, life: 0.25 });
-  const hurt = s.random() < 0.5 ? a2 : b;
+  const hurt = s.random() < 0.5 ? a2 : b2;
   hurt.health -= 1;
   if (hurt.health > 0) return;
   for (let i2 = 0; i2 < 16; i2++) {
@@ -28550,44 +28558,44 @@ var roofs = {
   spread: 0.75,
   hue: (s) => 0.5 + s.time * 0.02 + 0.1 * s.drift[0],
   begin: (random, wide) => ({ birds: Array.from({ length: BIRDS }, () => bird(random, wide)), arcs: [], sparks: [], wait: 0 }),
-  bend(x, y, r, a2, s, out) {
+  bend(x2, y2, r, a2, s, out) {
     const turn = 6e-3 * s.drift[1];
     const zoom = 1 - 4e-3 - 6e-3 * s.bass;
-    out[0] = (x * Math.cos(turn) - y * Math.sin(turn)) * zoom;
-    out[1] = (x * Math.sin(turn) + y * Math.cos(turn)) * zoom;
+    out[0] = (x2 * Math.cos(turn) - y2 * Math.sin(turn)) * zoom;
+    out[1] = (x2 * Math.sin(turn) + y2 * Math.cos(turn)) * zoom;
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
+    const { cast, dt: dt2, random } = s;
     const { birds } = cast;
-    for (const b of birds) fly(b, birds, s, pen.wide);
+    for (const b2 of birds) fly(b2, birds, s, pen.wide);
     if (kicked(cast, s)) {
       const from = any(birds)(random);
-      arc(cast, from, any(birds.filter((b) => b !== from))(random), s, pen.wide);
+      arc(cast, from, any(birds.filter((b2) => b2 !== from))(random), s, pen.wide);
     }
     for (let i2 = 0; i2 < birds.length; i2++) {
       for (let j = i2 + 1; j < birds.length; j++) {
         const close = Math.hypot(birds[i2].x - birds[j].x, birds[i2].y - birds[j].y) < NEAR * 0.7;
-        if (close && random() < 0.12 * s.treble * dt) arc(cast, birds[i2], birds[j], s, pen.wide);
+        if (close && random() < 0.12 * s.treble * dt2) arc(cast, birds[i2], birds[j], s, pen.wide);
       }
     }
-    for (const b of birds) {
-      const speed = Math.hypot(b.vx, b.vy);
-      const hx = b.vx / speed * 0.02;
-      const hy = b.vy / speed * 0.02;
-      pen.to(b.x - hx, b.y - hy, b.tint, 0, true);
-      pen.to(b.x + 1.6 * hx, b.y + 1.6 * hy, b.tint, 1.3);
+    for (const b2 of birds) {
+      const speed = Math.hypot(b2.vx, b2.vy);
+      const hx = b2.vx / speed * 0.02;
+      const hy = b2.vy / speed * 0.02;
+      pen.to(b2.x - hx, b2.y - hy, b2.tint, 0, true);
+      pen.to(b2.x + 1.6 * hx, b2.y + 1.6 * hy, b2.tint, 1.3);
       for (const side of [-1, 1]) {
-        pen.to(b.x + hx, b.y + hy, b.tint, 0, true);
-        pen.to(b.x - 1.2 * hx - side * 1.3 * hy, b.y - 1.2 * hy + side * 1.3 * hx, b.tint, 0.35);
+        pen.to(b2.x + hx, b2.y + hy, b2.tint, 0, true);
+        pen.to(b2.x - 1.2 * hx - side * 1.3 * hy, b2.y - 1.2 * hy + side * 1.3 * hx, b2.tint, 0.35);
       }
     }
-    cast.arcs = living(cast.arcs, dt);
-    for (const { points, life } of cast.arcs) points.forEach(([x, y], i2) => pen.to(x, y, 0.8 + 0.2 * i2 / points.length, 6 * life, i2 === 0));
-    cast.sparks = living(cast.sparks, dt);
+    cast.arcs = living(cast.arcs, dt2);
+    for (const { points, life } of cast.arcs) points.forEach(([x2, y2], i2) => pen.to(x2, y2, 0.8 + 0.2 * i2 / points.length, 6 * life, i2 === 0));
+    cast.sparks = living(cast.sparks, dt2);
     for (const spark of cast.sparks) {
       pen.to(spark.x, spark.y, spark.tint, 0, true);
-      spark.x += spark.vx * dt;
-      spark.y += spark.vy * dt;
+      spark.x += spark.vx * dt2;
+      spark.y += spark.vy * dt2;
       pen.to(spark.x, spark.y, spark.tint, 3 * spark.life);
     }
   }
@@ -28609,13 +28617,13 @@ var tubes = {
       tint: random()
     }))
   }),
-  bend(x, y, r, a2, s, out) {
-    out[0] = x + 12e-4 * Math.sin(3 * y + s.time * 0.4);
-    out[1] = y + 12e-4 * Math.cos(2.6 * x - s.time * 0.3);
+  bend(x2, y2, r, a2, s, out) {
+    out[0] = x2 + 12e-4 * Math.sin(3 * y2 + s.time * 0.4);
+    out[1] = y2 + 12e-4 * Math.cos(2.6 * x2 - s.time * 0.3);
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
-    const push = 0.35 * s.hit * dt;
+    const { cast, dt: dt2, random } = s;
+    const push = 0.35 * s.hit * dt2;
     const time = s.time * 0.2;
     const k1 = 5 + 0.5 * s.bass;
     const k2 = 3 + 0.4 * s.mid;
@@ -28623,11 +28631,11 @@ var tubes = {
       const nx = 2.5 * t.x / pen.wide;
       const ny = 2.5 * t.y;
       const u2 = Math.sin(k1 * ny + time) + Math.sin(k2 * nx - time * 0.7);
-      const v = Math.abs(Math.sin(k2 * nx + time * 0.5) - Math.cos(k1 * nx - time));
-      const step = t.way * t.speed * (0.7 + 0.8 * s.bass) * dt;
+      const v2 = Math.abs(Math.sin(k2 * nx + time * 0.5) - Math.cos(k1 * nx - time));
+      const step = t.way * t.speed * (0.7 + 0.8 * s.bass) * dt2;
       const r = Math.hypot(t.x, t.y) + 0.01;
       const dx = step * u2 + push * t.x / r;
-      const dy = step * v + push * t.y / r;
+      const dy = step * v2 + push * t.y / r;
       const length = Math.hypot(dx, dy) + 1e-6;
       const sx = -dy / length * t.thick;
       const sy = dx / length * t.thick;
@@ -28647,7 +28655,7 @@ var tubes = {
   }
 };
 var GRAINS = 4e3;
-var FIGURES = [[1, 2], [1, 3], [2, 3], [1, 4], [2, 5], [3, 4], [3, 5], [2, 4], [4, 5], [1, 5]].flatMap(([n2, m]) => [[n2, m, 1], [n2, m, -1]]);
+var FIGURES = [[1, 2], [1, 3], [2, 3], [1, 4], [2, 5], [3, 4], [3, 5], [2, 4], [4, 5], [1, 5]].flatMap(([n2, m2]) => [[n2, m2, 1], [n2, m2, -1]]);
 var FORM_SECONDS = 5;
 var mountain = {
   label: "Mountain",
@@ -28655,41 +28663,41 @@ var mountain = {
   spread: 0.45,
   hue: (s) => 0.08 + s.time * 0.012 + 0.08 * s.drift[0],
   begin: (random) => ({ sand: Float32Array.from({ length: GRAINS * 2 }, random), figure: any(FIGURES)(random), since: 0, wait: 0 }),
-  bend(x, y, r, a2, s, out) {
+  bend(x2, y2, r, a2, s, out) {
     const zoom = 1 - 3e-3 * s.bass;
-    out[0] = x * zoom;
-    out[1] = y * zoom;
+    out[0] = x2 * zoom;
+    out[1] = y2 * zoom;
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
-    cast.since += dt;
+    const { cast, dt: dt2, random } = s;
+    cast.since += dt2;
     if (kicked(cast, s) && cast.since > FORM_SECONDS) {
       cast.since = 0;
-      cast.figure = any(FIGURES.filter((f) => f !== cast.figure))(random);
+      cast.figure = any(FIGURES.filter((f2) => f2 !== cast.figure))(random);
     }
-    const [n2, m, sign] = cast.figure;
-    const N = n2 * Math.PI;
-    const M = m * Math.PI;
+    const [n2, m2, sign] = cast.figure;
+    const N2 = n2 * Math.PI;
+    const M2 = m2 * Math.PI;
     const { sand } = cast;
-    const slide = 0.35 * (0.5 + 0.5 * s.mid) / (N * N + M * M) * dt;
-    const jump = Math.sqrt(dt) * (0.012 + 0.05 * s.hit + 0.5 * Math.exp(-5 * cast.since));
-    const shake = Math.sqrt(dt) * (0.05 + 0.05 * s.bass);
+    const slide = 0.35 * (0.5 + 0.5 * s.mid) / (N2 * N2 + M2 * M2) * dt2;
+    const jump = Math.sqrt(dt2) * (0.012 + 0.05 * s.hit + 0.5 * Math.exp(-5 * cast.since));
+    const shake = Math.sqrt(dt2) * (0.05 + 0.05 * s.bass);
     for (let i2 = 0; i2 < sand.length; i2 += 2) {
       const u2 = sand[i2];
-      const v = sand[i2 + 1];
-      const cu = Math.cos(N * u2);
-      const cv = Math.cos(N * v);
-      const du = Math.cos(M * u2);
-      const dv = Math.cos(M * v);
+      const v2 = sand[i2 + 1];
+      const cu = Math.cos(N2 * u2);
+      const cv = Math.cos(N2 * v2);
+      const du = Math.cos(M2 * u2);
+      const dv = Math.cos(M2 * v2);
       const w = cu * dv + sign * du * cv;
       const moving = Math.min(1, Math.abs(w));
-      const wu = -N * Math.sin(N * u2) * dv - sign * M * Math.sin(M * u2) * cv;
-      const wv = -M * cu * Math.sin(M * v) - sign * N * du * Math.sin(N * v);
+      const wu = -N2 * Math.sin(N2 * u2) * dv - sign * M2 * Math.sin(M2 * u2) * cv;
+      const wv = -M2 * cu * Math.sin(M2 * v2) - sign * N2 * du * Math.sin(N2 * v2);
       const far = jump + shake * moving;
-      const x = Math.abs(u2 - slide * w * wu + far * (random() - 0.5));
-      const y = Math.abs(v - slide * w * wv + far * (random() - 0.5));
-      sand[i2] = x > 1 ? 2 - x : x;
-      sand[i2 + 1] = y > 1 ? 2 - y : y;
+      const x2 = Math.abs(u2 - slide * w * wu + far * (random() - 0.5));
+      const y2 = Math.abs(v2 - slide * w * wv + far * (random() - 0.5));
+      sand[i2] = x2 > 1 ? 2 - x2 : x2;
+      sand[i2 + 1] = y2 > 1 ? 2 - y2 : y2;
       pen.dot((sand[i2] * 2 - 1) * pen.wide * 0.97, (sand[i2 + 1] * 2 - 1) * 0.95, moving, 0.22);
     }
   }
@@ -28711,15 +28719,15 @@ var tides = {
   spread: 0.45,
   hue: (s) => 0.45 + 0.1 * Math.sin(s.time * 0.05) + 0.08 * s.drift[0],
   begin: (random, wide) => ({ ripples: [], jellies: Array.from({ length: 7 }, () => jelly(random, wide)), wait: 0 }),
-  bend(x, y, r, a2, s, out) {
-    out[0] = x + 1e-3 * Math.sin(2.3 * y + s.time * 0.3);
-    out[1] = y + 25e-4 + 1e-3 * Math.sin(1.9 * x - s.time * 0.2);
+  bend(x2, y2, r, a2, s, out) {
+    out[0] = x2 + 1e-3 * Math.sin(2.3 * y2 + s.time * 0.3);
+    out[1] = y2 + 25e-4 + 1e-3 * Math.sin(1.9 * x2 - s.time * 0.2);
   },
   draw(pen, s) {
-    const { cast, dt, random } = s;
+    const { cast, dt: dt2, random } = s;
     if (kicked(cast, s)) cast.ripples.push({ x: (random() - 0.5) * 1.2 * pen.wide, y: (random() - 0.5) * 0.9, radius: 0.05, strong: 0.6 + 0.4 * s.hit, lobes: 5 + Math.floor(random() * 6), life: 2.2 });
-    cast.ripples = living(cast.ripples, dt);
-    for (const ripple of cast.ripples) ripple.radius += 0.55 * dt;
+    cast.ripples = living(cast.ripples, dt2);
+    for (const ripple of cast.ripples) ripple.radius += 0.55 * dt2;
     const lift = 0.06 + 0.035 * s.bass + 0.02 * s.mid;
     const points = 80;
     for (let row = 0; row < ROWS; row++) {
@@ -28727,16 +28735,16 @@ var tides = {
       const base = (deep * 2 - 1) * 1.02;
       const bright = 0.1 + 0.1 * (1 - Math.abs(deep - 0.5));
       for (let i2 = 0; i2 <= points; i2++) {
-        const at = i2 / points;
-        const x = (at * 2 - 1) * pen.wide;
-        const slow = Math.sin(at * 7.2 + deep * 5.4 + s.time * 0.3) * 0.52 + Math.sin(at * 3.1 - deep * 8.7 + s.time * 0.19) * 0.34;
-        const eddy = Math.cos((at - 0.5) ** 2 * 13 + deep * 9.2 - s.time * 0.26) * 0.22;
-        let y = base + (slow + eddy) * lift + 4e-3 * s.treble * Math.sin(at * 60 + s.time * 2 + row);
+        const at2 = i2 / points;
+        const x2 = (at2 * 2 - 1) * pen.wide;
+        const slow = Math.sin(at2 * 7.2 + deep * 5.4 + s.time * 0.3) * 0.52 + Math.sin(at2 * 3.1 - deep * 8.7 + s.time * 0.19) * 0.34;
+        const eddy = Math.cos((at2 - 0.5) ** 2 * 13 + deep * 9.2 - s.time * 0.26) * 0.22;
+        let y2 = base + (slow + eddy) * lift + 4e-3 * s.treble * Math.sin(at2 * 60 + s.time * 2 + row);
         for (const ripple of cast.ripples) {
-          const near = 1 - Math.abs(Math.hypot(x - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
-          if (near > 0) y -= near * near * ripple.strong * 0.09 * ripple.life / 2.2;
+          const near = 1 - Math.abs(Math.hypot(x2 - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
+          if (near > 0) y2 -= near * near * ripple.strong * 0.09 * ripple.life / 2.2;
         }
-        pen.to(x, y, deep, bright, i2 === 0);
+        pen.to(x2, y2, deep, bright, i2 === 0);
       }
     }
     for (const ripple of cast.ripples) {
@@ -28748,8 +28756,8 @@ var tides = {
     }
     for (const j of cast.jellies) {
       const beat = Math.sin(s.time * j.pulse * 2 + j.phase);
-      j.x += j.vx * dt;
-      j.y -= (0.03 + 0.07 * beat) * (0.6 + 0.4 * s.bass) * dt;
+      j.x += j.vx * dt2;
+      j.y -= (0.03 + 0.07 * beat) * (0.6 + 0.4 * s.bass) * dt2;
       if (Math.abs(j.x) > pen.wide + 0.2) j.x = -Math.sign(j.x) * (pen.wide + 0.2);
       if (j.y < -1.3) j.y = 1.2;
       const across = j.size * (1 - 0.16 * beat) * (0.94 + 0.06 * s.bass);
@@ -28760,8 +28768,8 @@ var tides = {
         pen.to(j.x + across * Math.cos(a2), j.y + high * Math.sin(a2), tint, 0.5, i2 === 0);
       }
       for (let i2 = 0; i2 <= 24; i2++) {
-        const at = i2 / 24 * 2 - 1;
-        pen.to(j.x + across * at, j.y + 0.12 * j.size * Math.sin(at * 9 + s.time * 1.5), tint, 0.4, i2 === 0);
+        const at2 = i2 / 24 * 2 - 1;
+        pen.to(j.x + across * at2, j.y + 0.12 * j.size * Math.sin(at2 * 9 + s.time * 1.5), tint, 0.4, i2 === 0);
       }
       for (let arm = 0; arm < j.arms; arm++) {
         const root = ((arm + 0.5) / j.arms * 2 - 1) * across * 0.8;
@@ -28781,11 +28789,11 @@ var TAU3 = 2 * Math.PI;
 function ring(pen, s, { radius, depth, turn, petals }) {
   const n2 = s.wave.length;
   for (let i2 = 0; i2 <= n2; i2++) {
-    const at = i2 / n2;
-    const seam = Math.min(1, Math.min(at, 1 - at) * 12);
-    const a2 = at * TAU3 + turn;
+    const at2 = i2 / n2;
+    const seam = Math.min(1, Math.min(at2, 1 - at2) * 12);
+    const a2 = at2 * TAU3 + turn;
     const r = radius * (1 + 0.3 * petals * Math.cos(5 * a2)) + s.wave[i2 % n2] * depth * seam;
-    pen.to(r * Math.cos(a2), r * Math.sin(a2), 1 - Math.abs(2 * at - 1), 1, i2 === 0);
+    pen.to(r * Math.cos(a2), r * Math.sin(a2), 1 - Math.abs(2 * at2 - 1), 1, i2 === 0);
   }
 }
 var LOOKS = {
@@ -28796,13 +28804,13 @@ var LOOKS = {
     keep: 0.45,
     spread: 0.35,
     hue: (s) => s.time * 0.05 + 0.1 * s.drift[0],
-    bend(x, y, r, a2, s, out) {
+    bend(x2, y2, r, a2, s, out) {
       const zoom = 1 - 0.022 - 0.022 * s.bass * (0.4 + r);
       const turn = 0.012 * s.drift[1] + 0.012 * Math.sin(3 * r - s.time * 0.7) * s.mid;
       const c3 = Math.cos(turn) * zoom;
       const q2 = Math.sin(turn) * zoom;
-      out[0] = x * c3 - y * q2;
-      out[1] = x * q2 + y * c3;
+      out[0] = x2 * c3 - y2 * q2;
+      out[1] = x2 * q2 + y2 * c3;
     },
     draw(pen, s) {
       ring(pen, s, { radius: 0.28 + 0.06 * s.bass, depth: 0.16, turn: s.time * 0.3, petals: 0.5 + 0.5 * s.drift[2] });
@@ -28813,18 +28821,18 @@ var LOOKS = {
     keep: 0.6,
     spread: 0.5,
     hue: (s) => 0.55 + s.time * 0.023 + 0.15 * s.drift[0],
-    bend(x, y, r, a2, s, out) {
+    bend(x2, y2, r, a2, s, out) {
       const k = 6e-3 + 9e-3 * s.mid;
-      out[0] = x * 0.994 + k * Math.sin(4.1 * y + s.time * 1.1 + 2 * s.drift[1]) + k * 0.6 * Math.sin(9.3 * y - s.time * 0.8);
-      out[1] = y * 0.994 + k * Math.cos(3.7 * x - s.time * 0.9 + 2 * s.drift[2]) + k * 0.6 * Math.cos(8.1 * x + s.time * 1.3);
+      out[0] = x2 * 0.994 + k * Math.sin(4.1 * y2 + s.time * 1.1 + 2 * s.drift[1]) + k * 0.6 * Math.sin(9.3 * y2 - s.time * 0.8);
+      out[1] = y2 * 0.994 + k * Math.cos(3.7 * x2 - s.time * 0.9 + 2 * s.drift[2]) + k * 0.6 * Math.cos(8.1 * x2 + s.time * 1.3);
     },
     draw(pen, s) {
       const n2 = s.wave.length;
       for (const side of [-1, 1]) {
         for (let i2 = 0; i2 < n2; i2++) {
-          const x = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
-          const ends = Math.cos(x / pen.wide * Math.PI / 2);
-          pen.to(x, side * (0.28 + 0.2 * Math.sin(x * 1.3 + s.time * 0.5 + side)) + s.wave[i2] * 0.22 * ends, i2 / n2 + (side > 0 ? 0.4 : 0), ends, i2 === 0);
+          const x2 = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
+          const ends = Math.cos(x2 / pen.wide * Math.PI / 2);
+          pen.to(x2, side * (0.28 + 0.2 * Math.sin(x2 * 1.3 + s.time * 0.5 + side)) + s.wave[i2] * 0.22 * ends, i2 / n2 + (side > 0 ? 0.4 : 0), ends, i2 === 0);
         }
       }
     }
@@ -28834,24 +28842,24 @@ var LOOKS = {
     keep: 0.5,
     spread: 0.45,
     hue: (s) => 0.85 + s.time * 0.035,
-    bend(x, y, r, a2, s, out) {
+    bend(x2, y2, r, a2, s, out) {
       const leaf = Math.cos(6 * a2 + 5 * r - s.time * 0.6);
       const turn = 0.02 * leaf * (0.5 + s.mid) + 8e-3 * s.drift[0];
       const zoom = 1 - 0.012 - 0.014 * s.bass * (0.6 + 0.4 * leaf);
       const c3 = Math.cos(turn) * zoom;
       const q2 = Math.sin(turn) * zoom;
-      out[0] = x * c3 - y * q2;
-      out[1] = x * q2 + y * c3;
+      out[0] = x2 * c3 - y2 * q2;
+      out[1] = x2 * q2 + y2 * c3;
     },
     draw(pen, s) {
       const n2 = s.wave.length / 2;
       for (let leaf = 0; leaf < 6; leaf++) {
         for (const side of [-1, 1]) {
           for (let i2 = 0; i2 < n2; i2++) {
-            const at = i2 / (n2 - 1);
-            const r = 0.08 + 0.5 * at;
-            const a2 = leaf * TAU3 / 6 + s.time * 0.17 + side * (0.12 + 0.3 * Math.sin(at * Math.PI) + 0.35 * s.wave[i2] * at);
-            pen.to(r * Math.cos(a2), r * Math.sin(a2), at, 0.12 + 0.3 * at, i2 === 0);
+            const at2 = i2 / (n2 - 1);
+            const r = 0.08 + 0.5 * at2;
+            const a2 = leaf * TAU3 / 6 + s.time * 0.17 + side * (0.12 + 0.3 * Math.sin(at2 * Math.PI) + 0.35 * s.wave[i2] * at2);
+            pen.to(r * Math.cos(a2), r * Math.sin(a2), at2, 0.12 + 0.3 * at2, i2 === 0);
           }
         }
       }
@@ -28867,20 +28875,20 @@ var LOOKS = {
     keep: 0.8,
     spread: 0.3,
     hue: (s) => 0.5 + 0.12 * Math.sin(s.time * 0.05) + 0.1 * s.drift[0],
-    bend(x, y, r, a2, s, out) {
-      out[0] = x + 16e-4 * Math.sin(2.3 * y + s.time * 0.21);
-      out[1] = y + 22e-4 + 16e-4 * Math.sin(1.9 * x - s.time * 0.17);
+    bend(x2, y2, r, a2, s, out) {
+      out[0] = x2 + 16e-4 * Math.sin(2.3 * y2 + s.time * 0.21);
+      out[1] = y2 + 22e-4 + 16e-4 * Math.sin(1.9 * x2 - s.time * 0.17);
     },
     draw(pen, s) {
       const n2 = s.wave.length;
       for (let i2 = 0; i2 < n2; i2++) {
-        const x = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
-        const swell = 0.18 * Math.sin(x * 1.1 + s.time * 0.23) + 0.09 * Math.sin(x * 2.7 - s.time * 0.31);
-        pen.to(x, 0.45 + swell + s.wave[i2] * 0.05, i2 / n2, 0.45, i2 === 0);
+        const x2 = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
+        const swell = 0.18 * Math.sin(x2 * 1.1 + s.time * 0.23) + 0.09 * Math.sin(x2 * 2.7 - s.time * 0.31);
+        pen.to(x2, 0.45 + swell + s.wave[i2] * 0.05, i2 / n2, 0.45, i2 === 0);
       }
       for (let i2 = 0; i2 < n2; i2++) {
-        const x = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
-        pen.to(x, -0.1 + 0.22 * Math.sin(x * 0.8 - s.time * 0.19 + 2) + 0.07 * Math.sin(x * 2.2 + s.time * 0.27) + s.wave[i2] * 0.04, 1 - i2 / n2, 0.3, i2 === 0);
+        const x2 = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
+        pen.to(x2, -0.1 + 0.22 * Math.sin(x2 * 0.8 - s.time * 0.19 + 2) + 0.07 * Math.sin(x2 * 2.2 + s.time * 0.27) + s.wave[i2] * 0.04, 1 - i2 / n2, 0.3, i2 === 0);
       }
     }
   }
@@ -28901,10 +28909,10 @@ function wheel(hue, out) {
   out[2] = 0.6 + 0.6 * Math.cos(a2 - 4.2);
 }
 function chance(seed) {
-  let at = seed | 0;
+  let at2 = seed | 0;
   return () => {
-    at = at + 1831565813 | 0;
-    let t = Math.imul(at ^ at >>> 15, 1 | at);
+    at2 = at2 + 1831565813 | 0;
+    let t = Math.imul(at2 ^ at2 >>> 15, 1 | at2);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
     return ((t ^ t >>> 14) >>> 0) / 2 ** 32;
   };
@@ -28957,10 +28965,10 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
     exposure = old.exposure;
     moment.time = old.time;
     if (old.look === look && old.seed === seed && Math.abs(old.width / old.height / wide - 1) < 0.1) ({ cast: moment.cast, random: moment.random, current, mover, stayed } = old);
-    for (let y = 0, to = 0; y < height; y++) {
-      const row = Math.floor((y + 0.5) * old.height / height) * old.width;
-      for (let x = 0; x < width; x++, to += 3) {
-        const p = (row + Math.floor((x + 0.5) * old.width / width)) * 3;
+    for (let y2 = 0, to = 0; y2 < height; y2++) {
+      const row = Math.floor((y2 + 0.5) * old.height / height) * old.width;
+      for (let x2 = 0; x2 < width; x2++, to += 3) {
+        const p = (row + Math.floor((x2 + 0.5) * old.width / width)) * 3;
         last[to] = old.picture[p];
         last[to + 1] = old.picture[p + 1];
         last[to + 2] = old.picture[p + 2];
@@ -28969,36 +28977,36 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
   }
   const shown = after ? after.state().shown.slice() : new Float32Array(BLOCKS.across * BLOCKS.down);
   const gains = new Float32Array(BLOCKS.across * BLOCKS.down);
-  const places = Array.from({ length: width }, (_, x) => Math.min(BLOCKS.across - 1, Math.max(0, (x + 0.5) / width * BLOCKS.across - 0.5)));
-  function bend(dt) {
-    const fade = current.keep ** dt;
-    const share = dt * 30;
+  const places = Array.from({ length: width }, (_2, x2) => Math.min(BLOCKS.across - 1, Math.max(0, (x2 + 0.5) / width * BLOCKS.across - 0.5)));
+  function bend(dt2) {
+    const fade = current.keep ** dt2;
+    const share = dt2 * 30;
     for (let row = 0, g = 0; row < rows; row++) {
       for (let column = 0; column < columns; column++, g += 2) {
-        const x = (column * CELL - width / 2) / half;
-        const y = (row * CELL - half) / half;
-        mover.bend(x, y, Math.hypot(x, y), Math.atan2(y, x), moment, from);
-        grid2[g] = (x + (from[0] - x) * share) * half + width / 2;
-        grid2[g + 1] = (y + (from[1] - y) * share) * half + half;
+        const x2 = (column * CELL - width / 2) / half;
+        const y2 = (row * CELL - half) / half;
+        mover.bend(x2, y2, Math.hypot(x2, y2), Math.atan2(y2, x2), moment, from);
+        grid2[g] = (x2 + (from[0] - x2) * share) * half + width / 2;
+        grid2[g + 1] = (y2 + (from[1] - y2) * share) * half + half;
       }
     }
     const right = width - 1.001;
     const bottom = height - 1.001;
     const line = width * 3;
-    for (let y = 0, to = 0; y < height; y++) {
-      const row = y / CELL | 0;
-      const down = y / CELL - row;
+    for (let y2 = 0, to = 0; y2 < height; y2++) {
+      const row = y2 / CELL | 0;
+      const down = y2 / CELL - row;
       for (let column = 0; column < columns - 1; column++) {
         const a2 = (row * columns + column) * 2;
-        const b = a2 + columns * 2;
-        let u2 = grid2[a2] + (grid2[b] - grid2[a2]) * down;
-        let v = grid2[a2 + 1] + (grid2[b + 1] - grid2[a2 + 1]) * down;
-        const du = (grid2[a2 + 2] + (grid2[b + 2] - grid2[a2 + 2]) * down - u2) / CELL;
-        const dv = (grid2[a2 + 3] + (grid2[b + 3] - grid2[a2 + 3]) * down - v) / CELL;
+        const b2 = a2 + columns * 2;
+        let u2 = grid2[a2] + (grid2[b2] - grid2[a2]) * down;
+        let v2 = grid2[a2 + 1] + (grid2[b2 + 1] - grid2[a2 + 1]) * down;
+        const du = (grid2[a2 + 2] + (grid2[b2 + 2] - grid2[a2 + 2]) * down - u2) / CELL;
+        const dv = (grid2[a2 + 3] + (grid2[b2 + 3] - grid2[a2 + 3]) * down - v2) / CELL;
         const end = Math.min(width, (column + 1) * CELL);
-        for (let x = column * CELL; x < end; x++, to += 3, u2 += du, v += dv) {
+        for (let x2 = column * CELL; x2 < end; x2++, to += 3, u2 += du, v2 += dv) {
           const px = u2 < 0 ? 0 : u2 > right ? right : u2;
-          const py = v < 0 ? 0 : v > bottom ? bottom : v;
+          const py = v2 < 0 ? 0 : v2 > bottom ? bottom : v2;
           const ix = px | 0;
           const iy = py | 0;
           const fx = px - ix;
@@ -29023,9 +29031,9 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
     y: 0,
     strength: 0,
     /** Draw on to (x, y), or start there. `along` is how far round the colours, `bright` how strong. */
-    to(x, y, along, bright, start = false) {
-      const tx = x * half + width / 2;
-      const ty = y * half + half;
+    to(x2, y2, along, bright, start = false) {
+      const tx = x2 * half + width / 2;
+      const ty = y2 * half + half;
       if (!start) {
         wheel(current.hue(moment) + along * current.spread, colour);
         const steps = Math.min(400, Math.max(1, Math.ceil(Math.hypot(tx - pen.x, ty - pen.y) / dot)));
@@ -29035,9 +29043,9 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
       pen.y = ty;
     },
     /** One soft dot at (x, y). */
-    dot(x, y, along, bright) {
+    dot(x2, y2, along, bright) {
       wheel(current.hue(moment) + along * current.spread, colour);
-      splat(x * half + width / 2, y * half + half, bright * pen.strength);
+      splat(x2 * half + width / 2, y2 * half + half, bright * pen.strength);
     },
     /** Spread a grid over the whole picture: two numbers to a place, how strong it is there and how far round the colours, a row at a time. */
     field(grid3, across, down, bright) {
@@ -29052,37 +29060,37 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
         colours[to + 2] = colour[2] * strong;
       }
       const row = new Float32Array(across * 3);
-      for (let y = 0, to = 0; y < height; y++) {
-        const v = y * (down - 1) / (height - 1);
-        const top = Math.min(down - 2, v | 0);
-        const part2 = v - top;
+      for (let y2 = 0, to = 0; y2 < height; y2++) {
+        const v2 = y2 * (down - 1) / (height - 1);
+        const top = Math.min(down - 2, v2 | 0);
+        const part2 = v2 - top;
         const a2 = top * across * 3;
-        const b = a2 + across * 3;
-        for (let i2 = 0; i2 < row.length; i2++) row[i2] = colours[a2 + i2] + (colours[b + i2] - colours[a2 + i2]) * part2;
-        for (let x = 0; x < width; x++, to += 3) {
-          const u2 = x * (across - 1) / (width - 1);
+        const b2 = a2 + across * 3;
+        for (let i2 = 0; i2 < row.length; i2++) row[i2] = colours[a2 + i2] + (colours[b2 + i2] - colours[a2 + i2]) * part2;
+        for (let x2 = 0; x2 < width; x2++, to += 3) {
+          const u2 = x2 * (across - 1) / (width - 1);
           const left = Math.min(across - 2, u2 | 0);
-          const f = u2 - left;
+          const f2 = u2 - left;
           const p = left * 3;
-          next[to] += row[p] + (row[p + 3] - row[p]) * f;
-          next[to + 1] += row[p + 1] + (row[p + 4] - row[p + 1]) * f;
-          next[to + 2] += row[p + 2] + (row[p + 5] - row[p + 2]) * f;
+          next[to] += row[p] + (row[p + 3] - row[p]) * f2;
+          next[to + 1] += row[p + 1] + (row[p + 4] - row[p + 1]) * f2;
+          next[to + 2] += row[p + 2] + (row[p + 5] - row[p + 2]) * f2;
         }
       }
     }
   };
   const reach = Math.ceil(dot * 1.5);
-  function splat(x, y, bright) {
-    const cx = Math.round(x);
-    const cy = Math.round(y);
+  function splat(x2, y2, bright) {
+    const cx = Math.round(x2);
+    const cy = Math.round(y2);
     const left = Math.max(-reach, -cx);
     const right = Math.min(reach, width - 1 - cx);
     const top = Math.max(-reach, -cy);
     const bottom = Math.min(reach, height - 1 - cy);
     for (let j = top; j <= bottom; j++) {
       for (let i2 = left; i2 <= right; i2++) {
-        const dx = cx + i2 - x;
-        const dy = cy + j - y;
+        const dx = cx + i2 - x2;
+        const dy = cy + j - y2;
         const w = bright * Math.max(0, 1 - (dx * dx + dy * dy) / (2.25 * dot * dot));
         if (w === 0) continue;
         const p = ((cy + j) * width + cx + i2) * 3;
@@ -29092,11 +29100,11 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
       }
     }
   }
-  const light = (v) => {
-    const c3 = v * exposure;
+  const light = (v2) => {
+    const c3 = v2 * exposure;
     return (c3 / (0.6 + c3)) ** 2.2;
   };
-  function holdBack(dt) {
+  function holdBack(dt2) {
     for (let k = 0; k < gains.length; k++) {
       const column = k % BLOCKS.across;
       const row = (k - column) / BLOCKS.across;
@@ -29104,14 +29112,14 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
       const bottom = Math.floor((row + 1) * height / BLOCKS.down);
       let sum = 0;
       let seen = 0;
-      for (let y = Math.floor(row * height / BLOCKS.down); y < bottom; y += 4) {
-        for (let x = Math.floor(column * width / BLOCKS.across); x < right; x += 4, seen++) {
-          const p = (y * width + x) * 3;
+      for (let y2 = Math.floor(row * height / BLOCKS.down); y2 < bottom; y2 += 4) {
+        for (let x2 = Math.floor(column * width / BLOCKS.across); x2 < right; x2 += 4, seen++) {
+          const p = (y2 * width + x2) * 3;
           sum += 0.2126 * light(next[p]) + 0.7152 * light(next[p + 1]) + 0.0722 * light(next[p + 2]);
         }
       }
       const now = sum / seen;
-      const most = shown[k] + RISE * dt;
+      const most = shown[k] + RISE * dt2;
       gains[k] = now > most ? (most / now) ** (1 / 2.2) : 1;
       shown[k] = Math.min(now, most);
     }
@@ -29127,43 +29135,43 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
      * Move on `dt` seconds, with what was `heard` (Listener.js), and write the picture into `pixels`: `channels` bytes each, 3 for a video
      * and 4 for a canvas.
      */
-    frame(heard, dt, pixels, channels = 4) {
-      if (!(dt > 0 && dt <= 0.1)) throw new Error(`a frame is above 0 and at most a tenth of a second after the last: ${dt}`);
-      moment.time += dt;
-      moment.dt = dt;
+    frame(heard, dt2, pixels, channels = 4) {
+      if (!(dt2 > 0 && dt2 <= 0.1)) throw new Error(`a frame is above 0 and at most a tenth of a second after the last: ${dt2}`);
+      moment.time += dt2;
+      moment.dt = dt2;
       for (const key of ["bass", "mid", "treble", "hit", "wave"]) moment[key] = heard[key];
-      phases.forEach(({ at, speed }, k) => {
-        moment.drift[k] = Math.sin(at + moment.time * speed * 2 * Math.PI);
+      phases.forEach(({ at: at2, speed }, k) => {
+        moment.drift[k] = Math.sin(at2 + moment.time * speed * 2 * Math.PI);
       });
-      stayed += dt;
+      stayed += dt2;
       if (LOOKS[chosen].medley && (stayed > LONGEST || stayed > STAY && heard.hit > 0.3)) pair();
-      bend(dt);
-      pen.strength = Math.min(1, heard.level * 12) * (0.5 + 0.25 * heard.treble / 3 + 0.25 * heard.hit) * dt * 30;
+      bend(dt2);
+      pen.strength = Math.min(1, heard.level * 12) * (0.5 + 0.25 * heard.treble / 3 + 0.25 * heard.hit) * dt2 * 30;
       current.draw(pen, moment);
       let total = 0;
       for (let i2 = 0; i2 < next.length; i2 += 96) total += 1 - Math.exp(-(next[i2] + next[i2 + 1] + next[i2 + 2]) / 3);
       const mean = total / (next.length / 96);
       const wanted = mean > FULL ? FULL / mean : 1;
-      exposure += (wanted - exposure) * (1 - Math.exp(-dt * 2));
-      holdBack(dt);
-      for (let y = 0, i2 = 0, o2 = 0; y < height; y++) {
-        const place = Math.min(BLOCKS.down - 1, Math.max(0, (y + 0.5) / height * BLOCKS.down - 0.5));
+      exposure += (wanted - exposure) * (1 - Math.exp(-dt2 * 2));
+      holdBack(dt2);
+      for (let y2 = 0, i2 = 0, o2 = 0; y2 < height; y2++) {
+        const place = Math.min(BLOCKS.down - 1, Math.max(0, (y2 + 0.5) / height * BLOCKS.down - 0.5));
         const above = (place | 0) * BLOCKS.across;
         const below = Math.min(BLOCKS.down - 1, (place | 0) + 1) * BLOCKS.across;
         const down = place - (place | 0);
-        for (let x = 0; x < width; x++, i2 += 3, o2 += channels) {
-          const k = places[x] | 0;
+        for (let x2 = 0; x2 < width; x2++, i2 += 3, o2 += channels) {
+          const k = places[x2] | 0;
           const beside = k < BLOCKS.across - 1 ? k + 1 : k;
-          const across = places[x] - k;
+          const across = places[x2] - k;
           const over = gains[above + k] + (gains[above + beside] - gains[above + k]) * across;
           const under = gains[below + k] + (gains[below + beside] - gains[below + k]) * across;
           const full = 255 * (over + (under - over) * down);
           const r = next[i2] * exposure;
           const g = next[i2 + 1] * exposure;
-          const b = next[i2 + 2] * exposure;
+          const b2 = next[i2 + 2] * exposure;
           pixels[o2] = full * r / (0.6 + r);
           pixels[o2 + 1] = full * g / (0.6 + g);
-          pixels[o2 + 2] = full * b / (0.6 + b);
+          pixels[o2 + 2] = full * b2 / (0.6 + b2);
           if (channels === 4) pixels[o2 + 3] = 255;
         }
       }
@@ -29197,12 +29205,12 @@ function fft(re, im) {
       const s = Math.sin(step * k);
       for (let i2 = k; i2 < n2; i2 += size) {
         const j = i2 + size / 2;
-        const x = re[j] * c3 - im[j] * s;
-        const y = re[j] * s + im[j] * c3;
-        re[j] = re[i2] - x;
-        im[j] = im[i2] - y;
-        re[i2] += x;
-        im[i2] += y;
+        const x2 = re[j] * c3 - im[j] * s;
+        const y2 = re[j] * s + im[j] * c3;
+        re[j] = re[i2] - x2;
+        im[j] = im[i2] - y2;
+        re[i2] += x2;
+        im[i2] += y2;
       }
     }
   }
@@ -29210,22 +29218,22 @@ function fft(re, im) {
 function createListener({ sampleRate }) {
   const re = new Float64Array(WINDOW);
   const im = new Float64Array(WINDOW);
-  const hann = Float64Array.from({ length: WINDOW }, (_, i2) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i2 / WINDOW));
+  const hann = Float64Array.from({ length: WINDOW }, (_2, i2) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i2 / WINDOW));
   const wave = new Float32Array(WAVE);
   const usual = { bass: FLOOR, mid: FLOOR, treble: FLOOR };
   const heard = { bass: 0, mid: 0, treble: 0, level: 0, hit: 0, wave };
   let loudest = 0.05;
   return {
     /** Hear `samples`, the latest WINDOW of them, `dt` seconds after the last time. Returns the same object each time. */
-    hear(samples, dt) {
+    hear(samples, dt2) {
       let square = 0;
       let peak = 0;
       for (let i2 = 0; i2 < WINDOW; i2++) {
-        const v = samples[i2];
-        re[i2] = v * hann[i2];
+        const v2 = samples[i2];
+        re[i2] = v2 * hann[i2];
         im[i2] = 0;
-        square += v * v;
-        peak = Math.max(peak, Math.abs(v));
+        square += v2 * v2;
+        peak = Math.max(peak, Math.abs(v2));
       }
       fft(re, im);
       const before = heard.bass;
@@ -29235,13 +29243,13 @@ function createListener({ sampleRate }) {
         let power = 0;
         for (let i2 = from; i2 <= to; i2++) power += re[i2] * re[i2] + im[i2] * im[i2];
         const now = Math.sqrt(power) * 2 / WINDOW;
-        usual[name2] = Math.max(FLOOR, usual[name2] + (now - usual[name2]) * Math.min(1, dt / 2));
+        usual[name2] = Math.max(FLOOR, usual[name2] + (now - usual[name2]) * Math.min(1, dt2 / 2));
         const wanted = Math.min(LONGEST2, now / usual[name2]);
-        heard[name2] += (wanted - heard[name2]) * (wanted > heard[name2] ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 6));
+        heard[name2] += (wanted - heard[name2]) * (wanted > heard[name2] ? 1 - Math.exp(-dt2 * 40) : 1 - Math.exp(-dt2 * 6));
       }
       heard.level = Math.sqrt(square / WINDOW);
-      heard.hit = Math.max(heard.hit * Math.exp(-dt * 5), Math.min(1, Math.max(0, heard.bass - before - 0.15)));
-      loudest = Math.max(0.05, peak, loudest * Math.exp(-dt / 3));
+      heard.hit = Math.max(heard.hit * Math.exp(-dt2 * 5), Math.min(1, Math.max(0, heard.bass - before - 0.15)));
+      loudest = Math.max(0.05, peak, loudest * Math.exp(-dt2 / 3));
       let start = 0;
       while (start < WINDOW / 2 && !(samples[start] <= 0 && samples[start + 1] > 0)) start++;
       if (start === WINDOW / 2) start = 0;
@@ -29274,10 +29282,11 @@ var MARKUP = `
   <button id="visuals-new" type="button" title="The same look, another pattern">New pattern</button>
   <button id="visuals-full" type="button">Full screen</button>
   <label id="visuals-shape-choice" hidden>Shape <select id="visuals-shape"></select></label>
-  <button id="visuals-video" type="button" title="Render the whole piece with this look to an MP4" hidden>Make video</button>
-  <button id="visuals-cancel" type="button" hidden>Cancel video</button>
+  <button id="visuals-export" type="button" title="Choose a folder, then save the whole piece there as a video with this look and as a WAV" hidden>Export</button>
+  <button id="visuals-cancel" type="button" hidden>Cancel export</button>
   <button id="visuals-close" type="button">Close</button>
   <span id="visuals-status" role="status"></span>
+  <p id="visuals-note" hidden>To export a video, run Jiggy on your own computer, with FFmpeg. <a href="https://github.com/danja/jiggy#jiggy-on-your-own-computer" target="_blank" rel="noopener">How to run it</a></p>
 </div>`;
 var STYLE = `
 #visuals { position:fixed; right:12px; bottom:76px; z-index:45; width:min(30rem, calc(100vw - 24px)); background:var(--panel); color:var(--fg); border:1px solid var(--line);
@@ -29287,6 +29296,8 @@ var STYLE = `
 .visuals-bar select, .visuals-bar button { min-height:44px; padding:0 10px; font:inherit; font-size:16px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
 #visuals [hidden] { display:none !important; }
 #visuals.tall #visuals-canvas { width:auto; max-width:100%; height:min(50vh, 28rem); aspect-ratio:auto; margin:0 auto; }
+#visuals-note { flex:1 1 100%; margin:0; font-size:14px; }
+#visuals-note a { color:var(--focus); }
 #visuals-status:not(:empty) { flex:1 1 100%; overflow-wrap:anywhere; }
 #visuals:fullscreen { width:100vw; height:100vh; border:0; border-radius:0; background:#000; }
 #visuals:fullscreen #visuals-canvas, #visuals.tall:fullscreen #visuals-canvas { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; margin:0; }
@@ -29307,6 +29318,69 @@ function createVisualsWindow(document2) {
   return panel;
 }
 
+// web/app/SavePlace.js
+async function holds(folder, name2) {
+  try {
+    await folder.getFileHandle(name2);
+    return true;
+  } catch (error2) {
+    if (error2.name === "NotFoundError") return false;
+    if (error2.name === "TypeMismatchError") return true;
+    throw error2;
+  }
+}
+function folderPlace(folder) {
+  return {
+    where: `in ${folder.name}`,
+    /** `base`, or `base 2` and so on, whichever is free for every one of `endings`. */
+    async free(base, endings) {
+      for (let n2 = 1; ; n2++) {
+        const name2 = n2 === 1 ? base : `${base} ${n2}`;
+        const taken = await Promise.all(endings.map((ending) => holds(folder, name2 + ending)));
+        if (!taken.includes(true)) return name2;
+      }
+    },
+    /** Write `body`, a stream, as it comes, so a long video is never all in memory. */
+    async save(name2, body, _type, signal) {
+      const file = await folder.getFileHandle(name2, { create: true });
+      try {
+        let bytes = 0;
+        const counted = body.pipeThrough(new TransformStream({ transform(chunk, out) {
+          bytes += chunk.byteLength;
+          out.enqueue(chunk);
+        } }));
+        await counted.pipeTo(await file.createWritable(), { signal });
+        return bytes;
+      } catch (error2) {
+        await folder.removeEntry(name2);
+        throw error2;
+      }
+    }
+  };
+}
+function downloadPlace(download) {
+  return {
+    where: "in your downloads",
+    // The browser gives a second file of the same name a number itself.
+    free: async (base) => base,
+    async save(name2, body, type, signal) {
+      const bytes = new Uint8Array(await new Response(body).arrayBuffer());
+      signal.throwIfAborted();
+      download(bytes, name2, type);
+      return bytes.byteLength;
+    }
+  };
+}
+async function choosePlace(window2, { download }) {
+  if (!window2.showDirectoryPicker) return downloadPlace(download);
+  try {
+    return folderPlace(await window2.showDirectoryPicker({ id: "jiggy-export", mode: "readwrite", startIn: "videos" }));
+  } catch (error2) {
+    if (error2.name === "AbortError") return null;
+    throw error2;
+  }
+}
+
 // web/app/Visuals.js
 var SIZES = [[960, 540], [640, 360], [480, 270], [320, 180]];
 var SMALL = 1;
@@ -29314,7 +29388,7 @@ var FRAME_SECONDS = 1 / 30;
 var ALLOWED_MS = 12;
 var anySeed = () => Math.floor(Math.random() * 1e6);
 function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis.fetch(...args) }) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const window2 = document2.defaultView;
   const panel = createVisualsWindow(document2);
   const own = (name2) => panel.querySelector(`#visuals-${name2}`);
@@ -29331,8 +29405,16 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
   let running = false;
   let spent = { frames: 0, ms: 0 };
   let making = null;
+  let canExport = null;
   const look = () => own("look").value;
   const shape = () => own("shape").value;
+  const videoUrl = (rest = "") => new URL(`${VIDEO_PATH.slice(1)}${rest}`, document2.baseURI);
+  function showExport() {
+    own("export").hidden = canExport !== true || making !== null;
+    own("cancel").hidden = making === null;
+    own("shape-choice").hidden = canExport !== true;
+    own("note").hidden = canExport !== false;
+  }
   function begin(after = null) {
     const [width, height] = document2.fullscreenElement === panel ? SIZES[size] : shaped(shape(), SIZES[size]);
     image = drawing.createImageData(width, height);
@@ -29353,9 +29435,9 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
       listener ??= createListener({ sampleRate: ctx2.analyser.context.sampleRate });
       ctx2.analyser.getFloatTimeDomainData(samples);
     }
-    const dt = Math.min(0.1, since);
+    const dt2 = Math.min(0.1, since);
     const began = window2.performance.now();
-    visualiser.frame((listener ??= createListener({ sampleRate: 48e3 })).hear(samples, dt), dt, image.data);
+    visualiser.frame((listener ??= createListener({ sampleRate: 48e3 })).hear(samples, dt2), dt2, image.data);
     if (canvas.width !== image.width) {
       canvas.width = image.width;
       canvas.height = image.height;
@@ -29379,68 +29461,81 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
       return;
     }
     panel.hidden = false;
-    $2("visuals-open").setAttribute("aria-expanded", "true");
+    $3("visuals-open").setAttribute("aria-expanded", "true");
     begin();
     describe();
     running = true;
     last = null;
     window2.requestAnimationFrame(frame);
     own("look").focus();
-    const answer3 = await fetch2(new URL("_jiggy/desktop", document2.baseURI)).then((r) => r.ok ? r.json() : null).catch(() => null);
-    own("video").hidden = own("shape-choice").hidden = answer3?.makesVideo !== true;
+    const answer3 = await fetch2(videoUrl()).then((r) => r.ok ? r.json() : null).catch(() => null);
+    canExport = answer3?.makesVideo === true;
+    showExport();
   }
   function close() {
     if (document2.fullscreenElement === panel) document2.exitFullscreen();
     running = false;
     panel.hidden = true;
-    $2("visuals-open").setAttribute("aria-expanded", "false");
-    $2("visuals-open").focus();
+    $3("visuals-open").setAttribute("aria-expanded", "false");
+    $3("visuals-open").focus();
   }
   async function fill() {
     if (document2.fullscreenElement === panel) await document2.exitFullscreen();
     else await panel.requestFullscreen();
   }
-  async function makeVideo() {
+  function fileName2({ look: look2, shape: shape2 }) {
+    const title = (ctx2.dispatcher.project.label ?? "").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[-.]+|[-.]+$/g, "");
+    return `${title || "jiggy"}-${look2}${shape2 === "wide" ? "" : `-${shape2}`}`;
+  }
+  async function exportFiles() {
     if (making) return null;
     making = new AbortController();
     const { signal } = making;
     const chosen = { look: look(), seed, shape: shape() };
-    own("video").hidden = true;
-    own("cancel").hidden = false;
-    own("cancel").focus();
+    const saved = [];
+    let place = null;
+    const megabytes = (bytes) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`;
+    const soFar = () => saved.length > 0 ? ` ${saved[0]} is ${place.where}.` : "";
     try {
+      place = await choosePlace(window2, { download });
+      if (!place) return null;
+      showExport();
+      own("cancel").focus();
       status.textContent = "Rendering the mix\u2026";
       const { buffer, errors } = await ctx2.bounce.render({ announce: false, includeLoop: false, signal });
       if (errors.length > 0) throw new Error(errors.join(". "));
-      const seconds = buffer.length / buffer.sampleRate;
-      const channels = Array.from({ length: buffer.numberOfChannels }, (_, c3) => buffer.getChannelData(c3));
-      const url = new URL(VIDEO_PATH.slice(1), document2.baseURI);
+      const channels = Array.from({ length: buffer.numberOfChannels }, (_2, c3) => buffer.getChannelData(c3));
+      const wav = new Blob([encodeWav(channels, buffer.sampleRate)], { type: "audio/wav" });
+      const name2 = await place.free(fileName2(chosen), [".wav", ".mp4"]);
+      status.textContent = "Saving the WAV\u2026";
+      await place.save(`${name2}.wav`, wav.stream(), wav.type, signal);
+      saved.push(`${name2}.wav`);
+      const url = videoUrl();
       url.search = new URLSearchParams(chosen);
-      const response = await fetch2(url, { method: "POST", body: new Blob([encodeWav(channels, buffer.sampleRate)], { type: "audio/wav" }), signal });
+      const response = await fetch2(url, { method: "POST", body: wav, signal });
       if (!response.ok) throw new Error(await response.text());
-      const id = await follow(response, seconds);
-      const file = await fetch2(new URL(`${VIDEO_PATH.slice(1)}/${id}`, document2.baseURI), { signal });
+      const id = await follow(response, buffer.length / buffer.sampleRate);
+      const file = await fetch2(videoUrl(`/${id}`), { signal });
       if (!file.ok) throw new Error(await file.text());
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const name2 = `${(ctx2.dispatcher.project.label ?? "jiggy").replace(/[^\w.-]+/g, "-")}-${chosen.look}${chosen.shape === "wide" ? "" : `-${chosen.shape}`}.mp4`;
-      download(bytes, name2, "video/mp4");
-      status.textContent = `Made ${name2}, ${(bytes.byteLength / 1048576).toFixed(0)} MB.`;
+      status.textContent = "Saving the video\u2026";
+      const size2 = await place.save(`${name2}.mp4`, file.body, "video/mp4", signal);
+      saved.push(`${name2}.mp4`);
+      status.textContent = `Saved ${name2}.mp4 (${megabytes(size2)}) and ${name2}.wav (${megabytes(wav.size)}) ${place.where}.`;
       log2(status.textContent, "ok");
-      return name2;
+      return saved;
     } catch (error2) {
       if (signal.aborted) {
-        status.textContent = "Video cancelled.";
+        status.textContent = `Export cancelled.${soFar()}`;
         return null;
       }
-      status.textContent = `The video was not made. ${error2.message}`;
+      status.textContent = `The video was not made. ${error2.message.replace(/\.?$/, ".")}${soFar()}`;
       log2(status.textContent, "error");
       return null;
     } finally {
       const held = document2.activeElement === own("cancel");
       making = null;
-      own("cancel").hidden = true;
-      own("video").hidden = false;
-      if (held) own("video").focus();
+      showExport();
+      if (held) own("export").focus();
     }
   }
   async function follow(response, seconds) {
@@ -29449,7 +29544,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     let said = null;
     for (; ; ) {
       const { value: value2, done } = await reader.read();
-      if (done) throw new Error("The launcher stopped before the video was finished");
+      if (done) throw new Error("Jiggy stopped before the video was finished");
       text += value2;
       const lines = text.split("\n");
       text = lines.pop();
@@ -29486,7 +29581,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
       visualiser.choose(look());
       describe();
     });
-    $2("visuals-open").addEventListener("click", () => panel.hidden ? open() : close());
+    $3("visuals-open").addEventListener("click", () => panel.hidden ? open() : close());
     own("close").addEventListener("click", close);
     own("new").addEventListener("click", () => {
       seed = anySeed();
@@ -29495,7 +29590,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     const filled = () => fill().catch((error2) => log2(`full screen: ${error2.message}`, "error"));
     own("full").addEventListener("click", filled);
     canvas.addEventListener("dblclick", filled);
-    own("video").addEventListener("click", makeVideo);
+    own("export").addEventListener("click", exportFiles);
     own("cancel").addEventListener("click", () => making?.abort());
     panel.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && document2.fullscreenElement !== panel) {
@@ -29517,7 +29612,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     };
     for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) panel.addEventListener(type, stir);
   }
-  return { mount, open, close, makeVideo };
+  return { mount, open, close, exportFiles };
 }
 
 // src/model/MidiFile.js
@@ -29532,7 +29627,7 @@ function vlq(value2) {
 var u32 = (n2) => [n2 >>> 24 & 255, n2 >>> 16 & 255, n2 >>> 8 & 255, n2 & 255];
 var u16 = (n2) => [n2 >>> 8 & 255, n2 & 255];
 function tickMap(transport2) {
-  const regions = [{ atBeat: 0, beatsPerBar: transport2.beatsPerBar, beatUnit: transport2.beatUnit }, ...transport2.signaturePoints ?? []].sort((a2, b) => a2.atBeat - b.atBeat);
+  const regions = [{ atBeat: 0, beatsPerBar: transport2.beatsPerBar, beatUnit: transport2.beatUnit }, ...transport2.signaturePoints ?? []].sort((a2, b2) => a2.atBeat - b2.atBeat);
   let base = 0;
   for (let i2 = 0; i2 < regions.length; i2++) {
     regions[i2].baseTicks = base;
@@ -29549,7 +29644,7 @@ function tickMap(transport2) {
   };
 }
 function track(events) {
-  const sorted = [...events].sort((a2, b) => a2[0] - b[0] || a2[1] - b[1]);
+  const sorted = [...events].sort((a2, b2) => a2[0] - b2[0] || a2[1] - b2[1]);
   const body = [];
   let last = 0;
   for (const [tick, , bytes] of sorted) {
@@ -29576,7 +29671,7 @@ function writeMidiFile(project, { trackIds = null } = {}) {
     if (!Number.isInteger(dd)) throw new Error(`a beat unit of ${region.beatUnit} cannot be written to a MIDI file; use a power of two`);
     conductor.push([map.tick(region.atBeat), 1, meta(88, [region.beatsPerBar, dd, 24, 8])]);
   }
-  for (const point of [...transport2.tempoPoints].sort((a2, b) => a2.atBeat - b.atBeat)) {
+  for (const point of [...transport2.tempoPoints].sort((a2, b2) => a2.atBeat - b2.atBeat)) {
     const quartersPerMinute = point.bpm * 4 / map.regionAt(point.atBeat).beatUnit;
     const micros = Math.round(6e7 / quartersPerMinute);
     if (micros > 16777215) throw new Error(`a tempo of ${point.bpm} is too slow for a MIDI file`);
@@ -29602,8 +29697,8 @@ function writeMidiFile(project, { trackIds = null } = {}) {
       }
       for (const e of played.controllers) {
         if (!(e.atBeat < clip.lengthBeats)) continue;
-        const at = map.tick(clip.startBeat + e.atBeat);
-        events.push([at, 0.5, e.controller === "pitchBend" ? [224 | channel, e.value + 8192 & 127, e.value + 8192 >> 7] : [176 | channel, e.controller, e.value]]);
+        const at2 = map.tick(clip.startBeat + e.atBeat);
+        events.push([at2, 0.5, e.controller === "pitchBend" ? [224 | channel, e.value + 8192 & 127, e.value + 8192 >> 7] : [176 | channel, e.controller, e.value]]);
         controllers++;
       }
     }
@@ -29651,16 +29746,16 @@ var Reader = class {
   }
   u16(what) {
     this.need(2, what);
-    const v = this.bytes[this.at] << 8 | this.bytes[this.at + 1];
+    const v2 = this.bytes[this.at] << 8 | this.bytes[this.at + 1];
     this.at += 2;
-    return v;
+    return v2;
   }
   u32(what) {
     this.need(4, what);
-    const b = this.bytes;
-    const v = (b[this.at] << 24 | b[this.at + 1] << 16 | b[this.at + 2] << 8 | b[this.at + 3]) >>> 0;
+    const b2 = this.bytes;
+    const v2 = (b2[this.at] << 24 | b2[this.at + 1] << 16 | b2[this.at + 2] << 8 | b2[this.at + 3]) >>> 0;
     this.at += 4;
-    return v;
+    return v2;
   }
   text(n2, what) {
     this.need(n2, what);
@@ -29677,9 +29772,9 @@ var Reader = class {
   vlq(what) {
     let value2 = 0;
     for (let i2 = 0; i2 < 4; i2++) {
-      const b = this.u8(what);
-      value2 = value2 * 128 + (b & 127);
-      if (!(b & 128)) return value2;
+      const b2 = this.u8(what);
+      value2 = value2 * 128 + (b2 & 127);
+      if (!(b2 & 128)) return value2;
     }
     throw new Error(`a delta time in ${what} is longer than four bytes`);
   }
@@ -29722,21 +29817,21 @@ function readTrack(bytes, what) {
       const channel = status & 15;
       const one3 = kind === 192 || kind === 208;
       const a2 = first4 ?? r.u8(what);
-      const b = one3 ? 0 : r.u8(what);
-      if (kind === 144 && b > 0) {
+      const b2 = one3 ? 0 : r.u8(what);
+      if (kind === 144 && b2 > 0) {
         const key = `${channel}:${a2}`;
         if (!open.has(key)) open.set(key, []);
-        open.get(key).push({ tick, velocity: b });
-      } else if (kind === 128 || kind === 144 && b === 0) close(channel, a2);
-      else if (kind === 176) controllers.push({ tick, channel, controller: a2, value: b });
-      else if (kind === 224) controllers.push({ tick, channel, controller: "pitchBend", value: (b << 7 | a2) - 8192 });
+        open.get(key).push({ tick, velocity: b2 });
+      } else if (kind === 128 || kind === 144 && b2 === 0) close(channel, a2);
+      else if (kind === 176) controllers.push({ tick, channel, controller: a2, value: b2 });
+      else if (kind === 224) controllers.push({ tick, channel, controller: "pitchBend", value: (b2 << 7 | a2) - 8192 });
     }
   }
   for (const [key, list] of open) {
     const [channel, pitch] = key.split(":").map(Number);
     for (const started of list) notes.push({ tick: started.tick, ticks: Math.max(1, tick - started.tick), pitch, velocity: started.velocity, channel });
   }
-  notes.sort((x, y) => x.tick - y.tick || x.pitch - y.pitch);
+  notes.sort((x2, y2) => x2.tick - y2.tick || x2.pitch - y2.pitch);
   return { name: name2, notes, controllers, tempos, signatures, endTick: tick };
 }
 function readMidiFile(bytes) {
@@ -29759,11 +29854,11 @@ function readMidiFile(bytes) {
     if (tag === "MTrk") parsed.push(readTrack(body, `track ${i2 + 1}`));
   }
   if (parsed.length === 0) throw new Error("this MIDI file has no tracks");
-  const tempos = parsed.flatMap((t) => t.tempos).sort((a2, b) => a2.tick - b.tick);
-  const signatures = parsed.flatMap((t) => t.signatures).sort((a2, b) => a2.tick - b.tick);
+  const tempos = parsed.flatMap((t) => t.tempos).sort((a2, b2) => a2.tick - b2.tick);
+  const signatures = parsed.flatMap((t) => t.signatures).sort((a2, b2) => a2.tick - b2.tick);
   let tracks = parsed;
   if (format === 0) {
-    const used = [...new Set(parsed.flatMap((t) => [...t.notes, ...t.controllers].map((n2) => n2.channel)))].sort((a2, b) => a2 - b);
+    const used = [...new Set(parsed.flatMap((t) => [...t.notes, ...t.controllers].map((n2) => n2.channel)))].sort((a2, b2) => a2 - b2);
     tracks = used.map((channel) => ({ name: `Channel ${channel + 1}`, notes: parsed.flatMap((t) => t.notes).filter((n2) => n2.channel === channel), controllers: parsed.flatMap((t) => t.controllers).filter((n2) => n2.channel === channel) }));
   }
   return {
@@ -29816,7 +29911,7 @@ function describeMidiImport(project, midi2, { applyTiming = null } = {}) {
       const unit = map.regionAt(t.tick).beatUnit;
       byBeat.set(map.beat(t.tick), { atBeat: map.beat(t.tick), bpm: round(6e7 / t.microsPerQuarter * unit / 4, 3) });
     }
-    transport2.tempoPoints = [...byBeat.values()].sort((a2, b) => a2.atBeat - b.atBeat);
+    transport2.tempoPoints = [...byBeat.values()].sort((a2, b2) => a2.atBeat - b2.atBeat);
     changes.push(transport2);
   } else {
     const unit = project.transport.beatUnit;
@@ -29877,23 +29972,23 @@ function readTake(messages, { endBeat }) {
     if (started) notes.push({ startBeat: started.beat, lengthBeats: Math.max(MIN_NOTE_BEATS, beat - started.beat), pitch, velocity: started.velocity });
   };
   for (const { beat, bytes } of messages) {
-    const [status, a2, b] = bytes;
+    const [status, a2, b2] = bytes;
     const kind = status & 240;
-    if (kind === 144 && b > 0) {
+    if (kind === 144 && b2 > 0) {
       if (!open.has(a2)) open.set(a2, []);
-      open.get(a2).push({ beat, velocity: Math.min(127, b) });
-    } else if (kind === 128 || kind === 144 && b === 0) stop(a2, beat);
-    else if (kind === 176 && a2 < 120) events.set(`${a2}@${Math.round(beat * GRID)}`, { atBeat: Math.round(beat * GRID) / GRID, controller: a2, value: b });
-    else if (kind === 224) events.set(`bend@${Math.round(beat * GRID)}`, { atBeat: Math.round(beat * GRID) / GRID, controller: "pitchBend", value: (b << 7 | a2) - 8192 });
+      open.get(a2).push({ beat, velocity: Math.min(127, b2) });
+    } else if (kind === 128 || kind === 144 && b2 === 0) stop(a2, beat);
+    else if (kind === 176 && a2 < 120) events.set(`${a2}@${Math.round(beat * GRID)}`, { atBeat: Math.round(beat * GRID) / GRID, controller: a2, value: b2 });
+    else if (kind === 224) events.set(`bend@${Math.round(beat * GRID)}`, { atBeat: Math.round(beat * GRID) / GRID, controller: "pitchBend", value: (b2 << 7 | a2) - 8192 });
   }
   for (const pitch of open.keys()) while (open.get(pitch).length > 0) stop(pitch, endBeat);
   const last = /* @__PURE__ */ new Map();
-  const controllers = [...events.values()].sort((x, y) => x.atBeat - y.atBeat).filter((e) => {
+  const controllers = [...events.values()].sort((x2, y2) => x2.atBeat - y2.atBeat).filter((e) => {
     if (last.get(e.controller) === e.value) return false;
     last.set(e.controller, e.value);
     return true;
   });
-  notes.sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch);
+  notes.sort((x2, y2) => x2.startBeat - y2.startBeat || x2.pitch - y2.pitch);
   return { notes, controllers };
 }
 function foldIntoLoop({ notes, controllers }, loop) {
@@ -29904,8 +29999,8 @@ function foldIntoLoop({ notes, controllers }, loop) {
     notes: notes.map((n2) => {
       const startBeat = fold(n2.startBeat);
       return { ...n2, startBeat, lengthBeats: Math.max(MIN_NOTE_BEATS, Math.min(n2.lengthBeats, loop.end - startBeat)) };
-    }).sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch),
-    controllers: controllers.map((e) => ({ ...e, atBeat: fold(e.atBeat) })).sort((x, y) => x.atBeat - y.atBeat)
+    }).sort((x2, y2) => x2.startBeat - y2.startBeat || x2.pitch - y2.pitch),
+    controllers: controllers.map((e) => ({ ...e, atBeat: fold(e.atBeat) })).sort((x2, y2) => x2.atBeat - y2.atBeat)
   };
 }
 function describeMidiTake(project, captured, { startBeat, endBeat, loop = null, overdub = false }) {
@@ -29926,7 +30021,7 @@ function describeMidiTake(project, captured, { startBeat, endBeat, loop = null, 
       notes: heard.notes.map((n2) => ({ ...n2, startBeat: Math.max(0, n2.startBeat - from) })),
       controllers: heard.controllers.map((e) => ({ ...e, atBeat: Math.max(0, e.atBeat - from) }))
     };
-    const into = overdub ? project.clips.filter((c3) => c3.track === track2 && c3.kind === "midi" && !c3.locked && c3.startBeat < from + lengthBeats && c3.startBeat + c3.lengthBeats > from).sort((a2, b) => a2.startBeat - b.startBeat)[0] : void 0;
+    const into = overdub ? project.clips.filter((c3) => c3.track === track2 && c3.kind === "midi" && !c3.locked && c3.startBeat < from + lengthBeats && c3.startBeat + c3.lengthBeats > from).sort((a2, b2) => a2.startBeat - b2.startBeat)[0] : void 0;
     if (into) {
       changes.push(...mergeInto(into, take2, { from, lengthBeats }));
       merged++;
@@ -29946,8 +30041,8 @@ function mergeInto(clip, take2, { from, lengthBeats }) {
   const own = playedContent(clip);
   const shiftOwn = clip.startBeat - start;
   const shiftTake = from - start;
-  const notes = [...own.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftOwn })), ...take2.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftTake }))].sort((x, y) => x.startBeat - y.startBeat || x.pitch - y.pitch);
-  const controllers = [...own.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftOwn })), ...take2.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftTake }))].sort((x, y) => x.atBeat - y.atBeat);
+  const notes = [...own.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftOwn })), ...take2.notes.map((n2) => ({ ...n2, startBeat: n2.startBeat + shiftTake }))].sort((x2, y2) => x2.startBeat - y2.startBeat || x2.pitch - y2.pitch);
+  const controllers = [...own.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftOwn })), ...take2.controllers.map((e) => ({ ...e, atBeat: e.atBeat + shiftTake }))].sort((x2, y2) => x2.atBeat - y2.atBeat);
   return [
     { op: "setClip", id: clip.id, startBeat: start, lengthBeats: end - start, ...clip.loopBeats ? { loopBeats: null } : {} },
     { op: "setClipNotes", id: clip.id, notes },
@@ -30010,11 +30105,13 @@ var ICONS = Object.freeze({
   semitoneDown: "M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6z",
   octaveUp: "M7.41 18.41L12 13.83l4.59 4.58L18 17l-6-6-6 6zm0-6L12 7.83l4.59 4.58L18 11l-6-6-6 6z",
   octaveDown: "M7.41 5.59L12 10.17l4.59-4.58L18 7l-6 6-6-6zm0 6L12 16.17l4.59-4.58L18 13l-6 6-6-6z",
+  send: "M4 12l1.41 1.41L11 7.83V20h2V7.83l5.58 5.59L20 12l-8-8-8 8z",
+  endReply: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zM9 9h6v6H9z",
   delete: "M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
 });
 function iconElement(document2, name2) {
-  const d = ICONS[name2];
-  if (!d) throw new Error(`no such icon: ${name2}`);
+  const d2 = ICONS[name2];
+  if (!d2) throw new Error(`no such icon: ${name2}`);
   const svg = document2.createElementNS(SVG_NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", "22");
@@ -30024,7 +30121,7 @@ function iconElement(document2, name2) {
   svg.setAttribute("focusable", "false");
   svg.setAttribute("class", "icon");
   const path = document2.createElementNS(SVG_NS, "path");
-  path.setAttribute("d", d);
+  path.setAttribute("d", d2);
   svg.append(path);
   return svg;
 }
@@ -30051,7 +30148,7 @@ function applyIcons(root) {
 
 // web/app/MidiRecord.js
 function createMidiRecord(ctx2) {
-  const { $: $2, log: log2 } = ctx2;
+  const { $: $3, log: log2 } = ctx2;
   let take2 = null;
   let overdub = false;
   const unwrapped = (loop) => {
@@ -30060,10 +30157,10 @@ function createMidiRecord(ctx2) {
   };
   function toggleOverdub() {
     overdub = !overdub;
-    $2("record-overdub").setAttribute("aria-pressed", String(overdub));
+    $3("record-overdub").setAttribute("aria-pressed", String(overdub));
   }
   const show = (active) => {
-    const button = $2("record-midi");
+    const button = $3("record-midi");
     button.setAttribute("aria-pressed", String(active));
     setIcon(ctx2.document, button, active ? "stop" : "record", active ? "Stop MIDI take" : "Rec MIDI", { keepTitle: true });
   };
@@ -30133,9 +30230,9 @@ function createTapper({ now, maxGapMs = 2e3, taps = 5, min = 20, max = 300 } = {
   return {
     /** Tap now. Returns the tempo in beats a minute to one decimal place, or null until there are two taps close enough. */
     tap() {
-      const at = now();
-      if (times.length > 0 && at - times.at(-1) > maxGapMs) times = [];
-      times.push(at);
+      const at2 = now();
+      if (times.length > 0 && at2 - times.at(-1) > maxGapMs) times = [];
+      times.push(at2);
       times = times.slice(-taps);
       if (times.length < 2) return null;
       const gap = (times.at(-1) - times[0]) / (times.length - 1);
@@ -30229,7 +30326,7 @@ function createHandoff({ indexedDB = globalThis.indexedDB, now = () => Date.now(
 
 // web/app/Carry.js
 function createCarry(ctx2, { self: self2, offerText }) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   let handoff = null;
   async function store() {
     if (handoff) return handoff;
@@ -30243,8 +30340,8 @@ function createCarry(ctx2, { self: self2, offerText }) {
   async function leave(href) {
     if (ctx2.dispatcher && ctx2.dispatcher.project.nodes.length > 0) log2("Taking your piece with you...");
     try {
-      const d = ctx2.dispatcher;
-      if (d && d.project.nodes.length > 0) {
+      const d2 = ctx2.dispatcher;
+      if (d2 && d2.project.nodes.length > 0) {
         const packed = await ctx2.sessions.pack();
         await (await store()).put({ from: self2, kind: packed.kind, bytes: packed.bytes });
       }
@@ -30268,10 +30365,10 @@ function createCarry(ctx2, { self: self2, offerText }) {
       return;
     }
     if (!waiting || waiting.from === self2) return;
-    $2("carry-text").textContent = offerText;
-    $2("carry").hidden = false;
-    $2("carry-open").onclick = async () => {
-      $2("carry").hidden = true;
+    $3("carry-text").textContent = offerText;
+    $3("carry").hidden = false;
+    $3("carry-open").onclick = async () => {
+      $3("carry").hidden = true;
       try {
         const piece = await (await store()).take();
         if (!piece) {
@@ -30283,8 +30380,8 @@ function createCarry(ctx2, { self: self2, offerText }) {
         log2(error2.message, "error");
       }
     };
-    $2("carry-dismiss").onclick = async () => {
-      $2("carry").hidden = true;
+    $3("carry-dismiss").onclick = async () => {
+      $3("carry").hidden = true;
       try {
         await (await store()).clear();
       } catch {
@@ -30354,7 +30451,7 @@ function createRecovery({ indexedDB = globalThis.indexedDB, now = () => Date.now
 
 // web/app/Recovery.js
 function createRecoveryCopy(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   let store = null;
   let seconds = null;
   let lastRevision = null;
@@ -30372,19 +30469,19 @@ function createRecoveryCopy(ctx2) {
   }
   const when = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   function say2(text) {
-    const line = $2("recovery-status");
+    const line = $3("recovery-status");
     if (line) line.textContent = text;
   }
   async function snapshot() {
-    const d = ctx2.dispatcher;
-    if (busy || offering || document2.documentElement?.dataset?.opening || !d || d.project.revision === lastRevision) return;
-    const { nodes, tracks } = d.project;
+    const d2 = ctx2.dispatcher;
+    if (busy || offering || document2.documentElement?.dataset?.opening || !d2 || d2.project.revision === lastRevision) return;
+    const { nodes, tracks } = d2.project;
     if (!nodes.length && !tracks.length) return;
     busy = true;
     try {
       const packed = await ctx2.sessions.pack({ recorded: false });
-      await (await ready()).put({ kind: packed.kind, bytes: packed.bytes, nodes: packed.nodes, title: d.project.info?.title ?? null });
-      lastRevision = d.project.revision;
+      await (await ready()).put({ kind: packed.kind, bytes: packed.bytes, nodes: packed.nodes, title: d2.project.info?.title ?? null });
+      lastRevision = d2.project.revision;
       say2(`A recovery copy was kept at ${when(Date.now())}. It is not your saved file.`);
     } catch (error2) {
       say2(`A recovery copy could not be kept: ${error2.message}`);
@@ -30430,10 +30527,10 @@ function createRecoveryCopy(ctx2) {
       if (!kept) return;
       offering = true;
       const name2 = kept.title ? `"${kept.title}", ` : "";
-      $2("recover-text").textContent = `Unsaved work from ${when(kept.savedAt)}: ${name2}${kept.nodes} plugin${kept.nodes === 1 ? "" : "s"}. This is a recovery copy kept in this browser, not your saved file.`;
-      $2("recover").hidden = false;
-      $2("recover-open").onclick = async () => {
-        $2("recover").hidden = true;
+      $3("recover-text").textContent = `Unsaved work from ${when(kept.savedAt)}: ${name2}${kept.nodes} plugin${kept.nodes === 1 ? "" : "s"}. This is a recovery copy kept in this browser, not your saved file.`;
+      $3("recover").hidden = false;
+      $3("recover-open").onclick = async () => {
+        $3("recover").hidden = true;
         offering = false;
         try {
           await ctx2.sessions.openBytes(kept.bytes);
@@ -30441,8 +30538,8 @@ function createRecoveryCopy(ctx2) {
           log2(error2.message, "error");
         }
       };
-      $2("recover-dismiss").onclick = async () => {
-        $2("recover").hidden = true;
+      $3("recover-dismiss").onclick = async () => {
+        $3("recover").hidden = true;
         offering = false;
         try {
           await (await ready()).clear();
@@ -30627,7 +30724,7 @@ var namespaces_default = prepareNamespaces();
 
 // node_modules/@vocabulary/sh/index.js
 var sh_default = ({ factory: factory3 }) => {
-  const f = factory3;
+  const f2 = factory3;
   const ns1 = "http://www.w3.org/ns/shacl#";
   const ns2 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
   const ns3 = "http://www.w3.org/2002/07/owl#";
@@ -30637,1496 +30734,1496 @@ var sh_default = ({ factory: factory3 }) => {
   const ns7 = "http://datashapes.org/dash#";
   const blankNodes = [];
   for (let i2 = 0; i2 < 76; i2++) {
-    blankNodes.push(f.blankNode());
+    blankNodes.push(f2.blankNode());
   }
   return [
-    f.quad(f.namedNode(ns1), f.namedNode(`${ns2}type`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(ns1), f.namedNode(`${ns4}comment`), f.literal("This vocabulary defines terms used in SHACL, the W3C Shapes Constraint Language.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(ns1), f.namedNode(`${ns4}label`), f.literal("W3C Shapes Constraint Language (SHACL) Vocabulary", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(ns1), f.namedNode(`${ns1}declare`), blankNodes[0], f.namedNode(ns1)),
-    f.quad(f.namedNode(ns1), f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(ns5), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AbstractResult`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AbstractResult`), f.namedNode(`${ns4}comment`), f.literal("The base class of validation results, typically not instantiated directly.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AbstractResult`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AbstractResult`), f.namedNode(`${ns4}label`), f.literal("Abstract result", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AbstractResult`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent-and`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent-and`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent-and`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}and`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to test whether a value node conforms to all members of a provided list of shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("And constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}AndConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}AndConstraintComponent-and`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNode`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNode`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all blank nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNode`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNode`), f.namedNode(`${ns4}label`), f.literal("Blank node", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all blank nodes or IRIs.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(`${ns4}label`), f.literal("Blank node or IRI", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrLiteral`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrLiteral`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all blank nodes or literals.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrLiteral`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}BlankNodeOrLiteral`), f.namedNode(`${ns4}label`), f.literal("Blank node or literal", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent-class`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent-class`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent-class`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent-class`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that each value node is an instance of a given type.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Class constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClassConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}ClassConstraintComponent-class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-closed`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-closed`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-closed`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-closed`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}closed`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f.namedNode(`${ns1}optional`), f.literal("true", f.namedNode(`${ns6}boolean`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}ignoredProperties`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to indicate that focus nodes must only have values for those properties that have been explicitly enumerated via sh:property/sh:path.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Closed constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}ClosedConstraintComponent-closed`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ClosedConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("The class of constraint components.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Parameterizable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns4}comment`), f.literal("A count expression is a blank node with exactly one value for the property sh:count which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns4}label`), f.literal("Count Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns1}property`), blankNodes[1], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}CountExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}count`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}datatype`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the datatype of all value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Datatype constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DatatypeConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}disjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that the set of value nodes is disjoint with the the set of nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Disjoint constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DisjointConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns4}comment`), f.literal("A distinct expression is a blank node with exactly one value for the property sh:distinct which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns4}label`), f.literal("Distinct Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns1}property`), blankNodes[2], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}DistinctExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}distinct`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent-equals`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent-equals`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent-equals`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent-equals`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}equals`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that the set of value nodes is equal to the set of nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Equals constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}EqualsConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}EqualsConstraintComponent-equals`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns4}comment`), f.literal("An exists expression is a blank node with exactly one value for sh:exists (which is a well-formed shape)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns4}label`), f.literal("Exists Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns1}property`), blankNodes[3], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExistsExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}exists`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}expression`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that a given node expression produces true for all value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Expression constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ExpressionConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns4}comment`), f.literal("A filter shape expression is a blank node with exactly one value for sh:filterShape (which is a well-formed shape) and at most one value for sh:nodes (which is a well-formed node expression)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns4}label`), f.literal("Filter Shape Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns1}property`), blankNodes[4], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns1}property`), blankNodes[5], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}filterShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Function`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Function`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL functions.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Function`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Function`), f.namedNode(`${ns4}label`), f.literal("Function", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Function`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Parameterizable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FunctionExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FunctionExpression`), f.namedNode(`${ns4}comment`), f.literal("A function expression is a blank node that does not fulfill any of the syntax rules of the other node expression types and which is the subject of exactly one triple T where the object is a well-formed SHACL list, and each member of that list is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FunctionExpression`), f.namedNode(`${ns4}label`), f.literal("Function Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}FunctionExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns4}comment`), f.literal("A group concat expression is a blank node with exactly one value for the property sh:groupConcat which is a well-formed node expression. A group concat expression can have a single value for the property sh:separator which is literal with datatype xsd:string."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns4}label`), f.literal("Group Concat Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns1}property`), blankNodes[6], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns1}property`), blankNodes[7], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}groupConcat`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}hasValue`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that one of the value nodes is a given RDF node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Has-value constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}HasValueConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRI`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRI`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all IRIs.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRI`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRI`), f.namedNode(`${ns4}label`), f.literal("IRI", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all IRIs or literals.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(`${ns4}label`), f.literal("IRI or literal", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns4}comment`), f.literal("An if expression is a blank node with exactly one value for sh:if (which is a well-formed node expression), at most one value for sh:then (which is a well-formed node expression) and at most one value for sh:else (which is a well-formed node expression)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns4}label`), f.literal("If Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}property`), blankNodes[8], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}property`), blankNodes[9], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}property`), blankNodes[10], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}else`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}if`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IfExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}then`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent-in`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent-in`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent-in`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent-in`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}in`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to exclusively enumerate the permitted value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("In constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}InConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}InConstraintComponent-in`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Info`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Severity`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Info`), f.namedNode(`${ns4}comment`), f.literal("The severity for an informational validation result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Info`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Info`), f.namedNode(`${ns4}label`), f.literal("Info", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns4}comment`), f.literal("An intersection expression is a blank node with exactly one value for the property sh:intersection which is a well-formed SHACL list with at least two members (which are well-formed node expressions)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns4}label`), f.literal("Intersection Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns1}property`), blankNodes[11], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}intersection`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint-js`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint-js`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint-js`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}js`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint`), f.namedNode(`${ns4}comment`), f.literal("The class of constraints backed by a JavaScript function.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint`), f.namedNode(`${ns4}label`), f.literal("JavaScript-based constraint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraint`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component with the parameter sh:js linking to a sh:JSConstraint containing a sh:script.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("JavaScript constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}JSConstraint-js`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSExecutable`), f.namedNode(`${ns4}comment`), f.literal("Abstract base class of resources that declare an executable JavaScript.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSExecutable`), f.namedNode(`${ns4}label`), f.literal("JavaScript executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL functions that execute a JavaScript function when called.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns4}label`), f.literal("JavaScript function", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Function`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSFunction`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSLibrary`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSLibrary`), f.namedNode(`${ns4}comment`), f.literal("Represents a JavaScript library, typically identified by one or more URLs of files to include.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSLibrary`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSLibrary`), f.namedNode(`${ns4}label`), f.literal("JavaScript library", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSLibrary`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL rules expressed using JavaScript.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns4}label`), f.literal("JavaScript rule", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSRule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Rule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns4}comment`), f.literal("The class of targets that are based on JavaScript functions.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns4}label`), f.literal("JavaScript target", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTarget`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Target`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns4}comment`), f.literal("The (meta) class for parameterizable targets that are based on JavaScript functions.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns4}label`), f.literal("JavaScript target type", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSTargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}TargetType`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns4}comment`), f.literal("A SHACL validator based on JavaScript. This can be used to declare SHACL constraint components that perform JavaScript-based validation when used.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns4}label`), f.literal("JavaScript validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}JSValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}languageIn`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to enumerate language tags that all value nodes must have.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Language-in constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LanguageInConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}lessThan`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that each value node is smaller than all the nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Less-than constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that every value node is smaller than all the nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("less-than-or-equals constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns4}comment`), f.literal("A limit expression is a blank node with exactly one value for the property sh:limit which is a literal with datatype xsd:integer and with exactly one value for the property sh:nodes which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns4}label`), f.literal("Limit Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns1}property`), blankNodes[12], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns1}property`), blankNodes[13], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}LimitExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}limit`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Literal`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Literal`), f.namedNode(`${ns4}comment`), f.literal("The node kind of all literals.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Literal`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Literal`), f.namedNode(`${ns4}label`), f.literal("Literal", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}maxCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the maximum number of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Max-count constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}Literal`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}maxExclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the range of value nodes with a maximum exclusive value.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Max-exclusive constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns4}comment`), f.literal("A max expression is a blank node with exactly one value for the property sh:max which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns4}label`), f.literal("Max Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns1}property`), blankNodes[14], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}max`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}Literal`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}maxInclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the range of value nodes with a maximum inclusive value.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Max-inclusive constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}maxLength`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the maximum string length of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Max-length constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MaxLengthConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}minCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the minimum number of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Min-count constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}Literal`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}minExclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the range of value nodes with a minimum exclusive value.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Min-exclusive constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExclusiveConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns4}comment`), f.literal("A min expression is a blank node with exactly one value for the property sh:min which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns4}label`), f.literal("Min Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns1}property`), blankNodes[15], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}min`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}Literal`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}minInclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the range of value nodes with a minimum inclusive value.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Min-inclusive constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinInclusiveConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}minLength`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the minimum string length of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Min-length constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinLengthConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns4}comment`), f.literal("A minus expression is a blank node with exactly one value for the property sh:minus which is a well-formed node expression and exactly one value for the property sh:nodes which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns4}label`), f.literal("Minus Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns1}property`), blankNodes[16], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns1}property`), blankNodes[17], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}MinusExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}minus`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent-node`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent-node`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent-node`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}node`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that all value nodes conform to the given node shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Node constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}NodeConstraintComponent-node`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeExpression`), f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns1}expression`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeExpression`), f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns1}values`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeExpression`), f.namedNode(`${ns1}xone`), blankNodes[18], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKind`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKind`), f.namedNode(`${ns4}comment`), f.literal("The class of all node kinds, including sh:BlankNode, sh:IRI, sh:Literal or the combinations of these: sh:BlankNodeOrIRI, sh:BlankNodeOrLiteral, sh:IRIOrLiteral.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKind`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKind`), f.namedNode(`${ns4}label`), f.literal("Node kind", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKind`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(`${ns1}in`), blankNodes[19], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the RDF node kind of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Node-kind constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeKindConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeShape`), f.namedNode(`${ns4}comment`), f.literal("A node shape is a shape that specifies constraint that need to be met with respect to focus nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeShape`), f.namedNode(`${ns4}label`), f.literal("Node shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NodeShape`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent-not`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent-not`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent-not`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}not`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that value nodes do not conform to a given shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Not constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}NotConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}NotConstraintComponent-not`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns4}comment`), f.literal("An offset expression is a blank node with exactly one value for the property sh:offset which is a literal with datatype xsd:integer and with exactly one value for the property sh:nodes which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns4}label`), f.literal("Offset Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns1}property`), blankNodes[20], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns1}property`), blankNodes[21], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OffsetExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}offset`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent-or`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent-or`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent-or`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}or`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the value nodes so that they conform to at least one out of several provided shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Or constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}OrConstraintComponent-or`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns4}comment`), f.literal("An orderBy expression is a blank node with exactly one value for the property sh:orderBy which is a well-formed node expression and with exactly one value for the property sh:nodes which is a well-formed node expression. An orderBy expression can have one value for the property sh:desc which is either true or false."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns4}label`), f.literal("OrderBy Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns1}property`), blankNodes[22], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns1}property`), blankNodes[23], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns1}property`), blankNodes[24], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}OrderByExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}orderBy`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameter`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameter`), f.namedNode(`${ns4}comment`), f.literal("The class of parameter declarations, consisting of a path predicate and (possibly) information about allowed value type, cardinality and other characteristics.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameter`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameter`), f.namedNode(`${ns4}label`), f.literal("Parameter", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameter`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameterizable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameterizable`), f.namedNode(`${ns4}comment`), f.literal("Superclass of components that can take parameters, especially functions and constraint components.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameterizable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameterizable`), f.namedNode(`${ns4}label`), f.literal("Parameterizable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Parameterizable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns4}comment`), f.literal("A path expression is a blank node with exactly one value of the property sh:path (which are well-formed property paths) and at most one value for sh:nodes (which is a well-formed node expression)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns4}label`), f.literal("Path Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns1}property`), blankNodes[25], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PathExpression`), f.namedNode(`${ns1}property`), blankNodes[26], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(`${ns1}optional`), f.literal("true", f.namedNode(`${ns6}boolean`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}flags`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-pattern`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-pattern`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-pattern`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent-pattern`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}pattern`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that every value node matches a given regular expression.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Pattern constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}PatternConstraintComponent-flags`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PatternConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}PatternConstraintComponent-pattern`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(`${ns4}comment`), f.literal("The class of prefix declarations, consisting of pairs of a prefix with a namespace.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(`${ns4}label`), f.literal("Prefix declaration", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent-property`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent-property`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent-property`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that all value nodes conform to the given property shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Property constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}PropertyConstraintComponent-property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyGroup`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyGroup`), f.namedNode(`${ns4}comment`), f.literal("Instances of this class represent groups of property shapes that belong together.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyGroup`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyGroup`), f.namedNode(`${ns4}label`), f.literal("Property group", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyGroup`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyShape`), f.namedNode(`${ns4}comment`), f.literal("A property shape is a shape that specifies constraints on the values of a focus node for a given property or path.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyShape`), f.namedNode(`${ns4}label`), f.literal("Property shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}PropertyShape`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}optional`), f.literal("true", f.namedNode(`${ns6}boolean`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that a specified maximum number of value nodes conforms to a given shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Qualified-max-count constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}optional`), f.literal("true", f.namedNode(`${ns6}boolean`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to verify that a specified minimum number of value nodes conforms to a given shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Qualified-min-count constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(`${ns4}comment`), f.literal("A class of result annotations, which define the rules to derive the values of a given annotation property as extra values for a validation result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(`${ns4}label`), f.literal("Result annotation", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Rule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Rule`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL rules. Never instantiated directly.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Rule`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Rule`), f.namedNode(`${ns4}label`), f.literal("Rule", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Rule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(`${ns4}comment`), f.literal("The class of SPARQL executables that are based on an ASK query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(`${ns4}label`), f.literal("SPARQL ASK executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns4}comment`), f.literal("A SPARQL ASK expression is a blank node with exactly one value for the property sh:ask which is string literal. The blank node may have values for the property sh:prefixes and these values are IRIs or blank nodes. Using the values of sh:prefixes as defined by 5.2.1 Prefix Declarations for SPARQL Queries, the value of sh:ask must be valid SPARQL 1.1 ASK query. The blank node may also have exactly one value for the property sh:nodes which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns4}label`), f.literal("SPARQL ASK Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns1}property`), blankNodes[27], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns1}property`), blankNodes[28], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns1}property`), blankNodes[29], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}ask`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns4}comment`), f.literal("The class of validators based on SPARQL ASK queries. The queries are evaluated for each value node and are supposed to return true if the given node conforms.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns4}label`), f.literal("SPARQL ASK validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLAskValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(`${ns4}comment`), f.literal("The class of constraints based on SPARQL SELECT queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(`${ns4}label`), f.literal("SPARQL constraint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}sparql`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to define constraints based on SPARQL queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("SPARQL constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(`${ns4}comment`), f.literal("The class of SPARQL executables that are based on a CONSTRUCT query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(`${ns4}label`), f.literal("SPARQL CONSTRUCT executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(`${ns4}comment`), f.literal("The class of resources that encapsulate a SPARQL query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(`${ns4}label`), f.literal("SPARQL executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}comment`), f.literal("A function backed by a SPARQL query - either ASK or SELECT.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}label`), f.literal("SPARQL function", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Function`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLFunction`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL rules based on SPARQL CONSTRUCT queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns4}label`), f.literal("SPARQL CONSTRUCT rule", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Rule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns1}property`), blankNodes[30], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLRule`), f.namedNode(`${ns1}property`), blankNodes[31], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(`${ns4}comment`), f.literal("The class of SPARQL executables based on a SELECT query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(`${ns4}label`), f.literal("SPARQL SELECT executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns4}comment`), f.literal("A SPARQL SELECT expression is a blank node with exactly one value for the property sh:select which is string literal. The blank node may have values for the property sh:prefixes and these values are IRIs or blank nodes. Using the values of sh:prefixes as defined by 5.2.1 Prefix Declarations for SPARQL Queries, the value of sh:select must be valid SPARQL 1.1 SELECT query with exactly one result variable. The blank node may also have exactly one value for the property sh:nodes which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns4}label`), f.literal("SPARQL SELECT Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns1}property`), blankNodes[32], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns1}property`), blankNodes[33], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns1}property`), blankNodes[34], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}select`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns4}comment`), f.literal("The class of validators based on SPARQL SELECT queries. The queries are evaluated for each focus node and are supposed to produce bindings for all focus nodes that do not conform.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns4}label`), f.literal("SPARQL SELECT validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}comment`), f.literal("The class of targets that are based on SPARQL queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}label`), f.literal("SPARQL target", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTarget`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Target`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}comment`), f.literal("The (meta) class for parameterizable targets that are based on SPARQL queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}label`), f.literal("SPARQL target type", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLTargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}TargetType`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(`${ns4}comment`), f.literal("The class of SPARQL executables based on a SPARQL UPDATE.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(`${ns4}label`), f.literal("SPARQL UPDATE executable", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Severity`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Severity`), f.namedNode(`${ns4}comment`), f.literal("The class of validation result severity levels, including violation and warning levels.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Severity`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Severity`), f.namedNode(`${ns4}label`), f.literal("Severity", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Severity`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Shape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Shape`), f.namedNode(`${ns4}comment`), f.literal("A shape is a collection of constraints that may be targeted for certain nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Shape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Shape`), f.namedNode(`${ns4}label`), f.literal("Shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Shape`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns4}comment`), f.literal("A sum expression is a blank node with exactly one value for the property sh:sum which is a well-formed node expression."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns4}label`), f.literal("Sum Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns1}property`), blankNodes[35], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}SumExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}sum`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Target`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Target`), f.namedNode(`${ns4}comment`), f.literal("The base class of targets such as those based on SPARQL queries.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Target`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Target`), f.namedNode(`${ns4}label`), f.literal("Target", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Target`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns4}comment`), f.literal("The (meta) class for parameterizable targets.	Instances of this are instantiated as values of the sh:target property.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns4}label`), f.literal("Target type", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TargetType`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Parameterizable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns4}label`), f.literal("A rule based on triple (subject, predicate, object) pattern.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}Rule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns1}property`), blankNodes[36], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns1}property`), blankNodes[37], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}TripleRule`), f.namedNode(`${ns1}property`), blankNodes[38], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns4}comment`), f.literal("A union expression is a blank node with exactly one value for the property sh:union which is a well-formed SHACL list with at least two members (which are well-formed node expressions)."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns4}label`), f.literal("Union Expression"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns1}property`), blankNodes[39], f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UnionExpression`), f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns1}union`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}uniqueLang`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to specify that no pair of value nodes may use the same language tag.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Unique-languages constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}UniqueLangConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationReport`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationReport`), f.namedNode(`${ns4}comment`), f.literal("The class of SHACL validation reports.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationReport`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationReport`), f.namedNode(`${ns4}label`), f.literal("Validation report", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationReport`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationResult`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationResult`), f.namedNode(`${ns4}comment`), f.literal("The class of validation results.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationResult`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationResult`), f.namedNode(`${ns4}label`), f.literal("Validation result", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ValidationResult`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Validator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Validator`), f.namedNode(`${ns4}comment`), f.literal("The class of validators, which provide instructions on how to process a constraint definition. This class serves as base class for the SPARQL-based validators and other possible implementations.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Validator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Validator`), f.namedNode(`${ns4}label`), f.literal("Validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Validator`), f.namedNode(`${ns4}subClassOf`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Violation`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Severity`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Violation`), f.namedNode(`${ns4}comment`), f.literal("The severity for a violation validation result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Violation`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Violation`), f.namedNode(`${ns4}label`), f.literal("Violation", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Warning`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Severity`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Warning`), f.namedNode(`${ns4}comment`), f.literal("The severity for a warning validation result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Warning`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}Warning`), f.namedNode(`${ns4}label`), f.literal("Warning", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent-xone`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent-xone`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent-xone`), f.namedNode(`${ns1}path`), f.namedNode(`${ns1}xone`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("A constraint component that can be used to restrict the value nodes so that they conform to exactly one out of several provided shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("Exactly one constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}XoneConstraintComponent`), f.namedNode(`${ns1}parameter`), f.namedNode(`${ns1}XoneConstraintComponent-xone`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}alternativePath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}alternativePath`), f.namedNode(`${ns4}comment`), f.literal("The (single) value of this property must be a list of path elements, representing the elements of alternative paths.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}alternativePath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}alternativePath`), f.namedNode(`${ns4}label`), f.literal("alternative path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}alternativePath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}and`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}and`), f.namedNode(`${ns4}comment`), f.literal("RDF list of shapes to validate the value nodes against.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}and`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}and`), f.namedNode(`${ns4}label`), f.literal("and", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}and`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns4}comment`), f.literal("The annotation property that shall be set.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns4}label`), f.literal("annotation property", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationProperty`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationValue`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationValue`), f.namedNode(`${ns4}comment`), f.literal("The (default) values of the annotation property.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationValue`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationValue`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationValue`), f.namedNode(`${ns4}label`), f.literal("annotation value", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns4}comment`), f.literal("The name of the SPARQL variable from the SELECT clause that shall be used for the values.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns4}label`), f.literal("annotation variable name", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}annotationVarName`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns4}comment`), f.literal("The SPARQL ASK query to execute.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLAskExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns4}label`), f.literal("ask", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ask`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}class`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}class`), f.namedNode(`${ns4}comment`), f.literal("The type that all value nodes must have.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}class`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}class`), f.namedNode(`${ns4}label`), f.literal("class", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}class`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}closed`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}closed`), f.namedNode(`${ns4}comment`), f.literal("If set to true then the shape is closed.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}closed`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}closed`), f.namedNode(`${ns4}label`), f.literal("closed", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}closed`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns4}comment`), f.literal("The shapes that the focus nodes need to conform to before a rule is executed on them.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Rule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns4}label`), f.literal("condition", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}condition`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns4}comment`), f.literal("True if the validation did not produce any validation results, and false otherwise.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ValidationReport`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns4}label`), f.literal("conforms", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}conforms`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns4}comment`), f.literal("The SPARQL CONSTRUCT query to execute.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLConstructExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns4}label`), f.literal("construct", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}construct`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}count`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}datatype`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}datatype`), f.namedNode(`${ns4}comment`), f.literal("Specifies an RDF datatype that all value nodes must have.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}datatype`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}datatype`), f.namedNode(`${ns4}label`), f.literal("datatype", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}datatype`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Datatype`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}deactivated`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}deactivated`), f.namedNode(`${ns4}comment`), f.literal("If set to true then all nodes conform to this.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}deactivated`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}deactivated`), f.namedNode(`${ns4}label`), f.literal("deactivated", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}deactivated`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns4}comment`), f.literal("Links a resource with its namespace prefix declarations.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns4}label`), f.literal("declare", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}declare`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}defaultValue`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}defaultValue`), f.namedNode(`${ns4}comment`), f.literal("A default value for a property, for example for user interface tools to pre-populate input fields.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}defaultValue`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}defaultValue`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}defaultValue`), f.namedNode(`${ns4}label`), f.literal("default value", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}desc`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}description`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}description`), f.namedNode(`${ns4}comment`), f.literal("Human-readable descriptions for the property in the context of the surrounding shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}description`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}description`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}description`), f.namedNode(`${ns4}label`), f.literal("description", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns4}comment`), f.literal("Links a result with other results that provide more details, for example to describe violations against nested shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns4}label`), f.literal("detail", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}detail`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}disjoint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}disjoint`), f.namedNode(`${ns4}comment`), f.literal("Specifies a property where the set of values must be disjoint with the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}disjoint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}disjoint`), f.namedNode(`${ns4}label`), f.literal("disjoint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}disjoint`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}distinct`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}else`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns4}comment`), f.literal("An entailment regime that indicates what kind of inferencing is required by a shapes graph.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns4}label`), f.literal("entailment", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}entailment`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}equals`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}equals`), f.namedNode(`${ns4}comment`), f.literal("Specifies a property that must have the same values as the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}equals`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}equals`), f.namedNode(`${ns4}label`), f.literal("equals", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}equals`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}exists`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}expression`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}expression`), f.namedNode(`${ns4}comment`), f.literal("The node expression that must return true for the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}expression`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}expression`), f.namedNode(`${ns4}label`), f.literal("expression", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}filterShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}filterShape`), f.namedNode(`${ns4}comment`), f.literal("The shape that all input nodes of the expression need to conform to.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}filterShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}filterShape`), f.namedNode(`${ns4}label`), f.literal("filter shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}filterShape`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}flags`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}flags`), f.namedNode(`${ns4}comment`), f.literal("An optional flag to be used with regular expression pattern matching.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}flags`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}flags`), f.namedNode(`${ns4}label`), f.literal("flags", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}flags`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}focusNode`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}focusNode`), f.namedNode(`${ns4}comment`), f.literal("The focus node that was validated when the result was produced.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}focusNode`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}focusNode`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}focusNode`), f.namedNode(`${ns4}label`), f.literal("focus node", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns4}comment`), f.literal("Can be used to link to a property group to indicate that a property shape belongs to a group of related property shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns4}label`), f.literal("group", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}group`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}PropertyGroup`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}groupConcat`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}hasValue`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}hasValue`), f.namedNode(`${ns4}comment`), f.literal("Specifies a value that must be among the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}hasValue`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}hasValue`), f.namedNode(`${ns4}label`), f.literal("has value", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}if`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ignoredProperties`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ignoredProperties`), f.namedNode(`${ns4}comment`), f.literal("An optional RDF list of properties that are also permitted in addition to those explicitly enumerated via sh:property/sh:path.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ignoredProperties`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ignoredProperties`), f.namedNode(`${ns4}label`), f.literal("ignored properties", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}ignoredProperties`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}in`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}in`), f.namedNode(`${ns4}comment`), f.literal("Specifies a list of allowed values so that each value node must be among the members of the given list.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}in`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}in`), f.namedNode(`${ns4}label`), f.literal("in", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}in`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}intersection`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}intersection`), f.namedNode(`${ns4}comment`), f.literal("A list of node expressions that shall be intersected.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}intersection`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}intersection`), f.namedNode(`${ns4}label`), f.literal("intersection", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}inversePath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}inversePath`), f.namedNode(`${ns4}comment`), f.literal("The (single) value of this property represents an inverse path (object to subject).", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}inversePath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}inversePath`), f.namedNode(`${ns4}label`), f.literal("inverse path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}inversePath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}js`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}js`), f.namedNode(`${ns4}comment`), f.literal("Constraints expressed in JavaScript."), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}js`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}js`), f.namedNode(`${ns4}label`), f.literal("JavaScript constraint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}js`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}JSConstraint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns4}comment`), f.literal("The name of the JavaScript function to execute.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}JSExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns4}label`), f.literal("JavaScript function name", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsFunctionName`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibrary`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibrary`), f.namedNode(`${ns4}comment`), f.literal("Declares which JavaScript libraries are needed to execute this.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibrary`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibrary`), f.namedNode(`${ns4}label`), f.literal("JavaScript library", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibrary`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}JSLibrary`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns4}comment`), f.literal("Declares the URLs of a JavaScript library. This should be the absolute URL of a JavaScript file. Implementations may redirect those to local files.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}JSLibrary`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns4}label`), f.literal("JavaScript library URL", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}jsLibraryURL`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}anyURI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}labelTemplate`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}labelTemplate`), f.namedNode(`${ns4}comment`), f.literal("Outlines how human-readable labels of instances of the associated Parameterizable shall be produced. The values can contain {?paramName} as placeholders for the actual values of the given parameter.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}labelTemplate`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Parameterizable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}labelTemplate`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}labelTemplate`), f.namedNode(`${ns4}label`), f.literal("label template", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}languageIn`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}languageIn`), f.namedNode(`${ns4}comment`), f.literal("Specifies a list of language tags that all value nodes must have.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}languageIn`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}languageIn`), f.namedNode(`${ns4}label`), f.literal("language in", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}languageIn`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThan`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThan`), f.namedNode(`${ns4}comment`), f.literal("Specifies a property that must have smaller values than the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThan`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThan`), f.namedNode(`${ns4}label`), f.literal("less than", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThan`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(`${ns4}comment`), f.literal("Specifies a property that must have smaller or equal values than the value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(`${ns4}label`), f.literal("less than or equals", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}lessThanOrEquals`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}limit`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}max`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxCount`), f.namedNode(`${ns4}comment`), f.literal("Specifies the maximum number of values in the set of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxCount`), f.namedNode(`${ns4}label`), f.literal("max count", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxCount`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxExclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxExclusive`), f.namedNode(`${ns4}comment`), f.literal("Specifies the maximum exclusive value of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxExclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxExclusive`), f.namedNode(`${ns4}label`), f.literal("max exclusive", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxInclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxInclusive`), f.namedNode(`${ns4}comment`), f.literal("Specifies the maximum inclusive value of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxInclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxInclusive`), f.namedNode(`${ns4}label`), f.literal("max inclusive", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxLength`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxLength`), f.namedNode(`${ns4}comment`), f.literal("Specifies the maximum string length of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxLength`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxLength`), f.namedNode(`${ns4}label`), f.literal("max length", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}maxLength`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}message`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}message`), f.namedNode(`${ns4}comment`), f.literal("A human-readable message (possibly with placeholders for variables) explaining the cause of the result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}message`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}message`), f.namedNode(`${ns4}label`), f.literal("message", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}min`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minCount`), f.namedNode(`${ns4}comment`), f.literal("Specifies the minimum number of values in the set of value nodes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minCount`), f.namedNode(`${ns4}label`), f.literal("min count", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minCount`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minExclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minExclusive`), f.namedNode(`${ns4}comment`), f.literal("Specifies the minimum exclusive value of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minExclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minExclusive`), f.namedNode(`${ns4}label`), f.literal("min exclusive", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minInclusive`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minInclusive`), f.namedNode(`${ns4}comment`), f.literal("Specifies the minimum inclusive value of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minInclusive`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minInclusive`), f.namedNode(`${ns4}label`), f.literal("min inclusive", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minLength`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minLength`), f.namedNode(`${ns4}comment`), f.literal("Specifies the minimum string length of each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minLength`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minLength`), f.namedNode(`${ns4}label`), f.literal("min length", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minLength`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}minus`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}name`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}name`), f.namedNode(`${ns4}comment`), f.literal("Human-readable labels for the property in the context of the surrounding shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}name`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}name`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}name`), f.namedNode(`${ns4}label`), f.literal("name", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns4}comment`), f.literal("The namespace associated with a prefix in a prefix declaration.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns4}label`), f.literal("namespace", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}namespace`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}anyURI`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}node`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}node`), f.namedNode(`${ns4}comment`), f.literal("Specifies the node shape that all value nodes must conform to.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}node`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}node`), f.namedNode(`${ns4}label`), f.literal("node", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}node`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}NodeShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns4}comment`), f.literal("Specifies the node kind (e.g. IRI or literal) each value node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns4}label`), f.literal("node kind", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}NodeKind`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns4}comment`), f.literal("The validator(s) used to evaluate a constraint in the context of a node shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns4}label`), f.literal("shape validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodeValidator`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodes`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodes`), f.namedNode(`${ns4}comment`), f.literal("The node expression producing the input nodes of a filter shape expression.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodes`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}nodes`), f.namedNode(`${ns4}label`), f.literal("nodes", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}not`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}not`), f.namedNode(`${ns4}comment`), f.literal("Specifies a shape that the value nodes must not conform to.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}not`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}not`), f.namedNode(`${ns4}label`), f.literal("not", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}not`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}object`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}object`), f.namedNode(`${ns4}comment`), f.literal("An expression producing the nodes that shall be inferred as objects.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}object`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}TripleRule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}object`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}object`), f.namedNode(`${ns4}label`), f.literal("object", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}offset`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}oneOrMorePath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}oneOrMorePath`), f.namedNode(`${ns4}comment`), f.literal("The (single) value of this property represents a path that is matched one or more times.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}oneOrMorePath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}oneOrMorePath`), f.namedNode(`${ns4}label`), f.literal("one or more path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}oneOrMorePath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns4}comment`), f.literal("Indicates whether a parameter is optional.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns4}label`), f.literal("optional", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}optional`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}or`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}or`), f.namedNode(`${ns4}comment`), f.literal("Specifies a list of shapes so that the value nodes must conform to at least one of the shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}or`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}or`), f.namedNode(`${ns4}label`), f.literal("or", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}or`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}order`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}order`), f.namedNode(`${ns4}comment`), f.literal("Specifies the relative order of this compared to its siblings. For example use 0 for the first, 1 for the second.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}order`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}order`), f.namedNode(`${ns4}label`), f.literal("order", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}orderBy`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns4}comment`), f.literal("The parameters of a function or constraint component.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Parameterizable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns4}label`), f.literal("parameter", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}parameter`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Parameter`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns4}comment`), f.literal("Specifies the property path of a property shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns4}label`), f.literal("path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}path`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}pattern`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}pattern`), f.namedNode(`${ns4}comment`), f.literal("Specifies a regular expression pattern that the string representations of the value nodes must match.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}pattern`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}pattern`), f.namedNode(`${ns4}label`), f.literal("pattern", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}pattern`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}predicate`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}predicate`), f.namedNode(`${ns4}comment`), f.literal("An expression producing the properties that shall be inferred as predicates.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}predicate`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}TripleRule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}predicate`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}predicate`), f.namedNode(`${ns4}label`), f.literal("predicate", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns4}comment`), f.literal("The prefix of a prefix declaration.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}PrefixDeclaration`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns4}label`), f.literal("prefix", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefix`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns4}comment`), f.literal("The prefixes that shall be applied before parsing the associated SPARQL query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns4}label`), f.literal("prefixes", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}prefixes`), f.namedNode(`${ns4}range`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to its property shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns4}label`), f.literal("property", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}property`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}PropertyShape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns4}comment`), f.literal("The validator(s) used to evaluate a constraint in the context of a property shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns4}label`), f.literal("property validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}propertyValidator`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(`${ns4}comment`), f.literal("The maximum number of value nodes that can conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(`${ns4}label`), f.literal("qualified max count", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMaxCount`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(`${ns4}comment`), f.literal("The minimum number of value nodes that must conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(`${ns4}label`), f.literal("qualified min count", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedMinCount`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(`${ns4}comment`), f.literal("The shape that a specified number of values must conform to.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(`${ns4}label`), f.literal("qualified value shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShape`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}comment`), f.literal("Can be used to mark the qualified value shape to be disjoint with its sibling shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}label`), f.literal("qualified value shapes disjoint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns4}comment`), f.literal("The validation results contained in a validation report.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ValidationReport`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns4}label`), f.literal("result", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}result`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}ValidationResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns4}comment`), f.literal("Links a SPARQL validator with zero or more sh:ResultAnnotation instances, defining how to derive additional result properties based on the variables of the SELECT query.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLSelectValidator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns4}label`), f.literal("result annotation", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultAnnotation`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}ResultAnnotation`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultMessage`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultMessage`), f.namedNode(`${ns4}comment`), f.literal("Human-readable messages explaining the cause of the result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultMessage`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultMessage`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultMessage`), f.namedNode(`${ns4}label`), f.literal("result message", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns4}comment`), f.literal("The path of a validation result, based on the path of the validated property shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns4}label`), f.literal("result path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultPath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns4}comment`), f.literal("The severity of the result, e.g. warning.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns4}label`), f.literal("result severity", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}resultSeverity`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Severity`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns4}comment`), f.literal("The expected type of values returned by the associated function.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Function`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns4}label`), f.literal("return type", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}returnType`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns4}comment`), f.literal("The rules linked to a shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns4}label`), f.literal("rule", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}rule`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Rule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns4}comment`), f.literal("The SPARQL SELECT query to execute.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLSelectExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns4}label`), f.literal("select", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}select`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}separator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns4}comment`), f.literal("Defines the severity that validation results produced by a shape must have. Defaults to sh:Violation.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns4}label`), f.literal("severity", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}severity`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Severity`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns4}comment`), f.literal("Shapes graphs that should be used when validating this data graph.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns4}label`), f.literal("shapes graph", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraph`), f.namedNode(`${ns4}range`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns4}comment`), f.literal("If true then the validation engine was certain that the shapes graph has passed all SHACL syntax requirements during the validation process.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ValidationReport`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns4}label`), f.literal("shapes graph well-formed", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}shapesGraphWellFormed`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraint`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraint`), f.namedNode(`${ns4}comment`), f.literal("The constraint that was validated when the result was produced.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraint`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraint`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraint`), f.namedNode(`${ns4}label`), f.literal("source constraint", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns4}comment`), f.literal("The constraint component that is the source of the result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns4}label`), f.literal("source constraint component", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceConstraintComponent`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns4}comment`), f.literal("The shape that is was validated when the result was produced.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns4}label`), f.literal("source shape", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sourceShape`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns4}comment`), f.literal("Links a shape with SPARQL constraints.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns4}label`), f.literal("constraint (in SPARQL)", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sparql`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}SPARQLConstraint`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}subject`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}subject`), f.namedNode(`${ns4}comment`), f.literal("An expression producing the resources that shall be inferred as subjects.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}subject`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}TripleRule`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}subject`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}subject`), f.namedNode(`${ns4}label`), f.literal("subject", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns4}comment`), f.literal("Suggested shapes graphs for this ontology. The values of this property may be used in the absence of specific sh:shapesGraph statements.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns4}label`), f.literal("suggested shapes graph", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}suggestedShapesGraph`), f.namedNode(`${ns4}range`), f.namedNode(`${ns3}Ontology`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}sum`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to a target specified by an extension language, for example instances of sh:SPARQLTarget.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns4}label`), f.literal("target", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}target`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Target`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to a class, indicating that all instances of the class must conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns4}label`), f.literal("target class", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetClass`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Class`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetNode`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetNode`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to individual nodes, indicating that these nodes must conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetNode`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetNode`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetNode`), f.namedNode(`${ns4}label`), f.literal("target node", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to a property, indicating that all all objects of triples that have the given property as their predicate must conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns4}label`), f.literal("target objects of", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetObjectsOf`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns4}comment`), f.literal("Links a shape to a property, indicating that all subjects of triples that have the given property as their predicate must conform to the shape.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}Shape`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns4}label`), f.literal("target subjects of", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}targetSubjectsOf`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}then`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}this`), f.namedNode(`${ns2}type`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}this`), f.namedNode(`${ns4}comment`), f.literal("A node expression that represents the current focus node.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}this`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}this`), f.namedNode(`${ns4}label`), f.literal("this", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}union`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}union`), f.namedNode(`${ns4}comment`), f.literal("A list of node expressions that shall be used together.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}union`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}union`), f.namedNode(`${ns4}label`), f.literal("union", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}uniqueLang`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}uniqueLang`), f.namedNode(`${ns4}comment`), f.literal("Specifies whether all node values must have a unique (or no) language tag.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}uniqueLang`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}uniqueLang`), f.namedNode(`${ns4}label`), f.literal("unique languages", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}uniqueLang`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns4}comment`), f.literal("The SPARQL UPDATE to execute.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}SPARQLUpdateExecutable`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns4}label`), f.literal("update", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}update`), f.namedNode(`${ns4}range`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns4}comment`), f.literal("The validator(s) used to evaluate constraints of either node or property shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}ConstraintComponent`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns4}label`), f.literal("validator", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}validator`), f.namedNode(`${ns4}range`), f.namedNode(`${ns1}Validator`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}value`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}value`), f.namedNode(`${ns4}comment`), f.literal("An RDF node that has caused the result.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}value`), f.namedNode(`${ns4}domain`), f.namedNode(`${ns1}AbstractResult`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}value`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}value`), f.namedNode(`${ns4}label`), f.literal("value", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}values`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}xone`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}xone`), f.namedNode(`${ns4}comment`), f.literal("Specifies a list of shapes so that the value nodes must conform to exactly one of the shapes.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}xone`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}xone`), f.namedNode(`${ns4}label`), f.literal("exactly one", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}xone`), f.namedNode(`${ns4}range`), f.namedNode(`${ns2}List`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns4}comment`), f.literal("The (single) value of this property represents a path that is matched zero or more times.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns4}label`), f.literal("zero or more path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrOnePath`), f.namedNode(`${ns2}type`), f.namedNode(`${ns2}Property`), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrOnePath`), f.namedNode(`${ns4}comment`), f.literal("The (single) value of this property represents a path that is matched zero or one times.", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrOnePath`), f.namedNode(`${ns4}isDefinedBy`), f.namedNode(ns1), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrOnePath`), f.namedNode(`${ns4}label`), f.literal("zero or one path", "en"), f.namedNode(ns1)),
-    f.quad(f.namedNode(`${ns1}zeroOrOnePath`), f.namedNode(`${ns4}range`), f.namedNode(`${ns4}Resource`), f.namedNode(ns1)),
-    f.quad(blankNodes[4], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[4], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[4], f.namedNode(`${ns1}node`), f.namedNode(`${ns5}ShapeShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[4], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}filterShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[40], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}IfExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[40], f.namedNode(`${ns2}rest`), blankNodes[41], f.namedNode(ns1)),
-    f.quad(blankNodes[16], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[16], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[16], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[16], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[32], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(blankNodes[32], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[32], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[32], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}select`), f.namedNode(ns1)),
-    f.quad(blankNodes[6], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(blankNodes[6], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[6], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}separator`), f.namedNode(ns1)),
-    f.quad(blankNodes[42], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}BlankNodeOrLiteral`), f.namedNode(ns1)),
-    f.quad(blankNodes[42], f.namedNode(`${ns2}rest`), blankNodes[43], f.namedNode(ns1)),
-    f.quad(blankNodes[19], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(blankNodes[19], f.namedNode(`${ns2}rest`), blankNodes[44], f.namedNode(ns1)),
-    f.quad(blankNodes[45], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}MinExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[45], f.namedNode(`${ns2}rest`), blankNodes[46], f.namedNode(ns1)),
-    f.quad(blankNodes[47], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}SPARQLAskExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[47], f.namedNode(`${ns2}rest`), blankNodes[48], f.namedNode(ns1)),
-    f.quad(blankNodes[25], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[25], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[25], f.namedNode(`${ns1}node`), f.namedNode(`${ns5}PathShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[25], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}path`), f.namedNode(ns1)),
-    f.quad(blankNodes[49], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}MinusExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[49], f.namedNode(`${ns2}rest`), blankNodes[50], f.namedNode(ns1)),
-    f.quad(blankNodes[46], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}MaxExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[46], f.namedNode(`${ns2}rest`), blankNodes[51], f.namedNode(ns1)),
-    f.quad(blankNodes[52], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}LimitExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[52], f.namedNode(`${ns2}rest`), blankNodes[53], f.namedNode(ns1)),
-    f.quad(blankNodes[8], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[8], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[8], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}then`), f.namedNode(ns1)),
-    f.quad(blankNodes[44], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}IRI`), f.namedNode(ns1)),
-    f.quad(blankNodes[44], f.namedNode(`${ns2}rest`), blankNodes[54], f.namedNode(ns1)),
-    f.quad(blankNodes[55], f.namedNode(`${ns1}zeroOrMorePath`), f.namedNode(`${ns2}rest`), f.namedNode(ns1)),
-    f.quad(blankNodes[5], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[5], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[5], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[56], f.namedNode(`${ns2}first`), blankNodes[57], f.namedNode(ns1)),
-    f.quad(blankNodes[56], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1)),
-    f.quad(blankNodes[0], f.namedNode(`${ns1}namespace`), f.literal("http://www.w3.org/ns/shacl#"), f.namedNode(ns1)),
-    f.quad(blankNodes[0], f.namedNode(`${ns1}prefix`), f.literal("sh"), f.namedNode(ns1)),
-    f.quad(blankNodes[58], f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNode`), f.namedNode(ns1)),
-    f.quad(blankNodes[58], f.namedNode(`${ns1}not`), blankNodes[59], f.namedNode(ns1)),
-    f.quad(blankNodes[18], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[18], f.namedNode(`${ns2}rest`), blankNodes[60], f.namedNode(ns1)),
-    f.quad(blankNodes[15], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[15], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[15], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[15], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}min`), f.namedNode(ns1)),
-    f.quad(blankNodes[30], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[30], f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(ns1)),
-    f.quad(blankNodes[30], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}prefixes`), f.namedNode(ns1)),
-    f.quad(blankNodes[61], f.namedNode(`${ns2}first`), blankNodes[55], f.namedNode(ns1)),
-    f.quad(blankNodes[61], f.namedNode(`${ns2}rest`), blankNodes[62], f.namedNode(ns1)),
-    f.quad(blankNodes[1], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[1], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[1], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[1], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}count`), f.namedNode(ns1)),
-    f.quad(blankNodes[12], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[12], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[12], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[12], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[33], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[33], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[33], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[63], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[63], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[63], f.namedNode(`${ns1}node`), f.namedNode(`${ns7}ListShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[63], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}intersection`), f.namedNode(ns1)),
-    f.quad(blankNodes[63], f.namedNode(`${ns1}property`), blankNodes[64], f.namedNode(ns1)),
-    f.quad(blankNodes[13], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(blankNodes[13], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[13], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[13], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}limit`), f.namedNode(ns1)),
-    f.quad(blankNodes[59], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}ExistsExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[59], f.namedNode(`${ns2}rest`), blankNodes[40], f.namedNode(ns1)),
-    f.quad(blankNodes[36], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[36], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[36], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[36], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}object`), f.namedNode(ns1)),
-    f.quad(blankNodes[2], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[2], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[2], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[2], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}distinct`), f.namedNode(ns1)),
-    f.quad(blankNodes[65], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}IntersectionExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[65], f.namedNode(`${ns2}rest`), blankNodes[66], f.namedNode(ns1)),
-    f.quad(blankNodes[57], f.namedNode(`${ns1}xone`), blankNodes[59], f.namedNode(ns1)),
-    f.quad(blankNodes[34], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[34], f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(ns1)),
-    f.quad(blankNodes[34], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}prefixes`), f.namedNode(ns1)),
-    f.quad(blankNodes[67], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}GroupConcatExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[67], f.namedNode(`${ns2}rest`), blankNodes[68], f.namedNode(ns1)),
-    f.quad(blankNodes[20], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[20], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[20], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[20], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[69], f.namedNode(`${ns1}property`), blankNodes[63], f.namedNode(ns1)),
-    f.quad(blankNodes[27], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(blankNodes[27], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[27], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[27], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}ask`), f.namedNode(ns1)),
-    f.quad(blankNodes[28], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[28], f.namedNode(`${ns1}nodeKind`), f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(ns1)),
-    f.quad(blankNodes[28], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}prefixes`), f.namedNode(ns1)),
-    f.quad(blankNodes[64], f.namedNode(`${ns1}minCount`), f.literal("2", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[64], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[64], f.namedNode(`${ns1}path`), blankNodes[61], f.namedNode(ns1)),
-    f.quad(blankNodes[22], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}boolean`), f.namedNode(ns1)),
-    f.quad(blankNodes[22], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[22], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}desc`), f.namedNode(ns1)),
-    f.quad(blankNodes[29], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[29], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[29], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[41], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}FilterShapeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[41], f.namedNode(`${ns2}rest`), blankNodes[70], f.namedNode(ns1)),
-    f.quad(blankNodes[62], f.namedNode(`${ns2}first`), f.namedNode(`${ns2}first`), f.namedNode(ns1)),
-    f.quad(blankNodes[62], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1)),
-    f.quad(blankNodes[48], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}SPARQLSelectExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[48], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1)),
-    f.quad(blankNodes[26], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[26], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[26], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[71], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}CountExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[71], f.namedNode(`${ns2}rest`), blankNodes[45], f.namedNode(ns1)),
-    f.quad(blankNodes[7], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[7], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[7], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[7], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}groupConcat`), f.namedNode(ns1)),
-    f.quad(blankNodes[54], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}Literal`), f.namedNode(ns1)),
-    f.quad(blankNodes[54], f.namedNode(`${ns2}rest`), blankNodes[72], f.namedNode(ns1)),
-    f.quad(blankNodes[23], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[23], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[23], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[23], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}nodes`), f.namedNode(ns1)),
-    f.quad(blankNodes[21], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}integer`), f.namedNode(ns1)),
-    f.quad(blankNodes[21], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[21], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[21], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}offset`), f.namedNode(ns1)),
-    f.quad(blankNodes[50], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}DistinctExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[50], f.namedNode(`${ns2}rest`), blankNodes[71], f.namedNode(ns1)),
-    f.quad(blankNodes[14], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[14], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[14], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[14], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}max`), f.namedNode(ns1)),
-    f.quad(blankNodes[51], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}SumExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[51], f.namedNode(`${ns2}rest`), blankNodes[67], f.namedNode(ns1)),
-    f.quad(blankNodes[68], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}OrderByExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[68], f.namedNode(`${ns2}rest`), blankNodes[52], f.namedNode(ns1)),
-    f.quad(blankNodes[60], f.namedNode(`${ns2}first`), blankNodes[58], f.namedNode(ns1)),
-    f.quad(blankNodes[60], f.namedNode(`${ns2}rest`), blankNodes[56], f.namedNode(ns1)),
-    f.quad(blankNodes[24], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[24], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[24], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[24], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}orderBy`), f.namedNode(ns1)),
-    f.quad(blankNodes[35], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[35], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[35], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[35], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}sum`), f.namedNode(ns1)),
-    f.quad(blankNodes[3], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[3], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[3], f.namedNode(`${ns1}node`), f.namedNode(`${ns5}ShapeShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[3], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}exists`), f.namedNode(ns1)),
-    f.quad(blankNodes[37], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[37], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[37], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[37], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}subject`), f.namedNode(ns1)),
-    f.quad(blankNodes[11], f.namedNode(`${ns1}and`), blankNodes[73], f.namedNode(ns1)),
-    f.quad(blankNodes[11], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[11], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[11], f.namedNode(`${ns1}node`), f.namedNode(`${ns7}ListShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[11], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}intersection`), f.namedNode(ns1)),
-    f.quad(blankNodes[9], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[9], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[9], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[9], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}if`), f.namedNode(ns1)),
-    f.quad(blankNodes[53], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}OffsetExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[53], f.namedNode(`${ns2}rest`), blankNodes[47], f.namedNode(ns1)),
-    f.quad(blankNodes[72], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}BlankNodeOrIRI`), f.namedNode(ns1)),
-    f.quad(blankNodes[72], f.namedNode(`${ns2}rest`), blankNodes[42], f.namedNode(ns1)),
-    f.quad(blankNodes[70], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}PathExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[70], f.namedNode(`${ns2}rest`), blankNodes[65], f.namedNode(ns1)),
-    f.quad(blankNodes[38], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[38], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[38], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[38], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}predicate`), f.namedNode(ns1)),
-    f.quad(blankNodes[39], f.namedNode(`${ns1}and`), blankNodes[74], f.namedNode(ns1)),
-    f.quad(blankNodes[39], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[39], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[39], f.namedNode(`${ns1}node`), f.namedNode(`${ns7}ListShape`), f.namedNode(ns1)),
-    f.quad(blankNodes[39], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}union`), f.namedNode(ns1)),
-    f.quad(blankNodes[66], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}UnionExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[66], f.namedNode(`${ns2}rest`), blankNodes[49], f.namedNode(ns1)),
-    f.quad(blankNodes[10], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[10], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[10], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}else`), f.namedNode(ns1)),
-    f.quad(blankNodes[17], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[17], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[17], f.namedNode(`${ns1}node`), f.namedNode(`${ns1}NodeExpression`), f.namedNode(ns1)),
-    f.quad(blankNodes[17], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}minus`), f.namedNode(ns1)),
-    f.quad(blankNodes[74], f.namedNode(`${ns2}first`), blankNodes[75], f.namedNode(ns1)),
-    f.quad(blankNodes[74], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1)),
-    f.quad(blankNodes[73], f.namedNode(`${ns2}first`), blankNodes[75], f.namedNode(ns1)),
-    f.quad(blankNodes[73], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1)),
-    f.quad(blankNodes[31], f.namedNode(`${ns1}datatype`), f.namedNode(`${ns6}string`), f.namedNode(ns1)),
-    f.quad(blankNodes[31], f.namedNode(`${ns1}maxCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[31], f.namedNode(`${ns1}minCount`), f.literal("1", f.namedNode(`${ns6}integer`)), f.namedNode(ns1)),
-    f.quad(blankNodes[31], f.namedNode(`${ns1}path`), f.namedNode(`${ns1}construct`), f.namedNode(ns1)),
-    f.quad(blankNodes[43], f.namedNode(`${ns2}first`), f.namedNode(`${ns1}IRIOrLiteral`), f.namedNode(ns1)),
-    f.quad(blankNodes[43], f.namedNode(`${ns2}rest`), f.namedNode(`${ns2}nil`), f.namedNode(ns1))
+    f2.quad(f2.namedNode(ns1), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(ns1), f2.namedNode(`${ns4}comment`), f2.literal("This vocabulary defines terms used in SHACL, the W3C Shapes Constraint Language.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(ns1), f2.namedNode(`${ns4}label`), f2.literal("W3C Shapes Constraint Language (SHACL) Vocabulary", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(ns1), f2.namedNode(`${ns1}declare`), blankNodes[0], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(ns1), f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(ns5), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(`${ns4}comment`), f2.literal("The base class of validation results, typically not instantiated directly.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(`${ns4}label`), f2.literal("Abstract result", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent-and`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent-and`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent-and`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}and`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to test whether a value node conforms to all members of a provided list of shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("And constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}AndConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}AndConstraintComponent-and`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNode`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNode`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all blank nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNode`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNode`), f2.namedNode(`${ns4}label`), f2.literal("Blank node", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all blank nodes or IRIs.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(`${ns4}label`), f2.literal("Blank node or IRI", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrLiteral`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrLiteral`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all blank nodes or literals.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrLiteral`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}BlankNodeOrLiteral`), f2.namedNode(`${ns4}label`), f2.literal("Blank node or literal", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent-class`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent-class`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent-class`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent-class`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that each value node is an instance of a given type.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Class constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClassConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}ClassConstraintComponent-class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-closed`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-closed`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-closed`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-closed`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}closed`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f2.namedNode(`${ns1}optional`), f2.literal("true", f2.namedNode(`${ns6}boolean`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to indicate that focus nodes must only have values for those properties that have been explicitly enumerated via sh:property/sh:path.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Closed constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}ClosedConstraintComponent-closed`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ClosedConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}ClosedConstraintComponent-ignoredProperties`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("The class of constraint components.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A count expression is a blank node with exactly one value for the property sh:count which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns4}label`), f2.literal("Count Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns1}property`), blankNodes[1], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}CountExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}count`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}datatype`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the datatype of all value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Datatype constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DatatypeConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}DatatypeConstraintComponent-datatype`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}disjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that the set of value nodes is disjoint with the the set of nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Disjoint constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DisjointConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}DisjointConstraintComponent-disjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A distinct expression is a blank node with exactly one value for the property sh:distinct which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns4}label`), f2.literal("Distinct Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns1}property`), blankNodes[2], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}distinct`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent-equals`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent-equals`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent-equals`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent-equals`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}equals`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that the set of value nodes is equal to the set of nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Equals constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}EqualsConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}EqualsConstraintComponent-equals`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns4}comment`), f2.literal("An exists expression is a blank node with exactly one value for sh:exists (which is a well-formed shape)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns4}label`), f2.literal("Exists Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns1}property`), blankNodes[3], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}exists`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}expression`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that a given node expression produces true for all value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Expression constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ExpressionConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}ExpressionConstraintComponent-expression`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A filter shape expression is a blank node with exactly one value for sh:filterShape (which is a well-formed shape) and at most one value for sh:nodes (which is a well-formed node expression)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns4}label`), f2.literal("Filter Shape Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns1}property`), blankNodes[4], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns1}property`), blankNodes[5], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}filterShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Function`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Function`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL functions.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Function`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Function`), f2.namedNode(`${ns4}label`), f2.literal("Function", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Function`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FunctionExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FunctionExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A function expression is a blank node that does not fulfill any of the syntax rules of the other node expression types and which is the subject of exactly one triple T where the object is a well-formed SHACL list, and each member of that list is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FunctionExpression`), f2.namedNode(`${ns4}label`), f2.literal("Function Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}FunctionExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A group concat expression is a blank node with exactly one value for the property sh:groupConcat which is a well-formed node expression. A group concat expression can have a single value for the property sh:separator which is literal with datatype xsd:string."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns4}label`), f2.literal("Group Concat Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns1}property`), blankNodes[6], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns1}property`), blankNodes[7], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}groupConcat`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}hasValue`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that one of the value nodes is a given RDF node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Has-value constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}HasValueConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}HasValueConstraintComponent-hasValue`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRI`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRI`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all IRIs.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRI`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRI`), f2.namedNode(`${ns4}label`), f2.literal("IRI", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all IRIs or literals.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(`${ns4}label`), f2.literal("IRI or literal", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns4}comment`), f2.literal("An if expression is a blank node with exactly one value for sh:if (which is a well-formed node expression), at most one value for sh:then (which is a well-formed node expression) and at most one value for sh:else (which is a well-formed node expression)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns4}label`), f2.literal("If Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}property`), blankNodes[8], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}property`), blankNodes[9], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}property`), blankNodes[10], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}else`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}if`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IfExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}then`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent-in`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent-in`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent-in`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent-in`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}in`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to exclusively enumerate the permitted value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("In constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}InConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}InConstraintComponent-in`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Info`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Severity`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Info`), f2.namedNode(`${ns4}comment`), f2.literal("The severity for an informational validation result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Info`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Info`), f2.namedNode(`${ns4}label`), f2.literal("Info", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns4}comment`), f2.literal("An intersection expression is a blank node with exactly one value for the property sh:intersection which is a well-formed SHACL list with at least two members (which are well-formed node expressions)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns4}label`), f2.literal("Intersection Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns1}property`), blankNodes[11], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}intersection`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint-js`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint-js`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint-js`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}js`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(`${ns4}comment`), f2.literal("The class of constraints backed by a JavaScript function.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript-based constraint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component with the parameter sh:js linking to a sh:JSConstraint containing a sh:script.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}JSConstraint-js`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("Abstract base class of resources that declare an executable JavaScript.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL functions that execute a JavaScript function when called.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript function", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Function`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSFunction`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(`${ns4}comment`), f2.literal("Represents a JavaScript library, typically identified by one or more URLs of files to include.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript library", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL rules expressed using JavaScript.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript rule", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSRule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Rule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns4}comment`), f2.literal("The class of targets that are based on JavaScript functions.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript target", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTarget`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Target`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns4}comment`), f2.literal("The (meta) class for parameterizable targets that are based on JavaScript functions.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript target type", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSTargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}TargetType`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns4}comment`), f2.literal("A SHACL validator based on JavaScript. This can be used to declare SHACL constraint components that perform JavaScript-based validation when used.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}JSValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}languageIn`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to enumerate language tags that all value nodes must have.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Language-in constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LanguageInConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}LanguageInConstraintComponent-languageIn`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}lessThan`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that each value node is smaller than all the nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Less-than constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}LessThanConstraintComponent-lessThan`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that every value node is smaller than all the nodes that have the focus node as subject and the value of a given property as predicate.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("less-than-or-equals constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}LessThanOrEqualsConstraintComponent-lessThanOrEquals`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A limit expression is a blank node with exactly one value for the property sh:limit which is a literal with datatype xsd:integer and with exactly one value for the property sh:nodes which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns4}label`), f2.literal("Limit Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns1}property`), blankNodes[12], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns1}property`), blankNodes[13], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}limit`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Literal`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Literal`), f2.namedNode(`${ns4}comment`), f2.literal("The node kind of all literals.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Literal`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Literal`), f2.namedNode(`${ns4}label`), f2.literal("Literal", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}maxCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the maximum number of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Max-count constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MaxCountConstraintComponent-maxCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}Literal`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}maxExclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the range of value nodes with a maximum exclusive value.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Max-exclusive constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExclusiveConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MaxExclusiveConstraintComponent-maxExclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A max expression is a blank node with exactly one value for the property sh:max which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns4}label`), f2.literal("Max Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns1}property`), blankNodes[14], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}max`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}Literal`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}maxInclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the range of value nodes with a maximum inclusive value.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Max-inclusive constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxInclusiveConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MaxInclusiveConstraintComponent-maxInclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}maxLength`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the maximum string length of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Max-length constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MaxLengthConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MaxLengthConstraintComponent-maxLength`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}minCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the minimum number of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Min-count constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MinCountConstraintComponent-minCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}Literal`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}minExclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the range of value nodes with a minimum exclusive value.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Min-exclusive constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExclusiveConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MinExclusiveConstraintComponent-minExclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A min expression is a blank node with exactly one value for the property sh:min which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns4}label`), f2.literal("Min Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns1}property`), blankNodes[15], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}min`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}Literal`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}minInclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the range of value nodes with a minimum inclusive value.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Min-inclusive constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinInclusiveConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MinInclusiveConstraintComponent-minInclusive`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}minLength`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the minimum string length of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Min-length constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinLengthConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}MinLengthConstraintComponent-minLength`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A minus expression is a blank node with exactly one value for the property sh:minus which is a well-formed node expression and exactly one value for the property sh:nodes which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns4}label`), f2.literal("Minus Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns1}property`), blankNodes[16], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns1}property`), blankNodes[17], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}minus`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent-node`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent-node`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent-node`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}node`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that all value nodes conform to the given node shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Node constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}NodeConstraintComponent-node`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns1}expression`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns1}values`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(`${ns1}xone`), blankNodes[18], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKind`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKind`), f2.namedNode(`${ns4}comment`), f2.literal("The class of all node kinds, including sh:BlankNode, sh:IRI, sh:Literal or the combinations of these: sh:BlankNodeOrIRI, sh:BlankNodeOrLiteral, sh:IRIOrLiteral.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKind`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKind`), f2.namedNode(`${ns4}label`), f2.literal("Node kind", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKind`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(`${ns1}in`), blankNodes[19], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the RDF node kind of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Node-kind constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeKindConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}NodeKindConstraintComponent-nodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeShape`), f2.namedNode(`${ns4}comment`), f2.literal("A node shape is a shape that specifies constraint that need to be met with respect to focus nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeShape`), f2.namedNode(`${ns4}label`), f2.literal("Node shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NodeShape`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent-not`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent-not`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent-not`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}not`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that value nodes do not conform to a given shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Not constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}NotConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}NotConstraintComponent-not`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns4}comment`), f2.literal("An offset expression is a blank node with exactly one value for the property sh:offset which is a literal with datatype xsd:integer and with exactly one value for the property sh:nodes which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns4}label`), f2.literal("Offset Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns1}property`), blankNodes[20], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns1}property`), blankNodes[21], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}offset`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent-or`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent-or`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent-or`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}or`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the value nodes so that they conform to at least one out of several provided shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Or constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}OrConstraintComponent-or`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns4}comment`), f2.literal("An orderBy expression is a blank node with exactly one value for the property sh:orderBy which is a well-formed node expression and with exactly one value for the property sh:nodes which is a well-formed node expression. An orderBy expression can have one value for the property sh:desc which is either true or false."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns4}label`), f2.literal("OrderBy Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns1}property`), blankNodes[22], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns1}property`), blankNodes[23], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns1}property`), blankNodes[24], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}orderBy`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameter`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameter`), f2.namedNode(`${ns4}comment`), f2.literal("The class of parameter declarations, consisting of a path predicate and (possibly) information about allowed value type, cardinality and other characteristics.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameter`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameter`), f2.namedNode(`${ns4}label`), f2.literal("Parameter", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameter`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(`${ns4}comment`), f2.literal("Superclass of components that can take parameters, especially functions and constraint components.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(`${ns4}label`), f2.literal("Parameterizable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A path expression is a blank node with exactly one value of the property sh:path (which are well-formed property paths) and at most one value for sh:nodes (which is a well-formed node expression)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns4}label`), f2.literal("Path Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns1}property`), blankNodes[25], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PathExpression`), f2.namedNode(`${ns1}property`), blankNodes[26], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(`${ns1}optional`), f2.literal("true", f2.namedNode(`${ns6}boolean`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}flags`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-pattern`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-pattern`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-pattern`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent-pattern`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}pattern`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that every value node matches a given regular expression.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Pattern constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}PatternConstraintComponent-flags`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PatternConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}PatternConstraintComponent-pattern`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(`${ns4}comment`), f2.literal("The class of prefix declarations, consisting of pairs of a prefix with a namespace.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(`${ns4}label`), f2.literal("Prefix declaration", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent-property`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent-property`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent-property`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that all value nodes conform to the given property shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Property constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}PropertyConstraintComponent-property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(`${ns4}comment`), f2.literal("Instances of this class represent groups of property shapes that belong together.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(`${ns4}label`), f2.literal("Property group", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(`${ns4}comment`), f2.literal("A property shape is a shape that specifies constraints on the values of a focus node for a given property or path.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(`${ns4}label`), f2.literal("Property shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}optional`), f2.literal("true", f2.namedNode(`${ns6}boolean`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that a specified maximum number of value nodes conforms to a given shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Qualified-max-count constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedMaxCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMaxCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}optional`), f2.literal("true", f2.namedNode(`${ns6}boolean`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to verify that a specified minimum number of value nodes conforms to a given shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Qualified-min-count constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedMinCount`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}QualifiedMinCountConstraintComponent-qualifiedValueShapesDisjoint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(`${ns4}comment`), f2.literal("A class of result annotations, which define the rules to derive the values of a given annotation property as extra values for a validation result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(`${ns4}label`), f2.literal("Result annotation", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Rule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Rule`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL rules. Never instantiated directly.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Rule`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Rule`), f2.namedNode(`${ns4}label`), f2.literal("Rule", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Rule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SPARQL executables that are based on an ASK query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL ASK executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A SPARQL ASK expression is a blank node with exactly one value for the property sh:ask which is string literal. The blank node may have values for the property sh:prefixes and these values are IRIs or blank nodes. Using the values of sh:prefixes as defined by 5.2.1 Prefix Declarations for SPARQL Queries, the value of sh:ask must be valid SPARQL 1.1 ASK query. The blank node may also have exactly one value for the property sh:nodes which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL ASK Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns1}property`), blankNodes[27], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns1}property`), blankNodes[28], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns1}property`), blankNodes[29], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}ask`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns4}comment`), f2.literal("The class of validators based on SPARQL ASK queries. The queries are evaluated for each value node and are supposed to return true if the given node conforms.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL ASK validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLAskValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(`${ns4}comment`), f2.literal("The class of constraints based on SPARQL SELECT queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL constraint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}sparql`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to define constraints based on SPARQL queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}SPARQLConstraintComponent-sparql`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SPARQL executables that are based on a CONSTRUCT query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL CONSTRUCT executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("The class of resources that encapsulate a SPARQL query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}comment`), f2.literal("A function backed by a SPARQL query - either ASK or SELECT.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL function", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Function`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLFunction`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL rules based on SPARQL CONSTRUCT queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL CONSTRUCT rule", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Rule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns1}property`), blankNodes[30], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLRule`), f2.namedNode(`${ns1}property`), blankNodes[31], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SPARQL executables based on a SELECT query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL SELECT executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A SPARQL SELECT expression is a blank node with exactly one value for the property sh:select which is string literal. The blank node may have values for the property sh:prefixes and these values are IRIs or blank nodes. Using the values of sh:prefixes as defined by 5.2.1 Prefix Declarations for SPARQL Queries, the value of sh:select must be valid SPARQL 1.1 SELECT query with exactly one result variable. The blank node may also have exactly one value for the property sh:nodes which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL SELECT Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns1}property`), blankNodes[32], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns1}property`), blankNodes[33], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns1}property`), blankNodes[34], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}select`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns4}comment`), f2.literal("The class of validators based on SPARQL SELECT queries. The queries are evaluated for each focus node and are supposed to produce bindings for all focus nodes that do not conform.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL SELECT validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}comment`), f2.literal("The class of targets that are based on SPARQL queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL target", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTarget`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Target`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}comment`), f2.literal("The (meta) class for parameterizable targets that are based on SPARQL queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL target type", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLTargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}TargetType`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SPARQL executables based on a SPARQL UPDATE.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(`${ns4}label`), f2.literal("SPARQL UPDATE executable", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Severity`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Severity`), f2.namedNode(`${ns4}comment`), f2.literal("The class of validation result severity levels, including violation and warning levels.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Severity`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Severity`), f2.namedNode(`${ns4}label`), f2.literal("Severity", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Severity`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Shape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Shape`), f2.namedNode(`${ns4}comment`), f2.literal("A shape is a collection of constraints that may be targeted for certain nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Shape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Shape`), f2.namedNode(`${ns4}label`), f2.literal("Shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Shape`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A sum expression is a blank node with exactly one value for the property sh:sum which is a well-formed node expression."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns4}label`), f2.literal("Sum Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns1}property`), blankNodes[35], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}SumExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}sum`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Target`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Target`), f2.namedNode(`${ns4}comment`), f2.literal("The base class of targets such as those based on SPARQL queries.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Target`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Target`), f2.namedNode(`${ns4}label`), f2.literal("Target", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Target`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns4}comment`), f2.literal("The (meta) class for parameterizable targets.	Instances of this are instantiated as values of the sh:target property.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns4}label`), f2.literal("Target type", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TargetType`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns4}label`), f2.literal("A rule based on triple (subject, predicate, object) pattern.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}Rule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns1}property`), blankNodes[36], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns1}property`), blankNodes[37], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}TripleRule`), f2.namedNode(`${ns1}property`), blankNodes[38], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns4}comment`), f2.literal("A union expression is a blank node with exactly one value for the property sh:union which is a well-formed SHACL list with at least two members (which are well-formed node expressions)."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns4}label`), f2.literal("Union Expression"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns1}property`), blankNodes[39], f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns1}union`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to specify that no pair of value nodes may use the same language tag.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Unique-languages constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}UniqueLangConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}UniqueLangConstraintComponent-uniqueLang`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(`${ns4}comment`), f2.literal("The class of SHACL validation reports.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(`${ns4}label`), f2.literal("Validation report", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(`${ns4}comment`), f2.literal("The class of validation results.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(`${ns4}label`), f2.literal("Validation result", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Validator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Validator`), f2.namedNode(`${ns4}comment`), f2.literal("The class of validators, which provide instructions on how to process a constraint definition. This class serves as base class for the SPARQL-based validators and other possible implementations.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Validator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Validator`), f2.namedNode(`${ns4}label`), f2.literal("Validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Validator`), f2.namedNode(`${ns4}subClassOf`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Violation`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Severity`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Violation`), f2.namedNode(`${ns4}comment`), f2.literal("The severity for a violation validation result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Violation`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Violation`), f2.namedNode(`${ns4}label`), f2.literal("Violation", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Warning`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Severity`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Warning`), f2.namedNode(`${ns4}comment`), f2.literal("The severity for a warning validation result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Warning`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}Warning`), f2.namedNode(`${ns4}label`), f2.literal("Warning", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent-xone`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent-xone`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent-xone`), f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}xone`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("A constraint component that can be used to restrict the value nodes so that they conform to exactly one out of several provided shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("Exactly one constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}XoneConstraintComponent`), f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns1}XoneConstraintComponent-xone`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}alternativePath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}alternativePath`), f2.namedNode(`${ns4}comment`), f2.literal("The (single) value of this property must be a list of path elements, representing the elements of alternative paths.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}alternativePath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}alternativePath`), f2.namedNode(`${ns4}label`), f2.literal("alternative path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}alternativePath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}and`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}and`), f2.namedNode(`${ns4}comment`), f2.literal("RDF list of shapes to validate the value nodes against.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}and`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}and`), f2.namedNode(`${ns4}label`), f2.literal("and", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}and`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns4}comment`), f2.literal("The annotation property that shall be set.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns4}label`), f2.literal("annotation property", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationProperty`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationValue`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationValue`), f2.namedNode(`${ns4}comment`), f2.literal("The (default) values of the annotation property.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationValue`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationValue`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationValue`), f2.namedNode(`${ns4}label`), f2.literal("annotation value", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns4}comment`), f2.literal("The name of the SPARQL variable from the SELECT clause that shall be used for the values.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns4}label`), f2.literal("annotation variable name", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}annotationVarName`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns4}comment`), f2.literal("The SPARQL ASK query to execute.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLAskExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns4}label`), f2.literal("ask", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ask`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}class`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}class`), f2.namedNode(`${ns4}comment`), f2.literal("The type that all value nodes must have.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}class`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}class`), f2.namedNode(`${ns4}label`), f2.literal("class", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}class`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}closed`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}closed`), f2.namedNode(`${ns4}comment`), f2.literal("If set to true then the shape is closed.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}closed`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}closed`), f2.namedNode(`${ns4}label`), f2.literal("closed", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}closed`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns4}comment`), f2.literal("The shapes that the focus nodes need to conform to before a rule is executed on them.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Rule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns4}label`), f2.literal("condition", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}condition`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns4}comment`), f2.literal("True if the validation did not produce any validation results, and false otherwise.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns4}label`), f2.literal("conforms", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}conforms`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns4}comment`), f2.literal("The SPARQL CONSTRUCT query to execute.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLConstructExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns4}label`), f2.literal("construct", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}construct`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}count`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies an RDF datatype that all value nodes must have.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns4}label`), f2.literal("datatype", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Datatype`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}deactivated`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}deactivated`), f2.namedNode(`${ns4}comment`), f2.literal("If set to true then all nodes conform to this.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}deactivated`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}deactivated`), f2.namedNode(`${ns4}label`), f2.literal("deactivated", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}deactivated`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns4}comment`), f2.literal("Links a resource with its namespace prefix declarations.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns4}label`), f2.literal("declare", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}declare`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}defaultValue`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}defaultValue`), f2.namedNode(`${ns4}comment`), f2.literal("A default value for a property, for example for user interface tools to pre-populate input fields.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}defaultValue`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}defaultValue`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}defaultValue`), f2.namedNode(`${ns4}label`), f2.literal("default value", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}desc`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}description`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}description`), f2.namedNode(`${ns4}comment`), f2.literal("Human-readable descriptions for the property in the context of the surrounding shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}description`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}description`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}description`), f2.namedNode(`${ns4}label`), f2.literal("description", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns4}comment`), f2.literal("Links a result with other results that provide more details, for example to describe violations against nested shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns4}label`), f2.literal("detail", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}detail`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}disjoint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}disjoint`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a property where the set of values must be disjoint with the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}disjoint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}disjoint`), f2.namedNode(`${ns4}label`), f2.literal("disjoint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}disjoint`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}distinct`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}else`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns4}comment`), f2.literal("An entailment regime that indicates what kind of inferencing is required by a shapes graph.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns4}label`), f2.literal("entailment", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}entailment`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}equals`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}equals`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a property that must have the same values as the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}equals`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}equals`), f2.namedNode(`${ns4}label`), f2.literal("equals", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}equals`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}exists`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}expression`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}expression`), f2.namedNode(`${ns4}comment`), f2.literal("The node expression that must return true for the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}expression`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}expression`), f2.namedNode(`${ns4}label`), f2.literal("expression", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}filterShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}filterShape`), f2.namedNode(`${ns4}comment`), f2.literal("The shape that all input nodes of the expression need to conform to.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}filterShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}filterShape`), f2.namedNode(`${ns4}label`), f2.literal("filter shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}filterShape`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}flags`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}flags`), f2.namedNode(`${ns4}comment`), f2.literal("An optional flag to be used with regular expression pattern matching.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}flags`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}flags`), f2.namedNode(`${ns4}label`), f2.literal("flags", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}flags`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}focusNode`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}focusNode`), f2.namedNode(`${ns4}comment`), f2.literal("The focus node that was validated when the result was produced.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}focusNode`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}focusNode`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}focusNode`), f2.namedNode(`${ns4}label`), f2.literal("focus node", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns4}comment`), f2.literal("Can be used to link to a property group to indicate that a property shape belongs to a group of related property shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns4}label`), f2.literal("group", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}group`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}PropertyGroup`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}groupConcat`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}hasValue`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}hasValue`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a value that must be among the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}hasValue`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}hasValue`), f2.namedNode(`${ns4}label`), f2.literal("has value", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}if`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(`${ns4}comment`), f2.literal("An optional RDF list of properties that are also permitted in addition to those explicitly enumerated via sh:property/sh:path.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(`${ns4}label`), f2.literal("ignored properties", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}ignoredProperties`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}in`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}in`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a list of allowed values so that each value node must be among the members of the given list.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}in`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}in`), f2.namedNode(`${ns4}label`), f2.literal("in", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}in`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}intersection`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}intersection`), f2.namedNode(`${ns4}comment`), f2.literal("A list of node expressions that shall be intersected.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}intersection`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}intersection`), f2.namedNode(`${ns4}label`), f2.literal("intersection", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}inversePath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}inversePath`), f2.namedNode(`${ns4}comment`), f2.literal("The (single) value of this property represents an inverse path (object to subject).", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}inversePath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}inversePath`), f2.namedNode(`${ns4}label`), f2.literal("inverse path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}inversePath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}js`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}js`), f2.namedNode(`${ns4}comment`), f2.literal("Constraints expressed in JavaScript."), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}js`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}js`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript constraint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}js`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}JSConstraint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns4}comment`), f2.literal("The name of the JavaScript function to execute.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}JSExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript function name", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsFunctionName`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibrary`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibrary`), f2.namedNode(`${ns4}comment`), f2.literal("Declares which JavaScript libraries are needed to execute this.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibrary`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibrary`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript library", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibrary`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns4}comment`), f2.literal("Declares the URLs of a JavaScript library. This should be the absolute URL of a JavaScript file. Implementations may redirect those to local files.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}JSLibrary`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns4}label`), f2.literal("JavaScript library URL", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}jsLibraryURL`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}anyURI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}labelTemplate`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}labelTemplate`), f2.namedNode(`${ns4}comment`), f2.literal("Outlines how human-readable labels of instances of the associated Parameterizable shall be produced. The values can contain {?paramName} as placeholders for the actual values of the given parameter.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}labelTemplate`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}labelTemplate`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}labelTemplate`), f2.namedNode(`${ns4}label`), f2.literal("label template", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}languageIn`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}languageIn`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a list of language tags that all value nodes must have.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}languageIn`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}languageIn`), f2.namedNode(`${ns4}label`), f2.literal("language in", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}languageIn`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThan`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThan`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a property that must have smaller values than the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThan`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThan`), f2.namedNode(`${ns4}label`), f2.literal("less than", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThan`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a property that must have smaller or equal values than the value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(`${ns4}label`), f2.literal("less than or equals", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}lessThanOrEquals`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}limit`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}max`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxCount`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the maximum number of values in the set of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxCount`), f2.namedNode(`${ns4}label`), f2.literal("max count", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxCount`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxExclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxExclusive`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the maximum exclusive value of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxExclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxExclusive`), f2.namedNode(`${ns4}label`), f2.literal("max exclusive", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxInclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxInclusive`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the maximum inclusive value of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxInclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxInclusive`), f2.namedNode(`${ns4}label`), f2.literal("max inclusive", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxLength`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxLength`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the maximum string length of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxLength`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxLength`), f2.namedNode(`${ns4}label`), f2.literal("max length", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}maxLength`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}message`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}message`), f2.namedNode(`${ns4}comment`), f2.literal("A human-readable message (possibly with placeholders for variables) explaining the cause of the result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}message`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}message`), f2.namedNode(`${ns4}label`), f2.literal("message", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}min`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minCount`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the minimum number of values in the set of value nodes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minCount`), f2.namedNode(`${ns4}label`), f2.literal("min count", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minCount`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minExclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minExclusive`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the minimum exclusive value of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minExclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minExclusive`), f2.namedNode(`${ns4}label`), f2.literal("min exclusive", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minInclusive`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minInclusive`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the minimum inclusive value of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minInclusive`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minInclusive`), f2.namedNode(`${ns4}label`), f2.literal("min inclusive", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minLength`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minLength`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the minimum string length of each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minLength`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minLength`), f2.namedNode(`${ns4}label`), f2.literal("min length", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minLength`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}minus`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}name`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}name`), f2.namedNode(`${ns4}comment`), f2.literal("Human-readable labels for the property in the context of the surrounding shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}name`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}name`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}name`), f2.namedNode(`${ns4}label`), f2.literal("name", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns4}comment`), f2.literal("The namespace associated with a prefix in a prefix declaration.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns4}label`), f2.literal("namespace", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}namespace`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}anyURI`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}node`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}node`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the node shape that all value nodes must conform to.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}node`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}node`), f2.namedNode(`${ns4}label`), f2.literal("node", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}node`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}NodeShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the node kind (e.g. IRI or literal) each value node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns4}label`), f2.literal("node kind", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}NodeKind`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns4}comment`), f2.literal("The validator(s) used to evaluate a constraint in the context of a node shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns4}label`), f2.literal("shape validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodeValidator`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodes`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodes`), f2.namedNode(`${ns4}comment`), f2.literal("The node expression producing the input nodes of a filter shape expression.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodes`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}nodes`), f2.namedNode(`${ns4}label`), f2.literal("nodes", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}not`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}not`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a shape that the value nodes must not conform to.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}not`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}not`), f2.namedNode(`${ns4}label`), f2.literal("not", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}not`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}object`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}object`), f2.namedNode(`${ns4}comment`), f2.literal("An expression producing the nodes that shall be inferred as objects.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}object`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}TripleRule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}object`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}object`), f2.namedNode(`${ns4}label`), f2.literal("object", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}offset`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}oneOrMorePath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}oneOrMorePath`), f2.namedNode(`${ns4}comment`), f2.literal("The (single) value of this property represents a path that is matched one or more times.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}oneOrMorePath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}oneOrMorePath`), f2.namedNode(`${ns4}label`), f2.literal("one or more path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}oneOrMorePath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns4}comment`), f2.literal("Indicates whether a parameter is optional.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns4}label`), f2.literal("optional", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}optional`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}or`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}or`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a list of shapes so that the value nodes must conform to at least one of the shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}or`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}or`), f2.namedNode(`${ns4}label`), f2.literal("or", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}or`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}order`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}order`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the relative order of this compared to its siblings. For example use 0 for the first, 1 for the second.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}order`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}order`), f2.namedNode(`${ns4}label`), f2.literal("order", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}orderBy`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns4}comment`), f2.literal("The parameters of a function or constraint component.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Parameterizable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns4}label`), f2.literal("parameter", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}parameter`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Parameter`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies the property path of a property shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns4}label`), f2.literal("path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}path`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}pattern`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}pattern`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a regular expression pattern that the string representations of the value nodes must match.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}pattern`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}pattern`), f2.namedNode(`${ns4}label`), f2.literal("pattern", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}pattern`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}predicate`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}predicate`), f2.namedNode(`${ns4}comment`), f2.literal("An expression producing the properties that shall be inferred as predicates.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}predicate`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}TripleRule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}predicate`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}predicate`), f2.namedNode(`${ns4}label`), f2.literal("predicate", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns4}comment`), f2.literal("The prefix of a prefix declaration.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}PrefixDeclaration`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns4}label`), f2.literal("prefix", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefix`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns4}comment`), f2.literal("The prefixes that shall be applied before parsing the associated SPARQL query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns4}label`), f2.literal("prefixes", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}prefixes`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to its property shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns4}label`), f2.literal("property", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}property`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}PropertyShape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns4}comment`), f2.literal("The validator(s) used to evaluate a constraint in the context of a property shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns4}label`), f2.literal("property validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}propertyValidator`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(`${ns4}comment`), f2.literal("The maximum number of value nodes that can conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(`${ns4}label`), f2.literal("qualified max count", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMaxCount`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(`${ns4}comment`), f2.literal("The minimum number of value nodes that must conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(`${ns4}label`), f2.literal("qualified min count", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedMinCount`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(`${ns4}comment`), f2.literal("The shape that a specified number of values must conform to.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(`${ns4}label`), f2.literal("qualified value shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShape`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}comment`), f2.literal("Can be used to mark the qualified value shape to be disjoint with its sibling shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}label`), f2.literal("qualified value shapes disjoint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}qualifiedValueShapesDisjoint`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns4}comment`), f2.literal("The validation results contained in a validation report.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns4}label`), f2.literal("result", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}result`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}ValidationResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns4}comment`), f2.literal("Links a SPARQL validator with zero or more sh:ResultAnnotation instances, defining how to derive additional result properties based on the variables of the SELECT query.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLSelectValidator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns4}label`), f2.literal("result annotation", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultAnnotation`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}ResultAnnotation`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultMessage`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultMessage`), f2.namedNode(`${ns4}comment`), f2.literal("Human-readable messages explaining the cause of the result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultMessage`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultMessage`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultMessage`), f2.namedNode(`${ns4}label`), f2.literal("result message", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns4}comment`), f2.literal("The path of a validation result, based on the path of the validated property shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns4}label`), f2.literal("result path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultPath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns4}comment`), f2.literal("The severity of the result, e.g. warning.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns4}label`), f2.literal("result severity", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}resultSeverity`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Severity`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns4}comment`), f2.literal("The expected type of values returned by the associated function.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Function`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns4}label`), f2.literal("return type", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}returnType`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns4}comment`), f2.literal("The rules linked to a shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns4}label`), f2.literal("rule", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}rule`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Rule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns4}comment`), f2.literal("The SPARQL SELECT query to execute.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLSelectExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns4}label`), f2.literal("select", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}select`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}separator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns4}comment`), f2.literal("Defines the severity that validation results produced by a shape must have. Defaults to sh:Violation.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns4}label`), f2.literal("severity", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}severity`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Severity`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns4}comment`), f2.literal("Shapes graphs that should be used when validating this data graph.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns4}label`), f2.literal("shapes graph", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraph`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns4}comment`), f2.literal("If true then the validation engine was certain that the shapes graph has passed all SHACL syntax requirements during the validation process.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ValidationReport`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns4}label`), f2.literal("shapes graph well-formed", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}shapesGraphWellFormed`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraint`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraint`), f2.namedNode(`${ns4}comment`), f2.literal("The constraint that was validated when the result was produced.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraint`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraint`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraint`), f2.namedNode(`${ns4}label`), f2.literal("source constraint", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns4}comment`), f2.literal("The constraint component that is the source of the result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns4}label`), f2.literal("source constraint component", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceConstraintComponent`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns4}comment`), f2.literal("The shape that is was validated when the result was produced.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns4}label`), f2.literal("source shape", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sourceShape`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape with SPARQL constraints.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns4}label`), f2.literal("constraint (in SPARQL)", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sparql`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}SPARQLConstraint`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}subject`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}subject`), f2.namedNode(`${ns4}comment`), f2.literal("An expression producing the resources that shall be inferred as subjects.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}subject`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}TripleRule`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}subject`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}subject`), f2.namedNode(`${ns4}label`), f2.literal("subject", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns4}comment`), f2.literal("Suggested shapes graphs for this ontology. The values of this property may be used in the absence of specific sh:shapesGraph statements.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns4}label`), f2.literal("suggested shapes graph", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}suggestedShapesGraph`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns3}Ontology`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}sum`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to a target specified by an extension language, for example instances of sh:SPARQLTarget.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns4}label`), f2.literal("target", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}target`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Target`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to a class, indicating that all instances of the class must conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns4}label`), f2.literal("target class", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetClass`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Class`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetNode`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetNode`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to individual nodes, indicating that these nodes must conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetNode`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetNode`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetNode`), f2.namedNode(`${ns4}label`), f2.literal("target node", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to a property, indicating that all all objects of triples that have the given property as their predicate must conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns4}label`), f2.literal("target objects of", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetObjectsOf`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns4}comment`), f2.literal("Links a shape to a property, indicating that all subjects of triples that have the given property as their predicate must conform to the shape.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}Shape`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns4}label`), f2.literal("target subjects of", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}targetSubjectsOf`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}then`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}this`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}this`), f2.namedNode(`${ns4}comment`), f2.literal("A node expression that represents the current focus node.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}this`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}this`), f2.namedNode(`${ns4}label`), f2.literal("this", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}union`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}union`), f2.namedNode(`${ns4}comment`), f2.literal("A list of node expressions that shall be used together.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}union`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}union`), f2.namedNode(`${ns4}label`), f2.literal("union", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies whether all node values must have a unique (or no) language tag.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(`${ns4}label`), f2.literal("unique languages", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}uniqueLang`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns4}comment`), f2.literal("The SPARQL UPDATE to execute.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}SPARQLUpdateExecutable`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns4}label`), f2.literal("update", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}update`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns4}comment`), f2.literal("The validator(s) used to evaluate constraints of either node or property shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}ConstraintComponent`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns4}label`), f2.literal("validator", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}validator`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns1}Validator`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}value`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}value`), f2.namedNode(`${ns4}comment`), f2.literal("An RDF node that has caused the result.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}value`), f2.namedNode(`${ns4}domain`), f2.namedNode(`${ns1}AbstractResult`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}value`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}value`), f2.namedNode(`${ns4}label`), f2.literal("value", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}values`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}xone`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}xone`), f2.namedNode(`${ns4}comment`), f2.literal("Specifies a list of shapes so that the value nodes must conform to exactly one of the shapes.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}xone`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}xone`), f2.namedNode(`${ns4}label`), f2.literal("exactly one", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}xone`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns2}List`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns4}comment`), f2.literal("The (single) value of this property represents a path that is matched zero or more times.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns4}label`), f2.literal("zero or more path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrOnePath`), f2.namedNode(`${ns2}type`), f2.namedNode(`${ns2}Property`), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrOnePath`), f2.namedNode(`${ns4}comment`), f2.literal("The (single) value of this property represents a path that is matched zero or one times.", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrOnePath`), f2.namedNode(`${ns4}isDefinedBy`), f2.namedNode(ns1), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrOnePath`), f2.namedNode(`${ns4}label`), f2.literal("zero or one path", "en"), f2.namedNode(ns1)),
+    f2.quad(f2.namedNode(`${ns1}zeroOrOnePath`), f2.namedNode(`${ns4}range`), f2.namedNode(`${ns4}Resource`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[4], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[4], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[4], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns5}ShapeShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[4], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}filterShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[40], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}IfExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[40], f2.namedNode(`${ns2}rest`), blankNodes[41], f2.namedNode(ns1)),
+    f2.quad(blankNodes[16], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[16], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[16], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[16], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[32], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[32], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[32], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[32], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}select`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[6], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[6], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[6], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}separator`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[42], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}BlankNodeOrLiteral`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[42], f2.namedNode(`${ns2}rest`), blankNodes[43], f2.namedNode(ns1)),
+    f2.quad(blankNodes[19], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[19], f2.namedNode(`${ns2}rest`), blankNodes[44], f2.namedNode(ns1)),
+    f2.quad(blankNodes[45], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}MinExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[45], f2.namedNode(`${ns2}rest`), blankNodes[46], f2.namedNode(ns1)),
+    f2.quad(blankNodes[47], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}SPARQLAskExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[47], f2.namedNode(`${ns2}rest`), blankNodes[48], f2.namedNode(ns1)),
+    f2.quad(blankNodes[25], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[25], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[25], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns5}PathShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[25], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}path`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[49], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}MinusExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[49], f2.namedNode(`${ns2}rest`), blankNodes[50], f2.namedNode(ns1)),
+    f2.quad(blankNodes[46], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}MaxExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[46], f2.namedNode(`${ns2}rest`), blankNodes[51], f2.namedNode(ns1)),
+    f2.quad(blankNodes[52], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}LimitExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[52], f2.namedNode(`${ns2}rest`), blankNodes[53], f2.namedNode(ns1)),
+    f2.quad(blankNodes[8], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[8], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[8], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}then`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[44], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}IRI`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[44], f2.namedNode(`${ns2}rest`), blankNodes[54], f2.namedNode(ns1)),
+    f2.quad(blankNodes[55], f2.namedNode(`${ns1}zeroOrMorePath`), f2.namedNode(`${ns2}rest`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[5], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[5], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[5], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[56], f2.namedNode(`${ns2}first`), blankNodes[57], f2.namedNode(ns1)),
+    f2.quad(blankNodes[56], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[0], f2.namedNode(`${ns1}namespace`), f2.literal("http://www.w3.org/ns/shacl#"), f2.namedNode(ns1)),
+    f2.quad(blankNodes[0], f2.namedNode(`${ns1}prefix`), f2.literal("sh"), f2.namedNode(ns1)),
+    f2.quad(blankNodes[58], f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNode`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[58], f2.namedNode(`${ns1}not`), blankNodes[59], f2.namedNode(ns1)),
+    f2.quad(blankNodes[18], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}FocusNodeOrConstantTermExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[18], f2.namedNode(`${ns2}rest`), blankNodes[60], f2.namedNode(ns1)),
+    f2.quad(blankNodes[15], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[15], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[15], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[15], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}min`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[30], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[30], f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[30], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}prefixes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[61], f2.namedNode(`${ns2}first`), blankNodes[55], f2.namedNode(ns1)),
+    f2.quad(blankNodes[61], f2.namedNode(`${ns2}rest`), blankNodes[62], f2.namedNode(ns1)),
+    f2.quad(blankNodes[1], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[1], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[1], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[1], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}count`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[12], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[12], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[12], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[12], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[33], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[33], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[33], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[63], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[63], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[63], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns7}ListShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[63], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}intersection`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[63], f2.namedNode(`${ns1}property`), blankNodes[64], f2.namedNode(ns1)),
+    f2.quad(blankNodes[13], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[13], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[13], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[13], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}limit`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[59], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}ExistsExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[59], f2.namedNode(`${ns2}rest`), blankNodes[40], f2.namedNode(ns1)),
+    f2.quad(blankNodes[36], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[36], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[36], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[36], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}object`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[2], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[2], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[2], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[2], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}distinct`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[65], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}IntersectionExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[65], f2.namedNode(`${ns2}rest`), blankNodes[66], f2.namedNode(ns1)),
+    f2.quad(blankNodes[57], f2.namedNode(`${ns1}xone`), blankNodes[59], f2.namedNode(ns1)),
+    f2.quad(blankNodes[34], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[34], f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[34], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}prefixes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[67], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}GroupConcatExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[67], f2.namedNode(`${ns2}rest`), blankNodes[68], f2.namedNode(ns1)),
+    f2.quad(blankNodes[20], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[20], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[20], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[20], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[69], f2.namedNode(`${ns1}property`), blankNodes[63], f2.namedNode(ns1)),
+    f2.quad(blankNodes[27], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[27], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[27], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[27], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}ask`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[28], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[28], f2.namedNode(`${ns1}nodeKind`), f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[28], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}prefixes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[64], f2.namedNode(`${ns1}minCount`), f2.literal("2", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[64], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[64], f2.namedNode(`${ns1}path`), blankNodes[61], f2.namedNode(ns1)),
+    f2.quad(blankNodes[22], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}boolean`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[22], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[22], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}desc`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[29], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[29], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[29], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[41], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}FilterShapeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[41], f2.namedNode(`${ns2}rest`), blankNodes[70], f2.namedNode(ns1)),
+    f2.quad(blankNodes[62], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns2}first`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[62], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[48], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}SPARQLSelectExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[48], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[26], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[26], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[26], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[71], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}CountExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[71], f2.namedNode(`${ns2}rest`), blankNodes[45], f2.namedNode(ns1)),
+    f2.quad(blankNodes[7], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[7], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[7], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[7], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}groupConcat`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[54], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}Literal`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[54], f2.namedNode(`${ns2}rest`), blankNodes[72], f2.namedNode(ns1)),
+    f2.quad(blankNodes[23], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[23], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[23], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[23], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}nodes`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[21], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}integer`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[21], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[21], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[21], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}offset`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[50], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}DistinctExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[50], f2.namedNode(`${ns2}rest`), blankNodes[71], f2.namedNode(ns1)),
+    f2.quad(blankNodes[14], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[14], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[14], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[14], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}max`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[51], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}SumExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[51], f2.namedNode(`${ns2}rest`), blankNodes[67], f2.namedNode(ns1)),
+    f2.quad(blankNodes[68], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}OrderByExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[68], f2.namedNode(`${ns2}rest`), blankNodes[52], f2.namedNode(ns1)),
+    f2.quad(blankNodes[60], f2.namedNode(`${ns2}first`), blankNodes[58], f2.namedNode(ns1)),
+    f2.quad(blankNodes[60], f2.namedNode(`${ns2}rest`), blankNodes[56], f2.namedNode(ns1)),
+    f2.quad(blankNodes[24], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[24], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[24], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[24], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}orderBy`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[35], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[35], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[35], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[35], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}sum`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[3], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[3], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[3], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns5}ShapeShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[3], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}exists`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[37], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[37], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[37], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[37], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}subject`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[11], f2.namedNode(`${ns1}and`), blankNodes[73], f2.namedNode(ns1)),
+    f2.quad(blankNodes[11], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[11], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[11], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns7}ListShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[11], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}intersection`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[9], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[9], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[9], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[9], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}if`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[53], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}OffsetExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[53], f2.namedNode(`${ns2}rest`), blankNodes[47], f2.namedNode(ns1)),
+    f2.quad(blankNodes[72], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}BlankNodeOrIRI`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[72], f2.namedNode(`${ns2}rest`), blankNodes[42], f2.namedNode(ns1)),
+    f2.quad(blankNodes[70], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}PathExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[70], f2.namedNode(`${ns2}rest`), blankNodes[65], f2.namedNode(ns1)),
+    f2.quad(blankNodes[38], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[38], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[38], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[38], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}predicate`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[39], f2.namedNode(`${ns1}and`), blankNodes[74], f2.namedNode(ns1)),
+    f2.quad(blankNodes[39], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[39], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[39], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns7}ListShape`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[39], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}union`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[66], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}UnionExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[66], f2.namedNode(`${ns2}rest`), blankNodes[49], f2.namedNode(ns1)),
+    f2.quad(blankNodes[10], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[10], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[10], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}else`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[17], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[17], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[17], f2.namedNode(`${ns1}node`), f2.namedNode(`${ns1}NodeExpression`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[17], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}minus`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[74], f2.namedNode(`${ns2}first`), blankNodes[75], f2.namedNode(ns1)),
+    f2.quad(blankNodes[74], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[73], f2.namedNode(`${ns2}first`), blankNodes[75], f2.namedNode(ns1)),
+    f2.quad(blankNodes[73], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[31], f2.namedNode(`${ns1}datatype`), f2.namedNode(`${ns6}string`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[31], f2.namedNode(`${ns1}maxCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[31], f2.namedNode(`${ns1}minCount`), f2.literal("1", f2.namedNode(`${ns6}integer`)), f2.namedNode(ns1)),
+    f2.quad(blankNodes[31], f2.namedNode(`${ns1}path`), f2.namedNode(`${ns1}construct`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[43], f2.namedNode(`${ns2}first`), f2.namedNode(`${ns1}IRIOrLiteral`), f2.namedNode(ns1)),
+    f2.quad(blankNodes[43], f2.namedNode(`${ns2}rest`), f2.namedNode(`${ns2}nil`), f2.namedNode(ns1))
   ];
 };
 
@@ -32245,7 +32342,7 @@ function walkPath(graph, subject, path, visited = new node_set_default()) {
   return pathValues;
 }
 function flatMap(arr, func) {
-  return [...arr].reduce((acc, x) => acc.concat(func(x)), []);
+  return [...arr].reduce((acc, x2) => acc.concat(func(x2)), []);
 }
 
 // node_modules/rdf-validate-shacl/src/dataset-utils.js
@@ -32267,7 +32364,7 @@ function* extractSourceShapeStructure(shape, dataset2, startNode, visited = new 
   const { factory: factory3 } = shape.context;
   const { sh, rdfs: rdfs3 } = shape.context.ns;
   const inListSize = (term5) => {
-    const inConstraint = shape.constraints.find((x) => term5.equals(x.paramValue));
+    const inConstraint = shape.constraints.find((x2) => term5.equals(x2.paramValue));
     return inConstraint?.nodeSet.size || -1;
   };
   visited.add(startNode);
@@ -32863,7 +32960,7 @@ var ValidationEngine = class _ValidationEngine {
       messages = $shapes.node(constraint.shape.shapeNode).out(sh.message).terms;
     }
     if (messages.length === 0) {
-      messages = constraint.componentMessages.map((m) => this.factory.literal(m));
+      messages = constraint.componentMessages.map((m2) => this.factory.literal(m2));
     }
     if (messages.length === 0) {
       messages = $shapes.node(constraint.component.node).out(sh.message).terms;
@@ -32901,10 +32998,10 @@ function nodeLabel(constraint, param) {
     if (constraint.nodeSet) {
       const limit = 3;
       if (constraint.nodeSet.size > limit) {
-        const prefix2 = Array.from(take(limit, constraint.nodeSet)).map((x) => x.value);
+        const prefix2 = Array.from(take(limit, constraint.nodeSet)).map((x2) => x2.value);
         return prefix2.join(", ") + ` ... (and ${constraint.nodeSet.size - limit} more)`;
       } else {
-        return Array.from(constraint.nodeSet).map((x) => x.value).join(", ");
+        return Array.from(constraint.nodeSet).map((x2) => x2.value).join(", ");
       }
     }
     return "Blank node " + node.value;
@@ -33688,7 +33785,7 @@ var ShapeValidator = class {
       severity: r.severity?.value ?? null,
       focusNode: r.focusNode?.value ?? null,
       path: r.path?.value ?? null,
-      message: r.message.map((m) => m.value).join(" ")
+      message: r.message.map((m2) => m2.value).join(" ")
     }));
     const violations = results.filter((r) => r.severity !== WARNING);
     const warnings = results.filter((r) => r.severity === WARNING);
@@ -33836,7 +33933,7 @@ function createAudioComparison(ctx2, dispatcher) {
         const master = measureStereo(buffer, 0);
         const track3 = measureStereo(buffer, 2);
         if (name2 === "before") {
-          reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2));
+          reference = Array.from({ length: 4 }, (_2, i2) => buffer.getChannelData(i2));
         }
         if (name2 === "repeat") {
           variation = {
@@ -34085,7 +34182,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
             label: collection.label,
             comment: collection.comment ?? null,
             warnings: warnings.map((w) => w.message),
-            members: members.map((m) => m.ok ? { iri: m.iri, label: m.profile.label, ok: true, notes: m.notes } : { iri: m.iri, label: m.listedLabel, ok: false, step: m.step, message: m.message })
+            members: members.map((m2) => m2.ok ? { iri: m2.iri, label: m2.profile.label, ok: true, notes: m2.notes } : { iri: m2.iri, label: m2.listedLabel, ok: false, step: m2.step, message: m2.message })
           });
         } catch (error2) {
           return failed(error2.message, { step: error2.step ?? null });
@@ -34094,7 +34191,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
     },
     {
       name: "plugin_load",
-      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. An audio effect on "master" is inserted into the master signal path. This is the only tool that reaches the network. Reports which step failed if it does.',
+      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. On a track, or on "master", it goes after what is there and is joined to it: `joined` is the node it follows, or null when there is nothing before it that it can take. This is the only tool that reaches the network. Reports which step failed if it does.',
       inputSchema: {
         type: "object",
         properties: {
@@ -34107,13 +34204,14 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
         if (!iri5) return failed("plugin_load needs an iri");
         if (!loadPlugin) return failed("this host cannot load plugins");
         const result = await loadPlugin(iri5, {
-          ...track2 ? { track: track2, ...track2 === "master" ? { appendMaster: true } : {} } : {},
+          ...track2 ? { track: track2, append: true } : {},
           ...by ? { by } : {}
         }, dispatcher);
         if (!result.ok) return failed(result.message, { step: result.step ?? null });
         return ok({
           nodeId: result.nodeId,
           trackId: result.trackId,
+          joined: result.joined ?? null,
           label: result.entry.profile.label,
           parameters: result.entry.profile.ports.map((p) => ({
             symbol: p.symbol,
@@ -34228,9 +34326,9 @@ async function duplicateTrack(dispatcher, trackId) {
     return { ok: false, kind: "change", message: error2.message };
   }
   const newTrack = plan2.track.id;
-  return dispatcher.grouped(async (d) => {
-    const takeBack = (ids) => d.apply([...ids.map((id) => ({ op: "removeNode", id })), { op: "removeTrack", id: newTrack }]);
-    const created = d.apply([plan2.track]);
+  return dispatcher.grouped(async (d2) => {
+    const takeBack = (ids) => d2.apply([...ids.map((id) => ({ op: "removeNode", id })), { op: "removeTrack", id: newTrack }]);
+    const created = d2.apply([plan2.track]);
     if (!created.ok) return created;
     const idMap = /* @__PURE__ */ new Map();
     for (const node of plan2.nodes) {
@@ -34238,7 +34336,7 @@ async function duplicateTrack(dispatcher, trackId) {
       const why = dispatcher.loadFailure(from);
       if (why !== null) {
         const id = dispatcher.project.nextId("node");
-        const held = d.holdPlace(pluginIri, { ...rest2, id, track: newTrack, reason: why });
+        const held = d2.holdPlace(pluginIri, { ...rest2, id, track: newTrack, reason: why });
         if (!held.ok) {
           takeBack([...idMap.values()]);
           return held;
@@ -34246,14 +34344,14 @@ async function duplicateTrack(dispatcher, trackId) {
         idMap.set(from, id);
         continue;
       }
-      const result = await d.addPlugin(pluginIri, { ...rest2, track: newTrack }).catch((error2) => ({ ok: false, kind: "load", message: error2.message }));
+      const result = await d2.addPlugin(pluginIri, { ...rest2, track: newTrack }).catch((error2) => ({ ok: false, kind: "load", message: error2.message }));
       if (!result.ok) {
         takeBack([...idMap.values()]);
         return { ...result, message: `${node.label ?? pluginIri}: ${result.message}` };
       }
       idMap.set(from, result.nodeId);
       for (const [symbol, value2] of Object.entries(node.settings)) {
-        const set = d.setParameter(result.nodeId, symbol, value2);
+        const set = d2.setParameter(result.nodeId, symbol, value2);
         if (!set.ok) {
           takeBack([...idMap.values()]);
           return { ok: false, kind: set.kind ?? "change", message: `${node.label ?? pluginIri}.${symbol}: ${set.message}` };
@@ -34262,7 +34360,7 @@ async function duplicateTrack(dispatcher, trackId) {
     }
     const rest = finishTrackCopy(dispatcher.project, trackId, newTrack, idMap);
     if (rest.length > 0) {
-      const applied = d.apply(rest);
+      const applied = d2.apply(rest);
       if (!applied.ok) {
         takeBack([...idMap.values()]);
         return applied;
@@ -34677,7 +34775,7 @@ function fitScale(notes, { root, scale } = {}) {
   return notes.map((note) => ({ ...note, pitch: snapPitch(note.pitch, root, scale) }));
 }
 function legato(notes) {
-  const starts = [...new Set(notes.map((n2) => n2.startBeat))].sort((a2, b) => a2 - b);
+  const starts = [...new Set(notes.map((n2) => n2.startBeat))].sort((a2, b2) => a2 - b2);
   return notes.map((note) => {
     const next = starts.find((s) => s > note.startBeat);
     return next === void 0 ? { ...note } : { ...note, lengthBeats: next - note.startBeat };
@@ -34693,7 +34791,7 @@ function strum(notes, { spread, direction = "up" } = {}) {
     chords.set(key, [...chords.get(key) ?? [], i2]);
   });
   for (const members of chords.values()) {
-    const sorted = [...members].sort((a2, b) => notes[a2].pitch - notes[b].pitch || a2 - b);
+    const sorted = [...members].sort((a2, b2) => notes[a2].pitch - notes[b2].pitch || a2 - b2);
     if (direction === "down") sorted.reverse();
     sorted.forEach((index, place) => order.set(index, place));
   }
@@ -34729,7 +34827,7 @@ function describeNoteTransform(project, clipId, name2, options = {}, { indices =
   if (chosen) {
     for (const i2 of chosen) if (!Number.isInteger(i2) || i2 < 0 || i2 >= clip.notes.length) throw new Error(`no note at index ${i2}`);
   }
-  const picked = clip.notes.filter((_, i2) => !chosen || chosen.has(i2));
+  const picked = clip.notes.filter((_2, i2) => !chosen || chosen.has(i2));
   const changed = transform(picked, options, clip);
   let next = 0;
   const notes = clip.notes.map((note, i2) => !chosen || chosen.has(i2) ? changed[next++] : { ...note });
@@ -34742,9 +34840,9 @@ function euclid(pulses, steps, rotation = 0) {
   if (!Number.isInteger(steps) || steps < 1 || steps > MAX_STEPS) throw new Error(`steps is a whole number from 1 to ${MAX_STEPS}: ${steps}`);
   if (!Number.isInteger(pulses) || pulses < 0 || pulses > steps) throw new Error(`pulses is a whole number from 0 to the ${steps} steps: ${pulses}`);
   if (!Number.isInteger(rotation)) throw new Error(`rotation is a whole number of steps: ${rotation}`);
-  const base = Array.from({ length: steps }, (_, i2) => i2 * pulses % steps < pulses);
+  const base = Array.from({ length: steps }, (_2, i2) => i2 * pulses % steps < pulses);
   const shift = (rotation % steps + steps) % steps;
-  return base.map((_, i2) => base[(i2 - shift + steps) % steps]);
+  return base.map((_2, i2) => base[(i2 - shift + steps) % steps]);
 }
 function describeEuclidean(project, clipId, { pitch, pulses, steps, rotation = 0, stepBeats: stepBeats2 = 0.25, velocity = 100, lengthBeats = null } = {}) {
   const clip = project.clip(clipId);
@@ -34763,7 +34861,7 @@ function describeEuclidean(project, clipId, { pitch, pulses, steps, rotation = 0
     if (!pattern[i2 % steps]) continue;
     notes.push({ startBeat, lengthBeats: Math.min(length, clip.lengthBeats - startBeat), pitch, velocity });
   }
-  notes.sort((a2, b) => a2.startBeat - b.startBeat || a2.pitch - b.pitch);
+  notes.sort((a2, b2) => a2.startBeat - b2.startBeat || a2.pitch - b2.pitch);
   return [{ op: "setClipNotes", id: clipId, notes }];
 }
 
@@ -34828,8 +34926,8 @@ function clipTools({ dispatcher }) {
         required: ["trackId", "lengthBeats"]
       },
       async handler({ trackId, startBeat, lengthBeats, notes = [], controllers = [], loopBeats, scene, expectedRevision } = {}) {
-        const at = scene === void 0 ? startBeat : startBeat ?? 0;
-        const result = dispatcher.apply([{ op: "addClip", track: trackId, kind: "midi", startBeat: at, lengthBeats, notes, controllers, ...loopBeats !== void 0 ? { loopBeats } : {}, ...scene !== void 0 ? { scene } : {} }], { expectedRevision });
+        const at2 = scene === void 0 ? startBeat : startBeat ?? 0;
+        const result = dispatcher.apply([{ op: "addClip", track: trackId, kind: "midi", startBeat: at2, lengthBeats, notes, controllers, ...loopBeats !== void 0 ? { loopBeats } : {}, ...scene !== void 0 ? { scene } : {} }], { expectedRevision });
         return result.ok ? ok({ revision: result.revision, clipId: result.results[0] }) : failed(result.message, { kind: result.kind });
       }
     },
@@ -35141,17 +35239,17 @@ function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
   }
   const middle2 = neighbours[0];
   const a2 = delta === -1 ? middle2.from.node : nodeId;
-  const b = delta === -1 ? nodeId : middle2.to.node;
+  const b2 = delta === -1 ? nodeId : middle2.to.node;
   const nameOf = (id) => project.node(id)?.label ?? id;
-  if (!passesAudio(a2) || !passesAudio(b)) {
-    throw new Error(`${nameOf(a2)} and ${nameOf(b)} cannot swap: each has to take audio and give audio`);
+  if (!passesAudio(a2) || !passesAudio(b2)) {
+    throw new Error(`${nameOf(a2)} and ${nameOf(b2)} cannot swap: each has to take audio and give audio`);
   }
-  if (project.node(a2).track !== project.node(b).track) throw new Error("only plugins on one track are reordered");
+  if (project.node(a2).track !== project.node(b2).track) throw new Error("only plugins on one track are reordered");
   const before = into(a2);
-  const after = outOf(b);
-  if (into(b).length !== 1 || outOf(a2).length !== 1) throw new Error(`${nameOf(a2)} and ${nameOf(b)} are joined to other things as well, so the chain is not a plain one`);
+  const after = outOf(b2);
+  if (into(b2).length !== 1 || outOf(a2).length !== 1) throw new Error(`${nameOf(a2)} and ${nameOf(b2)} are joined to other things as well, so the chain is not a plain one`);
   if (before.length > 1 || after.length > 1) throw new Error("the chain branches here, so swapping would have to guess which branch goes where");
-  if (before.length === 1 && before[0].from.node === b) throw new Error("these plugins feed each other in a loop");
+  if (before.length === 1 && before[0].from.node === b2) throw new Error("these plugins feed each other in a loop");
   const p = before[0] ?? null;
   const n2 = after[0] ?? null;
   const link = (from, fromPort, to, toPort, kind) => ({
@@ -35162,12 +35260,12 @@ function chainSwapChanges(project, nodeId, delta, { passesAudio }) {
   });
   const removals = [p, middle2, n2].filter(Boolean).map((c3) => ({ op: "removeConnection", id: c3.id }));
   const additions = [];
-  if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b, middle2.to.portIndex ?? 0, p.signalKind));
-  additions.push(link(b, n2 ? n2.from.portIndex ?? 0 : 0, a2, p ? p.to.portIndex ?? 0 : 0, middle2.signalKind));
+  if (p) additions.push(link(p.from.node, p.from.portIndex ?? 0, b2, middle2.to.portIndex ?? 0, p.signalKind));
+  additions.push(link(b2, n2 ? n2.from.portIndex ?? 0 : 0, a2, p ? p.to.portIndex ?? 0 : 0, middle2.signalKind));
   if (n2) additions.push(link(a2, middle2.from.portIndex ?? 0, n2.to.node, n2.to.portIndex ?? 0, n2.signalKind));
   const track2 = project.node(a2).track;
-  if (track2 === MASTER_TRACK && project.master.audioInput === a2) additions.push({ op: "setMaster", audioInput: b });
-  if (project.track(track2)?.audioInput === a2) additions.push({ op: "setTrack", id: track2, audioInput: b });
+  if (track2 === MASTER_TRACK && project.master.audioInput === a2) additions.push({ op: "setMaster", audioInput: b2 });
+  if (project.track(track2)?.audioInput === a2) additions.push({ op: "setTrack", id: track2, audioInput: b2 });
   return [...removals, ...additions];
 }
 
@@ -36041,7 +36139,7 @@ function versionTools({ dispatcher, by }) {
       description: "The versions kept, oldest first: `id`, `name`, who kept it (`by`, null for the person), and `here` when nobody has edited since the piece was as it has it.",
       inputSchema: { type: "object", properties: {} },
       async handler() {
-        return ok({ versions: dispatcher.versions.list().map(({ at, ...rest }) => rest) });
+        return ok({ versions: dispatcher.versions.list().map(({ at: at2, ...rest }) => rest) });
       }
     },
     {
@@ -36211,7 +36309,7 @@ var WAIT_MS2 = 1e4;
 var PRESENT_MS = 10 * 60 * 1e3;
 var MAX_MESSAGE = 2e3;
 var KEPT = Object.freeze({ keep: true, forget: true });
-var sameWork = (a2, b) => a2.kind === "edit" && b.kind === "edit" && a2.by === b.by && a2.action === b.action && a2.what === b.what && JSON.stringify(a2.tracks) === JSON.stringify(b.tracks);
+var sameWork = (a2, b2) => a2.kind === "edit" && b2.kind === "edit" && a2.by === b2.by && a2.action === b2.action && a2.what === b2.what && JSON.stringify(a2.tracks) === JSON.stringify(b2.tracks);
 var SharedSession = class {
   #id = crypto.randomUUID();
   #dispatcher;
@@ -36303,7 +36401,7 @@ var SharedSession = class {
       const tracks = claims.filter((c3) => c3.by === name2).map(({ id, label }) => ({ id, label }));
       return tracks.length > 0 ? { claimed: tracks } : {};
     };
-    return [...this.#people].filter(([name2]) => this.#isHere(name2)).sort(([, a2], [, b]) => b.lastSeen - a2.lastSeen).map(([name2, p]) => ({ name: name2, secondsSinceLastCall: Math.round((now - p.lastSeen) / 1e3), ...p.doing.length ? { doing: [...p.doing] } : {}, ...claimed(name2) }));
+    return [...this.#people].filter(([name2]) => this.#isHere(name2)).sort(([, a2], [, b2]) => b2.lastSeen - a2.lastSeen).map(([name2, p]) => ({ name: name2, secondsSinceLastCall: Math.round((now - p.lastSeen) / 1e3), ...p.doing.length ? { doing: [...p.doing] } : {}, ...claimed(name2) }));
   }
   /** Every entry held, oldest first, for the page. */
   entries() {
@@ -36322,9 +36420,9 @@ var SharedSession = class {
    * somebody else has done or said something.
    */
   async activity(by, { after, wait = false } = {}) {
-    const me = by ?? PERSON;
+    const me2 = by ?? PERSON;
     const from = after ?? (by === null ? 0 : this.#person(by).read);
-    const news = () => this.#log.some((e) => e.seq > from && e.by !== me);
+    const news = () => this.#log.some((e) => e.seq > from && e.by !== me2);
     if (wait && !news()) {
       await new Promise((resolve) => {
         const timer = setTimeout(done, this.#waitMs);
@@ -36343,8 +36441,8 @@ var SharedSession = class {
     const upTo = entries.at(-1)?.seq ?? Math.max(from, this.#latest);
     if (by !== null) this.#person(by).read = upTo;
     return {
-      you: me,
-      agents: this.agents().filter((a2) => a2.name !== me),
+      you: me2,
+      agents: this.agents().filter((a2) => a2.name !== me2),
       entries: entries.map((e) => ({ ...e })),
       after: upTo,
       more: found.length - entries.length,
@@ -36481,7 +36579,7 @@ function registerTools({ target: target2 = globalThis, ...options } = {}) {
 
 // web/app/Runtime.js
 function createRuntime(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   let shapes = null;
   function shapeValidator() {
     shapes ??= fetch(new URL("vocabs/shapes.ttl", document2.baseURI)).then((response) => response.text()).then((text) => parseText(text, "urn:jigdaw:shapes")).then((dataset2) => new ShapeValidator(dataset2));
@@ -36542,7 +36640,7 @@ function createRuntime(ctx2) {
       if (event.type === "parameter") ctx2.editors.parameter(event.nodeId, event.symbol, event.value);
       if (event.type === "versions" || event.type === "edited") ctx2.versions?.draw();
       if (event.type === "changed") {
-        const state = $2("state");
+        const state = $3("state");
         if (state) state.textContent = `rev ${event.revision}, ${dispatcher.project.nodes.length} nodes, ${event.compiled.totalLatency} frames latency`;
         ctx2.rack.draw();
         ctx2.micIn?.refresh();
@@ -36564,7 +36662,7 @@ function createRuntime(ctx2) {
           save: (options) => ctx2.sessions.saveSession(options)
         },
         catalogue: ctx2.browser.catalogue(),
-        loadPlugin: (iri5, options, d) => d.addPlugin(iri5, options),
+        loadPlugin: (iri5, options, d2) => d2.addPlugin(iri5, options),
         openCollection: (iri5) => ctx2.browser.loadCollection(iri5),
         chains: ctx2.chains,
         onPlay: (options) => ctx2.transport.play(options),
@@ -36584,7 +36682,7 @@ function createRuntime(ctx2) {
       log2(`host offers ${[...capabilities].map(compact).join(", ")}`);
       log2(`${registration.count} agent tools via ${registration.bound}`);
     } else if (ctx2.script) {
-      const toolsOn = (d) => createTools({ dispatcher: d, loadPlugin: (iri5, options) => d.addPlugin(iri5, options), reel: ctx2.script.agentReel() });
+      const toolsOn = (d2) => createTools({ dispatcher: d2, loadPlugin: (iri5, options) => d2.addPlugin(iri5, options), reel: ctx2.script.agentReel() });
       ctx2.script.attach({ dispatcher, toolsOn, loader: ctx2.loader });
     }
     ctx2.transport.meterLoop();
@@ -36668,7 +36766,7 @@ var Metronome = class {
    * - `enabled()`: whether to click, read every tick so the switch is heard at the next one.
    */
   constructor({ now, lookahead, transport: transport2, click, enabled }) {
-    if ([now, transport2, click, enabled].some((f) => typeof f !== "function")) throw new Error("Metronome needs now, transport, click and enabled");
+    if ([now, transport2, click, enabled].some((f2) => typeof f2 !== "function")) throw new Error("Metronome needs now, transport, click and enabled");
     if (!(lookahead > 0)) throw new Error("Metronome needs a lookahead in seconds, from configuration");
     this.#now = now;
     this.#lookahead = lookahead;
@@ -36693,7 +36791,7 @@ var Metronome = class {
     const start = Math.max(this.#until, elapsed);
     if (end <= start) return;
     if (this.#enabled()) {
-      for (const { at, accent } of clicksBetween(this.#transport(), start, end, { playedFrom: this.#from })) this.#click(this.#origin + at, accent);
+      for (const { at: at2, accent } of clicksBetween(this.#transport(), start, end, { playedFrom: this.#from })) this.#click(this.#origin + at2, accent);
     }
     this.#until = end;
   }
@@ -36777,7 +36875,7 @@ function isPanicShortcut(event) {
   return Boolean((event.ctrlKey || event.metaKey) && !event.altKey && event.key === ".");
 }
 function createTransport(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const automation = createAutomationHost(ctx2);
   let playing = false;
   let startedAt = 0;
@@ -36803,13 +36901,13 @@ function createTransport(ctx2) {
   }
   async function play({ fromBeat = null } = {}) {
     if (ctx2.opening) await ctx2.opening;
-    const d = await ctx2.runtime.ensureRunning();
+    const d2 = await ctx2.runtime.ensureRunning();
     const { engine, clipPlayer, hostConfig } = ctx2;
     if (ctx2.audioContext.state !== "running") ctx2.audioContext.resume().catch((error2) => ctx2.log(`audio could not start: ${error2.message}`, "error"));
     if (playing) return;
     if (fromBeat !== null && !(Number.isFinite(fromBeat) && fromBeat >= 0)) throw new Error(`fromBeat is a beat at or after zero: ${fromBeat}`);
     playing = true;
-    const timing = d.transport();
+    const timing = d2.transport();
     const startBeat = fromBeat ?? cue ?? (timing.loop.enabled ? timing.loop.start : 0);
     const from = timing.secondsAtBeat(startBeat);
     playedFrom = from;
@@ -36818,27 +36916,27 @@ function createTransport(ctx2) {
     startedAt = heardAt - from;
     if (pre.duration > 0) {
       const click = createClickVoice(engine.context);
-      for (const { at, accent } of pre.clicks) click(heardAt + at, accent);
+      for (const { at: at2, accent } of pre.clicks) click(heardAt + at2, accent);
     }
-    $2("play").setAttribute("aria-pressed", "true");
-    source = startEffectAudition(d, engine.context, { when: heardAt, offset: from, enabled: engine.inputTrackIds().length === 0 });
+    $3("play").setAttribute("aria-pressed", "true");
+    source = startEffectAudition(d2, engine.context, { when: heardAt, offset: from, enabled: engine.inputTrackIds().length === 0 });
     sendTransport();
     scheduler ??= new Scheduler({
       now: () => engine.context.currentTime,
       sampleRate: engine.context.sampleRate,
       lookahead: hostConfig.schedulerLookaheadMs / 1e3,
-      notes: () => clipNotes(d.project),
-      controllers: () => clipControllers(d.project),
-      transport: () => d.transport(),
-      send: (nodeId, events) => d.sendEvents(nodeId, events),
-      audio: () => clipAudio(d.project),
-      playAudio: (clip, at) => playAudioClip(clip, at),
+      notes: () => clipNotes(d2.project),
+      controllers: () => clipControllers(d2.project),
+      transport: () => d2.transport(),
+      send: (nodeId, events) => d2.sendEvents(nodeId, events),
+      audio: () => clipAudio(d2.project),
+      playAudio: (clip, at2) => playAudioClip(clip, at2),
       stopAudio: () => clipPlayer.stopAll(),
       automation,
       // The simple page and Reel have no clip launcher, and the scheduler takes none as meaning no plays.
-      ...ctx2.launcher ? { launcher: () => launcherPlays(d.project, ctx2.launcher.state) } : {}
+      ...ctx2.launcher ? { launcher: () => launcherPlays(d2.project, ctx2.launcher.state) } : {}
     });
-    const sources = [...new Set(clipAudio(d.project).map((c3) => c3.source))];
+    const sources = [...new Set(clipAudio(d2.project).map((c3) => c3.source))];
     await Promise.all(sources.map((iri5) => clipPlayer.load(iri5)));
     const failed2 = sources.filter((iri5) => clipPlayer.failure(iri5));
     for (const iri5 of failed2) log2(`audio clip source ${iri5}: ${clipPlayer.failure(iri5).message}`, "error");
@@ -36848,7 +36946,7 @@ function createTransport(ctx2) {
     metronome ??= new Metronome({
       now: () => engine.context.currentTime,
       lookahead: hostConfig.schedulerLookaheadMs / 1e3,
-      transport: () => d.transport(),
+      transport: () => d2.transport(),
       click: createClickVoice(engine.context),
       enabled: () => clickOn
     });
@@ -36898,7 +36996,7 @@ function createTransport(ctx2) {
     ctx2.script?.clockStop();
     cancelAnimationFrame(playheadFrame);
     ctx2.arrangement.playhead(null);
-    $2("play").setAttribute("aria-pressed", "false");
+    $3("play").setAttribute("aria-pressed", "false");
     stopEffectAudition(source);
     source = null;
     const { engine } = ctx2;
@@ -36942,8 +37040,8 @@ function createTransport(ctx2) {
         const position2 = here();
         const bar = Math.floor(position2.bar) + 1;
         const beat = Math.floor(position2.beatInBar) + 1;
-        $2("position").textContent = `${bar} . ${beat}`;
-        const clock = $2("clock");
+        $3("position").textContent = `${bar} . ${beat}`;
+        const clock = $3("clock");
         if (clock) clock.textContent = formatClock(position2.seconds);
         if (playing) sendTransport();
       }
@@ -36953,13 +37051,13 @@ function createTransport(ctx2) {
   }
   function meterLoop() {
     const bars = 12;
-    const meter = $2("meter");
+    const meter = $3("meter");
     meter.textContent = "";
     for (let i2 = 0; i2 < bars; i2++) meter.append(document2.createElement("i"));
     const { analyser } = ctx2;
     const data = new Float32Array(analyser.fftSize);
     const hold = createClipHold();
-    const clip = $2("clip");
+    const clip = $3("clip");
     clip.addEventListener("click", () => {
       hold.clear();
       clip.hidden = true;
@@ -36967,7 +37065,7 @@ function createTransport(ctx2) {
     const frame = () => {
       analyser.getFloatTimeDomainData(data);
       let peak = 0;
-      for (const v of data) peak = Math.max(peak, Math.abs(v));
+      for (const v2 of data) peak = Math.max(peak, Math.abs(v2));
       if (hold.update(peak) && clip.hidden) clip.hidden = false;
       const lit = litBars(peak, bars);
       meter.querySelectorAll("i").forEach((bar, i2) => {
@@ -36981,38 +37079,38 @@ function createTransport(ctx2) {
     const t = ctx2.dispatcher?.project.transport;
     if (!t) return;
     const bpm = t.tempoPoints[0]?.bpm;
-    const field = $2("tempo");
+    const field = $3("tempo");
     const automated = ctx2.dispatcher.project.envelopes.some((e) => e.target.kind === "tempo" && e.points.length > 0);
-    const group = $2("tempo-group");
+    const group = $3("tempo-group");
     if (group) group.hidden = automated;
-    const note = $2("tempo-note");
+    const note = $3("tempo-note");
     if (note) note.hidden = !automated;
     if (bpm && field && document2.activeElement !== field) field.value = String(bpm);
-    const signature = $2("signature");
+    const signature = $3("signature");
     if (signature && document2.activeElement !== signature) signature.value = `${t.beatsPerBar}/${t.beatUnit}`;
-    $2("loop")?.setAttribute("aria-pressed", String(Boolean(t.loopEnabled)));
+    $3("loop")?.setAttribute("aria-pressed", String(Boolean(t.loopEnabled)));
   }
   function toggleLoop() {
-    const d = ctx2.dispatcher;
-    if (!d) return;
-    const t = d.project.transport;
+    const d2 = ctx2.dispatcher;
+    if (!d2) return;
+    const t = d2.project.transport;
     const change = { op: "setTransport", loopEnabled: !t.loopEnabled };
     if (!t.loopEnabled && !(t.loopEnd > t.loopStart)) {
-      const last = Math.max(0, ...d.project.arrangementClips.map((c3) => c3.startBeat + c3.lengthBeats));
+      const last = Math.max(0, ...d2.project.arrangementClips.map((c3) => c3.startBeat + c3.lengthBeats));
       change.loopStart = 0;
       change.loopEnd = Math.max(t.beatsPerBar * 4, Math.ceil(last / t.beatsPerBar) * t.beatsPerBar);
     }
-    const result = d.apply([change]);
+    const result = d2.apply([change]);
     if (!result.ok) log2(result.message, "error");
   }
   function setSignature(text) {
-    const m = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(text);
-    if (!m) {
+    const m2 = /^\s*(\d+)\s*\/\s*(\d+)\s*$/.exec(text);
+    if (!m2) {
       log2(`a time signature is two whole numbers with a slash, like 3/4: ${text}`, "error");
       showTransport();
       return;
     }
-    const result = ctx2.dispatcher.apply([{ op: "setTransport", beatsPerBar: Number(m[1]), beatUnit: Number(m[2]) }]);
+    const result = ctx2.dispatcher.apply([{ op: "setTransport", beatsPerBar: Number(m2[1]), beatUnit: Number(m2[2]) }]);
     if (!result.ok) log2(result.message, "error");
     showTransport();
   }
@@ -37022,7 +37120,7 @@ function createTransport(ctx2) {
   }
   function setClick(on) {
     clickOn = Boolean(on);
-    $2("metronome")?.setAttribute("aria-pressed", String(clickOn));
+    $3("metronome")?.setAttribute("aria-pressed", String(clickOn));
   }
   function setCountIn(bars) {
     if (![0, 1, 2].includes(bars)) throw new Error(`a count-in is 0, 1 or 2 bars, not ${bars}`);
@@ -37076,7 +37174,7 @@ var TakeBuilder = class {
   isSilent(trackId) {
     const track2 = this.#tracks.get(trackId);
     if (!track2) return true;
-    return track2.chunks.every((chunk) => chunk.every((v) => v === 0));
+    return track2.chunks.every((chunk) => chunk.every((v2) => v2 === 0));
   }
   /** The take as float channel pairs, deinterleaved. */
   take(trackId) {
@@ -37084,14 +37182,14 @@ var TakeBuilder = class {
     if (!track2) throw new Error(`no take for track: ${trackId}`);
     const left = new Float32Array(track2.frames);
     const right = new Float32Array(track2.frames);
-    let at = 0;
+    let at2 = 0;
     for (const chunk of track2.chunks) {
       const floats = int16ToFloat(chunk);
       for (let i2 = 0; i2 < CAPTURE_FRAMES; i2++) {
-        left[at + i2] = floats[i2 * 2];
-        right[at + i2] = floats[i2 * 2 + 1];
+        left[at2 + i2] = floats[i2 * 2];
+        right[at2 + i2] = floats[i2 * 2 + 1];
       }
-      at += CAPTURE_FRAMES;
+      at2 += CAPTURE_FRAMES;
     }
     return { left, right };
   }
@@ -37208,15 +37306,15 @@ var TrackRecorder = class {
 // web/app/Record.js
 async function sha256hex2(bytes) {
   const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return [...new Uint8Array(digest)].map((b2) => b2.toString(16).padStart(2, "0")).join("");
 }
 function createRecord(ctx2, { processorUrl = null, WorkletNode = globalThis.AudioWorkletNode } = {}) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const resolvedUrl = processorUrl ?? new URL("src/engine/capture-processor.js", document2.baseURI).href;
   let recorder = null;
   let recording = null;
   function show(active) {
-    const button = $2("record");
+    const button = $3("record");
     button.setAttribute("aria-pressed", String(active));
     setIcon(document2, button, active ? "stop" : "record", active ? "Stop take" : "Record", { keepTitle: true });
   }
@@ -37345,9 +37443,9 @@ function createDial(document2, port, id, { input: adopted = null, begin = null, 
     const span = port.maximum - port.minimum;
     const fraction = log2 ? toPosition(current) : span === 0 ? 0 : Math.min(1, Math.max(0, (current - port.minimum) / span));
     setSweep(value2, origin2, fraction);
-    const [x, y] = facePoint(fraction, RADIUS);
-    pointer.setAttribute("x2", String(x));
-    pointer.setAttribute("y2", String(y));
+    const [x2, y2] = facePoint(fraction, RADIUS);
+    pointer.setAttribute("x2", String(x2));
+    pointer.setAttribute("y2", String(y2));
   }
   attachDrag(element, input, log2 ? { minimum: 0, maximum: 1 } : port, { begin, end });
   const read = () => log2 ? fromPosition(Number(input.value)) : Number(input.value);
@@ -37686,40 +37784,40 @@ function createFxList(document2, { id, onAdd, onRemove, actions: actions2 = {}, 
         const usable = plugin.loaded !== false && !plugin.failed;
         const missing = plugin.loaded === false && Boolean(plugin.failed);
         const button = (kind, text, run) => {
-          const b = document2.createElement("button");
-          b.type = "button";
-          b.className = `fx-${kind}`;
-          b.id = `${id}-fx-${kind}-${plugin.id}`;
-          b.textContent = text;
-          b.addEventListener("click", run);
-          buttons.push(b);
-          return b;
+          const b2 = document2.createElement("button");
+          b2.type = "button";
+          b2.className = `fx-${kind}`;
+          b2.id = `${id}-fx-${kind}-${plugin.id}`;
+          b2.textContent = text;
+          b2.addEventListener("click", run);
+          buttons.push(b2);
+          return b2;
         };
         if (onBypass && usable) {
-          const b = button("bypass", "Bypass", () => onBypass(plugin.id, !plugin.bypassed));
-          setIcon(document2, b, "bypass", `Bypass ${plugin.label} on ${label}`);
-          b.setAttribute("aria-pressed", String(plugin.bypassed === true));
+          const b2 = button("bypass", "Bypass", () => onBypass(plugin.id, !plugin.bypassed));
+          setIcon(document2, b2, "bypass", `Bypass ${plugin.label} on ${label}`);
+          b2.setAttribute("aria-pressed", String(plugin.bypassed === true));
         }
         if (onMove && usable) {
           for (const [delta, can, icon, text] of [[-1, plugin.canEarlier, "earlier", "earlier"], [1, plugin.canLater, "later", "later"]]) {
             if (!can) continue;
-            const b = button(`move-${text}`, `Move ${text}`, () => {
+            const b2 = button(`move-${text}`, `Move ${text}`, () => {
               onMove(plugin.id, delta);
               const again = region.querySelector(`#${id}-fx-move-${text}-${plugin.id}`) ?? region.querySelector(`#${id}-fx-move-${text === "earlier" ? "later" : "earlier"}-${plugin.id}`);
               if (again) again.focus();
               else focusList();
             });
-            setIcon(document2, b, icon, `Move ${plugin.label} ${text} on ${label}`);
+            setIcon(document2, b2, icon, `Move ${plugin.label} ${text} on ${label}`);
           }
         }
         if (onLoadAgain && missing) button("again", "Load again", () => onLoadAgain(plugin.id)).setAttribute("aria-label", `Load again: ${plugin.label} on ${label}`);
         if (onReplace && (usable || missing)) {
-          const b = button("replace", "Replace", () => onReplace(plugin.id));
-          setIcon(document2, b, "replace", `Replace ${plugin.label} on ${label}`);
+          const b2 = button("replace", "Replace", () => onReplace(plugin.id));
+          setIcon(document2, b2, "replace", `Replace ${plugin.label} on ${label}`);
         }
         if (onShow && usable) {
-          const b = button("show", "Controls", () => onShow(plugin.id));
-          b.setAttribute("aria-label", `Show the controls of ${plugin.label} on ${label}`);
+          const b2 = button("show", "Controls", () => onShow(plugin.id));
+          b2.setAttribute("aria-label", `Show the controls of ${plugin.label} on ${label}`);
         }
         const remove = button("remove", "Remove", () => {
           onRemove(plugin.id);
@@ -37727,11 +37825,11 @@ function createFxList(document2, { id, onAdd, onRemove, actions: actions2 = {}, 
         });
         remove.setAttribute("aria-label", `Remove ${plugin.label} from ${label}`);
         if (embedded) {
-          for (const b of buttons) {
-            if (b.dataset.icon) {
+          for (const b2 of buttons) {
+            if (b2.dataset.icon) {
               const words2 = document2.createElement("span");
-              words2.textContent = { bypass: "Bypass", earlier: "Up", later: "Down", replace: "Replace" }[b.dataset.icon];
-              b.append(words2);
+              words2.textContent = { bypass: "Bypass", earlier: "Up", later: "Down", replace: "Replace" }[b2.dataset.icon];
+              b2.append(words2);
             }
           }
         }
@@ -37891,11 +37989,11 @@ var spokenValue = (port, value2) => {
 // src/ui/SkinPanel.js
 var CRAMPED_OVERLAP = 0.25;
 var MIN_TARGET = 44;
-function overlapFraction(a2, b) {
-  const w = Math.min(a2.right, b.right) - Math.max(a2.left, b.left);
-  const h2 = Math.min(a2.bottom, b.bottom) - Math.max(a2.top, b.top);
+function overlapFraction(a2, b2) {
+  const w = Math.min(a2.right, b2.right) - Math.max(a2.left, b2.left);
+  const h2 = Math.min(a2.bottom, b2.bottom) - Math.max(a2.top, b2.top);
   if (w <= 0 || h2 <= 0) return 0;
-  return w * h2 / Math.min(a2.width * a2.height, b.width * b.height);
+  return w * h2 / Math.min(a2.width * a2.height, b2.width * b2.height);
 }
 function contentWidth(element) {
   const view = element?.ownerDocument?.defaultView;
@@ -37942,13 +38040,13 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
       const [vx, vy, vw, vh] = (skin.svg.getAttribute("viewBox") ?? "").trim().split(/[\s,]+/).map(Number);
       if (![vx, vy, vw, vh].every(Number.isFinite) || vw <= 0 || vh <= 0) throw new Error("a skin artwork needs a viewBox, which is what the hit areas are placed by");
       const vb = { x: vx, y: vy, width: vw, height: vh };
-      const b = measure(target2);
-      if (!b.width && !b.height) return;
-      Object.assign(hit, { x: b.x + b.width / 2, y: b.y + b.height / 2, width: b.width, height: b.height });
-      box.style.left = `${(b.x + b.width / 2 - vb.x) / vb.width * 100}%`;
-      box.style.top = `${(b.y + b.height / 2 - vb.y) / vb.height * 100}%`;
-      box.style.width = `${b.width / vb.width * 100}%`;
-      box.style.height = `${b.height / vb.height * 100}%`;
+      const b2 = measure(target2);
+      if (!b2.width && !b2.height) return;
+      Object.assign(hit, { x: b2.x + b2.width / 2, y: b2.y + b2.height / 2, width: b2.width, height: b2.height });
+      box.style.left = `${(b2.x + b2.width / 2 - vb.x) / vb.width * 100}%`;
+      box.style.top = `${(b2.y + b2.height / 2 - vb.y) / vb.height * 100}%`;
+      box.style.width = `${b2.width / vb.width * 100}%`;
+      box.style.height = `${b2.height / vb.height * 100}%`;
     });
     return box;
   }
@@ -37967,8 +38065,8 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
     const element = skin.elements.get(control.element);
     if (control.kind === "readout") {
       element.setAttribute("aria-hidden", "true");
-      render(port.symbol, (v) => {
-        element.textContent = formatValue(port, v);
+      render(port.symbol, (v2) => {
+        element.textContent = formatValue(port, v2);
       });
       continue;
     }
@@ -37981,19 +38079,19 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
       const pivot = skin.elements.get(control.pivotElement ?? control.element);
       let centre = { x: 0, y: 0 };
       fitters.push(() => {
-        const b = measure(pivot);
-        if (!b.width && !b.height) return;
-        centre = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+        const b2 = measure(pivot);
+        if (!b2.width && !b2.height) return;
+        centre = { x: b2.x + b2.width / 2, y: b2.y + b2.height / 2 };
       });
-      render(port.symbol, (v) => {
-        input.value = String(v);
-        input.setAttribute("aria-valuetext", spokenValue(port, v));
-        const angle = control.angleMin + (control.angleMax - control.angleMin) * fractionOf(port, v);
+      render(port.symbol, (v2) => {
+        input.value = String(v2);
+        input.setAttribute("aria-valuetext", spokenValue(port, v2));
+        const angle = control.angleMin + (control.angleMax - control.angleMin) * fractionOf(port, v2);
         element.setAttribute("transform", withTurn(base, `rotate(${angle} ${centre.x} ${centre.y})`));
       });
       fitters.push(() => {
-        const v = Number(input.value);
-        renderers.get(port.symbol).forEach((f) => f(v));
+        const v2 = Number(input.value);
+        renderers.get(port.symbol).forEach((f2) => f2(v2));
       });
     } else if (control.kind === "linear") {
       const input = rangeInput(port);
@@ -38002,22 +38100,22 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
       const base = element.getAttribute("transform") ?? "";
       let travel = { dx: 0, dy: 0, horizontal: true };
       fitters.push(() => {
-        const b = measure(track2);
-        if (!b.width && !b.height) return;
-        const horizontal = b.width >= b.height;
-        travel = { dx: horizontal ? b.width : 0, dy: horizontal ? 0 : -b.height, horizontal };
+        const b2 = measure(track2);
+        if (!b2.width && !b2.height) return;
+        const horizontal = b2.width >= b2.height;
+        travel = { dx: horizontal ? b2.width : 0, dy: horizontal ? 0 : -b2.height, horizontal };
       });
       attachTrackDrag(box, input, port, track2, () => travel.horizontal);
-      render(port.symbol, (v) => {
-        input.value = String(v);
-        input.setAttribute("aria-valuetext", spokenValue(port, v));
+      render(port.symbol, (v2) => {
+        input.value = String(v2);
+        input.setAttribute("aria-valuetext", spokenValue(port, v2));
         if (!travel.horizontal) input.setAttribute("aria-orientation", "vertical");
-        const f = fractionOf(port, v);
-        element.setAttribute("transform", withSlide(base, `translate(${travel.dx * f} ${travel.dy * f})`));
+        const f2 = fractionOf(port, v2);
+        element.setAttribute("transform", withSlide(base, `translate(${travel.dx * f2} ${travel.dy * f2})`));
       });
       fitters.push(() => {
-        const v = Number(input.value);
-        renderers.get(port.symbol).forEach((f) => f(v));
+        const v2 = Number(input.value);
+        renderers.get(port.symbol).forEach((f2) => f2(v2));
       });
     } else if (control.kind === "toggle") {
       const input = document2.createElement("input");
@@ -38032,8 +38130,8 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
         input.dispatchEvent(new document2.defaultView.Event("change", { bubbles: true }));
       });
       const [off, on] = [...element.children];
-      render(port.symbol, (v) => {
-        const isOn = v >= 0.5;
+      render(port.symbol, (v2) => {
+        const isOn = v2 >= 0.5;
         input.checked = isOn;
         input.setAttribute("aria-checked", String(isOn));
         off.setAttribute("display", isOn ? "none" : "inline");
@@ -38058,8 +38156,8 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
         input.dispatchEvent(new document2.defaultView.Event("input", { bubbles: true }));
       });
       const groups = [...element.children];
-      render(port.symbol, (v) => {
-        const index = Math.max(0, steps ? steps.indexOf(v) : Math.round(v - port.minimum));
+      render(port.symbol, (v2) => {
+        const index = Math.max(0, steps ? steps.indexOf(v2) : Math.round(v2 - port.minimum));
         input.value = String(index);
         groups.forEach((g, i2) => g.setAttribute("display", i2 === index ? "inline" : "none"));
         input.setAttribute("aria-valuetext", port.scalePoints?.[index]?.label ?? String(valueOf(index)));
@@ -38092,9 +38190,9 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
       const padded = known.map((h2) => {
         const w = Math.max(MIN_TARGET, h2.width * scale);
         const t = Math.max(MIN_TARGET, h2.height * scale);
-        const x = h2.x * scale;
-        const y = h2.y * scale;
-        return { left: x - w / 2, right: x + w / 2, top: y - t / 2, bottom: y + t / 2, width: w, height: t };
+        const x2 = h2.x * scale;
+        const y2 = h2.y * scale;
+        return { left: x2 - w / 2, right: x2 + w / 2, top: y2 - t / 2, bottom: y2 + t / 2, width: w, height: t };
       });
       cramped = padded.some((a2, i2) => padded.slice(i2 + 1).some((c3) => overlapFraction(a2, c3) > CRAMPED_OVERLAP));
       for (const fn of listeners) fn(cramped);
@@ -38102,14 +38200,14 @@ function createSkinPanel(document2, skin, onChange, { scope, measure = (el) => e
   };
 }
 function followThePicture(wrap, hits) {
-  const byY = [...hits].sort((a2, b) => a2.y - b.y);
+  const byY = [...hits].sort((a2, b2) => a2.y - b2.y);
   const rows = [];
   for (const hit of byY) {
     const row = rows.find((r) => Math.abs(r.y - hit.y) < Math.max(r.height, hit.height) / 2);
     if (row) row.hits.push(hit);
     else rows.push({ y: hit.y, height: hit.height, hits: [hit] });
   }
-  const wanted = rows.flatMap((r) => r.hits.sort((a2, b) => a2.x - b.x)).map((h2) => h2.box);
+  const wanted = rows.flatMap((r) => r.hits.sort((a2, b2) => a2.x - b2.x)).map((h2) => h2.box);
   const current = [...wrap.children].filter((child) => wanted.includes(child));
   if (wanted.every((box, i2) => box === current[i2])) return;
   for (const box of wanted) wrap.append(box);
@@ -38119,7 +38217,7 @@ function attachTrackDrag(box, input, port, track2, isHorizontal) {
   const Event = owner.defaultView?.Event;
   if (!Event) return;
   let dragging = false;
-  const at = (event) => {
+  const at2 = (event) => {
     const r = track2.getBoundingClientRect();
     const t = isHorizontal() ? (event.clientX - r.left) / r.width : (r.bottom - event.clientY) / r.height;
     const next = port.minimum + clamp(t, 0, 1) * (port.maximum - port.minimum);
@@ -38128,7 +38226,7 @@ function attachTrackDrag(box, input, port, track2, isHorizontal) {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   };
   const move = (event) => {
-    if (dragging) at(event);
+    if (dragging) at2(event);
   };
   const end = () => {
     if (!dragging) return;
@@ -38142,7 +38240,7 @@ function attachTrackDrag(box, input, port, track2, isHorizontal) {
     dragging = true;
     input.focus?.();
     event.preventDefault?.();
-    at(event);
+    at2(event);
     owner.addEventListener("pointermove", move);
     owner.addEventListener("pointerup", end);
     owner.addEventListener("pointercancel", end);
@@ -38158,11 +38256,11 @@ function attachSliderDrag(input, port) {
   const span = port.maximum - port.minimum;
   const step = Number(input.step) > 0 ? Number(input.step) : span / 200;
   let grab = null;
-  const valueAt2 = (x) => {
+  const valueAt2 = (x2) => {
     const box = input.getBoundingClientRect();
     const room = box.width - THUMB;
     if (!(room > 0)) return null;
-    const fraction = Math.min(1, Math.max(0, (x - box.left - THUMB / 2) / room));
+    const fraction = Math.min(1, Math.max(0, (x2 - box.left - THUMB / 2) / room));
     const raw = port.minimum + fraction * span;
     return Math.min(port.maximum, Math.max(port.minimum, port.minimum + Math.round((raw - port.minimum) / step) * step));
   };
@@ -38240,7 +38338,7 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope, onTrigge
     }
   };
   for (const { element, symbol } of skin.names) element.textContent = bySymbol.get(symbol)?.name ?? symbol;
-  const labelFor = new Map([...skin.root.querySelectorAll("label[for]")].map((l) => [l.getAttribute("for"), l]));
+  const labelFor = new Map([...skin.root.querySelectorAll("label[for]")].map((l3) => [l3.getAttribute("for"), l3]));
   const namedByHost = new Set(skin.names.map((n2) => n2.element));
   for (const { element, port, kind } of skin.controls) {
     if (kind === "button" && !onTrigger) {
@@ -38352,7 +38450,7 @@ function splitPrimary(ports) {
   const ranked = ports.filter((p) => p.displayPriority !== null && p.displayPriority !== void 0);
   if (ranked.length === 0 || ranked.length === ports.length) return { primary: ports, rest: [] };
   const order = new Map(ports.map((p, i2) => [p, i2]));
-  const primary = [...ranked].sort((a2, b) => b.displayPriority - a2.displayPriority || order.get(a2) - order.get(b));
+  const primary = [...ranked].sort((a2, b2) => b2.displayPriority - a2.displayPriority || order.get(a2) - order.get(b2));
   return { primary, rest: ports.filter((p) => !ranked.includes(p)) };
 }
 
@@ -38363,8 +38461,8 @@ function fractionOf2(value2, port) {
   return Math.min(1, Math.max(0, (value2 - port.minimum) / span));
 }
 function valueAt(fraction, port) {
-  const f = Math.min(1, Math.max(0, fraction));
-  return port.minimum + f * (port.maximum - port.minimum);
+  const f2 = Math.min(1, Math.max(0, fraction));
+  return port.minimum + f2 * (port.maximum - port.minimum);
 }
 function createPad(document2, { pad, ports, onSet, id }) {
   const portX = ports.find((p) => p.symbol === pad.x);
@@ -38400,20 +38498,20 @@ function createPad(document2, { pad, ports, onSet, id }) {
   name2.textContent = pad.label;
   caption.append(name2, document2.createTextNode(` Across is ${axis(portX, pad.xLow, pad.xHigh)}, up is ${axis(portY, pad.yLow, pad.yHigh)}.`));
   element.append(surface, caption);
-  const at = { x: 0.5, y: 0.5 };
+  const at2 = { x: 0.5, y: 0.5 };
   const place = () => {
-    puck.style.left = `${at.x * 100}%`;
-    puck.style.top = `${(1 - at.y) * 100}%`;
+    puck.style.left = `${at2.x * 100}%`;
+    puck.style.top = `${(1 - at2.y) * 100}%`;
   };
   place();
   const set = (event) => {
     const box = surface.getBoundingClientRect();
     if (!(box.width > 0 && box.height > 0)) return;
-    at.x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
-    at.y = Math.min(1, Math.max(0, 1 - (event.clientY - box.top) / box.height));
+    at2.x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    at2.y = Math.min(1, Math.max(0, 1 - (event.clientY - box.top) / box.height));
     place();
-    const across = valueAt(at.x, portX);
-    const up = valueAt(at.y, portY);
+    const across = valueAt(at2.x, portX);
+    const up = valueAt(at2.y, portY);
     onSet(portX.symbol, across);
     onSet(portY.symbol, up);
   };
@@ -38433,8 +38531,8 @@ function createPad(document2, { pad, ports, onSet, id }) {
   return {
     element,
     update(symbol, value2) {
-      if (symbol === portX.symbol) at.x = fractionOf2(value2, portX);
-      else if (symbol === portY.symbol) at.y = fractionOf2(value2, portY);
+      if (symbol === portX.symbol) at2.x = fractionOf2(value2, portX);
+      else if (symbol === portY.symbol) at2.y = fractionOf2(value2, portY);
       else return;
       place();
     }
@@ -38667,8 +38765,8 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
       input.type = "checkbox";
       input.checked = port.defaultValue >= 0.5;
       input.addEventListener("change", () => onChange(port.symbol, input.checked ? port.maximum : port.minimum));
-      onValue(port.symbol, (v) => {
-        const on = v >= 0.5;
+      onValue(port.symbol, (v2) => {
+        const on = v2 >= 0.5;
         input.checked = on;
         const named2 = port.scalePoints?.find((p) => p.value === (on ? port.maximum : port.minimum))?.label;
         readout2.textContent = named2 ?? (on ? "on" : "off");
@@ -38688,19 +38786,19 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
       };
       select(port.defaultValue);
       input.addEventListener("change", () => onChange(port.symbol, Number(input.value)));
-      onValue(port.symbol, (v) => {
-        select(v);
-        readout2.textContent = port.scalePoints.find((p) => p.value === v)?.label ?? String(v);
+      onValue(port.symbol, (v2) => {
+        select(v2);
+        readout2.textContent = port.scalePoints.find((p) => p.value === v2)?.label ?? String(v2);
       });
     } else {
       const dial = createDial(document2, port, id);
       input = dial.input;
       input.addEventListener("input", () => onChange(port.symbol, dial.read()));
-      onValue(port.symbol, (v) => {
-        dial.write(v);
-        readout2.textContent = formatValue(port, v);
-        input.setAttribute("aria-valuetext", spokenValue(port, v));
-        dial.render(v);
+      onValue(port.symbol, (v2) => {
+        dial.write(v2);
+        readout2.textContent = formatValue(port, v2);
+        input.setAttribute("aria-valuetext", spokenValue(port, v2));
+        dial.render(v2);
       });
       knob = dial.element;
     }
@@ -38794,7 +38892,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
   }
   for (const { pad, handle } of padHandles) {
     for (const symbol of [pad.x, pad.y]) {
-      onValue(symbol, (v) => handle.update(symbol, v));
+      onValue(symbol, (v2) => handle.update(symbol, v2));
       handle.update(symbol, profile.ports.find((p) => p.symbol === symbol).defaultValue);
     }
   }
@@ -39545,25 +39643,25 @@ function createSlots(ctx2, { panels, keyboards, redraw: slots_redraw, forgetNode
 // src/ui/MidiText.js
 var NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 var noteName3 = (pitch) => `${NOTE_NAMES[pitch % 12]}${Math.floor(pitch / 12) - 1}`;
-var hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, "0")).join(" ");
+var hex = (bytes) => [...bytes].map((b2) => b2.toString(16).padStart(2, "0")).join(" ");
 function describeMidi(bytes) {
-  const [status = 0, a2 = 0, b = 0] = bytes;
+  const [status = 0, a2 = 0, b2 = 0] = bytes;
   if (status >= 240) return status === 248 ? "Clock" : `System message ${hex(bytes)}`;
   const kind = status & 240;
   const channel = (status & 15) + 1;
   switch (kind) {
     case 144:
-      return b > 0 ? `Note on ${noteName3(a2)}, velocity ${b}, channel ${channel}` : `Note off ${noteName3(a2)}, channel ${channel}`;
+      return b2 > 0 ? `Note on ${noteName3(a2)}, velocity ${b2}, channel ${channel}` : `Note off ${noteName3(a2)}, channel ${channel}`;
     case 128:
       return `Note off ${noteName3(a2)}, channel ${channel}`;
     case 176:
-      return `Control ${a2} = ${b}, channel ${channel}`;
+      return `Control ${a2} = ${b2}, channel ${channel}`;
     case 224:
-      return `Pitch bend ${(b << 7 | a2) - 8192}, channel ${channel}`;
+      return `Pitch bend ${(b2 << 7 | a2) - 8192}, channel ${channel}`;
     case 192:
       return `Program ${a2}, channel ${channel}`;
     case 160:
-      return `Key pressure ${noteName3(a2)} = ${b}, channel ${channel}`;
+      return `Key pressure ${noteName3(a2)} = ${b2}, channel ${channel}`;
     case 208:
       return `Channel pressure ${a2}, channel ${channel}`;
     default:
@@ -39666,7 +39764,7 @@ function fxPluginsOf(project, trackId, deps) {
 var NEW_TRACK = "";
 var MASTER_TARGET = MASTER_TRACK;
 function createRack(ctx2) {
-  const { document: document2, window: window2, $: $2, log: log2 } = ctx2;
+  const { document: document2, window: window2, $: $3, log: log2 } = ctx2;
   const panels = /* @__PURE__ */ new Map();
   const keyboards = /* @__PURE__ */ new Set();
   let loadTarget = null;
@@ -39748,7 +39846,7 @@ function createRack(ctx2) {
     return track2.label ?? `Track ${index + 1}`;
   }
   function drawTargets() {
-    const select = $2("target");
+    const select = $3("target");
     const made = ctx2.dispatcher?.project.tracks ?? [];
     const tracks = ctx2.dispatcher?.project.orderedTracks ?? [];
     const options = [
@@ -39765,7 +39863,7 @@ function createRack(ctx2) {
     select.value = loadTarget !== null && options.some((o2) => o2.value === loadTarget) ? loadTarget : tracks.at(-1)?.id ?? NEW_TRACK;
   }
   function drawRack() {
-    const rack = $2("rack");
+    const rack = $3("rack");
     const restoreFocus = preserveFocus(rack);
     rack.textContent = "";
     const { dispatcher } = ctx2;
@@ -39996,7 +40094,7 @@ function createRack(ctx2) {
     },
     /** The track the Load onto menu names, or null for a new one. */
     targetTrack() {
-      return $2("target").value === NEW_TRACK ? null : $2("target").value;
+      return $3("target").value === NEW_TRACK ? null : $3("target").value;
     },
     /** Where the next Load goes: where this one went. */
     loadedOnto(trackId) {
@@ -40007,10 +40105,10 @@ function createRack(ctx2) {
     meters: () => mixer.meters(),
     /** Put the mixer on the page and listen to the Load onto menu. */
     mount() {
-      $2("mixer").replaceWith(mixer.element);
+      $3("mixer").replaceWith(mixer.element);
       mixer.element.id = "mixer";
-      $2("target").addEventListener("change", () => {
-        loadTarget = $2("target").value;
+      $3("target").addEventListener("change", () => {
+        loadTarget = $3("target").value;
       });
       setInterval(() => watching?.refreshMonitors(), 500);
     }
@@ -40061,7 +40159,7 @@ function profileAsJsonLd(profile) {
 
 // web/app/Editors.js
 function createEditors(ctx2) {
-  const { document: document2, window: window2, $: $2, log: log2 } = ctx2;
+  const { document: document2, window: window2, $: $3, log: log2 } = ctx2;
   const open = /* @__PURE__ */ new Map();
   const offered = /* @__PURE__ */ new Set();
   let opening = false;
@@ -40116,8 +40214,8 @@ function createEditors(ctx2) {
     wrapper.append(header, frame.element);
     const stopRelay = dispatcher.onPluginMessage(nodeId, (payload) => frame.relay(payload));
     open.set(nodeId, { wrapper, frame, stopRelay });
-    $2("editors").append(wrapper);
-    $2("editors").hidden = false;
+    $3("editors").append(wrapper);
+    $3("editors").hidden = false;
     window2.requestAnimationFrame?.(() => wrapper.scrollIntoView({ block: "nearest" }));
   }
   function closeEditor(nodeId) {
@@ -40127,7 +40225,7 @@ function createEditors(ctx2) {
     editor.frame.dispose();
     editor.wrapper.remove();
     open.delete(nodeId);
-    $2("editors").hidden = open.size === 0;
+    $3("editors").hidden = open.size === 0;
   }
   return {
     open: openEditor,
@@ -40268,9 +40366,9 @@ var FRAGMENT = /^#([^\s()'"]+)$/;
 var URL_REFERENCE = /url\(\s*([^)]*?)\s*\)/gi;
 function checkValue(value2, where2) {
   if (/javascript:|@import|expression\(/i.test(value2)) throw new SkinError(`an attribute value runs or imports code: ${value2.slice(0, 40)}`, where2);
-  for (const m of value2.matchAll(URL_REFERENCE)) {
-    if (!FRAGMENT.test(m[1].replace(/^['"]|['"]$/g, ""))) {
-      throw new SkinError(`a url() leaves the file: ${m[0]}`, where2);
+  for (const m2 of value2.matchAll(URL_REFERENCE)) {
+    if (!FRAGMENT.test(m2[1].replace(/^['"]|['"]$/g, ""))) {
+      throw new SkinError(`a url() leaves the file: ${m2[0]}`, where2);
     }
   }
 }
@@ -40288,8 +40386,8 @@ function buildArtwork(doc, { document: document2, prefix: prefix2, limits = SKIN
   const elements = /* @__PURE__ */ new Map();
   let count2 = 0;
   const rename = (value2) => value2.replace(URL_REFERENCE, (all, ref) => {
-    const m = FRAGMENT.exec(ref.replace(/^['"]|['"]$/g, ""));
-    return m ? `url(#${prefix2}${m[1]})` : all;
+    const m2 = FRAGMENT.exec(ref.replace(/^['"]|['"]$/g, ""));
+    return m2 ? `url(#${prefix2}${m2[1]})` : all;
   });
   function copy(source, stack) {
     const name2 = source.localName;
@@ -40304,18 +40402,18 @@ function buildArtwork(doc, { document: document2, prefix: prefix2, limits = SKIN
       if (!ATTRIBUTES.has(attrName)) continue;
       let value2 = attr.value;
       if (attrName === "href") {
-        const m = FRAGMENT.exec(value2);
-        if (!m) throw new SkinError(`href "${value2.slice(0, 40)}" leaves the file`, pathOf(stack));
-        target2.setAttribute("href", `#${prefix2}${m[1]}`);
+        const m2 = FRAGMENT.exec(value2);
+        if (!m2) throw new SkinError(`href "${value2.slice(0, 40)}" leaves the file`, pathOf(stack));
+        target2.setAttribute("href", `#${prefix2}${m2[1]}`);
         continue;
       }
       if (attrName === "style") {
         if (value2.includes("\\")) throw new SkinError("a style attribute uses a CSS escape", pathOf(stack));
         checkValue(value2, pathOf(stack));
         const kept = value2.split(";").map((s) => s.trim()).filter(Boolean).flatMap((decl) => {
-          const at = decl.indexOf(":");
-          const property = decl.slice(0, at).trim().toLowerCase();
-          return at > 0 && STYLE_PROPERTIES.has(property) ? [`${property}:${rename(decl.slice(at + 1).trim())}`] : [];
+          const at2 = decl.indexOf(":");
+          const property = decl.slice(0, at2).trim().toLowerCase();
+          return at2 > 0 && STYLE_PROPERTIES.has(property) ? [`${property}:${rename(decl.slice(at2 + 1).trim())}`] : [];
         });
         if (kept.length) target2.setAttribute("style", kept.join(";"));
         continue;
@@ -40431,13 +40529,13 @@ function declarations(selector, body, problems) {
   const kept = [];
   for (const raw of body.split(";")) {
     if (!raw.trim()) continue;
-    const at = raw.indexOf(":");
-    if (at < 0) {
+    const at2 = raw.indexOf(":");
+    if (at2 < 0) {
       problems.push(`${selector}: a declaration with no colon`);
       continue;
     }
-    const property = raw.slice(0, at).trim().toLowerCase();
-    const value2 = raw.slice(at + 1).trim();
+    const property = raw.slice(0, at2).trim().toLowerCase();
+    const value2 = raw.slice(at2 + 1).trim();
     if (property.startsWith("--")) {
       problems.push(`${selector}: custom property ${property} is refused`);
       continue;
@@ -40471,7 +40569,7 @@ function declarations(selector, body, problems) {
       continue;
     }
     if (property === "font-family") {
-      const bad = value2.split(",").map((f) => f.trim().toLowerCase()).filter((f) => !FAMILIES.has(f));
+      const bad = value2.split(",").map((f2) => f2.trim().toLowerCase()).filter((f2) => !FAMILIES.has(f2));
       if (bad.length) {
         problems.push(`${selector}: font-family ${bad[0]} is not a generic family`);
         continue;
@@ -40513,7 +40611,7 @@ function selectorOf(selector, prefix2, problems) {
     problems.push(`${selector}: ${part} is not an allowed selector`);
     return null;
   }
-  return selector.trim().replace(/#([A-Za-z_-][\w-]*)/g, (_, id) => `#${prefix2}${id}`);
+  return selector.trim().replace(/#([A-Za-z_-][\w-]*)/g, (_2, id) => `#${prefix2}${id}`);
 }
 function rules(text, prefix2, problems, insideLayer, counter2) {
   const parsed = blocks(text);
@@ -40618,33 +40716,33 @@ function checkHtmlSkin(doc, ports, { prefix: prefix2 = "" } = {}) {
   const ids = new Set(elements.map((e) => e.getAttribute("id")).filter(Boolean));
   for (const el of elements) {
     const tag = el.tagName.toLowerCase();
-    const at = where(el);
+    const at2 = where(el);
     if (tag === "style") continue;
     if (!ELEMENTS2.has(tag)) {
-      problems.push(`${at}: <${tag}> is not an allowed element`);
+      problems.push(`${at2}: <${tag}> is not an allowed element`);
       continue;
     }
     for (const attribute of el.getAttributeNames()) {
-      if (!ATTRIBUTES2.has(attribute) && !(PER_ELEMENT[tag] ?? []).includes(attribute)) problems.push(`${at}: ${attribute} is not an allowed attribute on <${tag}>`);
+      if (!ATTRIBUTES2.has(attribute) && !(PER_ELEMENT[tag] ?? []).includes(attribute)) problems.push(`${at2}: ${attribute} is not an allowed attribute on <${tag}>`);
     }
-    if (tag === "label" && el.hasAttribute("for") && !ids.has(el.getAttribute("for"))) problems.push(`${at}: for="${el.getAttribute("for")}" names no element of this file`);
+    if (tag === "label" && el.hasAttribute("for") && !ids.has(el.getAttribute("for"))) problems.push(`${at2}: for="${el.getAttribute("for")}" names no element of this file`);
     if (tag === "input") {
       const type = el.getAttribute("type");
-      if (type !== "range" && type !== "checkbox") problems.push(`${at}: <input type=${type}> is not allowed`);
+      if (type !== "range" && type !== "checkbox") problems.push(`${at2}: <input type=${type}> is not allowed`);
     }
-    if ((tag === "input" || tag === "select" || tag === "button") && !el.hasAttribute("data-param")) problems.push(`${at}: <${tag}> without data-param is not allowed`);
-    if (tag === "select" && el.querySelector("option")) problems.push(`${at}: <select> has option children, which the host makes`);
+    if ((tag === "input" || tag === "select" || tag === "button") && !el.hasAttribute("data-param")) problems.push(`${at2}: <${tag}> without data-param is not allowed`);
+    if (tag === "select" && el.querySelector("option")) problems.push(`${at2}: <select> has option children, which the host makes`);
     for (const attribute of BOUND) {
       const symbol = el.getAttribute(attribute);
       if (symbol === null) continue;
       const port = bySymbol.get(symbol);
       if (!port) {
-        omitted.push({ element: at, reason: `${attribute}="${symbol}" names no port of this plugin` });
+        omitted.push({ element: at2, reason: `${attribute}="${symbol}" names no port of this plugin` });
         continue;
       }
       if (attribute === "data-param") {
         const kind = kindOf4(el);
-        if (KIND[kind] && KIND[kind] !== port.widget) omitted.push({ element: at, reason: `a ${kind} cannot set ${symbol}, which is a ${port.widget}` });
+        if (KIND[kind] && KIND[kind] !== port.widget) omitted.push({ element: at2, reason: `a ${kind} cannot set ${symbol}, which is a ${port.widget}` });
       }
     }
   }
@@ -40682,17 +40780,17 @@ function buildHtmlSkin(doc, profile, { document: document2, prefix: prefix2, siz
       }
       if (child.nodeType !== 1 || child.tagName === "STYLE") continue;
       const tag = child.tagName.toLowerCase();
-      const at = where(child);
-      if (dropped.has(at) && child.hasAttribute("data-param")) continue;
+      const at2 = where(child);
+      if (dropped.has(at2) && child.hasAttribute("data-param")) continue;
       const made = document2.createElement(tag);
       copyAttributes(child, made, prefix2);
       if (tag === "button") made.setAttribute("type", "button");
-      if (dropped.has(at)) for (const a2 of BOUND) made.removeAttribute(a2);
+      if (dropped.has(at2)) for (const a2 of BOUND) made.removeAttribute(a2);
       into.append(made);
       const symbol = child.getAttribute("data-param");
       if (symbol !== null && bySymbol.has(symbol)) controls.push({ element: made, port: bySymbol.get(symbol), kind: kindOf4(child) });
-      if (child.hasAttribute("data-param-text") && !dropped.has(at)) texts.push({ element: made, symbol: child.getAttribute("data-param-text") });
-      if (child.hasAttribute("data-param-name") && !dropped.has(at)) names.push({ element: made, symbol: child.getAttribute("data-param-name") });
+      if (child.hasAttribute("data-param-text") && !dropped.has(at2)) texts.push({ element: made, symbol: child.getAttribute("data-param-text") });
+      if (child.hasAttribute("data-param-name") && !dropped.has(at2)) names.push({ element: made, symbol: child.getAttribute("data-param-name") });
       if (child.hasAttribute("data-param-help")) help.push(made);
       if (tag !== "select" && tag !== "input") copy(child, made);
     }
@@ -40736,7 +40834,7 @@ function readSkin(dataset2) {
       angleMin: number3(first2(dataset2, node, jig4.angleMin)),
       angleMax: number3(first2(dataset2, node, jig4.angleMax))
     };
-  }).sort((a2, b) => a2.id.localeCompare(b.id));
+  }).sort((a2, b2) => a2.id.localeCompare(b2.id));
   return {
     iri: documentIri,
     artwork: art === null ? null : {
@@ -41012,9 +41110,9 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
   addAudio.type = "button";
   addAudio.id = `add-audio-${id}`;
   addAudio.textContent = "Add audio";
-  let at = 0;
-  add.addEventListener("click", () => onAdd(id, at));
-  addAudio.addEventListener("click", () => onAddAudio(id, at));
+  let at2 = 0;
+  add.addEventListener("click", () => onAdd(id, at2));
+  addAudio.addEventListener("click", () => onAddAudio(id, at2));
   const arm = document2.createElement("button");
   arm.type = "button";
   arm.className = "head-arm";
@@ -41126,7 +41224,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
       kindLabel.hidden = kind === null;
       kindLabel.textContent = kind === null ? "" : TRACK_KIND_LABELS[kind];
       element.setAttribute("aria-label", `${label} controls${kind === null ? "" : `, ${TRACK_KIND_LABELS[kind]} track`}${isSilent ? ", silent" : ""}`);
-      at = place;
+      at2 = place;
       add.setAttribute("aria-label", `Add a MIDI clip to ${label} at ${where2}`);
       addAudio.setAttribute("aria-label", `Add an audio file to ${label} at ${where2}`);
       duplicate.setAttribute("aria-label", `Duplicate ${label} with its plugins`);
@@ -41313,22 +41411,22 @@ var DRAG_SLOP = 3;
 var smooth2 = (u2) => u2 * u2 * (3 - 2 * u2);
 function envelopePath(points, { ppb, height, min, max, width }) {
   if (points.length === 0) return "";
-  const x = (beat) => beat * ppb;
-  const y = (value2) => (1 - (value2 - min) / (max - min)) * height;
-  const parts = [`M 0 ${y(points[0].value)}`, `L ${x(points[0].atBeat)} ${y(points[0].value)}`];
+  const x2 = (beat) => beat * ppb;
+  const y2 = (value2) => (1 - (value2 - min) / (max - min)) * height;
+  const parts = [`M 0 ${y2(points[0].value)}`, `L ${x2(points[0].atBeat)} ${y2(points[0].value)}`];
   for (let i2 = 0; i2 < points.length - 1; i2++) {
     const a2 = points[i2];
-    const b = points[i2 + 1];
-    if (a2.curve === "step") parts.push(`L ${x(b.atBeat)} ${y(a2.value)}`, `L ${x(b.atBeat)} ${y(b.value)}`);
+    const b2 = points[i2 + 1];
+    if (a2.curve === "step") parts.push(`L ${x2(b2.atBeat)} ${y2(a2.value)}`, `L ${x2(b2.atBeat)} ${y2(b2.value)}`);
     else if (a2.curve === "smooth") {
       for (let k = 1; k <= 16; k++) {
         const u2 = k / 16;
-        parts.push(`L ${x(a2.atBeat + (b.atBeat - a2.atBeat) * u2)} ${y(a2.value + (b.value - a2.value) * smooth2(u2))}`);
+        parts.push(`L ${x2(a2.atBeat + (b2.atBeat - a2.atBeat) * u2)} ${y2(a2.value + (b2.value - a2.value) * smooth2(u2))}`);
       }
-    } else parts.push(`L ${x(b.atBeat)} ${y(b.value)}`);
+    } else parts.push(`L ${x2(b2.atBeat)} ${y2(b2.value)}`);
   }
   const last = points[points.length - 1];
-  parts.push(`L ${Math.max(width, x(last.atBeat))} ${y(last.value)}`);
+  parts.push(`L ${Math.max(width, x2(last.atBeat))} ${y2(last.value)}`);
   return parts.join(" ");
 }
 function createEnvelopeLane(document2, { onChange, onRemove, view }) {
@@ -41369,9 +41467,9 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
   let shown = { beatsPerBar: 4, width: 0 };
   const ppb = () => view.pixelsPerBeat;
   const step = () => view.step(shown.beatsPerBar) ?? 0.25;
-  const clampValue = (v) => Math.min(current.max, Math.max(current.min, v));
-  const valueAtY = (y) => clampValue(current.max - Math.min(LANE_HEIGHT, Math.max(0, y)) / LANE_HEIGHT * (current.max - current.min));
-  const yOfValue = (v) => (1 - (v - current.min) / (current.max - current.min)) * LANE_HEIGHT;
+  const clampValue = (v2) => Math.min(current.max, Math.max(current.min, v2));
+  const valueAtY = (y2) => clampValue(current.max - Math.min(LANE_HEIGHT, Math.max(0, y2)) / LANE_HEIGHT * (current.max - current.min));
+  const yOfValue = (v2) => (1 - (v2 - current.min) / (current.max - current.min)) * LANE_HEIGHT;
   const commit = (points) => onChange(current.id, points.map((p) => ({ atBeat: p.atBeat, value: p.value, curve: p.curve })));
   const limits = (index) => ({
     low: index === 0 ? 0 : current.points[index - 1].atBeat + 1e-6,
@@ -41407,7 +41505,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
         if (value2 !== point.value) commit(all.map((p, i2) => i2 === index ? { ...p, value: value2 } : p));
       } else if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
-        commit(all.filter((_, i2) => i2 !== index));
+        commit(all.filter((_2, i2) => i2 !== index));
       } else if (event.key.toLowerCase() === "c" && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         const curve = CURVE_ORDER[(CURVE_ORDER.indexOf(point.curve) + 1) % CURVE_ORDER.length];
@@ -41448,7 +41546,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
     const atBeat = view.snap((event.clientX - rect.left) / ppb(), shown.beatsPerBar, { bypass: event.altKey });
     if (current.points.some((p) => Math.abs(p.atBeat - atBeat) < 1e-6)) return;
     const value2 = valueAtY(event.clientY - rect.top);
-    commit([...current.points, { atBeat, value: value2, curve: "linear" }].sort((a2, b) => a2.atBeat - b.atBeat));
+    commit([...current.points, { atBeat, value: value2, curve: "linear" }].sort((a2, b2) => a2.atBeat - b2.atBeat));
   });
   add.addEventListener("click", () => {
     const last = current.points.at(-1);
@@ -41500,7 +41598,7 @@ function createEnvelopeLanes(document2, { onChange, onRemove, view }) {
     element,
     /** `list` is the lanes for this track, each as EnvelopeLane.update takes it. */
     update(list, { beatsPerBar, width }) {
-      for (const id of [...lanes.keys()]) if (!list.some((l) => l.id === id)) lanes.delete(id);
+      for (const id of [...lanes.keys()]) if (!list.some((l3) => l3.id === id)) lanes.delete(id);
       const wanted = list.map((lane) => {
         let entry = lanes.get(lane.id);
         if (!entry) {
@@ -41668,16 +41766,16 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
   let rangeAnchor = null;
   function extendTrackSelection(id, delta) {
     const shown = current().tracks.map((t) => t.id).filter((t) => rows.get(t) && scroller.contains(rows.get(t).row));
-    const at = shown.indexOf(id);
-    if (at < 0) return;
-    const to = Math.min(Math.max(at + delta, 0), shown.length - 1);
-    const from = shown.includes(rangeAnchor) ? shown.indexOf(rangeAnchor) : at;
+    const at2 = shown.indexOf(id);
+    if (at2 < 0) return;
+    const to = Math.min(Math.max(at2 + delta, 0), shown.length - 1);
+    const from = shown.includes(rangeAnchor) ? shown.indexOf(rangeAnchor) : at2;
     rangeAnchor = shown[from];
     selection.set("track", shown.slice(Math.min(from, to), Math.max(from, to) + 1));
     document2.getElementById(`show-track-${shown[to]}`)?.focus();
   }
   function dropAt(element, own) {
-    const bar = [...folderBars.values()].find((b) => b.element.contains(element));
+    const bar = [...folderBars.values()].find((b2) => b2.element.contains(element));
     if (bar) {
       if (bar.runIds.some((id2) => own.includes(id2))) return null;
       const order = current().tracks.map((t) => t.id);
@@ -41695,7 +41793,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     if (delta < 0) onMoveTrack(bar.neighbours.up, bar.runLength);
     else onMoveTrack(bar.neighbours.down, -bar.runLength);
     say2(`Folder ${key.split("\0")[0]} moved ${delta < 0 ? "up" : "down"}.`);
-    const moved = [...folderBars.values()].find((b) => b.firstTrack === first4);
+    const moved = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
     const wanted = moved?.element.querySelector(delta < 0 ? ".folder-move-up" : ".folder-move-down");
     const target2 = wanted && !wanted.hidden ? wanted : moved?.element.querySelector(".folder-toggle");
     target2?.focus();
@@ -41736,13 +41834,13 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
       clear();
       if (target2) {
         const order = current().tracks.map((t) => t.id);
-        const at = order.indexOf(run[0]);
+        const at2 = order.indexOf(run[0]);
         const to = order.indexOf(target2);
-        if (to < at) for (let k = at - 1; k >= to; k--) onMoveTrack(order[k], run.length);
-        else for (let k = at + run.length; k <= to; k++) onMoveTrack(order[k], -run.length);
+        if (to < at2) for (let k = at2 - 1; k >= to; k--) onMoveTrack(order[k], run.length);
+        else for (let k = at2 + run.length; k <= to; k++) onMoveTrack(order[k], -run.length);
         say2(`Folder ${key.split("\0")[0]} moved.`);
       }
-      const moved = [...folderBars.values()].find((b) => b.firstTrack === first4);
+      const moved = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
       moved?.element.querySelector(".folder-toggle")?.focus();
     }
     document2.addEventListener("pointermove", over);
@@ -41829,7 +41927,7 @@ function createLoopRow(document2, { view, bpb, bars = () => uniformBars(bpb()), 
   loopRow.append(brace, startHandle, endHandle);
   let loopNow = { start: 0, end: 0, enabled: false };
   const minLoop = () => view.step(bpb()) ?? 0.25;
-  const x = (e) => e.clientX - loopRow.getBoundingClientRect().left;
+  const x2 = (e) => e.clientX - loopRow.getBoundingClientRect().left;
   function drawLoop(loop, width) {
     loopNow = loop ?? { start: 0, end: 0, enabled: false };
     const set = loopNow.end > loopNow.start;
@@ -41929,7 +42027,7 @@ function createLoopRow(document2, { view, bpb, bars = () => uniformBars(bpb()), 
       document2.addEventListener("pointerup", up);
     });
   }
-  function drawFrom(event, beatAt = (e) => snapBeat(x(e) / ppb(), e)) {
+  function drawFrom(event, beatAt = (e) => snapBeat(x2(e) / ppb(), e)) {
     event.preventDefault();
     const from = beatAt(event);
     const move = (e) => {
@@ -42090,11 +42188,11 @@ function createMarkerRow(document2, { view, bpb, bars = () => uniformBars(bpb())
       regionLane.hidden = regions.length === 0;
       element.style.width = `${width}px`;
       if (editing) return;
-      const byStart = (a2, b) => a2[1] - b[1] || String(a2[0].id).localeCompare(String(b[0].id));
+      const byStart = (a2, b2) => a2[1] - b2[1] || String(a2[0].id).localeCompare(String(b2[0].id));
       const ordered = (kind) => (kind === "region" ? regions : markers).map((item) => [item, kind === "region" ? item.startBeat : item.atBeat]).sort(byStart).map(([item]) => item);
       const inOrder = ordered("marker");
-      const nextAfter = (m) => inOrder.find((o2) => o2.atBeat > m.atBeat)?.atBeat ?? null;
-      markerLane.replaceChildren(...inOrder.map((m, i2) => itemButton("marker", m, i2, nextAfter(m))));
+      const nextAfter = (m2) => inOrder.find((o2) => o2.atBeat > m2.atBeat)?.atBeat ?? null;
+      markerLane.replaceChildren(...inOrder.map((m2, i2) => itemButton("marker", m2, i2, nextAfter(m2))));
       regionLane.replaceChildren(...ordered("region").map((r, i2) => itemButton("region", r, i2, r.startBeat + r.lengthBeats)));
     }
   };
@@ -42104,12 +42202,12 @@ function createMarkerRow(document2, { view, bpb, bars = () => uniformBars(bpb())
 var TEMPO_PX = 22;
 var number4 = (n2) => String(Math.round(n2 * 100) / 100);
 function tempoMarks({ tempoPoints, beatsPerBar, beatUnit, signaturePoints }) {
-  const at = /* @__PURE__ */ new Map();
+  const at2 = /* @__PURE__ */ new Map();
   const entry = (beat) => {
-    if (!at.has(beat)) at.set(beat, { atBeat: beat, tempo: null, ramp: false, signature: null });
-    return at.get(beat);
+    if (!at2.has(beat)) at2.set(beat, { atBeat: beat, tempo: null, ramp: false, signature: null });
+    return at2.get(beat);
   };
-  const tempos = [...tempoPoints].sort((a2, b) => a2.atBeat - b.atBeat);
+  const tempos = [...tempoPoints].sort((a2, b2) => a2.atBeat - b2.atBeat);
   tempos.forEach((p, i2) => {
     const e = entry(p.atBeat);
     e.tempo = p.bpm;
@@ -42118,7 +42216,7 @@ function tempoMarks({ tempoPoints, beatsPerBar, beatUnit, signaturePoints }) {
   });
   entry(0).signature = { beatsPerBar, beatUnit };
   for (const p of signaturePoints) entry(p.atBeat).signature = { beatsPerBar: p.beatsPerBar, beatUnit: p.beatUnit };
-  return [...at.values()].sort((a2, b) => a2.atBeat - b.atBeat).map((e) => {
+  return [...at2.values()].sort((a2, b2) => a2.atBeat - b2.atBeat).map((e) => {
     const parts = [];
     const said = [];
     if (e.tempo !== null) {
@@ -42167,20 +42265,20 @@ function createRuler(document2, { ppb, onSeek = null, snapBeat }) {
     draw({ bars, width }) {
       element.replaceChildren();
       element.style.width = `${width}px`;
-      const shortest = Math.min(...bars.map((b) => b.beatsPerBar));
+      const shortest = Math.min(...bars.map((b2) => b2.beatsPerBar));
       const every = Math.max(1, Math.ceil(40 / (shortest * ppb())));
-      for (const b of bars) {
-        if (b.bar % every !== 0) continue;
+      for (const b2 of bars) {
+        if (b2.bar % every !== 0) continue;
         const mark = document2.createElement("span");
-        mark.style.left = `${b.start * ppb()}px`;
-        mark.textContent = String(b.bar + 1);
+        mark.style.left = `${b2.start * ppb()}px`;
+        mark.textContent = String(b2.bar + 1);
         element.append(mark);
       }
       if (ppb() >= 12) {
-        for (const b of bars) {
-          for (let beat = 1; beat < b.beatsPerBar; beat++) {
+        for (const b2 of bars) {
+          for (let beat = 1; beat < b2.beatsPerBar; beat++) {
             const tick = document2.createElement("i");
-            tick.style.left = `${(b.start + beat) * ppb()}px`;
+            tick.style.left = `${(b2.start + beat) * ppb()}px`;
             element.append(tick);
           }
         }
@@ -42217,8 +42315,8 @@ var TimeView = class {
   beatToX(beat) {
     return (beat - this.#scrollBeat) * this.#pixelsPerBeat;
   }
-  xToBeat(x) {
-    return x / this.#pixelsPerBeat + this.#scrollBeat;
+  xToBeat(x2) {
+    return x2 / this.#pixelsPerBeat + this.#scrollBeat;
   }
   scrollTo(beat) {
     this.#update({ scrollBeat: Math.max(0, finite(beat, "scroll position")) });
@@ -42262,9 +42360,9 @@ var TimeView = class {
    */
   snap(beat, bars, { bypass = false } = {}) {
     if (!bypass && this.#grid === "bar" && typeof bars !== "number") {
-      const at = bars.at(Math.max(0, beat));
-      const next = bars.startOf(at.bar + 1);
-      return Math.max(0, beat - at.start <= next - beat ? at.start : next);
+      const at2 = bars.at(Math.max(0, beat));
+      const next = bars.startOf(at2.bar + 1);
+      return Math.max(0, beat - at2.start <= next - beat ? at2.start : next);
     }
     const step = bypass ? null : this.step(typeof bars === "number" ? bars : bars.at(Math.max(0, beat)).beatsPerBar);
     const snapped = step === null ? beat : Math.round(beat / step) * step;
@@ -42614,14 +42712,14 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
       const trimming = event.target === trimHandle;
       const originX = event.clientX;
       const group = !resizing && !trimming && selection.kind === "clip" && selection.has("clip", clip.id) ? selection.ids.filter((id) => id !== clip.id).map((id) => document2.getElementById(`clip-${id}`)).filter(Boolean) : [];
-      const earliest = Math.min(clip.startBeat, ...group.map((b) => Number(b.dataset.startBeat)));
+      const earliest = Math.min(clip.startBeat, ...group.map((b2) => Number(b2.dataset.startBeat)));
       dragged = false;
       const step = view.step(beatsPerBar);
       const min = step ?? 0.25;
       const end = clip.startBeat + clip.lengthBeats;
       const target2 = (e) => {
-        const at = (resizing ? end : clip.startBeat) + (e.clientX - originX) / ppb();
-        return view.snap(at, bars, { bypass: e.altKey });
+        const at2 = (resizing ? end : clip.startBeat) + (e.clientX - originX) / ppb();
+        return view.snap(at2, bars, { bypass: e.altKey });
       };
       const place = (e) => {
         if (resizing) return { length: Math.max(min, target2(e) - clip.startBeat) };
@@ -42682,9 +42780,9 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
     svg.setAttribute("viewBox", `0 -1 ${peaks.length * repeats} 2`);
     svg.setAttribute("preserveAspectRatio", "none");
     const path = document2.createElementNS(ns2, "path");
-    let d = "";
-    for (let i2 = 0; i2 < peaks.length * repeats; i2++) d += `M${i2 + 0.5} ${-peaks[i2 % peaks.length]}V${peaks[i2 % peaks.length]}`;
-    path.setAttribute("d", d);
+    let d2 = "";
+    for (let i2 = 0; i2 < peaks.length * repeats; i2++) d2 += `M${i2 + 0.5} ${-peaks[i2 % peaks.length]}V${peaks[i2 % peaks.length]}`;
+    path.setAttribute("d", d2);
     svg.append(path);
     return svg;
   }
@@ -42703,14 +42801,14 @@ function createClipButton(document2, { ppb, view, selection, onMove, onResize, o
       high = Math.max(high, n2.pitch);
     }
     const span = high - low;
-    let d = "";
+    let d2 = "";
     for (const n2 of notes) {
       if (n2.startBeat >= clip.lengthBeats) continue;
-      const y = span === 0 ? 0.5 : Math.round((0.1 + 0.8 * (high - n2.pitch) / span) * 1e3) / 1e3;
-      d += `M${n2.startBeat} ${y}h${Math.min(n2.lengthBeats, clip.lengthBeats - n2.startBeat)}`;
+      const y2 = span === 0 ? 0.5 : Math.round((0.1 + 0.8 * (high - n2.pitch) / span) * 1e3) / 1e3;
+      d2 += `M${n2.startBeat} ${y2}h${Math.min(n2.lengthBeats, clip.lengthBeats - n2.startBeat)}`;
     }
     const path = document2.createElementNS(ns2, "path");
-    path.setAttribute("d", d);
+    path.setAttribute("d", d2);
     svg.append(path);
     return svg;
   }
@@ -42753,9 +42851,9 @@ function attachMarquee(space, { document: document2, container, selection, clips
         box.setAttribute("aria-hidden", "true");
         container.append(box);
       }
-      const at = container.getBoundingClientRect();
-      box.style.left = `${r.left - at.left + container.scrollLeft}px`;
-      box.style.top = `${r.top - at.top + container.scrollTop}px`;
+      const at2 = container.getBoundingClientRect();
+      box.style.left = `${r.left - at2.left + container.scrollLeft}px`;
+      box.style.top = `${r.top - at2.top + container.scrollTop}px`;
       box.style.width = `${r.right - r.left}px`;
       box.style.height = `${r.bottom - r.top}px`;
       choose(touched(r));
@@ -43031,17 +43129,17 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       tempo = null,
       empty: emptyState = { text: "No tracks yet. Load a plugin and its track appears here.", actions: [], groups: [] }
     } = args;
-    const lastBeat = Math.max(0, ...clips.map((c3) => c3.startBeat + c3.lengthBeats), ...markers.map((m) => m.atBeat), ...regions.map((r) => r.startBeat + r.lengthBeats));
+    const lastBeat = Math.max(0, ...clips.map((c3) => c3.startBeat + c3.lengthBeats), ...markers.map((m2) => m2.atBeat), ...regions.map((r) => r.startBeat + r.lengthBeats));
     const bars = barMap();
     const endBeat = bars.startOf(bars.at(bars.barLine(lastBeat)).bar + 4);
     const width = endBeat * ppb();
     const drawn = bars.until(endBeat);
-    const lineEvery = Math.max(1, Math.ceil(MIN_BAR_LINE_GAP_PX / (Math.min(...drawn.map((b) => b.beatsPerBar)) * ppb())));
-    const lined = drawn.filter((b) => b.bar % lineEvery === 0);
+    const lineEvery = Math.max(1, Math.ceil(MIN_BAR_LINE_GAP_PX / (Math.min(...drawn.map((b2) => b2.beatsPerBar)) * ppb())));
+    const lined = drawn.filter((b2) => b2.bar % lineEvery === 0);
     const barLines = bars.uniform ? { backgroundImage: "", backgroundSize: `${lineEvery * beatsPerBar * ppb()}px 100%`, backgroundPosition: "", backgroundRepeat: "" } : {
       backgroundImage: lined.map(() => "linear-gradient(var(--line), var(--line))").join(", "),
       backgroundSize: lined.map(() => "1px 100%").join(", "),
-      backgroundPosition: lined.map((b) => `${b.start * ppb()}px 0`).join(", "),
+      backgroundPosition: lined.map((b2) => `${b2.start * ppb()}px 0`).join(", "),
       backgroundRepeat: "no-repeat"
     };
     ruler.draw({ bars: drawn, width });
@@ -43141,10 +43239,10 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         if (menu) {
           attachMenu(lane, menu, (event) => {
             if (event.target !== lane) return null;
-            const at2 = beatAt(event);
+            const at3 = beatAt(event);
             return [
-              { label: "Add a MIDI clip here", run: () => onAdd(track2.id, at2) },
-              { label: "Add an audio file here", run: () => onAddAudio(track2.id, at2) }
+              { label: "Add a MIDI clip here", run: () => onAdd(track2.id, at3) },
+              { label: "Add an audio file here", run: () => onAddAudio(track2.id, at3) }
             ];
           });
         }
@@ -43154,7 +43252,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
       }
       const own = clips.filter((c3) => c3.track === track2.id);
       const end = Math.max(0, ...own.map((c3) => c3.startBeat + c3.lengthBeats));
-      const at = bars.barLine(end);
+      const at2 = bars.barLine(end);
       entry.row.setAttribute("aria-label", `Track ${label}`);
       const layout = layoutFor(track2);
       entry.row.dataset.size = layout.laneSize;
@@ -43169,8 +43267,8 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
         channel: track2.channel ?? {},
         mixable: mixable2(track2),
         silent: silent(track2),
-        at,
-        where: barBeat(at, bars),
+        at: at2,
+        where: barBeat(at2, bars),
         selected: selection.has("track", track2.id),
         color: layout.color,
         size: layout.laneSize,
@@ -43214,9 +43312,9 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     head.style.left = `calc(var(--head) + ${beat * ppb()}px)`;
     if (!tools.following()) return;
     const visible = scroller.clientWidth - headPx();
-    const x = beat * ppb();
-    if (visible > 0 && (x < scroller.scrollLeft || x > scroller.scrollLeft + visible)) {
-      scroller.scrollLeft = Math.max(0, x - visible * 0.15);
+    const x2 = beat * ppb();
+    if (visible > 0 && (x2 < scroller.scrollLeft || x2 > scroller.scrollLeft + visible)) {
+      scroller.scrollLeft = Math.max(0, x2 - visible * 0.15);
       programmatic = scroller.scrollLeft;
     }
   }
@@ -43315,7 +43413,7 @@ function createClipActions(document2, { onAction, onColor }) {
     setIcon(document2, buttons.get("mute").button, allMuted ? "unmute" : "mute", allMuted ? "Unmute" : "Mute");
     setIcon(document2, buttons.get("lock").button, allLocked ? "unlock" : "lock", allLocked ? "Unlock" : "Lock");
     const wanted = BUTTONS.filter(({ one: one3, needsClipboard }) => count2 > 0 && (!one3 || count2 === 1) && (!needsClipboard || canPaste)).map(({ name: name2 }) => buttons.get(name2).button);
-    const same3 = wanted.length + (count2 > 0 ? 1 : 0) === element.children.length && wanted.every((b, i2) => element.children[i2] === b);
+    const same3 = wanted.length + (count2 > 0 ? 1 : 0) === element.children.length && wanted.every((b2, i2) => element.children[i2] === b2);
     if (!same3) element.replaceChildren(...wanted, ...count2 > 0 ? [colors] : []);
   }
   return { element, draw: draw2 };
@@ -43414,13 +43512,13 @@ function createRollStep(document2, { onNote, onRest, onBack, onChange }) {
   element.setAttribute("aria-label", "Step input");
   const state = { active: false, octave: 4, lengthBeats: 1, chord: false };
   const button = (id, text, run, label = null) => {
-    const b = document2.createElement("button");
-    b.type = "button";
-    b.id = id;
-    b.textContent = text;
-    if (label) b.setAttribute("aria-label", label);
-    b.addEventListener("click", run);
-    return b;
+    const b2 = document2.createElement("button");
+    b2.type = "button";
+    b2.id = id;
+    b2.textContent = text;
+    if (label) b2.setAttribute("aria-label", label);
+    b2.addEventListener("click", run);
+    return b2;
   };
   const toggle = button("roll-step", "Step input", () => set(!state.active));
   const body = document2.createElement("div");
@@ -43458,9 +43556,9 @@ function createRollStep(document2, { onNote, onRest, onBack, onChange }) {
   const notes = document2.createElement("div");
   notes.className = "piano-roll-step-notes";
   const noteButtons = NAMES3.map((name2, semitone) => {
-    const b = button(`roll-step-note-${semitone}`, name2, () => onNote(pitchFor(state.octave, semitone), { advance: !state.chord }));
-    notes.append(b);
-    return b;
+    const b2 = button(`roll-step-note-${semitone}`, name2, () => onNote(pitchFor(state.octave, semitone), { advance: !state.chord }));
+    notes.append(b2);
+    return b2;
   });
   const rest = button("roll-step-rest", "Rest", () => onRest());
   const back = button("roll-step-back", "Back", () => onBack(), "Back one step, clearing the notes that start there");
@@ -43476,10 +43574,10 @@ function createRollStep(document2, { onNote, onRest, onBack, onChange }) {
     octaveDown.hidden = state.octave <= MIN_OCTAVE;
     octaveUp.hidden = state.octave >= MAX_OCTAVE;
     chord.setAttribute("aria-pressed", String(state.chord));
-    noteButtons.forEach((b, semitone) => {
+    noteButtons.forEach((b2, semitone) => {
       const pitch = pitchFor(state.octave, semitone);
-      b.setAttribute("aria-label", `Enter ${NAMES3[semitone]}${state.octave}${pitch > 127 ? " (out of range)" : ""}`);
-      b.hidden = pitch > 127;
+      b2.setAttribute("aria-label", `Enter ${NAMES3[semitone]}${state.octave}${pitch > 127 ? " (out of range)" : ""}`);
+      b2.hidden = pitch > 127;
     });
   }
   function set(active) {
@@ -43537,32 +43635,32 @@ function createRollLane(document2, { id, label, min, max, onSet, onFocus = null,
     return clamp4(min + (1 - (clientY - rect.top) / (rect.height || LANE_HEIGHT2)) * (max - min));
   };
   function bar(item, index, group) {
-    const b = document2.createElement("div");
-    b.className = `piano-roll-lane-bar${item.chosen ? " chosen" : ""}`;
-    b.dataset.key = item.key;
-    b.setAttribute("role", "slider");
-    b.setAttribute("aria-label", item.name);
-    b.setAttribute("aria-orientation", "vertical");
-    b.setAttribute("aria-valuemin", String(min));
-    b.setAttribute("aria-valuemax", String(max));
-    b.setAttribute("aria-valuenow", String(item.value));
-    b.setAttribute("aria-valuetext", item.text);
-    b.tabIndex = item.key === (focusKey ?? items[0]?.key) ? 0 : -1;
-    b.style.left = `calc(${item.beat} * var(--steps-per-beat, 4) * var(--cell) + ${group.slot} * var(--cell) / ${group.count})`;
-    b.style.width = `calc(var(--cell) / ${group.count})`;
+    const b2 = document2.createElement("div");
+    b2.className = `piano-roll-lane-bar${item.chosen ? " chosen" : ""}`;
+    b2.dataset.key = item.key;
+    b2.setAttribute("role", "slider");
+    b2.setAttribute("aria-label", item.name);
+    b2.setAttribute("aria-orientation", "vertical");
+    b2.setAttribute("aria-valuemin", String(min));
+    b2.setAttribute("aria-valuemax", String(max));
+    b2.setAttribute("aria-valuenow", String(item.value));
+    b2.setAttribute("aria-valuetext", item.text);
+    b2.tabIndex = item.key === (focusKey ?? items[0]?.key) ? 0 : -1;
+    b2.style.left = `calc(${item.beat} * var(--steps-per-beat, 4) * var(--cell) + ${group.slot} * var(--cell) / ${group.count})`;
+    b2.style.width = `calc(var(--cell) / ${group.count})`;
     const fill = document2.createElement("span");
     fill.className = "piano-roll-lane-fill";
     fill.style.height = heightOf(item.value);
     fill.setAttribute("aria-hidden", "true");
-    b.append(fill);
+    b2.append(fill);
     const set = (value2) => {
       if (clamp4(value2) !== item.value) onSet(item, clamp4(value2));
     };
-    b.addEventListener("focus", () => {
+    b2.addEventListener("focus", () => {
       focusKey = item.key;
       onFocus?.(item);
     });
-    b.addEventListener("keydown", (event) => {
+    b2.addEventListener("keydown", (event) => {
       const { key, shiftKey } = event;
       const step = shiftKey ? coarse : fine;
       if (key === "ArrowUp") {
@@ -43595,16 +43693,16 @@ function createRollLane(document2, { id, label, min, max, onSet, onFocus = null,
         onRemove(item);
       }
     });
-    b.addEventListener("pointerdown", (event) => {
+    b2.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
       event.stopPropagation();
-      b.focus?.();
+      b2.focus?.();
       let value2 = item.value;
       const move = (e) => {
         value2 = valueAt2(e.clientY);
         fill.style.height = heightOf(value2);
-        b.setAttribute("aria-valuenow", String(value2));
+        b2.setAttribute("aria-valuenow", String(value2));
       };
       const finish = (commit) => {
         document2.removeEventListener("pointermove", move);
@@ -43614,7 +43712,7 @@ function createRollLane(document2, { id, label, min, max, onSet, onFocus = null,
         if (commit) set(value2);
         else {
           fill.style.height = heightOf(item.value);
-          b.setAttribute("aria-valuenow", String(item.value));
+          b2.setAttribute("aria-valuenow", String(item.value));
         }
       };
       const up = () => finish(true);
@@ -43625,7 +43723,7 @@ function createRollLane(document2, { id, label, min, max, onSet, onFocus = null,
       document2.addEventListener("pointercancel", cancel);
       move(event);
     });
-    return b;
+    return b2;
   }
   if (onAdd) {
     bars.addEventListener("pointerdown", (event) => {
@@ -43647,7 +43745,7 @@ function createRollLane(document2, { id, label, min, max, onSet, onFocus = null,
       return bar(item, i2, { slot, count: columns.get(item.beat) });
     }));
     if (focusKey !== null && !items.some((i2) => i2.key === focusKey)) focusKey = null;
-    if (keepFocus) [...bars.children].find((b) => b.dataset.key === (focusKey ?? items[0]?.key))?.focus?.();
+    if (keepFocus) [...bars.children].find((b2) => b2.dataset.key === (focusKey ?? items[0]?.key))?.focus?.();
   }
   return {
     element,
@@ -43714,12 +43812,12 @@ function createRollControllers(document2, { onEvents, place }) {
     if (select.value === "pitchBend") return { controller: "pitchBend", name: "Pitch bend", range: BEND, fine: 64, coarse: 1024 };
     const controller = select.value === "other" ? Number(number7.value) : Number(select.value);
     if (!(Number.isInteger(controller) && controller >= 0 && controller <= 127)) return void 0;
-    const name2 = select.value === "other" ? `Controller ${controller}` : CHOICES.find(([v]) => v === select.value)[1].replace(/ \(.*\)/, "");
+    const name2 = select.value === "other" ? `Controller ${controller}` : CHOICES.find(([v2]) => v2 === select.value)[1].replace(/ \(.*\)/, "");
     return { controller, name: name2, range: CC, fine: 1, coarse: 10 };
   };
   const bendWords = (value2) => value2 === 0 ? "centre" : value2 > 0 ? "bent up" : "bent down";
   const send = (list) => onEvents(list);
-  const same3 = (a2, b) => a2.controller === b.controller && a2.atBeat === b.atBeat;
+  const same3 = (a2, b2) => a2.controller === b2.controller && a2.atBeat === b2.atBeat;
   function build(choice) {
     const { controller, name: name2, range, fine, coarse } = choice;
     const key = `${controller}`;
@@ -43966,8 +44064,8 @@ function createRollTools(document2, { onTransform, getClip, getChosen, setChosen
       const keep = /* @__PURE__ */ new Set();
       const unmatched = [...getClip().notes];
       for (const n2 of rest) {
-        const at = unmatched.findIndex((m) => keyOf5(m) === keyOf5(n2) && m.lengthBeats === n2.lengthBeats && m.velocity === n2.velocity);
-        if (at >= 0) unmatched.splice(at, 1);
+        const at2 = unmatched.findIndex((m2) => keyOf5(m2) === keyOf5(n2) && m2.lengthBeats === n2.lengthBeats && m2.velocity === n2.velocity);
+        if (at2 >= 0) unmatched.splice(at2, 1);
       }
       for (const n2 of unmatched) keep.add(keyOf5(n2));
       setChosen(keep);
@@ -44057,7 +44155,7 @@ function noteAt(notes, pitch, beat) {
 }
 
 // src/ui/RollPointer.js
-var same2 = (a2, b) => a2.startBeat === b.startBeat && a2.pitch === b.pitch;
+var same2 = (a2, b2) => a2.startBeat === b2.startBeat && a2.pitch === b2.pitch;
 var beatOf = (step) => step / STEPS_PER_BEAT;
 function attachRollPointer(grid2, { document: document2, g, now, onAudition, snap, draw: draw2, say: say2, send, remove, toggleChosen, where: where2 }) {
   let lastPress = null;
@@ -44086,9 +44184,9 @@ function attachRollPointer(grid2, { document: document2, g, now, onAudition, sna
     g.band = { from, to: from };
     draw2();
     const over = (e) => {
-      const at = cellOf(e.target);
-      if (!at || at.pitch === g.band.to.pitch && at.step === g.band.to.step) return;
-      g.band = { from, to: at };
+      const at2 = cellOf(e.target);
+      if (!at2 || at2.pitch === g.band.to.pitch && at2.step === g.band.to.step) return;
+      g.band = { from, to: at2 };
       draw2();
     };
     const release = () => {
@@ -44105,12 +44203,12 @@ function attachRollPointer(grid2, { document: document2, g, now, onAudition, sna
     g.abandon = cancel;
     const up = () => {
       release();
-      const { from: a2, to: b } = g.band;
+      const { from: a2, to: b2 } = g.band;
       g.band = null;
-      const low = Math.min(a2.pitch, b.pitch);
-      const high = Math.max(a2.pitch, b.pitch);
-      const first4 = beatOf(Math.min(a2.step, b.step));
-      const last = beatOf(Math.max(a2.step, b.step) + 1);
+      const low = Math.min(a2.pitch, b2.pitch);
+      const high = Math.max(a2.pitch, b2.pitch);
+      const first4 = beatOf(Math.min(a2.step, b2.step));
+      const last = beatOf(Math.max(a2.step, b2.step) + 1);
       g.chosen = new Set(g.clip().notes.filter((n2) => n2.pitch >= low && n2.pitch <= high && n2.startBeat < last && n2.startBeat + n2.lengthBeats > first4).map(keyOf3));
       draw2();
       say2(`${g.chosen.size} note${g.chosen.size === 1 ? "" : "s"} chosen`);
@@ -44136,13 +44234,13 @@ function attachRollPointer(grid2, { document: document2, g, now, onAudition, sna
       startBand(from);
       return;
     }
-    const at = now();
-    if (note && lastPress && same2(lastPress.note, note) && at - lastPress.at < 400) {
+    const at2 = now();
+    if (note && lastPress && same2(lastPress.note, note) && at2 - lastPress.at < 400) {
       lastPress = null;
       remove(note);
       return;
     }
-    lastPress = note ? { note, at } : null;
+    lastPress = note ? { note, at: at2 } : null;
     const lastStep = note ? Math.round((note.startBeat + note.lengthBeats) * STEPS_PER_BEAT) - 1 : null;
     const kind = !note ? "draw" : from.step === lastStep && note.lengthBeats > beatOf(1) ? "resize" : "move";
     g.cursor = note ? { pitch: note.pitch, step: Math.round(note.startBeat * STEPS_PER_BEAT) } : { ...from };
@@ -44152,9 +44250,9 @@ function attachRollPointer(grid2, { document: document2, g, now, onAudition, sna
     document2.getElementById(`roll-${g.cursor.pitch}-${g.cursor.step}`)?.focus({ preventScroll: true });
     let to = from;
     const over = (e) => {
-      const at2 = cellOf(e.target);
-      if (!at2 || at2.pitch === to.pitch && at2.step === to.step) return;
-      to = kind === "draw" ? { pitch: from.pitch, step: at2.step } : at2;
+      const at3 = cellOf(e.target);
+      if (!at3 || at3.pitch === to.pitch && at3.step === to.step) return;
+      to = kind === "draw" ? { pitch: from.pitch, step: at3.step } : at3;
       const next = dragged(kind, from, to, note);
       if (kind === "move" && next && to.pitch !== from.pitch) onAudition(Math.max(0, Math.min(127, note.pitch + to.pitch - from.pitch)), note.velocity);
       g.preview = next;
@@ -44240,9 +44338,9 @@ function attachRollKeys(grid2, { g, stepInput, snap, onAudition, onClose, send, 
     const note = { startBeat, lengthBeats: stepInput.lengthBeats, pitch: snap(pitch), velocity: 100 };
     const rest = clip.notes.filter((n2) => !(n2.startBeat === startBeat && n2.pitch === note.pitch));
     onAudition(note.pitch, note.velocity);
-    const at = g.cursor.step;
+    const at2 = g.cursor.step;
     g.cursor = { pitch: note.pitch, step: g.cursor.step + (advance ? stepSteps() : 0) };
-    send([...rest, note], `Entered ${spokenName(note.pitch)} at ${where2(at)}, ${beats(note.lengthBeats)}${advance ? "" : ", staying for a chord"}`);
+    send([...rest, note], `Entered ${spokenName(note.pitch)} at ${where2(at2)}, ${beats(note.lengthBeats)}${advance ? "" : ", staying for a chord"}`);
   }
   function stepRest() {
     g.cursor = { ...g.cursor, step: g.cursor.step + stepSteps() };
@@ -44562,7 +44660,7 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
     draw2();
     say2(`${spokenName(note.pitch)} at ${barBeat(note.startBeat, options.beatsPerBar)} ${chosen.has(key) ? "chosen" : "not chosen"}, ${chosen.size} in all`);
   };
-  const same3 = (a2, b) => a2.startBeat === b.startBeat && a2.pitch === b.pitch;
+  const same3 = (a2, b2) => a2.startBeat === b2.startBeat && a2.pitch === b2.pitch;
   function clampCursor() {
     cursor.pitch = Math.max(0, Math.min(127, cursor.pitch));
     cursor.step = Math.max(0, Math.min(steps() - 1, cursor.step));
@@ -44772,9 +44870,9 @@ function createPianoRoll(document2, { onChange, onClose, onAudition = () => {
       if (!follow || head.hidden) return;
       const keys2 = grid2.querySelector(".piano-roll-key")?.offsetWidth ?? 0;
       const visible = scroller.clientWidth - keys2;
-      const x = head.offsetLeft - keys2;
-      if (visible > 0 && (x < scroller.scrollLeft || x > scroller.scrollLeft + visible)) {
-        scroller.scrollLeft = Math.max(0, x - visible * 0.15);
+      const x2 = head.offsetLeft - keys2;
+      if (visible > 0 && (x2 < scroller.scrollLeft || x2 > scroller.scrollLeft + visible)) {
+        scroller.scrollLeft = Math.max(0, x2 - visible * 0.15);
       }
     },
     /** Close the clip, leaving the note that says how to open one. */
@@ -44883,9 +44981,9 @@ function masterLanes(project) {
   if (!project) return { list: [], available: [] };
   const bars = barsOf(project.transport);
   const kinds = {
-    masterGain: { label: "Master level", min: 0, max: 2, start: project.master.gain, speak: (v) => v > 0 ? `${(20 * Math.log10(v)).toFixed(1)} decibels` : "silent" },
-    tempo: { label: "Tempo", min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: (v) => `${Math.round(v)} beats a minute` },
-    masterPan: { label: "Master pan", min: -1, max: 1, start: project.master.pan, speak: (v) => v === 0 ? "centre" : `${Math.abs(v).toFixed(2)} ${v < 0 ? "left" : "right"}` }
+    masterGain: { label: "Master level", min: 0, max: 2, start: project.master.gain, speak: (v2) => v2 > 0 ? `${(20 * Math.log10(v2)).toFixed(1)} decibels` : "silent" },
+    tempo: { label: "Tempo", min: 20, max: 300, start: project.transport.tempoPoints[0]?.bpm ?? 120, speak: (v2) => `${Math.round(v2)} beats a minute` },
+    masterPan: { label: "Master pan", min: -1, max: 1, start: project.master.pan, speak: (v2) => v2 === 0 ? "centre" : `${Math.abs(v2).toFixed(2)} ${v2 < 0 ? "left" : "right"}` }
   };
   const has = new Set(project.envelopes.map((e) => e.target.kind).filter(Boolean));
   return {
@@ -44912,7 +45010,7 @@ async function importAudioClip(ctx2, { bytes, type, extension, trackId, startBea
   check();
   if (!dispatcher.project.track(trackId)) throw new Error("Unknown track: " + trackId);
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
-  const hex2 = [...digest].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const hex2 = [...digest].map((b2) => b2.toString(16).padStart(2, "0")).join("");
   check();
   const iri5 = media.iriFor(hex2, extension);
   media.put(iri5, bytes, type);
@@ -44931,7 +45029,7 @@ async function importAudioClip(ctx2, { bytes, type, extension, trackId, startBea
 
 // web/app/Arrangement.js
 function createArrangement(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const edit = (changes) => {
     const result = ctx2.dispatcher.apply(changes);
     if (!result.ok) log2(result.message, "error");
@@ -44980,7 +45078,7 @@ function createArrangement(ctx2) {
     },
     onAddAudio: (trackId, startBeat) => {
       pendingAudio = { trackId, startBeat };
-      $2("audiofile").click();
+      $3("audiofile").click();
     },
     // The selected clips when this one is among them, as one edit; otherwise just this one.
     onMove: (id, startBeat) => {
@@ -45051,8 +45149,8 @@ function createArrangement(ctx2) {
     // At the playhead: the cut goes where the music is, and says so when it is not on the clip.
     onSplit: (id) => {
       try {
-        const at = playheadBeat();
-        edit(splitClip(ctx2.dispatcher.project, id, at, { transport: ctx2.dispatcher.transport() }));
+        const at2 = playheadBeat();
+        edit(splitClip(ctx2.dispatcher.project, id, at2, { transport: ctx2.dispatcher.transport() }));
       } catch (error2) {
         log2(`${error2.message}. Move the playhead onto the clip to cut it.`, "error");
       }
@@ -45074,8 +45172,8 @@ function createArrangement(ctx2) {
     // To the playhead from a key or the menu, or to where a drag of the clip's edge let go.
     onTrim: (id, edge, atBeat = null) => {
       try {
-        const at = atBeat ?? playheadBeat();
-        edit(trimClip(ctx2.dispatcher.project, id, edge === "start" ? { from: at } : { to: at }, { transport: ctx2.dispatcher.transport() }));
+        const at2 = atBeat ?? playheadBeat();
+        edit(trimClip(ctx2.dispatcher.project, id, edge === "start" ? { from: at2 } : { to: at2 }, { transport: ctx2.dispatcher.transport() }));
       } catch (error2) {
         log2(atBeat === null ? `${error2.message}. Move the playhead onto the clip to trim it.` : error2.message, "error");
       }
@@ -45226,7 +45324,7 @@ function createArrangement(ctx2) {
     const { clipPlayer } = ctx2;
     const restore = preserveFocus(timeline.element);
     const nodes = project?.nodes ?? [];
-    const latencies = new Map((ctx2.dispatcher?.trackLatencies() ?? []).map((l) => [l.trackId, l]));
+    const latencies = new Map((ctx2.dispatcher?.trackLatencies() ?? []).map((l3) => [l3.trackId, l3]));
     const sampleRate = ctx2.engine?.context.sampleRate ?? null;
     const silent = new Map((ctx2.dispatcher?.audibility() ?? []).map((a2) => [a2.trackId, a2.silent]));
     timeline.draw({
@@ -45326,7 +45424,7 @@ function createArrangement(ctx2) {
   function mount() {
     window.addEventListener("resize", fitTimeline);
     new ResizeObserver(fitTimeline).observe(document2.body);
-    $2("audiofile").addEventListener("change", (event) => {
+    $3("audiofile").addEventListener("change", (event) => {
       const file = event.target.files?.[0];
       event.target.value = "";
       const target2 = pendingAudio;
@@ -45337,9 +45435,9 @@ function createArrangement(ctx2) {
     const actionsSlot = document2.createElement("div");
     actionsSlot.className = "clip-actions-slot";
     actionsSlot.append(clipActions.element);
-    $2("timeline-mount").append(actionsSlot, timeline.element);
+    $3("timeline-mount").append(actionsSlot, timeline.element);
     ctx2.dock.slot("midi").append(pianoRoll.element);
-    $2("dock-mount").append(ctx2.dock.element);
+    $3("dock-mount").append(ctx2.dock.element);
   }
   return {
     draw: draw2,
@@ -45549,8 +45647,8 @@ function createAudioClipPanel(document2, { onSet, onRemove, onReplace }) {
       summary.textContent = `${label}: audio clip at ${barBeat(clip.startBeat, bars)}.`;
       source.textContent = `File: ${clip.source}`;
       const active = document2.activeElement;
-      for (const [f, key] of [[start, "startBeat"], [length, "lengthBeats"], [offset, "offsetSeconds"], [fadeIn, "fadeInBeats"], [fadeOut, "fadeOutBeats"]]) {
-        if (active !== f.input) f.input.value = String(clip[key] ?? 0);
+      for (const [f2, key] of [[start, "startBeat"], [length, "lengthBeats"], [offset, "offsetSeconds"], [fadeIn, "fadeInBeats"], [fadeOut, "fadeOutBeats"]]) {
+        if (active !== f2.input) f2.input.value = String(clip[key] ?? 0);
       }
       replace.textContent = unplayable ? "Find file" : "Replace file";
       if (unplayable || saysUnplayable) problem.textContent = unplayable ? `Cannot play: ${unplayable}` : "";
@@ -46046,9 +46144,9 @@ function createSendsPanel(document2, { onOutput, onAdd, onLevel, onTap, onRemove
     level.append(document2.createTextNode("Level "), input, value2);
     const tap = document2.createElement("select");
     tap.id = `send-${send.id}-tap`;
-    for (const [v, text] of [["post", "After the fader"], ["pre", "Before the fader"]]) {
+    for (const [v2, text] of [["post", "After the fader"], ["pre", "Before the fader"]]) {
       const option = document2.createElement("option");
-      option.value = v;
+      option.value = v2;
       option.textContent = text;
       tap.append(option);
     }
@@ -46437,7 +46535,7 @@ function createRoutingMatrix(document2, { onConnect, onDisconnect }) {
   element.className = "routing-matrix";
   let cursor = null;
   const cellButtons = () => [...element.querySelectorAll("button.matrix-cell")];
-  function at(r, c3) {
+  function at2(r, c3) {
     const rows = [...element.querySelectorAll("tbody tr")];
     return rows[r]?.querySelectorAll("td")[c3]?.querySelector("button") ?? null;
   }
@@ -46449,7 +46547,7 @@ function createRoutingMatrix(document2, { onConnect, onDisconnect }) {
     let c3 = [...tr.querySelectorAll("td")].indexOf(td) + dc;
     const width = tr.querySelectorAll("td").length;
     while (r >= 0 && r < rows.length && c3 >= 0 && c3 < width) {
-      const target2 = at(r, c3);
+      const target2 = at2(r, c3);
       if (target2) {
         focus(target2);
         return;
@@ -46463,7 +46561,7 @@ function createRoutingMatrix(document2, { onConnect, onDisconnect }) {
     focus(toEnd ? scope.at(-1) : scope[0]);
   }
   function focus(button) {
-    for (const b of cellButtons()) b.setAttribute("tabindex", "-1");
+    for (const b2 of cellButtons()) b2.setAttribute("tabindex", "-1");
     button.setAttribute("tabindex", "0");
     cursor = button.id;
     button.focus();
@@ -46619,13 +46717,13 @@ function buildMatrix(project, { profileOf, labelOf: labelOf2, trackLabelOf }) {
 
 // web/app/Matrix.js
 function createMatrix(ctx2) {
-  const { $: $2, log: log2 } = ctx2;
+  const { $: $3, log: log2 } = ctx2;
   const name2 = (id) => {
     const node = ctx2.dispatcher.project.node(id);
     return node?.label ?? ctx2.dispatcher.engineNode(id)?.profile?.label ?? id;
   };
   const status = (message) => {
-    $2("matrix-status").textContent = message;
+    $3("matrix-status").textContent = message;
   };
   const matrix = createRoutingMatrix(ctx2.document, {
     onConnect: (row, col) => {
@@ -46667,7 +46765,7 @@ function createMatrix(ctx2) {
     restore();
   }
   function mount() {
-    $2("matrix-mount").append(matrix.element);
+    $3("matrix-mount").append(matrix.element);
   }
   return { mount, draw: draw2 };
 }
@@ -46718,11 +46816,11 @@ function askConsent(document2, request) {
 function createLoading(ctx2) {
   const { document: document2, log: log2 } = ctx2;
   async function loadPlugin(input, { newTrack = false, onto = null, replace = null, onError = null, through = null } = {}) {
-    const d = through ?? await ctx2.runtime.ensureRunning();
+    const d2 = through ?? await ctx2.runtime.ensureRunning();
     const iri5 = new URL(input, document2.baseURI).href;
     log2(`GET ${iri5}`);
     let foreign = false;
-    const support = d.foreignSupport;
+    const support = d2.foreignSupport;
     if (support && !await ctx2.browser?.directory?.pinned?.(iri5)) {
       const seen = await support.classify(iri5).catch(() => null);
       foreign = seen?.kind === "foreign";
@@ -46731,27 +46829,27 @@ function createLoading(ctx2) {
     const replacing = replace ?? (newTrack || onto ? null : ctx2.swap.target());
     if (replacing) {
       if (!replace) ctx2.swap.end();
-      const swapped = await d.swapPlugin(replacing, iri5);
+      const swapped = await d2.swapPlugin(replacing, iri5);
       if (!swapped.ok) {
         onError?.(swapped.message);
         log2(`${swapped.step ? `[${swapped.step}] ` : ""}${swapped.message}`, "error");
         return;
       }
-      log2(`replaced with ${d.engineNode(swapped.nodeId)?.profile?.label ?? iri5}`, "ok");
+      log2(`replaced with ${d2.engineNode(swapped.nodeId)?.profile?.label ?? iri5}`, "ok");
       for (const note of swapped.dropped) log2(note, "info");
       ctx2.rack.draw();
       ctx2.expose();
       return { nodeId: swapped.nodeId, trackId: track2, dropped: swapped.dropped };
     }
-    const where2 = { ...foreign ? { foreign: true } : {}, ...track2 ? { track: track2 } : {}, appendMaster: track2 === MASTER_TRACK };
-    let result = await d.addPlugin(iri5, where2);
+    const where2 = { ...foreign ? { foreign: true } : {}, ...track2 ? { track: track2, append: true } : {} };
+    let result = await d2.addPlugin(iri5, where2);
     if (!result.ok && result.kind === "consent") {
       if (!await askConsent(document2, result.request)) {
         log2(`${result.request.label}: not loaded`, "error");
         return;
       }
-      d.foreignTrust?.consent(result.request.iri, result.request.digest);
-      result = await d.addPlugin(iri5, { ...where2, foreign: true });
+      d2.foreignTrust?.consent(result.request.iri, result.request.digest);
+      result = await d2.addPlugin(iri5, { ...where2, foreign: true });
     }
     if (!result.ok) {
       onError?.(result.message);
@@ -46761,21 +46859,6 @@ function createLoading(ctx2) {
     const { nodeId, entry, trackId } = result;
     log2(`loaded ${entry.profile.label}`, "ok");
     ctx2.rack.loadedOnto(trackId);
-    const nodes = d.project.nodes.filter((n2) => n2.track === trackId && n2.id !== nodeId);
-    const previous = trackId === MASTER_TRACK ? null : inSignalOrder(nodes, d.project.connections).at(-1);
-    if (previous) {
-      const from = outputsOf(d.engineNode(previous.id)?.profile)[0];
-      const to = inputsOf(entry.profile).find((port) => port.portSymbol === void 0);
-      if (from && to && compatible(from, to)) {
-        const chained = d.apply([{
-          op: "addConnection",
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        }]);
-        if (!chained.ok) log2(chained.message, "error");
-      }
-    }
     ctx2.rack.draw();
     ctx2.expose();
     return { trackId, nodeId };
@@ -46826,13 +46909,13 @@ function soundsFrom(results) {
   return results.filter((r) => r.web && (r.roles ?? []).includes("Instrument")).map((r) => {
     const load = r.homepage ?? r.iri;
     return { iri: r.iri, load, label: r.label, about: firstSentence(r.comment), drums: (r.roles ?? []).includes("DrumInstrument"), parts: [{ load, label: r.label }] };
-  }).sort((a2, b) => a2.label.localeCompare(b.label));
+  }).sort((a2, b2) => a2.label.localeCompare(b2.label));
 }
 function generatorsFrom(results) {
   return results.filter((r) => r.web && (r.roles ?? []).includes("MidiGenerator")).map((r) => ({ iri: r.iri, load: r.homepage ?? r.iri, label: r.label, about: firstSentence(r.comment) }));
 }
 function drumGeneratorsFrom(results) {
-  return results.filter((r) => r.web && (r.roles ?? []).includes("MidiGenerator") && (r.produces ?? []).includes("DrumMidi")).map((r) => ({ iri: r.iri, load: r.homepage ?? r.iri, label: r.label, about: firstSentence(r.comment) })).sort((a2, b) => a2.label.localeCompare(b.label));
+  return results.filter((r) => r.web && (r.roles ?? []).includes("MidiGenerator") && (r.produces ?? []).includes("DrumMidi")).map((r) => ({ iri: r.iri, load: r.homepage ?? r.iri, label: r.label, about: firstSentence(r.comment) })).sort((a2, b2) => a2.label.localeCompare(b2.label));
 }
 function groupsFrom({ instruments, generators, microphone = false, chains = [] }) {
   const sounds2 = soundsFrom(instruments);
@@ -46960,11 +47043,11 @@ function createAddTrack(ctx2) {
   let trial = null;
   let busy = false;
   const isOpen2 = () => chooser !== null;
-  async function removeTrial(d = ctx2.dispatcher) {
+  async function removeTrial(d2 = ctx2.dispatcher) {
     if (!trial) return;
     const { nodeIds, trackId } = trial;
     trial = null;
-    await d.withoutRecording((quiet) => {
+    await d2.withoutRecording((quiet) => {
       const result = quiet.apply([...nodeIds.map((id) => ({ op: "removeNode", id })), { op: "removeTrack", id: trackId }]);
       if (!result.ok) log2(result.message, "error");
     });
@@ -46978,23 +47061,23 @@ function createAddTrack(ctx2) {
     if (element.open) element.close();
     element.remove();
   }
-  async function loadSound(sound, d) {
+  async function loadSound(sound, d2) {
     if (sound.kind === "chain") {
-      const made = await ctx2.chains.use(d, sound.label);
+      const made = await ctx2.chains.use(d2, sound.label);
       if (!made.ok) {
         log2(made.message, "error");
         return null;
       }
-      return { trackId: made.trackId, nodeIds: made.nodeIds, playsId: d.project.track(made.trackId).midiInput };
+      return { trackId: made.trackId, nodeIds: made.nodeIds, playsId: d2.project.track(made.trackId).midiInput };
     }
     const loaded = [];
     let trackId = null;
     for (const part of sound.parts) {
-      const result = await ctx2.loading.loadPlugin(part.load, { ...trackId === null ? { newTrack: true } : { onto: trackId }, through: d });
+      const result = await ctx2.loading.loadPlugin(part.load, { ...trackId === null ? { newTrack: true } : { onto: trackId }, through: d2 });
       if (!result) {
         if (loaded.length > 0) {
           trial = { trackId, nodeIds: loaded };
-          await removeTrial(d);
+          await removeTrial(d2);
         }
         return null;
       }
@@ -47003,7 +47086,7 @@ function createAddTrack(ctx2) {
     }
     const playsId = loaded.at(-1);
     if (loaded.length > 1) {
-      const routed = d.apply([{ op: "setTrack", id: trackId, midiInput: playsId }]);
+      const routed = d2.apply([{ op: "setTrack", id: trackId, midiInput: playsId }]);
       if (!routed.ok) log2(routed.message, "error");
     }
     return { trackId, nodeIds: loaded, playsId };
@@ -47023,8 +47106,8 @@ function createAddTrack(ctx2) {
     try {
       chooser.say(`Loading ${sound.label}`);
       await removeTrial();
-      const d = await ctx2.runtime.ensureRunning();
-      const made = await d.withoutRecording((quiet) => loadSound(sound, quiet));
+      const d2 = await ctx2.runtime.ensureRunning();
+      const made = await d2.withoutRecording((quiet) => loadSound(sound, quiet));
       if (!made) {
         chooser?.say(`${sound.label} did not load. The log says why.`);
         return;
@@ -47067,8 +47150,8 @@ function createAddTrack(ctx2) {
       }
       chooser.say(`Adding ${sound.label}`);
       await removeTrial();
-      const d = await ctx2.runtime.ensureRunning();
-      const made = await d.grouped((group) => loadSound(sound, group), { label: "Add a track" });
+      const d2 = await ctx2.runtime.ensureRunning();
+      const made = await d2.grouped((group) => loadSound(sound, group), { label: "Add a track" });
       if (!made) {
         chooser?.say(`${sound.label} did not load. The log says why.`);
         return;
@@ -47170,7 +47253,7 @@ function loopsFromIndex(index) {
   return loops;
 }
 function setsFromIndex(index, loops) {
-  const known = new Set(loops.map((l) => l.id));
+  const known = new Set(loops.map((l3) => l3.id));
   const sets = index.sets ?? [];
   if (!Array.isArray(sets)) throw new Error("the loop library sets are not a list");
   const seen = /* @__PURE__ */ new Set();
@@ -47192,7 +47275,7 @@ function setsFromIndex(index, loops) {
   });
 }
 function groupsOf(loops) {
-  return KINDS4.map((k) => ({ heading: k.heading, kind: k.kind, loops: loops.filter((l) => l.kind === k.kind) })).filter((group) => group.loops.length > 0);
+  return KINDS4.map((k) => ({ heading: k.heading, kind: k.kind, loops: loops.filter((l3) => l3.kind === k.kind) })).filter((group) => group.loops.length > 0);
 }
 function lengthText(loop, beatsPerBar = 4) {
   const bars = loop.lengthBeats / beatsPerBar;
@@ -47200,8 +47283,8 @@ function lengthText(loop, beatsPerBar = 4) {
   return loop.key ? `${length}, ${loop.key}` : length;
 }
 function setText(set, loops) {
-  const parts = loops.filter((l) => set.loops.includes(l.id));
-  const beats2 = Math.max(...parts.map((l) => l.lengthBeats));
+  const parts = loops.filter((l3) => set.loops.includes(l3.id));
+  const beats2 = Math.max(...parts.map((l3) => l3.lengthBeats));
   const bars = beats2 / 4;
   return `${set.loops.length} tracks, ${Number.isInteger(bars) ? `${bars} bars` : `${beats2} beats`}, ${set.bpm} BPM${set.key ? `, ${set.key}` : ""}`;
 }
@@ -47223,7 +47306,7 @@ function eventsFor(loop, { bpm, sampleRate, startFrame }) {
     { frame: frame(n2.startBeat), order: 1, bytes: Uint8Array.from([144, n2.pitch, n2.velocity]) },
     { frame: frame(n2.startBeat + n2.lengthBeats), order: 0, bytes: Uint8Array.from([128, n2.pitch, 0]) }
   ]);
-  events.sort((a2, b) => a2.frame - b.frame || a2.order - b.order);
+  events.sort((a2, b2) => a2.frame - b2.frame || a2.order - b2.order);
   return events.map(({ frame: frame2, bytes }) => ({ frame: frame2, bytes }));
 }
 function createLoopBrowser(document2, { groups, sets = [], loops = [], canHear, beatsPerBar = 4, onHear, onAdd, onAddSet = () => {
@@ -47386,10 +47469,10 @@ function createLoops(ctx2) {
         browser2?.say("Select a track with an instrument that suits this loop to hear it.");
         return;
       }
-      const d = await ctx2.runtime.ensureRunning();
+      const d2 = await ctx2.runtime.ensureRunning();
       const { currentTime, sampleRate } = ctx2.engine.context;
-      const bpm = d.project.transport.tempoPoints[0].bpm;
-      d.sendEvents(track2.midiInput, eventsFor(loop, { bpm, sampleRate, startFrame: Math.round((currentTime + 0.05) * sampleRate) }));
+      const bpm = d2.project.transport.tempoPoints[0].bpm;
+      d2.sendEvents(track2.midiInput, eventsFor(loop, { bpm, sampleRate, startFrame: Math.round((currentTime + 0.05) * sampleRate) }));
       browser2?.say(`Playing ${loop.label} through ${track2.label ?? track2.id}.`);
     } catch (error2) {
       log2(error2.message, "error");
@@ -47403,8 +47486,8 @@ function createLoops(ctx2) {
     busy = true;
     try {
       browser2.say(`Adding ${loop.label}`);
-      const d = await ctx2.runtime.ensureRunning();
-      const made = await d.grouped(async (group) => {
+      const d2 = await ctx2.runtime.ensureRunning();
+      const made = await d2.grouped(async (group) => {
         const track2 = targetTrack(loop);
         let trackId;
         let startBeat;
@@ -47439,10 +47522,10 @@ function createLoops(ctx2) {
     busy = true;
     try {
       browser2.say(`Adding ${set.label}`);
-      const d = await ctx2.runtime.ensureRunning();
-      const parts = set.loops.map((id) => library.loops.find((l) => l.id === id));
-      const trackIds = await d.grouped(async (group) => {
-        if (d.project.tracks.length === 0) {
+      const d2 = await ctx2.runtime.ensureRunning();
+      const parts = set.loops.map((id) => library.loops.find((l3) => l3.id === id));
+      const trackIds = await d2.grouped(async (group) => {
+        if (d2.project.tracks.length === 0) {
           const tempo = group.apply([{ op: "setTransport", tempoPoints: [{ atBeat: 0, bpm: set.bpm }] }]);
           if (!tempo.ok) throw new Error(tempo.message);
         } else {
@@ -47622,38 +47705,38 @@ async function useChain(dispatcher, read, { name: name2, trackId = null, replace
   if (trackId !== null && trackId !== MASTER_TRACK && !project.track(trackId)) return refused2(`no such track: ${trackId}`);
   if (trackId === null && replace) return refused2("a new track has nothing to replace");
   if (trackId !== null && project.track(trackId)?.freezeState) return refused2("this track is frozen. Unfreeze it first.");
-  return dispatcher.grouped(async (d) => {
+  return dispatcher.grouped(async (d2) => {
     const place = trackId ?? project.nextId("track");
     const idOf2 = /* @__PURE__ */ new Map();
     const notes = [];
     const takeBack = (failure) => {
       const made = [...idOf2.values()].filter((id) => project.node(id)).map((id) => ({ op: "removeNode", id }));
       if (trackId === null && project.track(place)) made.push({ op: "removeTrack", id: place });
-      if (made.length > 0) d.apply(made);
+      if (made.length > 0) d2.apply(made);
       return failure;
     };
     if (trackId === null) {
-      const created = d.apply([{ op: "addTrack", id: place, label: name2 }]);
+      const created = d2.apply([{ op: "addTrack", id: place, label: name2 }]);
       if (!created.ok) return created;
     }
-    for (const [at, node] of contents.nodes.entries()) {
-      onLoading(node.pluginIri, at + 1, contents.nodes.length);
-      const result = await d.addPlugin(node.pluginIri, { track: place, label: node.label ?? void 0, state: node.state, bypassed: node.bypassed === true }).catch((error2) => ({ ok: false, kind: "load", message: error2.message }));
+    for (const [at2, node] of contents.nodes.entries()) {
+      onLoading(node.pluginIri, at2 + 1, contents.nodes.length);
+      const result = await d2.addPlugin(node.pluginIri, { track: place, label: node.label ?? void 0, state: node.state, bypassed: node.bypassed === true }).catch((error2) => ({ ok: false, kind: "load", message: error2.message }));
       if (!result.ok) return takeBack({ ok: false, kind: result.kind, message: `${node.label ?? node.pluginIri}: ${result.message}` });
       idOf2.set(node.id, result.nodeId);
       for (const [symbol, value2] of Object.entries(node.settings)) {
-        const set = d.setParameter(result.nodeId, symbol, value2);
+        const set = d2.setParameter(result.nodeId, symbol, value2);
         if (!set.ok) notes.push(`${node.label ?? node.pluginIri} ${symbol}: ${set.message}`);
       }
     }
     if ([...idOf2.values()].some((id) => !project.node(id))) return takeBack(refused2("the track was changed while the chain was loading"));
     let plan2;
     try {
-      plan2 = planJoin({ project, place, idOf: idOf2, contents, replace, profileOf: (id) => d.engineNode(id)?.profile, isMissing: (id) => d.loadFailure(id) !== null });
+      plan2 = planJoin({ project, place, idOf: idOf2, contents, replace, profileOf: (id) => d2.engineNode(id)?.profile, isMissing: (id) => d2.loadFailure(id) !== null });
     } catch (error2) {
       return takeBack(refused2(error2.message));
     }
-    const joined = d.apply(plan2.changes);
+    const joined = d2.apply(plan2.changes);
     if (!joined.ok) return takeBack(joined);
     return { ok: true, trackId: place, nodeIds: [...idOf2.values()], removed: plan2.removed, notes: [...notes, ...plan2.notes] };
   }, { label: `${replace ? "Change to" : "Add"} chain "${name2}"` });
@@ -47700,8 +47783,8 @@ function createChainShelf(ctx2, { trackId, run }) {
   async function list(choose = pick.value) {
     listed = (await chains.list()).filter((chain) => trackId !== MASTER_TRACK || !chain.plays);
     pick.replaceChildren(...listed.map((chain) => make("option", { value: chain.name, textContent: `${chain.name}: ${chain.plugins.join(", ")}` })));
-    const at = Math.max(0, listed.findIndex((chain) => chain.name === choose));
-    for (const [i2, option] of [...pick.options].entries()) option.selected = i2 === at;
+    const at2 = Math.max(0, listed.findIndex((chain) => chain.name === choose));
+    for (const [i2, option] of [...pick.options].entries()) option.selected = i2 === at2;
     using.hidden = listed.length === 0;
     buttons();
   }
@@ -47729,7 +47812,7 @@ function createChainShelf(ctx2, { trackId, run }) {
       const result = await chains.use(dispatcher, chain.name, {
         trackId,
         replace,
-        onLoading: (iri5, at, total) => say2(`Loading ${chain.name}, ${at} of ${total}\u2026`)
+        onLoading: (iri5, at2, total) => say2(`Loading ${chain.name}, ${at2} of ${total}\u2026`)
       });
       if (!result.ok) return `${chain.name} was not used, and nothing is changed: ${result.message}.`;
       return [`${chain.name} is on the track. Undo takes it off`, ...result.notes.map((note2) => note2[0].toUpperCase() + note2.slice(1))].join(". ") + ".";
@@ -48003,7 +48086,7 @@ function readCollection(dataset2) {
     throw new Error(`the document declares ${subjects.length} collections (${subjects.map((s) => s.value).join(", ")}); a collection document holds one`);
   }
   const subject = subjects[0];
-  const members = [...dataset2.match(subject, iri4(dcterms.hasPart), null)].map((q2) => ({ iri: q2.object.value, label: first3(dataset2, q2.object, rdfs2.label) })).sort((a2, b) => (a2.label ?? a2.iri).localeCompare(b.label ?? b.iri));
+  const members = [...dataset2.match(subject, iri4(dcterms.hasPart), null)].map((q2) => ({ iri: q2.object.value, label: first3(dataset2, q2.object, rdfs2.label) })).sort((a2, b2) => (a2.label ?? a2.iri).localeCompare(b2.label ?? b2.iri));
   return {
     iri: subject.value,
     label: first3(dataset2, subject, rdfs2.label),
@@ -48079,10 +48162,10 @@ var CollectionLoader = class {
     }
     const report = await this.#validator.validate(dataset2);
     if (!report.conforms) {
-      const v = report.violations[0];
+      const v2 = report.violations[0];
       throw new CollectionError(
         COLLECTION_STEPS.validate,
-        `${url} is not a valid collection: ${v.message} (at ${v.focusNode}${v.path ? ` ${v.path}` : ""})`,
+        `${url} is not a valid collection: ${v2.message} (at ${v2.focusNode}${v2.path ? ` ${v2.path}` : ""})`,
         { url }
       );
     }
@@ -48239,7 +48322,7 @@ function createDirectory(report, indexedDB = globalThis.indexedDB) {
     }
   }
   const active = /* @__PURE__ */ new Map();
-  const read = async (iri5) => active.has(iri5) ? structuredClone(active.get(iri5)) : run("readonly", (_, files) => files.get(iri5)).catch((error2) => {
+  const read = async (iri5) => active.has(iri5) ? structuredClone(active.get(iri5)) : run("readonly", (_2, files) => files.get(iri5)).catch((error2) => {
     report(error2);
   });
   async function save(iri5, profile, snapshot) {
@@ -48297,7 +48380,7 @@ function browserCatalogue(document2, directory, log2) {
     async search({ text = "", limit = 25, loadable = true, installed, essentials, ...facets } = {}) {
       const params = new URLSearchParams();
       if (text) params.set("q", text);
-      for (const [k, v] of Object.entries(facets)) if (v) params.set(k, v);
+      for (const [k, v2] of Object.entries(facets)) if (v2) params.set(k, v2);
       params.set("limit", String(limit));
       if (!loadable) params.set("loadable", "false");
       const local = searchDirectory(await entries(), text, facets).filter((row) => (!installed || row.installed) && (!essentials || row.essentials));
@@ -48324,13 +48407,13 @@ function browserCatalogue(document2, directory, log2) {
   };
 }
 function createBrowser(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const directory = createDirectory((error2) => log2(`Plugin storage unavailable: ${error2.message}`, "error"));
   const catalogue = browserCatalogue(document2, directory, log2);
-  $2("check-essentials").addEventListener("click", async () => {
+  $3("check-essentials").addEventListener("click", async () => {
     await catalogue.refresh();
-    $2("facet").value = "essentials=yes";
-    $2("q").value = "";
+    $3("facet").value = "essentials=yes";
+    $3("q").value = "";
     await search();
   });
   async function update(row, button) {
@@ -48353,7 +48436,7 @@ function createBrowser(ctx2) {
     }
   }
   function renderResults(results, query) {
-    const box = $2("results");
+    const box = $3("results");
     box.textContent = "";
     if (results.length === 0) {
       const empty = document2.createElement("p");
@@ -48418,7 +48501,7 @@ function createBrowser(ctx2) {
   async function openCollection(input) {
     ++latest;
     log2(`GET ${new URL(input, document2.baseURI).href}`);
-    const box = $2("results");
+    const box = $3("results");
     box.textContent = "";
     const opened = await loadCollection(input).catch((error2) => {
       log2(`${error2.step ? `[${error2.step}] ` : ""}${error2.message}`, "error");
@@ -48428,7 +48511,7 @@ function createBrowser(ctx2) {
     renderCollection(opened);
   }
   function renderCollection({ collection, members, warnings }) {
-    const box = $2("results");
+    const box = $3("results");
     box.textContent = "";
     const heading = document2.createElement("h3");
     heading.className = "collection-name";
@@ -48440,7 +48523,7 @@ function createBrowser(ctx2) {
       about.textContent = collection.comment;
       box.append(about);
     }
-    const ready = members.filter((m) => m.ok);
+    const ready = members.filter((m2) => m2.ok);
     const note = document2.createElement("p");
     note.className = "note";
     note.textContent = ready.length === members.length ? `${members.length} plugin(s), all loadable here.` : `${members.length} plugin(s), ${ready.length} loadable here. The rest say why below.`;
@@ -48477,35 +48560,35 @@ function createBrowser(ctx2) {
       box.append(row);
     }
     for (const warning of warnings) log2(`${collection.label}: ${warning.message}`);
-    const moved = members.filter((m) => m.ok && m.notes.length > 0);
+    const moved = members.filter((m2) => m2.ok && m2.notes.length > 0);
     for (const member of moved) console.log(`[jigdaw] ${member.iri}: ${member.notes.join("; ")}`);
-    const renamed = members.filter((m) => m.ok && m.notes.some((n2) => n2.startsWith("listed as")));
+    const renamed = members.filter((m2) => m2.ok && m2.notes.some((n2) => n2.startsWith("listed as")));
     if (renamed.length > 0) {
       log2(`${renamed.length} plugin(s) are named differently by their profile than by this collection. The details are in the console.`);
     }
     log2(`opened ${collection.label}: ${ready.length} of ${members.length} loadable`, ready.length > 0 ? "ok" : "error");
   }
   function focusResult(index) {
-    const buttons = [...$2("results").querySelectorAll("button")];
+    const buttons = [...$3("results").querySelectorAll("button")];
     if (buttons.length === 0) return;
     const i2 = Math.max(0, Math.min(buttons.length - 1, index));
     buttons[i2].focus();
   }
   let debounce = null;
-  $2("facet").addEventListener("change", () => search());
-  $2("q").addEventListener("input", () => {
+  $3("facet").addEventListener("change", () => search());
+  $3("q").addEventListener("input", () => {
     clearTimeout(debounce);
     debounce = setTimeout(() => search(), 200);
   });
-  $2("q").addEventListener("keydown", (event) => {
+  $3("q").addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       clearTimeout(debounce);
       event.preventDefault();
       search();
     }
   });
-  $2("results").addEventListener("keydown", (event) => {
-    const buttons = [...$2("results").querySelectorAll("button")];
+  $3("results").addEventListener("keydown", (event) => {
+    const buttons = [...$3("results").querySelectorAll("button")];
     if (buttons.length === 0) return;
     const current = buttons.indexOf(document2.activeElement);
     if (event.key === "ArrowDown") {
@@ -48522,8 +48605,8 @@ function createBrowser(ctx2) {
   let latest = 0;
   async function search() {
     const request = ++latest;
-    const text = $2("q").value.trim();
-    const facet = $2("facet").value;
+    const text = $3("q").value.trim();
+    const facet = $3("facet").value;
     try {
       const body = await catalogue.search({
         text,
@@ -48585,7 +48668,7 @@ function relativeTo(source, base) {
   const rest = source.slice(base.length);
   return rest === "" || rest.split("/")[0].includes(":") ? source : rest;
 }
-var byId2 = (a2, b) => a2.id < b.id ? -1 : a2.id > b.id ? 1 : 0;
+var byId2 = (a2, b2) => a2.id < b2.id ? -1 : a2.id > b2.id ? 1 : 0;
 function endpoint(lines, base, id, e) {
   const hasIndex = e.portIndex !== void 0 && e.portIndex !== null;
   const hasSymbol = e.portSymbol !== void 0 && e.portSymbol !== null;
@@ -48631,7 +48714,7 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
     [jig6.region, project.regions],
     [jig6.envelope, project.envelopes]
   ]) {
-    if (items.length > 0) lines.push(`    ${term3(property)} ${[...items].sort(byId2).map((x) => `<#${x.id}>`).join(" , ")} ;`);
+    if (items.length > 0) lines.push(`    ${term3(property)} ${[...items].sort(byId2).map((x2) => `<#${x2.id}>`).join(" , ")} ;`);
   }
   lines.push(`    ${term3(jig6.transport)} <#transport> .`);
   for (const track2 of tracks) {
@@ -48654,7 +48737,7 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
     if (track2.recordSource) statements.push(`${term3(jig6.recordSource)} ${string(track2.recordSource)}`);
     const clips = (project.clips ?? []).filter((c3) => c3.track === track2.id).sort(byId2);
     if (clips.length > 0) statements.push(`${term3(jig6.clip)} ${clips.map((c3) => `<#${c3.id}>`).join(" , ")}`);
-    lines.push(statements.map((st) => `    ${st}`).join(" ;\n") + " .");
+    lines.push(statements.map((st2) => `    ${st2}`).join(" ;\n") + " .");
   }
   for (const clip of [...project.clips ?? []].sort(byId2)) {
     lines.push("");
@@ -48674,11 +48757,11 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
       if (clip.fadeOutBeats > 0) statements.push(`${term3(jig6.fadeOutBeats)} ${decimal(clip.fadeOutBeats)}`);
     } else {
       if (clip.scene !== void 0) statements.push(`${term3(jig6.scene)} ${clip.scene}`);
-      if (clip.notes.length > 0) statements.push(`${term3(jig6.note)} ${clip.notes.map((_, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
+      if (clip.notes.length > 0) statements.push(`${term3(jig6.note)} ${clip.notes.map((_2, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
       const events = clip.controllers ?? [];
-      if (events.length > 0) statements.push(`${term3(jig6.controllerEvent)} ${events.map((_, i2) => `<#${clip.id}-e${i2 + 1}>`).join(" , ")}`);
+      if (events.length > 0) statements.push(`${term3(jig6.controllerEvent)} ${events.map((_2, i2) => `<#${clip.id}-e${i2 + 1}>`).join(" , ")}`);
     }
-    lines.push(statements.map((st) => `    ${st}`).join(" ;\n") + " .");
+    lines.push(statements.map((st2) => `    ${st2}`).join(" ;\n") + " .");
     clip.notes.forEach((note, i2) => {
       lines.push(`<#${clip.id}-n${i2 + 1}> a ${term3(jig6.Note)} ; ${term3(trn5.startBeat)} ${decimal(note.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(note.lengthBeats)} ; ${term3(trn5.pitch)} ${integer(note.pitch)} ; ${term3(trn5.velocity)} ${integer(note.velocity)}${note.chance === void 0 ? "" : ` ; ${term3(jig6.chance)} ${decimal(note.chance)}`} .`);
     });
@@ -48713,7 +48796,7 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
     endpoint(lines, iri5, `${c3.id}-to`, c3.to);
   }
   writeArrangement(lines, project);
-  const points = [...transport2.tempoPoints ?? []].sort((a2, b) => a2.atBeat - b.atBeat);
+  const points = [...transport2.tempoPoints ?? []].sort((a2, b2) => a2.atBeat - b2.atBeat);
   lines.push("");
   lines.push("<#transport>");
   lines.push(`    a ${term3(jig6.Transport)} ;`);
@@ -48721,11 +48804,11 @@ function writeProject(project, { iri: iri5, created = null } = {}) {
   const loop = transport2.loopEnd > transport2.loopStart ? `${term3(jig6.loopStart)} ${decimal(transport2.loopStart)} ; ${term3(jig6.loopEnd)} ${decimal(transport2.loopEnd)} ; ` : "";
   lines.push(`    ${loop}${term3(jig6.loopEnabled)} ${transport2.loopEnabled ? "true" : "false"} ;`);
   if (transport2.launchQuantise && transport2.launchQuantise !== "bar") lines.push(`    ${term3(jig6.launchQuantise)} "${transport2.launchQuantise}" ;`);
-  const signatures = [...transport2.signaturePoints ?? []].sort((a2, b) => a2.atBeat - b.atBeat);
+  const signatures = [...transport2.signaturePoints ?? []].sort((a2, b2) => a2.atBeat - b2.atBeat);
   if (signatures.length > 0) {
-    lines.push(`    ${term3(jig6.signaturePoint)} ${signatures.map((_, i2) => `<#s${i2}>`).join(" , ")} ;`);
+    lines.push(`    ${term3(jig6.signaturePoint)} ${signatures.map((_2, i2) => `<#s${i2}>`).join(" , ")} ;`);
   }
-  lines.push(`    ${term3(jig6.tempoPoint)} ` + points.map((_, i2) => `<#t${i2}>`).join(" , ") + " .");
+  lines.push(`    ${term3(jig6.tempoPoint)} ` + points.map((_2, i2) => `<#t${i2}>`).join(" , ") + " .");
   signatures.forEach((point, i2) => {
     lines.push(`<#s${i2}> a ${term3(jig6.SignaturePoint)} ; ${term3(jig6.atBeat)} ${decimal(point.atBeat)} ; ${term3(jig6.beatsPerBar)} ${integer(point.beatsPerBar)} ; ${term3(jig6.beatUnit)} ${integer(point.beatUnit)} .`);
   });
@@ -48747,19 +48830,19 @@ var KIND_TERM = { masterGain: "MasterGain", masterPan: "MasterPan", tempo: "Temp
 function writeArrangement(lines, project) {
   const master = project.master;
   if (masterIsUsed(project)) {
-    const st = [`a ${term3(jig6.Master)}`];
-    if (master.audioInput) st.push(`${term3(jig6.audioInput)} <#${master.audioInput}>`);
-    if (master.gain !== 1) st.push(`${term3(jig6.gain)} ${decimal(master.gain)}`);
-    if (master.pan !== 0) st.push(`${term3(jig6.pan)} ${decimal(master.pan)}`);
-    if (master.muted) st.push(`${term3(jig6.muted)} true`);
-    lines.push("", `<#master> ${st.join(" ; ")} .`);
+    const st2 = [`a ${term3(jig6.Master)}`];
+    if (master.audioInput) st2.push(`${term3(jig6.audioInput)} <#${master.audioInput}>`);
+    if (master.gain !== 1) st2.push(`${term3(jig6.gain)} ${decimal(master.gain)}`);
+    if (master.pan !== 0) st2.push(`${term3(jig6.pan)} ${decimal(master.pan)}`);
+    if (master.muted) st2.push(`${term3(jig6.muted)} true`);
+    lines.push("", `<#master> ${st2.join(" ; ")} .`);
   }
   for (const s of [...project.sends].sort(byId2)) {
     const ends = `<#${s.id}> a ${term3(jig6.Send)} ; ${term3(jig6.sendFrom)} <#${s.from}> ; ${term3(jig6.sendTo)} <#${s.to}>`;
     lines.push("", s.kind === "midi" ? `${ends} ; ${term3(jig6.signalKind)} ${term3(trn5.Midi)}${noteRange(s)} .` : `${ends} ; ${term3(jig6.level)} ${decimal(s.level)} ; ${term3(jig6.tap)} ${term3(jig6[TAP_TERM[s.tap]])} .`);
   }
-  for (const m of [...project.markers].sort(byId2)) {
-    lines.push("", `<#${m.id}> a ${term3(jig6.Marker)} ; ${term3(jig6.atBeat)} ${decimal(m.atBeat)}${m.label ? ` ; rdfs:label ${string(m.label)}` : ""} .`);
+  for (const m2 of [...project.markers].sort(byId2)) {
+    lines.push("", `<#${m2.id}> a ${term3(jig6.Marker)} ; ${term3(jig6.atBeat)} ${decimal(m2.atBeat)}${m2.label ? ` ; rdfs:label ${string(m2.label)}` : ""} .`);
   }
   for (const r of [...project.regions].sort(byId2)) {
     lines.push("", `<#${r.id}> a ${term3(jig6.Region)} ; ${term3(trn5.startBeat)} ${decimal(r.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(r.lengthBeats)}${r.label ? ` ; rdfs:label ${string(r.label)}` : ""} .`);
@@ -48767,7 +48850,7 @@ function writeArrangement(lines, project) {
   for (const e of [...project.envelopes].sort(byId2)) {
     const target2 = e.target.kind ? `${term3(jig6.targetKind)} ${term3(jig6[KIND_TERM[e.target.kind]])}` : `${term3(jig6.targetNode)} <#${e.target.node}> ; ${term3(jig6.targetSymbol)} ${string(e.target.symbol)}`;
     const points = e.points;
-    lines.push("", `<#${e.id}> a ${term3(jig6.Envelope)} ; ${target2}${points.length > 0 ? ` ; ${term3(jig6.envelopePoint)} ${points.map((_, i2) => `<#${e.id}-p${i2}>`).join(" , ")}` : ""} .`);
+    lines.push("", `<#${e.id}> a ${term3(jig6.Envelope)} ; ${target2}${points.length > 0 ? ` ; ${term3(jig6.envelopePoint)} ${points.map((_2, i2) => `<#${e.id}-p${i2}>`).join(" , ")}` : ""} .`);
     points.forEach((p, i2) => {
       lines.push(`<#${e.id}-p${i2}> a ${term3(jig6.EnvelopePoint)} ; ${term3(jig6.atBeat)} ${decimal(p.atBeat)} ; ${term3(jig6.pointValue)} ${decimal(p.value)} ; ${term3(jig6.curve)} ${term3(jig6[CURVE_TERM[p.curve]])} .`);
     });
@@ -48778,9 +48861,9 @@ function writeEditor(project, { iri: iri5 } = {}) {
   const editor = project.editor;
   const lines = [`@base <${iri5}> .`, "", `@prefix jig: <${JIG}> .`, ""];
   for (const node of [...project.nodes].sort(byId2)) {
-    const { x, y } = editor.position(node.id);
-    if (x === 0 && y === 0) continue;
-    lines.push(`<#${node.id}> ${term3(jig6.x)} ${decimal(x)} ; ${term3(jig6.y)} ${decimal(y)} .`);
+    const { x: x2, y: y2 } = editor.position(node.id);
+    if (x2 === 0 && y2 === 0) continue;
+    lines.push(`<#${node.id}> ${term3(jig6.x)} ${decimal(x2)} ; ${term3(jig6.y)} ${decimal(y2)} .`);
   }
   for (const track2 of [...project.tracks].sort(byId2)) {
     const { order, color, laneSize, laneHeight, folder, folderCollapsed } = editor.track(track2.id);
@@ -48875,9 +48958,9 @@ function readEditor(dataset2, projectIri) {
     const p = quad3.predicate.value;
     if (p === jig7.x || p === jig7.y) {
       const id = idOf(quad3.subject.value, projectIri, "position");
-      const at = positions.get(id) ?? { x: 0, y: 0 };
-      at[p === jig7.x ? "x" : "y"] = Number(quad3.object.value);
-      positions.set(id, at);
+      const at2 = positions.get(id) ?? { x: 0, y: 0 };
+      at2[p === jig7.x ? "x" : "y"] = Number(quad3.object.value);
+      positions.set(id, at2);
     } else if (p === jig7.order) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).order = number5(quad3.object, "order");
     } else if (p === jig7.color) {
@@ -48896,11 +48979,11 @@ function readEditor(dataset2, projectIri) {
 }
 function readScripts(dataset2, projectIri) {
   const found = /* @__PURE__ */ new Map();
-  const at = (id) => found.get(id) ?? found.set(id, { id, label: null, language: null, source: null, savedAt: null }).get(id);
+  const at2 = (id) => found.get(id) ?? found.set(id, { id, label: null, language: null, source: null, savedAt: null }).get(id);
   for (const quad3 of dataset2) {
     const p = quad3.predicate.value;
     if (p === jig7.scriptSource || p === jig7.scriptLanguage || p === vocabulary.rdfs.label || p === vocabulary.dcterms.modified) {
-      const script = at(idOf(quad3.subject.value, projectIri, "script"));
+      const script = at2(idOf(quad3.subject.value, projectIri, "script"));
       if (p === jig7.scriptSource) script.source = quad3.object.value;
       else if (p === jig7.scriptLanguage) script.language = quad3.object.value;
       else if (p === vocabulary.dcterms.modified) script.savedAt = quad3.object.value;
@@ -48912,7 +48995,7 @@ function readScripts(dataset2, projectIri) {
     if (!s.source) throw new Error(`script ${s.id} has no source text`);
     if (!s.language) throw new Error(`script ${s.id} states no language`);
   }
-  return scripts.sort((a2, b) => a2.id < b.id ? -1 : a2.id > b.id ? 1 : 0);
+  return scripts.sort((a2, b2) => a2.id < b2.id ? -1 : a2.id > b2.id ? 1 : 0);
 }
 
 // src/rdf/ProjectReader.js
@@ -48952,13 +49035,13 @@ function readEndpoint2(dataset2, iri5, projectIri, what) {
   else endpoint2.portSymbol = symbol.value;
   return endpoint2;
 }
-function mintedOrder(a2, b) {
+function mintedOrder(a2, b2) {
   const split = (id) => {
-    const m = /^(.*?)(\d+)$/.exec(id);
-    return m ? [m[1], Number(m[2])] : [id, -1];
+    const m2 = /^(.*?)(\d+)$/.exec(id);
+    return m2 ? [m2[1], Number(m2[2])] : [id, -1];
   };
   const [pa, na] = split(a2);
-  const [pb, nb] = split(b);
+  const [pb, nb] = split(b2);
   return pa < pb ? -1 : pa > pb ? 1 : na - nb;
 }
 function readChannel(dataset2, subject, id) {
@@ -48982,8 +49065,8 @@ function foldIntoTracks(nodes, connections) {
   for (const c3 of connections) {
     if (!group.has(c3.from.node) || !group.has(c3.to.node)) continue;
     const a2 = find(c3.from.node);
-    const b = find(c3.to.node);
-    if (a2 !== b) group.set(b, a2);
+    const b2 = find(c3.to.node);
+    if (a2 !== b2) group.set(b2, a2);
   }
   const feeds = new Set(connections.map((c3) => c3.from.node));
   const members = /* @__PURE__ */ new Map();
@@ -49034,7 +49117,7 @@ function readArrangement(dataset2, iri5, tracks) {
   for (const t of tracks) {
     if (t.output) changes.push({ op: "setTrack", id: t.id, output: idOf(t.output, iri5, `output of track ${t.id}`) });
   }
-  const each = (property, what) => objects4(dataset2, iri5, property).map((x) => x.value).map((subject) => ({ subject, id: idOf(subject, iri5, what) })).sort((a2, b) => mintedOrder(a2.id, b.id));
+  const each = (property, what) => objects4(dataset2, iri5, property).map((x2) => x2.value).map((subject) => ({ subject, id: idOf(subject, iri5, what) })).sort((a2, b2) => mintedOrder(a2.id, b2.id));
   for (const { subject, id } of each(jig8.send, "send")) {
     const from = idOf(value(one2(dataset2, subject, jig8.sendFrom)), iri5, `sendFrom of ${id}`);
     const to = idOf(value(one2(dataset2, subject, jig8.sendTo)), iri5, `sendTo of ${id}`);
@@ -49068,11 +49151,11 @@ function readArrangement(dataset2, iri5, tracks) {
     const kind = value(one2(dataset2, subject, jig8.targetKind));
     const targetNode = value(one2(dataset2, subject, jig8.targetNode));
     const target2 = kind !== null ? { kind: named(KIND_OF, kind, `targetKind of ${id}`) } : { node: idOf(targetNode, iri5, `targetNode of ${id}`), symbol: value(one2(dataset2, subject, jig8.targetSymbol)) };
-    const points = objects4(dataset2, subject, jig8.envelopePoint).map((x) => x.value).map((pointIri) => ({
+    const points = objects4(dataset2, subject, jig8.envelopePoint).map((x2) => x2.value).map((pointIri) => ({
       atBeat: number5(one2(dataset2, pointIri, jig8.atBeat), `atBeat of a point in ${id}`),
       value: number5(one2(dataset2, pointIri, jig8.pointValue), `pointValue of a point in ${id}`),
       curve: named(CURVE_OF, value(one2(dataset2, pointIri, jig8.curve)), `curve of a point in ${id}`)
-    })).sort((a2, b) => a2.atBeat - b.atBeat);
+    })).sort((a2, b2) => a2.atBeat - b2.atBeat);
     changes.push({ op: "addEnvelope", id, target: target2, points });
   }
   return changes;
@@ -49081,7 +49164,7 @@ function readProject(dataset2) {
   const iri5 = findProject(dataset2);
   const changes = [];
   const trackIris = objects4(dataset2, iri5, jig8.track).map((t) => t.value);
-  const tracks = trackIris.map((trackIri) => ({ trackIri, id: idOf(trackIri, iri5, "track") })).sort((a2, b) => mintedOrder(a2.id, b.id)).map(({ trackIri, id }) => ({
+  const tracks = trackIris.map((trackIri) => ({ trackIri, id: idOf(trackIri, iri5, "track") })).sort((a2, b2) => mintedOrder(a2.id, b2.id)).map(({ trackIri, id }) => ({
     id,
     label: value(one2(dataset2, trackIri, RDFS_LABEL)),
     channel: readChannel(dataset2, trackIri, id),
@@ -49143,7 +49226,7 @@ function readProject(dataset2) {
       clips.push(clip);
     }
   }
-  clips.sort((a2, b) => mintedOrder(a2.id, b.id));
+  clips.sort((a2, b2) => mintedOrder(a2.id, b2.id));
   const nodes = [];
   const nodeIris = objects4(dataset2, iri5, jig8.node).map((t) => t.value).sort();
   for (const nodeIri of nodeIris) {
@@ -49224,7 +49307,7 @@ function readProject(dataset2) {
     const points = objects4(dataset2, transportIri, jig8.tempoPoint).map((t) => t.value).map((pointIri) => ({
       atBeat: number5(one2(dataset2, pointIri, jig8.atBeat), "atBeat") ?? 0,
       bpm: number5(one2(dataset2, pointIri, jig8.bpm), "bpm") ?? 120
-    })).sort((a2, b) => a2.atBeat - b.atBeat);
+    })).sort((a2, b2) => a2.atBeat - b2.atBeat);
     const transport2 = {};
     const beatsPerBar = number5(one2(dataset2, transportIri, jig8.beatsPerBar), "beatsPerBar");
     const beatUnit = number5(one2(dataset2, transportIri, jig8.beatUnit), "beatUnit");
@@ -49244,7 +49327,7 @@ function readProject(dataset2) {
       beatsPerBar: number5(one2(dataset2, pointIri, jig8.beatsPerBar), "beatsPerBar of a signature point"),
       beatUnit: number5(one2(dataset2, pointIri, jig8.beatUnit), "beatUnit of a signature point")
     }));
-    if (signatures.length > 0) transport2.signaturePoints = signatures.sort((a2, b) => a2.atBeat - b.atBeat);
+    if (signatures.length > 0) transport2.signaturePoints = signatures.sort((a2, b2) => a2.atBeat - b2.atBeat);
     if (Object.keys(transport2).length > 0) changes.push({ op: "setTransport", ...transport2 });
   }
   return {
@@ -49395,13 +49478,13 @@ function createMissingAudio(ctx2, { show }) {
   }
   const labelOf2 = (id) => {
     const { tracks } = ctx2.dispatcher.project;
-    const at = tracks.findIndex((t) => t.id === id);
-    return ctx2.rack.trackLabel(tracks[at], at);
+    const at2 = tracks.findIndex((t) => t.id === id);
+    return ctx2.rack.trackLabel(tracks[at2], at2);
   };
   function tell() {
     const missing = list();
     show(missing.length === 0 ? null : {
-      names: missing.map((m) => `${m.name} on ${m.tracks.map(labelOf2).join(" and ")}`),
+      names: missing.map((m2) => `${m2.name} on ${m2.tracks.map(labelOf2).join(" and ")}`),
       retry: check,
       find: () => choose()
     });
@@ -49425,10 +49508,10 @@ function createMissingAudio(ctx2, { show }) {
     const unmatched = [];
     for (const file of files) {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      const hex2 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const hex2 = [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map((b2) => b2.toString(16).padStart(2, "0")).join("");
       if (media.base !== base) throw new Error("Another session was opened, so the files were not used.");
       const missing = list();
-      const target2 = clipId !== null ? audioClips().find((c3) => c3.id === clipId)?.source : (missing.find((m) => stem(m.source) === hex2) ?? missing.find((m) => fileName(m.source) === file.name) ?? (missing.length === 1 && files.length === 1 ? missing[0] : null))?.source;
+      const target2 = clipId !== null ? audioClips().find((c3) => c3.id === clipId)?.source : (missing.find((m2) => stem(m2.source) === hex2) ?? missing.find((m2) => fileName(m2.source) === file.name) ?? (missing.length === 1 && files.length === 1 ? missing[0] : null))?.source;
       if (!target2) {
         unmatched.push(file.name);
         continue;
@@ -49500,7 +49583,7 @@ function unpackSession(files) {
 
 // web/app/Sessions.js
 function createSessions(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const progress = createLoadProgress(document2);
   const missingAudio = createMissingAudio(ctx2, { show: progress.audio });
   let openPresetByLabel = () => Promise.resolve();
@@ -49509,9 +49592,9 @@ function createSessions(ctx2) {
     const { dispatcher, media } = ctx2;
     const states = await Promise.all(dispatcher.project.nodes.map(async (node) => [node.id, await dispatcher.getNodeState(node.id)]));
     checkRevision(dispatcher, expectedRevision);
-    const keepStates = (d) => {
+    const keepStates = (d2) => {
       for (const [id, state] of states) {
-        if (state !== null) d.apply([{ op: "setNodeState", node: id, state: encodeState(state) }]);
+        if (state !== null) d2.apply([{ op: "setNodeState", node: id, state: encodeState(state) }]);
       }
     };
     if (recorded) keepStates(dispatcher);
@@ -49551,7 +49634,7 @@ function createSessions(ctx2) {
     if (!fromAgent) ctx2.recovery?.saved();
     log2(packed.kind === "turtle" ? `saved ${packed.nodes} nodes as Turtle` : `saved ${packed.nodes} nodes, ${packed.audioFiles} audio file(s) and the editor layout as a zip`, "ok");
     const lost = missingAudio.list();
-    if (lost.length > 0) log2(`the saved file does not hold ${lost.map((m) => m.name).join(", ")}, which could not be found`, "error");
+    if (lost.length > 0) log2(`the saved file does not hold ${lost.map((m2) => m2.name).join(", ")}, which could not be found`, "error");
     return { name: link.download, kind: packed.kind, nodes: packed.nodes, audioFiles: packed.audioFiles };
   }
   function checkRevision(dispatcher, expectedRevision) {
@@ -49578,7 +49661,7 @@ function createSessions(ctx2) {
     }
   }
   async function loadSession(text, base = document2.baseURI, { files = /* @__PURE__ */ new Map(), editor = null, scripts = null, expectedRevision, by } = {}) {
-    const d = await ctx2.runtime.ensureRunning();
+    const d2 = await ctx2.runtime.ensureRunning();
     const parsed = await parseText(text, base);
     let read;
     try {
@@ -49588,7 +49671,7 @@ function createSessions(ctx2) {
       log2(error2.message, "error");
       return;
     }
-    checkRevision(d, expectedRevision);
+    checkRevision(d2, expectedRevision);
     ctx2.media.rebase(read.iri);
     for (const [name2, bytes] of files) {
       ctx2.media.put(new URL(name2, ctx2.media.base).href, bytes);
@@ -49596,7 +49679,7 @@ function createSessions(ctx2) {
     progress.audio(null);
     let opened;
     try {
-      opened = await openProject(d, read, {
+      opened = await openProject(d2, read, {
         by,
         onLoading: (iri5, index, total) => {
           log2(`GET ${iri5}`);
@@ -49607,13 +49690,14 @@ function createSessions(ctx2) {
           ctx2.editors.closeAll();
           ctx2.editors.beginOpening();
           ctx2.arrangement.reset();
+          ctx2.agent?.pieceOpened(by);
         }
       });
     } catch (error2) {
       progress.finished({ loaded: /* @__PURE__ */ new Set(), total: 0, errors: [error2.message] });
       throw error2;
     } finally {
-      ctx2.editors.endOpening(d.project.nodes.map((n2) => n2.id));
+      ctx2.editors.endOpening(d2.project.nodes.map((n2) => n2.id));
     }
     for (const message of opened.errors) log2(message, "error");
     progress.finished({ ...opened, ...stillMissing(opened.missing) });
@@ -49624,30 +49708,30 @@ function createSessions(ctx2) {
         const graph = await parseText(editor, read.iri);
         const report = await (await ctx2.runtime.shapeValidator()).validate(graph);
         if (report.conforms) layout = readEditor(graph, read.iri);
-        else log2(`editor layout ignored: ${report.violations.map((v) => v.message).join(" ")}`, "error");
+        else log2(`editor layout ignored: ${report.violations.map((v2) => v2.message).join(" ")}`, "error");
       }
-      d.project.loadEditor(layout);
+      d2.project.loadEditor(layout);
     } catch (error2) {
       log2(`editor layout ignored: ${error2.message}`, "error");
     }
     try {
-      d.project.scripts.load(scripts === null ? [] : readScripts(await parseText(scripts, read.iri), read.iri));
-      const saved = d.project.scripts.firstIn(vocabulary.jig.Reel);
+      d2.project.scripts.load(scripts === null ? [] : readScripts(await parseText(scripts, read.iri), read.iri));
+      const saved = d2.project.scripts.firstIn(vocabulary.jig.Reel);
       if (saved) ctx2.script?.restore(saved);
     } catch (error2) {
-      d.project.scripts.clear();
+      d2.project.scripts.clear();
       log2(`script ignored: ${error2.message}`, "error");
     }
     try {
-      d.project.setInfo(read.info);
+      d2.project.setInfo(read.info);
     } catch (error2) {
-      d.project.setInfo({ title: null, author: null, notes: null });
+      d2.project.setInfo({ title: null, author: null, notes: null });
       log2(`project info ignored: ${error2.message}`, "error");
     }
     try {
-      d.project.setSettings(read.settings);
+      d2.project.setSettings(read.settings);
     } catch (error2) {
-      d.project.setSettings({ alignTracks: null });
+      d2.project.setSettings({ alignTracks: null });
       log2(`project settings ignored: ${error2.message}`, "error");
     }
     ctx2.align?.fromSession();
@@ -49666,28 +49750,28 @@ function createSessions(ctx2) {
   };
   const stillMissing = (nodeIds) => nodeIds.length > 0 ? { missing: nodeIds.map(nameOf), retry: () => loadAgain(nodeIds) } : {};
   async function loadAgain(nodeIds) {
-    const d = ctx2.dispatcher;
+    const d2 = ctx2.dispatcher;
     const names = new Map(nodeIds.map((id) => [id, nameOf(id)]));
     const pressed = document2.activeElement;
-    const result = await d.loadAgain({ nodeIds, onLoading: progress.loading });
+    const result = await d2.loadAgain({ nodeIds, onLoading: progress.loading });
     if (!result.ok) {
       log2(result.message, "error");
       progress.finished({ loaded: /* @__PURE__ */ new Set(), total: nodeIds.length, errors: [result.message] });
       return;
     }
     for (const id of result.loaded) log2(`loaded ${names.get(id)}`, "ok");
-    const errors = [...result.missing.map((m) => `${names.get(m.nodeId)}: ${m.why}`), ...result.notSet];
+    const errors = [...result.missing.map((m2) => `${names.get(m2.nodeId)}: ${m2.why}`), ...result.notSet];
     for (const message of errors) log2(message, "error");
-    progress.finished({ loaded: new Set(result.loaded), total: nodeIds.length, errors, ...stillMissing(result.missing.map((m) => m.nodeId)) });
+    progress.finished({ loaded: new Set(result.loaded), total: nodeIds.length, errors, ...stillMissing(result.missing.map((m2) => m2.nodeId)) });
     if (!document2.activeElement || document2.activeElement === document2.body) {
       const stem2 = pressed?.id?.startsWith("chain-") ? "chain-" : "track-of-";
       document2.getElementById(`${stem2}${nodeIds[0]}`)?.focus();
     }
   }
   function mount() {
-    $2("save").addEventListener("click", () => saveSession().catch((error2) => log2(error2.message, "error")));
-    $2("open").addEventListener("click", () => $2("openfile").click());
-    $2("openfile").addEventListener("change", async (event) => {
+    $3("save").addEventListener("click", () => saveSession().catch((error2) => log2(error2.message, "error")));
+    $3("open").addEventListener("click", () => $3("openfile").click());
+    $3("openfile").addEventListener("change", async (event) => {
       const file = event.target.files?.[0];
       if (!file) return;
       event.target.value = "";
@@ -49698,9 +49782,9 @@ function createSessions(ctx2) {
       }
     });
     let presets = [];
-    $2("presetbar").addEventListener("submit", (event) => {
+    $3("presetbar").addEventListener("submit", (event) => {
       event.preventDefault();
-      openPreset(presets[Number($2("preset").value)]);
+      openPreset(presets[Number($3("preset").value)]);
     });
     function openPreset(preset) {
       log2(`opening preset ${preset.label}`);
@@ -49720,13 +49804,13 @@ function createSessions(ctx2) {
     }).then((found) => {
       presets = found;
       listedPresets = found.map((p) => p.label);
-      $2("preset").replaceChildren(...found.map(({ label }, i2) => {
+      $3("preset").replaceChildren(...found.map(({ label }, i2) => {
         const option = document2.createElement("option");
         option.value = String(i2);
         option.textContent = label;
         return option;
       }));
-      $2("presets").hidden = found.length === 0;
+      $3("presets").hidden = found.length === 0;
       ctx2.rack?.draw();
     }).catch((error2) => log2(`presets: ${error2.message}`, "error"));
   }
@@ -49774,7 +49858,7 @@ function createHistoryList(document2, { jump }) {
 
 // web/app/History.js
 function createHistory(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const list = createHistoryList(document2, { jump: (steps) => jump(steps) });
   async function jump(steps) {
     for (let i2 = 0; i2 < Math.abs(steps); i2++) {
@@ -49786,8 +49870,8 @@ function createHistory(ctx2) {
     }
   }
   function updateHistoryButtons() {
-    $2("undo").disabled = !(ctx2.dispatcher?.canUndo() ?? false);
-    $2("redo").disabled = !(ctx2.dispatcher?.canRedo() ?? false);
+    $3("undo").disabled = !(ctx2.dispatcher?.canUndo() ?? false);
+    $3("redo").disabled = !(ctx2.dispatcher?.canRedo() ?? false);
     if (ctx2.dispatcher) list.draw(ctx2.dispatcher.history());
   }
   async function undo() {
@@ -49803,10 +49887,10 @@ function createHistory(ctx2) {
     if (!result.ok) log2(result.message, "error");
   }
   function mount() {
-    $2("history-body").append(list.element);
+    $3("history-body").append(list.element);
     list.draw({ done: [], undone: [] });
-    $2("undo").addEventListener("click", () => undo());
-    $2("redo").addEventListener("click", () => redo());
+    $3("undo").addEventListener("click", () => undo());
+    $3("redo").addEventListener("click", () => redo());
     document2.addEventListener("keydown", (event) => {
       if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "z" && event.key.toLowerCase() !== "y") return;
       const target2 = document2.activeElement;
@@ -49870,10 +49954,10 @@ function createProjectInfoForm(document2, { onChange, onError = () => {
 
 // web/app/ProjectInfo.js
 function createProjectInfo(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const heading = () => {
     const title = ctx2.dispatcher.project.info.title;
-    $2("arrangement-heading").textContent = title || "Arrangement";
+    $3("arrangement-heading").textContent = title || "Arrangement";
   };
   const form = createProjectInfoForm(document2, {
     // The runtime first, since the project lives in the dispatcher and that waits for the first thing needing sound.
@@ -49885,7 +49969,7 @@ function createProjectInfo(ctx2) {
   });
   return {
     mount() {
-      $2("project-body").append(form.element);
+      $3("project-body").append(form.element);
     },
     /** Fill the form from the open project, after a session opens. */
     refresh() {
@@ -49938,7 +50022,7 @@ function createKeptStore({ database, store: storeName, what, indexedDB = globalT
   return {
     /** Everything kept, by name: `[{ name, savedAt, ...about }]`. */
     list() {
-      return within("readonly", async (store) => [...await readIndex(store)].sort((a2, b) => a2.name < b.name ? -1 : a2.name > b.name ? 1 : 0));
+      return within("readonly", async (store) => [...await readIndex(store)].sort((a2, b2) => a2.name < b2.name ? -1 : a2.name > b2.name ? 1 : 0));
     },
     /**
      * Keep `record` under a name, with `about` in the list beside it. Replaces what has that name, unless `replace` is false: then nothing
@@ -49995,7 +50079,7 @@ function createTemplates(options = {}) {
 
 // web/app/Templates.js
 function createTemplatesPanel(ctx2, { store = createTemplates() } = {}) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   const status = document2.createElement("p");
   status.className = "note";
   status.setAttribute("role", "status");
@@ -50100,7 +50184,7 @@ function createTemplatesPanel(ctx2, { store = createTemplates() } = {}) {
     refresh,
     names: () => [...listed],
     mount() {
-      $2("presets").after(element);
+      $3("presets").after(element);
       return refresh().catch((error2) => log2(`templates: ${error2.message}`, "error"));
     }
   };
@@ -50118,15 +50202,36 @@ function argumentsOf(call) {
   const raw = call.function.arguments;
   return typeof raw === "string" ? JSON.parse(raw) : raw ?? {};
 }
-async function runAgentTurn({ surface, chat, model, prompt, context = null, signal, onStep = () => {
+var CUT_SHORT = "This turn ended before I had finished.";
+function mend(messages, start) {
+  const at2 = messages.findLastIndex((m2) => m2.role === "assistant");
+  if (at2 > start && messages[at2].tool_calls) {
+    const { tool_calls: calls, ...rest } = messages[at2];
+    const answered = calls.slice(0, messages.length - 1 - at2);
+    if (answered.length) messages[at2] = { ...rest, tool_calls: answered };
+    else messages.length = at2;
+  }
+  if (messages.length === start + 1) messages.length = start;
+  else messages.push({ role: "assistant", content: CUT_SHORT });
+}
+async function runAgentTurn({ messages = [], ...turn }) {
+  turn.signal?.throwIfAborted();
+  const start = messages.length;
+  try {
+    return await converse({ messages, ...turn });
+  } catch (error2) {
+    mend(messages, start);
+    throw error2;
+  }
+}
+async function converse({ messages, surface, chat, model, prompt, context = null, signal, onStep = () => {
 } }) {
-  signal?.throwIfAborted();
   const tools = toolSchema(surface.tools);
   const content = context === null ? prompt : `${prompt}
 
 Jiggy context snapshot (JSON data):
 ${JSON.stringify(context)}`;
-  const messages = [{ role: "user", content }];
+  messages.push({ role: "user", content });
   onStep({ role: "user", content: prompt });
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     signal?.throwIfAborted();
@@ -50154,12 +50259,14 @@ ${JSON.stringify(context)}`;
       onStep({ role: "tool_call", name: call.function.name, arguments: args });
       signal?.throwIfAborted();
       const result = await surface.call(call.function.name, args);
+      messages.push({ role: "tool", ...call.id ? { tool_call_id: call.id } : {}, content: JSON.stringify(result) });
       onStep({ role: "tool_result", name: call.function.name, result });
       signal?.throwIfAborted();
-      messages.push({ role: "tool", ...call.id ? { tool_call_id: call.id } : {}, content: JSON.stringify(result) });
     }
   }
-  onStep({ role: "assistant", content: `stopped after ${MAX_TURNS} turns without a final answer` });
+  const stopped = `I stopped after ${MAX_TURNS} rounds of tools without a final answer. Say "go on" to continue.`;
+  messages.push({ role: "assistant", content: stopped });
+  onStep({ role: "assistant", content: stopped });
   return { messages, turns: MAX_TURNS };
 }
 
@@ -50173,7 +50280,10 @@ async function chatCompletions({ model, messages, tools, signal, onDelta }) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ model, messages, tools, stream: Boolean(onDelta) })
   });
-  if (!response.ok) throw new Error(`Model endpoint returned ${response.status}: ${await response.text()}`);
+  if (!response.ok) {
+    const page = response.headers.get("content-type")?.includes("text/html");
+    throw new Error(`Model endpoint returned ${response.status}: ${page ? "Chat needs Jiggy running on this computer (npm run serve) with a local model server" : await response.text()}`);
+  }
   if (response.headers.get("content-type")?.includes("text/event-stream")) {
     return { message: await readCompletionStream(response.body, signal, onDelta) };
   }
@@ -50219,7 +50329,7 @@ async function readCompletionStream(body, signal, onDelta) {
   }
   function complete() {
     if (calls.size) {
-      message.tool_calls = [...calls.entries()].sort(([a2], [b]) => a2 - b).map(([, call]) => call);
+      message.tool_calls = [...calls.entries()].sort(([a2], [b2]) => a2 - b2).map(([, call]) => call);
       if (message.tool_calls.some((call) => !call.id || !call.function.name || !call.function.arguments)) {
         throw new Error("The model did not finish its tool call");
       }
@@ -50289,36 +50399,1640 @@ function agentContext(project, selection, rollClipId = null) {
   };
 }
 
+// node_modules/marked/lib/marked.esm.js
+function A() {
+  return { async: false, breaks: false, extensions: null, gfm: true, hooks: null, pedantic: false, renderer: null, silent: false, tokenizer: null, walkTokens: null };
+}
+var T = A();
+function U(l3) {
+  T = l3;
+}
+var E = { exec: () => null };
+function I(l3) {
+  let e = [];
+  return (t) => {
+    let n2 = Math.max(0, Math.min(3, t - 1)), i2 = e[n2];
+    return i2 || (i2 = l3(n2), e[n2] = i2), i2;
+  };
+}
+function d(l3, e = "") {
+  let t = typeof l3 == "string" ? l3 : l3.source, n2 = { replace: (i2, r) => {
+    let o2 = typeof r == "string" ? r : r.source;
+    return o2 = o2.replace(m.caret, "$1"), t = t.replace(i2, o2), n2;
+  }, getRegex: () => new RegExp(t, e) };
+  return n2;
+}
+var we = ((l3 = "") => {
+  try {
+    return !!new RegExp("(?<=1)(?<!1)" + l3);
+  } catch {
+    return false;
+  }
+})();
+var m = { codeRemoveIndent: /^(?: {0,3}\t| {1,4})/gm, outputLinkReplace: /\\([\[\]])/g, indentCodeCompensation: /^(\s+)(?:```)/, beginningSpace: /^\s+/, endingHash: /#$/, startingSpaceChar: /^ /, endingSpaceChar: / $/, endingSpaceTabChar: /[ \t]$/, nonSpaceChar: /[^ ]/, newLineCharGlobal: /\n/g, tabCharGlobal: /\t/g, multipleSpaceGlobal: /\s+/g, blankLine: /^[ \t]*$/, doubleBlankLine: /\n[ \t]*\n[ \t]*$/, blockquoteStart: /^ {0,3}>/, blockquoteSetextReplace: /\n {0,3}((?:=+|-+) *)(?=\n|$)/g, blockquoteSetextReplace2: /^ {0,3}>[ \t]?/gm, listReplaceNesting: /^ {1,4}(?=( {4})*[^ ])/g, listIsTask: /^\[[ xX]\] +\S/, listReplaceTask: /^\[[ xX]\] +/, listTaskCheckbox: /\[[ xX]\]/, anyLine: /\n.*\n/, hrefBrackets: /^<(.*)>$/, tableDelimiter: /[:|]/, tableAlignChars: /^\||\| *$/g, tableRowBlankLine: /\n[ \t]*$/, tableAlignRight: /^ *-+: *$/, tableAlignCenter: /^ *:-+: *$/, tableAlignLeft: /^ *:-+ *$/, startATag: /^<a /i, endATag: /^<\/a>/i, startPreScriptTag: /^<(pre|code|kbd|script)(\s|>)/i, endPreScriptTag: /^<\/(pre|code|kbd|script)(\s|>)/i, startAngleBracket: /^</, endAngleBracket: />$/, pedanticHrefTitle: /^([^'"]*[^\s])\s+(['"])(.*)\2/, unicodeAlphaNumeric: /[\p{L}\p{N}]/u, escapeTest: /[&<>"']/, escapeReplace: /[&<>"']/g, escapeTestNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/, escapeReplaceNoEncode: /[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g, caret: /(^|[^\[])\^/g, percentDecode: /%25/g, findPipe: /\|/g, splitPipe: / \|/, slashPipe: /\\\|/g, carriageReturn: /\r\n|\r/g, spaceLine: /^ +$/gm, notSpaceStart: /^\S*/, endingNewline: /\n$/, listItemRegex: (l3) => new RegExp(`^( {0,3}${l3})((?:[	 ][^\\n]*)?(?:\\n|$))`), nextBulletRegex: I((l3) => new RegExp(`^ {0,${l3}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`)), hrRegex: I((l3) => new RegExp(`^ {0,${l3}}((?:-[ 	]*){3,}|(?:_[ 	]*){3,}|(?:\\*[ 	]*){3,})(?:\\n+|$)`)), fencesBeginRegex: I((l3) => new RegExp(`^ {0,${l3}}(?:\`\`\`|~~~)`)), headingBeginRegex: I((l3) => new RegExp(`^ {0,${l3}}#`)), htmlBeginRegex: I((l3) => new RegExp(`^ {0,${l3}}(?:</?(?:${H})(?: +|$|/?>)|<(?:script|pre|style|textarea|!--))`, "i")), blockquoteBeginRegex: I((l3) => new RegExp(`^ {0,${l3}}>`)) };
+var ye = /^(?:[ \t]*(?:\n|$))+/;
+var Pe = /^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/;
+var Se = /^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/;
+var v = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/;
+var _e = /^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/;
+var K = / {0,3}(?:[*+-]|\d{1,9}[.)])/;
+var le = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?!\s*?\n|bull |blockCode|fences|blockquote|heading|html|table))+?)\n {0,3}(=+|-+) *(?:\n+|$)/;
+var ue = d(le).replace(/bull/g, K).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}(?:\s|$)/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/\|table/g, "").getRegex();
+var $e = d(le).replace(/bull/g, K).replace(/blockCode/g, /(?: {4}| {0,3}\t)/).replace(/fences/g, / {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g, / {0,3}>/).replace(/heading/g, / {0,3}#{1,6}(?:\s|$)/).replace(/html/g, / {0,3}<[^\n>]+>\n/).replace(/table/g, / {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).getRegex();
+var W = /^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \t]+\n)[^\n]+)*)/;
+var Le = /^[^\n]+/;
+var X = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\])+/;
+var ze = d(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label", X).replace("title", /(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/).getRegex();
+var Ee = d(/^(bull)([ \t][^\n]*?)?(?:\n|$)/).replace(/bull/g, K).getRegex();
+var H = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
+var J = /<!--(?:-?>|[\s\S]*?(?:-->|$))/;
+var Me = d("^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n*|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>[^\\n]*\\n*|$)|<![A-Z][\\s\\S]*?(?:>[^\\n]*\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>[^\\n]*\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!script|pre|style|textarea)([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</(?!script|pre|style|textarea)[a-z][a-z0-9-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))", "i").replace("comment", J).replace("tag", H).replace("attribute", / +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex();
+var pe = (l3) => d(W).replace("hr", v).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", l3).replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", H).getRegex();
+var Ae = pe(/ {0,3}(?:[*+-]|1[.)])[ \t]+[^ \t\n]/);
+var Ie = pe(/ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|\n|$)/);
+var Ce = d(/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/).replace("paragraph", Ie).getRegex();
+var V = { blockquote: Ce, code: Pe, def: ze, fences: Se, heading: _e, hr: v, html: Me, lheading: ue, list: Ee, newline: ye, paragraph: Ae, table: E, text: Le };
+var ie = d("^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr", v).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("blockquote", " {0,3}>").replace("code", "(?: {4}| {0,3}	)[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", H).getRegex();
+var Be = { ...V, lheading: $e, table: ie, paragraph: d(W).replace("hr", v).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("table", ie).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]+[^ \\t\\n]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", H).getRegex() };
+var De = { ...V, html: d(`^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`).replace("comment", J).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(), def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/, heading: /^(#{1,6})(.*)(?:\n+|$)/, fences: E, lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/, paragraph: d(W).replace("hr", v).replace("heading", ` *#{1,6} *[^
+]`).replace("lheading", ue).replace("|table", "").replace("blockquote", " {0,3}>").replace("|fences", "").replace("|list", "").replace("|html", "").replace("|tag", "").getRegex() };
+var qe = /^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/;
+var ve = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/;
+var ce = /^( {2,}|\\)\n(?!\s*$)[ \t]*/;
+var He = /^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/;
+var _ = /[\p{P}\p{S}]/u;
+var C = /[\s\p{P}\p{S}]/u;
+var Z = /[^\s\p{P}\p{S}]/u;
+var Ze = d(/^((?![*_])punctSpace)/, "u").replace(/punctSpace/g, C).getRegex();
+var Ge = /[\p{Pi}\p{Ps}"']/u;
+var he = /(?!~)[\p{P}\p{S}]/u;
+var Qe = /(?!~)[\s\p{P}\p{S}]/u;
+var Ne = /(?:[^\s\p{P}\p{S}]|~)/u;
+var je = d(/link|precode-code|html/, "g").replace("link", /\[(?:[^\[\]`]|(?<a>`+)[^`]+\k<a>(?!`))*?\]\((?:\\[\s\S]|[^\\\(\)]|\((?:\\[\s\S]|[^\\\(\)])*\))*\)/).replace("precode-", we ? "(?<!`)()" : "(^^|[^`])").replace("code", /(?<b>`+)[^`]+\k<b>(?!`)/).replace("html", /<(?! )[^<>]*?>/).getRegex();
+var de = /^(?:\*+(?:((?!\*)punct)|([^\s*]))?)|^_+(?:((?!_)punct)|([^\s_]))?/;
+var Ue = d(de, "u").replace(/punct/g, _).getRegex();
+var Fe = d(de, "u").replace(/punct/g, he).getRegex();
+var Ke = /^(?:\*+(?:((?!\*)(?!openQuote)punct)|([^\s*]))?)|^_+(?:((?!_)(?!openQuote)punct)|([^\s_]))?/;
+var We = d(Ke, "u").replace(/openQuote/g, Ge).replace(/punct/g, _).getRegex();
+var ke = "^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)punctSpace(\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|notPunctSpace(\\*+)(?=notPunctSpace)";
+var Xe = d(ke, "gu").replace(/notPunctSpace/g, Z).replace(/punctSpace/g, C).replace(/punct/g, _).getRegex();
+var Je = d(ke, "gu").replace(/notPunctSpace/g, Ne).replace(/punctSpace/g, Qe).replace(/punct/g, he).getRegex();
+var Ve = "^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)[\\s](\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|(?:(?!\\*)punct|notPunctSpace)(\\*+)(?!\\*)(?=notPunctSpace)";
+var Ye = d(Ve, "gu").replace(/notPunctSpace/g, Z).replace(/punctSpace/g, C).replace(/punct/g, _).getRegex();
+var et = d("^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)punctSpace(_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)", "gu").replace(/notPunctSpace/g, Z).replace(/punctSpace/g, C).replace(/punct/g, _).getRegex();
+var tt = "^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)[\\s](_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)|(?:(?!_)punct|notPunctSpace)(_+)(?!_)(?=notPunctSpace)";
+var nt = d(tt, "gu").replace(/notPunctSpace/g, Z).replace(/punctSpace/g, C).replace(/punct/g, _).getRegex();
+var rt = d(/^~~?(?:((?!~)punct)|[^\s~])/, "u").replace(/punct/g, _).getRegex();
+var st = "^[^~]+(?=[^~])|(?!~)punct(~~?)(?=[\\s]|$)|notPunctSpace(~~?)(?!~)(?=punctSpace|$)|(?!~)punctSpace(~~?)(?=notPunctSpace)|[\\s](~~?)(?!~)(?=punct)|(?!~)punct(~~?)(?!~)(?=punct)|notPunctSpace(~~?)(?=notPunctSpace)";
+var it = d(st, "gu").replace(/notPunctSpace/g, Z).replace(/punctSpace/g, C).replace(/punct/g, _).getRegex();
+var ot = d(/\\(punct)/, "gu").replace(/punct/g, _).getRegex();
+var at = d(/^<(scheme:[^\s\x00-\x1f<>]*|email)>/).replace("scheme", /[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email", /[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex();
+var lt = d(J).replace("(?:-->|$)", "-->").getRegex();
+var ut = d("^comment|^</[a-zA-Z][a-zA-Z0-9-]*\\s*>|^<[a-zA-Z][a-zA-Z0-9-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>").replace("comment", lt).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
+var ge = /\[(?:\\[\s\S]|[^\[\]\\])*\]/;
+var N = d(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\])|[^\[\]\\`])*?/).replace("brackets", ge).getRegex();
+var pt = d(/^!?\[(label)\]\(\s*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?\s*\)/).replace("label", N).replace("href", /<(?:\\.|[^\n<>\\])+>|[^ \t\n\x00-\x1f]+|(?=\))/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
+var ct = d(/^!?\[(label)\]\[(ref)\]/).replace("label", N).replace("ref", X).getRegex();
+var ht = d(/^!?\[(ref)\](?:\[\])?/).replace("ref", X).getRegex();
+var oe = /(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/;
+var dt = d(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\]))){0,999}?[^\[\]\\`]*?/).replace("brackets", ge).getRegex();
+var kt = d("reflink|nolink(?!\\()", "g").replace("reflink", d(/^!?\[(label)\]\[(ref)\]/).replace("label", dt).replace("ref", oe).getRegex()).replace("nolink", d(/^!?\[(ref)\](?:\[\])?/).replace("ref", oe).getRegex()).getRegex();
+var ae = /[hH][tT][tT][pP][sS]?|[fF][tT][pP]/;
+var Y = { _backpedal: E, anyPunctuation: ot, autolink: at, blockSkip: je, br: ce, code: ve, del: E, delLDelim: E, delRDelim: E, emStrongLDelim: Ue, emStrongRDelimAst: Xe, emStrongRDelimUnd: et, escape: qe, link: pt, nolink: ht, punctuation: Ze, reflink: ct, reflinkSearch: kt, tag: ut, text: He, url: E };
+var gt = { ...Y, emStrongLDelim: We, emStrongRDelimAst: Ye, emStrongRDelimUnd: nt, link: d(/^!?\[(label)\]\((.*?)\)/).replace("label", N).getRegex(), reflink: d(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label", N).getRegex() };
+var F = { ...Y, emStrongRDelimAst: Je, emStrongLDelim: Fe, delLDelim: rt, delRDelim: it, url: d(/^((?:protocol):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/).replace("protocol", ae).replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/).getRegex(), _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/, del: /^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/, text: d(/^(`+|~+|[^`~])(?:(?=[`~])|(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|protocol:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/).replace("protocol", ae).getRegex() };
+var ft = { ...F, br: d(ce).replace("{2,}", "*").getRegex(), text: d(F.text).replace("\\b_", "\\b_| {2,}\\n").replace(/\{2,\}/g, "*").getRegex() };
+var G = { normal: V, gfm: Be, pedantic: De };
+var B = { normal: Y, gfm: F, breaks: ft, pedantic: gt };
+var mt = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+var fe = (l3) => mt[l3];
+function R(l3, e) {
+  if (e) {
+    if (m.escapeTest.test(l3)) return l3.replace(m.escapeReplace, fe);
+  } else if (m.escapeTestNoEncode.test(l3)) return l3.replace(m.escapeReplaceNoEncode, fe);
+  return l3;
+}
+function ee(l3) {
+  try {
+    l3 = encodeURI(l3).replace(m.percentDecode, "%");
+  } catch {
+    return null;
+  }
+  return l3;
+}
+function te(l3, e) {
+  let t = l3.replace(m.findPipe, (r, o2, s) => {
+    let u2 = false, a2 = o2;
+    for (; --a2 >= 0 && s[a2] === "\\"; ) u2 = !u2;
+    return u2 ? "|" : " |";
+  }), n2 = t.split(m.splitPipe), i2 = 0;
+  if (n2[0].trim() || n2.shift(), n2.length > 0 && !n2.at(-1)?.trim() && n2.pop(), e) if (n2.length > e) n2.splice(e);
+  else for (; n2.length < e; ) n2.push("");
+  for (; i2 < n2.length; i2++) n2[i2] = n2[i2].trim().replace(m.slashPipe, "|");
+  return n2;
+}
+function $(l3, e, t) {
+  let n2 = l3.length;
+  if (n2 === 0) return "";
+  let i2 = 0;
+  for (; i2 < n2; ) {
+    let r = l3.charAt(n2 - i2 - 1);
+    if (r === e && !t) i2++;
+    else if (r !== e && t) i2++;
+    else break;
+  }
+  return l3.slice(0, n2 - i2);
+}
+function ne(l3) {
+  let e = l3.split(`
+`), t = e.length - 1;
+  for (; t >= 0 && m.blankLine.test(e[t]); ) t--;
+  return e.length - t <= 2 ? l3 : e.slice(0, t + 1).join(`
+`);
+}
+function D(l3) {
+  return l3.toLowerCase().toUpperCase().toLowerCase();
+}
+function me(l3, e) {
+  if (l3.indexOf(e[1]) === -1) return -1;
+  let t = 0;
+  for (let n2 = 0; n2 < l3.length; n2++) if (l3[n2] === "\\") n2++;
+  else if (l3[n2] === e[0]) t++;
+  else if (l3[n2] === e[1] && (t--, t < 0)) return n2;
+  return t > 0 ? -2 : -1;
+}
+function xe(l3, e = 0) {
+  let t = e, n2 = "";
+  for (let i2 of l3) if (i2 === "	") {
+    let r = 4 - t % 4;
+    n2 += " ".repeat(r), t += r;
+  } else n2 += i2, t++;
+  return n2;
+}
+function be(l3, e, t, n2, i2) {
+  let r = e.href, o2 = e.title || null, s = l3[1].replace(i2.other.outputLinkReplace, "$1"), u2 = l3[0].charAt(0) === "!";
+  n2.state.inLink = true;
+  let a2 = n2.state.linkEmitted, p = n2.state.inRawBlock;
+  n2.state.linkEmitted = false;
+  let c3 = n2.inlineTokens(s), h2 = n2.state.linkEmitted;
+  if (n2.state.linkEmitted = a2, n2.state.inLink = false, !u2) {
+    if (h2) {
+      n2.state.inRawBlock = p;
+      return;
+    }
+    n2.state.linkEmitted = true;
+  }
+  return { type: u2 ? "image" : "link", raw: t, href: r, title: o2, text: s, tokens: c3 };
+}
+function xt(l3, e, t) {
+  let n2 = l3.match(t.other.indentCodeCompensation);
+  if (n2 === null) return e;
+  let i2 = n2[1];
+  return e.split(`
+`).map((r) => {
+    let o2 = r.match(t.other.beginningSpace);
+    if (o2 === null) return r;
+    let [s] = o2;
+    return r.slice(Math.min(s.length, i2.length));
+  }).join(`
+`);
+}
+function Re(l3, e, t, n2) {
+  if (!e.includes("<")) return false;
+  for (let i2 = 0; i2 < e.length; i2++) {
+    if (e[i2] === "\\") {
+      i2++;
+      continue;
+    }
+    if (e[i2] === "`") {
+      let s = n2.inline.code.exec(e.slice(i2));
+      if (s) {
+        i2 += s[0].length - 1;
+        continue;
+      }
+    }
+    if (e[i2] !== "<") continue;
+    let r = l3.slice(t + i2), o2 = n2.inline.tag.exec(r) || n2.inline.autolink.exec(r);
+    if (o2) {
+      if (o2[0].length > e.length - i2) return true;
+      i2 += o2[0].length - 1;
+    }
+  }
+  return false;
+}
+var y = class {
+  options;
+  rules;
+  lexer;
+  constructor(e) {
+    this.options = e || T;
+  }
+  space(e) {
+    let t = this.rules.block.newline.exec(e);
+    if (t && t[0].length > 0) return { type: "space", raw: t[0] };
+  }
+  code(e) {
+    let t = this.rules.block.code.exec(e);
+    if (t) {
+      let n2 = this.options.pedantic ? t[0] : ne(t[0]), i2 = n2.replace(this.rules.other.codeRemoveIndent, "");
+      return { type: "code", raw: n2, codeBlockStyle: "indented", text: i2 };
+    }
+  }
+  fences(e) {
+    let t = this.rules.block.fences.exec(e);
+    if (t) {
+      let n2 = t[0], i2 = xt(n2, t[3] || "", this.rules);
+      return { type: "code", raw: n2, lang: t[2] ? t[2].trim().replace(this.rules.inline.anyPunctuation, "$1") : t[2], text: i2 };
+    }
+  }
+  heading(e) {
+    let t = this.rules.block.heading.exec(e);
+    if (t) {
+      let n2 = t[2].trim();
+      if (this.rules.other.endingHash.test(n2)) {
+        let i2 = $(n2, "#");
+        (this.options.pedantic || !i2 || this.rules.other.endingSpaceTabChar.test(i2)) && (n2 = i2.trim());
+      }
+      return { type: "heading", raw: $(t[0], `
+`), depth: t[1].length, text: n2, tokens: this.lexer.inline(n2) };
+    }
+  }
+  hr(e) {
+    let t = this.rules.block.hr.exec(e);
+    if (t) return { type: "hr", raw: $(t[0], `
+`) };
+  }
+  blockquote(e) {
+    let t = this.rules.block.blockquote.exec(e);
+    if (t) {
+      let n2 = $(t[0], `
+`).split(`
+`), i2 = "", r = "", o2 = [];
+      for (; n2.length > 0; ) {
+        let s = false, u2 = [], a2;
+        for (a2 = 0; a2 < n2.length; a2++) if (this.rules.other.blockquoteStart.test(n2[a2])) u2.push(n2[a2]), s = true;
+        else if (!s) u2.push(n2[a2]);
+        else break;
+        n2 = n2.slice(a2);
+        let p = u2.join(`
+`), c3 = p.replace(this.rules.other.blockquoteSetextReplace, `
+    $1`).replace(this.rules.other.blockquoteSetextReplace2, "");
+        i2 = i2 ? `${i2}
+${p}` : p, r = r ? `${r}
+${c3}` : c3;
+        let h2 = this.lexer.state.top;
+        if (this.lexer.state.top = true, this.lexer.blockTokens(c3, o2, true), this.lexer.state.top = h2, n2.length === 0) break;
+        let k = o2.at(-1);
+        if (k?.type === "code") break;
+        if (k?.type === "blockquote") {
+          let O = k, g = n2.join(`
+`), w = O.raw + `
+` + g.replace(this.rules.other.blockquoteSetextReplace2, ""), z = this.blockquote(w);
+          o2[o2.length - 1] = z, i2 = `${i2}
+${g}`, r = r.substring(0, r.length - O.text.length) + z.text;
+          break;
+        } else if (k?.type === "list") {
+          let O = k, g = O.raw + `
+` + n2.join(`
+`), w = this.list(g);
+          o2[o2.length - 1] = w, i2 = i2.substring(0, i2.length - k.raw.length) + w.raw, r = r.substring(0, r.length - O.raw.length) + w.raw, n2 = g.substring(o2.at(-1).raw.length).split(`
+`);
+          continue;
+        }
+      }
+      return { type: "blockquote", raw: i2, tokens: o2, text: r };
+    }
+  }
+  list(e) {
+    let t = this.rules.block.list.exec(e);
+    if (t) {
+      let n2 = t[1].trim(), i2 = n2.length > 1, r = { type: "list", raw: "", ordered: i2, start: i2 ? +n2.slice(0, -1) : "", loose: false, items: [] };
+      n2 = i2 ? `\\d{1,9}\\${n2.slice(-1)}` : `\\${n2}`, this.options.pedantic && (n2 = i2 ? n2 : "[*+-]");
+      let o2 = this.rules.other.listItemRegex(n2), s = false;
+      for (; e; ) {
+        let a2 = false, p = "", c3 = "";
+        if (!(t = o2.exec(e)) || this.rules.block.hr.test(e)) break;
+        p = t[0], e = e.substring(p.length);
+        let h2 = xe(t[2].split(`
+`, 1)[0], t[1].length), k = e.split(`
+`, 1)[0], O = !h2.trim(), g = 0;
+        if (this.options.pedantic ? (g = 2, c3 = h2.trimStart()) : O ? g = t[1].length + 1 : (g = h2.search(this.rules.other.nonSpaceChar), g = g > 4 ? 1 : g, c3 = h2.slice(g), g += t[1].length), O && this.rules.other.blankLine.test(k) && (p += k + `
+`, e = e.substring(k.length + 1), a2 = true), !a2) {
+          let w = this.rules.other.nextBulletRegex(g), z = this.rules.other.hrRegex(g), re = this.rules.other.fencesBeginRegex(g), se = this.rules.other.headingBeginRegex(g), Te = this.rules.other.htmlBeginRegex(g), Oe = this.rules.other.blockquoteBeginRegex(g);
+          for (; e; ) {
+            let j = e.split(`
+`, 1)[0], q2;
+            if (k = j, this.options.pedantic ? (k = k.replace(this.rules.other.listReplaceNesting, "  "), q2 = k) : q2 = k.replace(this.rules.other.tabCharGlobal, "    "), re.test(k) || se.test(k) || Te.test(k) || Oe.test(k) || w.test(k) || z.test(k)) break;
+            if (q2.search(this.rules.other.nonSpaceChar) >= g || !k.trim()) c3 += `
+` + q2.slice(g);
+            else {
+              if (O || h2.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4 || re.test(h2) || se.test(h2) || z.test(h2)) break;
+              c3 += `
+` + k;
+            }
+            O = !k.trim(), p += j + `
+`, e = e.substring(j.length + 1), h2 = q2.slice(g);
+          }
+        }
+        r.loose || (s ? r.loose = true : this.rules.other.doubleBlankLine.test(p) && (s = true)), r.items.push({ type: "list_item", raw: p, task: !!this.options.gfm && this.rules.other.listIsTask.test(c3), loose: false, text: c3, tokens: [] }), r.raw += p;
+      }
+      let u2 = r.items.at(-1);
+      if (u2) u2.raw = u2.raw.trimEnd(), u2.text = u2.text.trimEnd();
+      else return;
+      r.raw = r.raw.trimEnd();
+      for (let a2 of r.items) if (this.lexer.state.top = false, a2.tokens = this.lexer.blockTokens(a2.text, []), !r.loose) {
+        let p = a2.tokens.filter((h2) => h2.type === "space"), c3 = p.length > 0 && p.some((h2) => this.rules.other.anyLine.test(h2.raw));
+        r.loose = c3;
+      }
+      for (let a2 of r.items) {
+        let p = a2.tokens[0];
+        if (a2.task && (p?.type === "text" || p?.type === "paragraph")) {
+          a2.text = a2.text.replace(this.rules.other.listReplaceTask, ""), p.raw = p.raw.replace(this.rules.other.listReplaceTask, ""), p.text = p.text.replace(this.rules.other.listReplaceTask, "");
+          for (let h2 = this.lexer.inlineQueue.length - 1; h2 >= 0; h2--) if (this.rules.other.listIsTask.test(this.lexer.inlineQueue[h2].src)) {
+            this.lexer.inlineQueue[h2].src = this.lexer.inlineQueue[h2].src.replace(this.rules.other.listReplaceTask, "");
+            break;
+          }
+          let c3 = this.rules.other.listTaskCheckbox.exec(a2.raw);
+          if (c3) {
+            let h2 = { type: "checkbox", raw: c3[0] + " ", checked: c3[0] !== "[ ]" };
+            a2.checked = h2.checked, r.loose ? a2.tokens[0] && ["paragraph", "text"].includes(a2.tokens[0].type) && "tokens" in a2.tokens[0] && a2.tokens[0].tokens ? (a2.tokens[0].raw = h2.raw + a2.tokens[0].raw, a2.tokens[0].text = h2.raw + a2.tokens[0].text, a2.tokens[0].tokens.unshift(h2)) : a2.tokens.unshift({ type: "paragraph", raw: h2.raw, text: h2.raw, tokens: [h2] }) : a2.tokens.unshift(h2);
+          }
+        } else a2.task && (a2.task = false);
+      }
+      if (r.loose) for (let a2 of r.items) {
+        a2.loose = true;
+        for (let p of a2.tokens) p.type === "text" && (p.type = "paragraph");
+      }
+      return r;
+    }
+  }
+  html(e) {
+    let t = this.rules.block.html.exec(e);
+    if (t) {
+      let n2 = ne(t[0]);
+      return { type: "html", block: true, raw: n2, pre: t[1] === "pre" || t[1] === "script" || t[1] === "style", text: n2 };
+    }
+  }
+  def(e) {
+    let t = this.rules.block.def.exec(e);
+    if (t) {
+      let n2 = D(t[1]).replace(this.rules.other.multipleSpaceGlobal, " "), i2 = t[2] ? t[2].replace(this.rules.other.hrefBrackets, "$1").replace(this.rules.inline.anyPunctuation, "$1") : "", r = t[3] ? t[3].substring(1, t[3].length - 1).replace(this.rules.inline.anyPunctuation, "$1") : t[3];
+      return { type: "def", tag: n2, raw: $(t[0], `
+`), href: i2, title: r };
+    }
+  }
+  table(e) {
+    let t = this.rules.block.table.exec(e);
+    if (!t || !this.rules.other.tableDelimiter.test(t[2])) return;
+    let n2 = te(t[1]), i2 = t[2].replace(this.rules.other.tableAlignChars, "").split("|"), r = t[3]?.trim() ? t[3].replace(this.rules.other.tableRowBlankLine, "").split(`
+`) : [], o2 = { type: "table", raw: $(t[0], `
+`), header: [], align: [], rows: [] };
+    if (n2.length === i2.length) {
+      for (let s of i2) this.rules.other.tableAlignRight.test(s) ? o2.align.push("right") : this.rules.other.tableAlignCenter.test(s) ? o2.align.push("center") : this.rules.other.tableAlignLeft.test(s) ? o2.align.push("left") : o2.align.push(null);
+      for (let s = 0; s < n2.length; s++) o2.header.push({ text: n2[s], tokens: this.lexer.inline(n2[s]), header: true, align: o2.align[s] });
+      for (let s of r) o2.rows.push(te(s, o2.header.length).map((u2, a2) => ({ text: u2, tokens: this.lexer.inline(u2), header: false, align: o2.align[a2] })));
+      return o2;
+    }
+  }
+  lheading(e) {
+    let t = this.rules.block.lheading.exec(e);
+    if (t) {
+      let n2 = t[1].trim();
+      return { type: "heading", raw: $(t[0], `
+`), depth: t[2].charAt(0) === "=" ? 1 : 2, text: n2, tokens: this.lexer.inline(n2) };
+    }
+  }
+  paragraph(e) {
+    let t = this.rules.block.paragraph.exec(e);
+    if (t) {
+      let n2 = t[1].charAt(t[1].length - 1) === `
+` ? t[1].slice(0, -1) : t[1];
+      return { type: "paragraph", raw: t[0], text: n2, tokens: this.lexer.inline(n2) };
+    }
+  }
+  text(e) {
+    let t = this.rules.block.text.exec(e);
+    if (t) return { type: "text", raw: t[0], text: t[0], tokens: this.lexer.inline(t[0]) };
+  }
+  escape(e) {
+    let t = this.rules.inline.escape.exec(e);
+    if (t) return { type: "escape", raw: t[0], text: t[1] };
+  }
+  tag(e) {
+    let t = this.rules.inline.tag.exec(e);
+    if (t) return !this.lexer.state.inLink && this.rules.other.startATag.test(t[0]) ? this.lexer.state.inLink = true : this.lexer.state.inLink && this.rules.other.endATag.test(t[0]) && (this.lexer.state.inLink = false), !this.lexer.state.inRawBlock && this.rules.other.startPreScriptTag.test(t[0]) ? this.lexer.state.inRawBlock = true : this.lexer.state.inRawBlock && this.rules.other.endPreScriptTag.test(t[0]) && (this.lexer.state.inRawBlock = false), { type: "html", raw: t[0], inLink: this.lexer.state.inLink, inRawBlock: this.lexer.state.inRawBlock, block: false, text: t[0] };
+  }
+  link(e) {
+    let t = this.rules.inline.link.exec(e);
+    if (t) {
+      let n2 = t[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && Re(e, t[1], n2, this.rules)) return;
+      let i2 = t[2].trim();
+      if (!this.options.pedantic && this.rules.other.startAngleBracket.test(i2)) {
+        if (!this.rules.other.endAngleBracket.test(i2)) return;
+        let s = $(i2.slice(0, -1), "\\");
+        if ((i2.length - s.length) % 2 === 0) return;
+      } else {
+        let s = me(t[2], "()");
+        if (s === -2) return;
+        if (s > -1) {
+          let a2 = (t[0].indexOf("!") === 0 ? 5 : 4) + t[1].length + s;
+          t[2] = t[2].substring(0, s), t[0] = t[0].substring(0, a2).trim(), t[3] = "";
+        }
+      }
+      let r = t[2], o2 = "";
+      if (this.options.pedantic) {
+        let s = this.rules.other.pedanticHrefTitle.exec(r);
+        s && (r = s[1], o2 = s[3]);
+      } else o2 = t[3] ? t[3].slice(1, -1) : "";
+      return r = r.trim(), this.rules.other.startAngleBracket.test(r) && (this.options.pedantic && !this.rules.other.endAngleBracket.test(i2) ? r = r.slice(1) : r = r.slice(1, -1)), be(t, { href: r && r.replace(this.rules.inline.anyPunctuation, "$1"), title: o2 && o2.replace(this.rules.inline.anyPunctuation, "$1") }, t[0], this.lexer, this.rules);
+    }
+  }
+  reflink(e, t) {
+    let n2;
+    if ((n2 = this.rules.inline.reflink.exec(e)) || (n2 = this.rules.inline.nolink.exec(e))) {
+      let i2 = n2[0].charAt(0) === "!" ? 2 : 1;
+      if (!this.options.pedantic && Re(e, n2[1], i2, this.rules)) return;
+      let r = (n2[2] || n2[1]).replace(this.rules.other.multipleSpaceGlobal, " "), o2 = t[D(r)];
+      if (!o2) {
+        let s = n2[0].charAt(0);
+        return { type: "text", raw: s, text: s };
+      }
+      return be(n2, o2, n2[0], this.lexer, this.rules);
+    }
+  }
+  emStrong(e, t, n2 = "") {
+    let i2 = this.rules.inline.emStrongLDelim.exec(e);
+    if (!i2 || !i2[1] && !i2[2] && !i2[3] && !i2[4] || i2[4] && n2.match(this.rules.other.unicodeAlphaNumeric)) return;
+    if (!(i2[1] || i2[3] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
+      let o2 = [...i2[0]].length - 1, s, u2, a2 = o2, p = 0, c3 = i2[0][0], h2 = n2 === c3, k = c3 === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
+      for (k.lastIndex = 0, t = t.slice(-1 * e.length + o2); (i2 = k.exec(t)) !== null; ) {
+        if (s = i2[1] || i2[2] || i2[3] || i2[4] || i2[5] || i2[6], !s) continue;
+        if (u2 = [...s].length, i2[3] || i2[4]) {
+          a2 += u2;
+          continue;
+        } else if (i2[5] || i2[6]) {
+          if (o2 % 3 && !((o2 + u2) % 3)) {
+            p += u2;
+            continue;
+          }
+          if (h2) break;
+        }
+        if (a2 -= u2, a2 > 0) continue;
+        u2 = Math.min(u2, u2 + a2 + p);
+        let O = [...i2[0]][0].length, g = e.slice(0, o2 + i2.index + O + u2);
+        if (Math.min(o2, u2) % 2) {
+          let z = g.slice(1, -1);
+          return { type: "em", raw: g, text: z, tokens: this.lexer.inlineTokens(z) };
+        }
+        let w = g.slice(2, -2);
+        return { type: "strong", raw: g, text: w, tokens: this.lexer.inlineTokens(w) };
+      }
+    }
+  }
+  codespan(e) {
+    let t = this.rules.inline.code.exec(e);
+    if (t) {
+      let n2 = t[2].replace(this.rules.other.newLineCharGlobal, " "), i2 = this.rules.other.nonSpaceChar.test(n2), r = this.rules.other.startingSpaceChar.test(n2) && this.rules.other.endingSpaceChar.test(n2);
+      return i2 && r && (n2 = n2.substring(1, n2.length - 1)), { type: "codespan", raw: t[0], text: n2 };
+    }
+  }
+  br(e) {
+    let t = this.rules.inline.br.exec(e);
+    if (t) return { type: "br", raw: t[0] };
+  }
+  del(e, t, n2 = "") {
+    let i2 = this.rules.inline.delLDelim.exec(e);
+    if (!i2) return;
+    if (!(i2[1] || "") || !n2 || this.rules.inline.punctuation.exec(n2)) {
+      let o2 = [...i2[0]].length - 1, s, u2, a2 = o2, p = this.rules.inline.delRDelim;
+      for (p.lastIndex = 0, t = t.slice(-1 * e.length + o2); (i2 = p.exec(t)) !== null; ) {
+        if (s = i2[1] || i2[2] || i2[3] || i2[4] || i2[5] || i2[6], !s || (u2 = [...s].length, u2 !== o2)) continue;
+        if (i2[3] || i2[4]) {
+          a2 += u2;
+          continue;
+        }
+        if (a2 -= u2, a2 > 0) continue;
+        u2 = Math.min(u2, u2 + a2);
+        let c3 = [...i2[0]][0].length, h2 = e.slice(0, o2 + i2.index + c3 + u2), k = h2.slice(o2, -o2);
+        return { type: "del", raw: h2, text: k, tokens: this.lexer.inlineTokens(k) };
+      }
+    }
+  }
+  autolink(e) {
+    let t = this.rules.inline.autolink.exec(e);
+    if (t) {
+      let n2, i2;
+      return t[2] === "@" ? (n2 = t[1], i2 = "mailto:" + n2) : (n2 = t[1], i2 = n2), { type: "link", raw: t[0], text: n2, href: i2, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
+    }
+  }
+  url(e) {
+    let t;
+    if (t = this.rules.inline.url.exec(e)) {
+      let n2, i2;
+      if (t[2] === "@") n2 = t[0], i2 = "mailto:" + n2;
+      else {
+        let r;
+        do
+          r = t[0], t[0] = this.rules.inline._backpedal.exec(t[0])?.[0] ?? "";
+        while (r !== t[0]);
+        n2 = t[0], t[1] === "www." ? i2 = "http://" + t[0] : i2 = t[0];
+      }
+      return { type: "link", raw: t[0], text: n2, href: i2, autolink: true, tokens: [{ type: "text", raw: n2, text: n2 }] };
+    }
+  }
+  inlineText(e) {
+    let t = this.rules.inline.text.exec(e);
+    if (t) {
+      let n2 = this.lexer.state.inRawBlock;
+      return { type: "text", raw: t[0], text: t[0], escaped: n2 };
+    }
+  }
+};
+var x = class l {
+  tokens;
+  options;
+  state;
+  inlineQueue;
+  tokenizer;
+  constructor(e) {
+    this.tokens = [], this.tokens.links = /* @__PURE__ */ Object.create(null), this.options = e || T, this.options.tokenizer = this.options.tokenizer || new y(), this.tokenizer = this.options.tokenizer, this.tokenizer.options = this.options, this.tokenizer.lexer = this, this.inlineQueue = [], this.state = { inLink: false, inRawBlock: false, linkEmitted: false, top: true };
+    let t = { other: m, block: G.normal, inline: B.normal };
+    this.options.pedantic ? (t.block = G.pedantic, t.inline = B.pedantic) : this.options.gfm && (t.block = G.gfm, this.options.breaks ? t.inline = B.breaks : t.inline = B.gfm), this.tokenizer.rules = t;
+  }
+  static get rules() {
+    return { block: G, inline: B };
+  }
+  static lex(e, t) {
+    return new l(t).lex(e);
+  }
+  static lexInline(e, t) {
+    return new l(t).inlineTokens(e);
+  }
+  lex(e) {
+    e = e.replace(m.carriageReturn, `
+`), this.blockTokens(e, this.tokens);
+    for (let t = 0; t < this.inlineQueue.length; t++) {
+      let n2 = this.inlineQueue[t];
+      this.inlineTokens(n2.src, n2.tokens);
+    }
+    return this.inlineQueue = [], this.tokens;
+  }
+  blockTokens(e, t = [], n2 = false) {
+    this.tokenizer.lexer = this, this.options.pedantic && (e = e.replace(m.tabCharGlobal, "    ").replace(m.spaceLine, ""));
+    let i2 = 1 / 0;
+    for (; e; ) {
+      if (e.length < i2) i2 = e.length;
+      else {
+        this.infiniteLoopError(e.charCodeAt(0));
+        break;
+      }
+      let r;
+      if (this.options.extensions?.block?.some((s) => (r = s.call({ lexer: this }, e, t)) ? (e = e.substring(r.raw.length), t.push(r), true) : false)) continue;
+      if (r = this.tokenizer.space(e)) {
+        e = e.substring(r.raw.length);
+        let s = t.at(-1);
+        r.raw.length === 1 && s !== void 0 ? s.raw += `
+` : t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.code(e)) {
+        e = e.substring(r.raw.length);
+        let s = t.at(-1);
+        s?.type === "paragraph" || s?.type === "text" ? (s.raw += (s.raw.endsWith(`
+`) ? "" : `
+`) + r.raw, s.text += `
+` + r.text, this.inlineQueue.at(-1).src = s.text) : t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.fences(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.heading(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.hr(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.blockquote(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.list(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.html(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.def(e)) {
+        e = e.substring(r.raw.length);
+        let s = t.at(-1);
+        s?.type === "paragraph" || s?.type === "text" ? (s.raw += (s.raw.endsWith(`
+`) ? "" : `
+`) + r.raw, s.text += `
+` + r.raw, this.inlineQueue.at(-1).src = s.text) : this.tokens.links[r.tag] || (this.tokens.links[r.tag] = { href: r.href, title: r.title }, t.push(r));
+        continue;
+      }
+      if (r = this.tokenizer.table(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      if (r = this.tokenizer.lheading(e)) {
+        e = e.substring(r.raw.length), t.push(r);
+        continue;
+      }
+      let o2 = e;
+      if (this.options.extensions?.startBlock) {
+        let s = 1 / 0, u2 = e.slice(1), a2;
+        this.options.extensions.startBlock.forEach((p) => {
+          a2 = p.call({ lexer: this }, u2), typeof a2 == "number" && a2 >= 0 && (s = Math.min(s, a2));
+        }), s < 1 / 0 && s >= 0 && (o2 = e.substring(0, s + 1));
+      }
+      if (this.state.top && (r = this.tokenizer.paragraph(o2))) {
+        let s = t.at(-1);
+        n2 && s?.type === "paragraph" ? (s.raw += (s.raw.endsWith(`
+`) ? "" : `
+`) + r.raw, s.text += `
+` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = s.text) : t.push(r), n2 = o2.length !== e.length, e = e.substring(r.raw.length);
+        continue;
+      }
+      if (r = this.tokenizer.text(e)) {
+        e = e.substring(r.raw.length);
+        let s = t.at(-1);
+        s?.type === "text" ? (s.raw += (s.raw.endsWith(`
+`) ? "" : `
+`) + r.raw, s.text += `
+` + r.text, this.inlineQueue.pop(), this.inlineQueue.at(-1).src = s.text) : t.push(r);
+        continue;
+      }
+      if (e) {
+        this.infiniteLoopError(e.charCodeAt(0));
+        break;
+      }
+    }
+    return this.state.top = true, t;
+  }
+  inline(e, t = []) {
+    return this.inlineQueue.push({ src: e, tokens: t }), t;
+  }
+  linkInText(e) {
+    if (!e.includes("[")) return false;
+    let t = this.tokenizer.rules.inline.link;
+    for (let n2 of e.matchAll(this.tokenizer.rules.inline.blockSkip)) if (t.test(n2[0]) && e.charAt(n2.index - 1) !== "!") return true;
+    for (let n2 of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)) {
+      let i2 = n2[0], r = i2.lastIndexOf("[");
+      if (!(i2.charAt(0) === "!" || !Object.hasOwn(this.tokens.links, D(i2.slice(r + 1, -1)))) && !(r > 1 && this.linkInText(i2.slice(1, r - 1)))) return true;
+    }
+    return false;
+  }
+  inlineTokens(e, t = []) {
+    this.tokenizer.lexer = this;
+    let n2 = e;
+    if (this.tokens.links && e.includes("[")) {
+      let s = this.tokenizer.rules.inline.reflinkSearch, u2 = (a2) => {
+        let p = a2.lastIndexOf("[");
+        if (!Object.hasOwn(this.tokens.links, D(a2.slice(p + 1, -1)))) return a2;
+        if (p > 1 && a2.charAt(0) !== "!") {
+          let c3 = a2.slice(1, p - 1);
+          if (this.linkInText(c3)) return "[" + c3.replace(s, u2) + "][" + "a".repeat(a2.length - p - 2) + "]";
+        }
+        return "[" + "a".repeat(a2.length - 2) + "]";
+      };
+      n2 = n2.replace(s, u2);
+    }
+    n2 = n2.replace(this.tokenizer.rules.inline.anyPunctuation, (s) => "+".repeat(s.length)), n2 = n2.replace(this.tokenizer.rules.inline.blockSkip, (s, u2, a2) => {
+      let p = a2 ? a2.length : 0;
+      return s.slice(0, p) + "[" + "a".repeat(s.length - p - 2) + "]";
+    }), n2 = this.options.hooks?.emStrongMask?.call({ lexer: this }, n2) ?? n2;
+    let i2 = false, r = "", o2 = 1 / 0;
+    for (; e; ) {
+      if (e.length < o2) o2 = e.length;
+      else {
+        this.infiniteLoopError(e.charCodeAt(0));
+        break;
+      }
+      i2 || (r = ""), i2 = false;
+      let s;
+      if (this.options.extensions?.inline?.some((a2) => (s = a2.call({ lexer: this }, e, t)) ? (e = e.substring(s.raw.length), t.push(s), true) : false)) continue;
+      if (s = this.tokenizer.escape(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.tag(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.link(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.reflink(e, this.tokens.links)) {
+        e = e.substring(s.raw.length);
+        let a2 = t.at(-1);
+        s.type === "text" && a2?.type === "text" ? (a2.raw += s.raw, a2.text += s.text) : t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.emStrong(e, n2, r)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.codespan(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.br(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.del(e, n2, r)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (s = this.tokenizer.autolink(e)) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      if (!this.state.inLink && (s = this.tokenizer.url(e))) {
+        e = e.substring(s.raw.length), t.push(s);
+        continue;
+      }
+      let u2 = e;
+      if (this.options.extensions?.startInline) {
+        let a2 = 1 / 0, p = e.slice(1), c3;
+        this.options.extensions.startInline.forEach((h2) => {
+          c3 = h2.call({ lexer: this }, p), typeof c3 == "number" && c3 >= 0 && (a2 = Math.min(a2, c3));
+        }), a2 < 1 / 0 && a2 >= 0 && (u2 = e.substring(0, a2 + 1));
+      }
+      if (s = this.tokenizer.inlineText(u2)) {
+        e = e.substring(s.raw.length), s.raw.slice(-1) !== "_" && (r = s.raw.slice(-1)), i2 = true;
+        let a2 = t.at(-1);
+        a2?.type === "text" ? (a2.raw += s.raw, a2.text += s.text) : t.push(s);
+        continue;
+      }
+      if (e) {
+        this.infiniteLoopError(e.charCodeAt(0));
+        break;
+      }
+    }
+    return t;
+  }
+  infiniteLoopError(e) {
+    let t = "Infinite loop on byte: " + e;
+    if (this.options.silent) console.error(t);
+    else throw new Error(t);
+  }
+};
+var P = class {
+  options;
+  parser;
+  constructor(e) {
+    this.options = e || T;
+  }
+  space(e) {
+    return "";
+  }
+  code({ text: e, lang: t, escaped: n2 }) {
+    let i2 = (t || "").match(m.notSpaceStart)?.[0], r = e ? e.replace(m.endingNewline, "") + `
+` : "";
+    return i2 ? '<pre><code class="language-' + R(i2) + '">' + (n2 ? r : R(r, true)) + `</code></pre>
+` : "<pre><code>" + (n2 ? r : R(r, true)) + `</code></pre>
+`;
+  }
+  blockquote({ tokens: e }) {
+    return `<blockquote>
+${this.parser.parse(e)}</blockquote>
+`;
+  }
+  html({ text: e }) {
+    return e;
+  }
+  def(e) {
+    return "";
+  }
+  heading({ tokens: e, depth: t }) {
+    return `<h${t}>${this.parser.parseInline(e)}</h${t}>
+`;
+  }
+  hr(e) {
+    return `<hr>
+`;
+  }
+  list(e) {
+    let t = e.ordered, n2 = e.start, i2 = "";
+    for (let s = 0; s < e.items.length; s++) {
+      let u2 = e.items[s];
+      i2 += this.listitem(u2);
+    }
+    let r = t ? "ol" : "ul", o2 = t && n2 !== 1 ? ' start="' + n2 + '"' : "";
+    return "<" + r + o2 + `>
+` + i2 + "</" + r + `>
+`;
+  }
+  listitem(e) {
+    return `<li>${this.parser.parse(e.tokens)}</li>
+`;
+  }
+  checkbox({ checked: e }) {
+    return "<input " + (e ? 'checked="" ' : "") + 'disabled="" type="checkbox"> ';
+  }
+  paragraph({ tokens: e }) {
+    return `<p>${this.parser.parseInline(e)}</p>
+`;
+  }
+  table(e) {
+    let t = "", n2 = "";
+    for (let r = 0; r < e.header.length; r++) n2 += this.tablecell(e.header[r]);
+    t += this.tablerow({ text: n2 });
+    let i2 = "";
+    for (let r = 0; r < e.rows.length; r++) {
+      let o2 = e.rows[r];
+      n2 = "";
+      for (let s = 0; s < o2.length; s++) n2 += this.tablecell(o2[s]);
+      i2 += this.tablerow({ text: n2 });
+    }
+    return i2 && (i2 = `<tbody>${i2}</tbody>`), `<table>
+<thead>
+` + t + `</thead>
+` + i2 + `</table>
+`;
+  }
+  tablerow({ text: e }) {
+    return `<tr>
+${e}</tr>
+`;
+  }
+  tablecell(e) {
+    let t = this.parser.parseInline(e.tokens), n2 = e.header ? "th" : "td";
+    return (e.align ? `<${n2} align="${e.align}">` : `<${n2}>`) + t + `</${n2}>
+`;
+  }
+  strong({ tokens: e }) {
+    return `<strong>${this.parser.parseInline(e)}</strong>`;
+  }
+  em({ tokens: e }) {
+    return `<em>${this.parser.parseInline(e)}</em>`;
+  }
+  codespan({ text: e }) {
+    return `<code>${R(e, true)}</code>`;
+  }
+  br(e) {
+    return "<br>";
+  }
+  del({ tokens: e }) {
+    return `<del>${this.parser.parseInline(e)}</del>`;
+  }
+  link({ href: e, title: t, text: n2, tokens: i2, autolink: r }) {
+    let o2 = r ? R(n2, true) : this.parser.parseInline(i2), s = ee(e);
+    if (s === null) return o2;
+    e = R(s, r);
+    let u2 = '<a href="' + e + '"';
+    return t && (u2 += ' title="' + R(t) + '"'), u2 += ">" + o2 + "</a>", u2;
+  }
+  image({ href: e, title: t, text: n2, tokens: i2 }) {
+    i2 && (n2 = this.parser.parseInline(i2, this.parser.textRenderer));
+    let r = ee(e);
+    if (r === null) return R(n2);
+    e = r;
+    let o2 = `<img src="${R(e)}" alt="${R(n2)}"`;
+    return t && (o2 += ` title="${R(t)}"`), o2 += ">", o2;
+  }
+  text(e) {
+    return "tokens" in e && e.tokens ? this.parser.parseInline(e.tokens) : "escaped" in e && e.escaped ? e.text : R(e.text);
+  }
+};
+var L = class {
+  strong({ text: e }) {
+    return e;
+  }
+  em({ text: e }) {
+    return e;
+  }
+  codespan({ text: e }) {
+    return e;
+  }
+  del({ text: e }) {
+    return e;
+  }
+  html({ text: e }) {
+    return e;
+  }
+  text({ text: e }) {
+    return e;
+  }
+  link({ text: e }) {
+    return "" + e;
+  }
+  image({ text: e }) {
+    return "" + e;
+  }
+  br() {
+    return "";
+  }
+  checkbox({ raw: e }) {
+    return e;
+  }
+};
+var b = class l2 {
+  options;
+  renderer;
+  textRenderer;
+  constructor(e) {
+    this.options = e || T, this.options.renderer = this.options.renderer || new P(), this.renderer = this.options.renderer, this.renderer.options = this.options, this.renderer.parser = this, this.textRenderer = new L();
+  }
+  static parse(e, t) {
+    return new l2(t).parse(e);
+  }
+  static parseInline(e, t) {
+    return new l2(t).parseInline(e);
+  }
+  parse(e) {
+    this.renderer.parser = this;
+    let t = "";
+    for (let n2 = 0; n2 < e.length; n2++) {
+      let i2 = e[n2];
+      if (this.options.extensions?.renderers?.[i2.type]) {
+        let o2 = i2, s = this.options.extensions.renderers[o2.type].call({ parser: this }, o2);
+        if (s !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "checkbox", "html", "def", "paragraph", "text"].includes(o2.type)) {
+          t += s || "";
+          continue;
+        }
+      }
+      let r = i2;
+      switch (r.type) {
+        case "space": {
+          t += this.renderer.space(r);
+          break;
+        }
+        case "hr": {
+          t += this.renderer.hr(r);
+          break;
+        }
+        case "heading": {
+          t += this.renderer.heading(r);
+          break;
+        }
+        case "code": {
+          t += this.renderer.code(r);
+          break;
+        }
+        case "table": {
+          t += this.renderer.table(r);
+          break;
+        }
+        case "blockquote": {
+          t += this.renderer.blockquote(r);
+          break;
+        }
+        case "list": {
+          t += this.renderer.list(r);
+          break;
+        }
+        case "checkbox": {
+          t += this.renderer.checkbox(r);
+          break;
+        }
+        case "html": {
+          t += this.renderer.html(r);
+          break;
+        }
+        case "def": {
+          t += this.renderer.def(r);
+          break;
+        }
+        case "paragraph": {
+          t += this.renderer.paragraph(r);
+          break;
+        }
+        case "text": {
+          t += this.renderer.text(r);
+          break;
+        }
+        default: {
+          let o2 = 'Token with "' + r.type + '" type was not found.';
+          if (this.options.silent) return console.error(o2), "";
+          throw new Error(o2);
+        }
+      }
+    }
+    return t;
+  }
+  parseInline(e, t = this.renderer) {
+    this.renderer.parser = this;
+    let n2 = "";
+    for (let i2 = 0; i2 < e.length; i2++) {
+      let r = e[i2];
+      if (this.options.extensions?.renderers?.[r.type]) {
+        let s = this.options.extensions.renderers[r.type].call({ parser: this }, r);
+        if (s !== false || !["escape", "html", "link", "image", "checkbox", "strong", "em", "codespan", "br", "del", "text"].includes(r.type)) {
+          n2 += s || "";
+          continue;
+        }
+      }
+      let o2 = r;
+      switch (o2.type) {
+        case "escape": {
+          n2 += t.text(o2);
+          break;
+        }
+        case "html": {
+          n2 += t.html(o2);
+          break;
+        }
+        case "link": {
+          n2 += t.link(o2);
+          break;
+        }
+        case "image": {
+          n2 += t.image(o2);
+          break;
+        }
+        case "checkbox": {
+          n2 += t.checkbox(o2);
+          break;
+        }
+        case "strong": {
+          n2 += t.strong(o2);
+          break;
+        }
+        case "em": {
+          n2 += t.em(o2);
+          break;
+        }
+        case "codespan": {
+          n2 += t.codespan(o2);
+          break;
+        }
+        case "br": {
+          n2 += t.br(o2);
+          break;
+        }
+        case "del": {
+          n2 += t.del(o2);
+          break;
+        }
+        case "text": {
+          n2 += t.text(o2);
+          break;
+        }
+        default: {
+          let s = 'Token with "' + o2.type + '" type was not found.';
+          if (this.options.silent) return console.error(s), "";
+          throw new Error(s);
+        }
+      }
+    }
+    return n2;
+  }
+};
+var S = class {
+  options;
+  block;
+  constructor(e) {
+    this.options = e || T;
+  }
+  static passThroughHooks = /* @__PURE__ */ new Set(["preprocess", "postprocess", "processAllTokens", "emStrongMask"]);
+  static passThroughHooksRespectAsync = /* @__PURE__ */ new Set(["preprocess", "postprocess", "processAllTokens"]);
+  preprocess(e) {
+    return e;
+  }
+  postprocess(e) {
+    return e;
+  }
+  processAllTokens(e) {
+    return e;
+  }
+  emStrongMask(e) {
+    return e;
+  }
+  provideLexer(e = this.block) {
+    return e ? x.lex : x.lexInline;
+  }
+  provideParser(e = this.block) {
+    return e ? b.parse : b.parseInline;
+  }
+};
+var Q = class {
+  defaults = A();
+  options = this.setOptions;
+  parse = this.parseMarkdown(true);
+  parseInline = this.parseMarkdown(false);
+  Parser = b;
+  Renderer = P;
+  TextRenderer = L;
+  Lexer = x;
+  Tokenizer = y;
+  Hooks = S;
+  constructor(...e) {
+    this.use(...e);
+  }
+  walkTokens(e, t) {
+    let n2 = [];
+    for (let i2 of e) switch (n2 = n2.concat(t.call(this, i2)), i2.type) {
+      case "table": {
+        let r = i2;
+        for (let o2 of r.header) n2 = n2.concat(this.walkTokens(o2.tokens, t));
+        for (let o2 of r.rows) for (let s of o2) n2 = n2.concat(this.walkTokens(s.tokens, t));
+        break;
+      }
+      case "list": {
+        let r = i2;
+        n2 = n2.concat(this.walkTokens(r.items, t));
+        break;
+      }
+      default: {
+        let r = i2;
+        this.defaults.extensions?.childTokens?.[r.type] ? this.defaults.extensions.childTokens[r.type].forEach((o2) => {
+          let s = r[o2].flat(1 / 0);
+          n2 = n2.concat(this.walkTokens(s, t));
+        }) : r.tokens && (n2 = n2.concat(this.walkTokens(r.tokens, t)));
+      }
+    }
+    return n2;
+  }
+  use(...e) {
+    let t = this.defaults.extensions || { renderers: {}, childTokens: {} };
+    return e.forEach((n2) => {
+      let i2 = { ...n2 };
+      if (i2.async = this.defaults.async || i2.async || false, n2.extensions && (n2.extensions.forEach((r) => {
+        if (!r.name) throw new Error("extension name required");
+        if ("renderer" in r) {
+          let o2 = t.renderers[r.name];
+          o2 ? t.renderers[r.name] = function(...s) {
+            let u2 = r.renderer.apply(this, s);
+            return u2 === false && (u2 = o2.apply(this, s)), u2;
+          } : t.renderers[r.name] = r.renderer;
+        }
+        if ("tokenizer" in r) {
+          if (!r.level || r.level !== "block" && r.level !== "inline") throw new Error("extension level must be 'block' or 'inline'");
+          let o2 = t[r.level];
+          o2 ? o2.unshift(r.tokenizer) : t[r.level] = [r.tokenizer], r.start && (r.level === "block" ? t.startBlock ? t.startBlock.push(r.start) : t.startBlock = [r.start] : r.level === "inline" && (t.startInline ? t.startInline.push(r.start) : t.startInline = [r.start]));
+        }
+        "childTokens" in r && r.childTokens && (t.childTokens[r.name] = r.childTokens);
+      }), i2.extensions = t), n2.renderer) {
+        let r = this.defaults.renderer || new P(this.defaults);
+        for (let o2 in n2.renderer) {
+          if (!(o2 in r)) throw new Error(`renderer '${o2}' does not exist`);
+          if (["options", "parser"].includes(o2)) continue;
+          let s = o2, u2 = n2.renderer[s], a2 = r[s];
+          r[s] = (...p) => {
+            let c3 = u2.apply(r, p);
+            return c3 === false && (c3 = a2.apply(r, p)), c3 || "";
+          };
+        }
+        i2.renderer = r;
+      }
+      if (n2.tokenizer) {
+        let r = this.defaults.tokenizer || new y(this.defaults);
+        for (let o2 in n2.tokenizer) {
+          if (!(o2 in r)) throw new Error(`tokenizer '${o2}' does not exist`);
+          if (["options", "rules", "lexer"].includes(o2)) continue;
+          let s = o2, u2 = n2.tokenizer[s], a2 = r[s];
+          r[s] = (...p) => {
+            let c3 = u2.apply(r, p);
+            return c3 === false && (c3 = a2.apply(r, p)), c3;
+          };
+        }
+        i2.tokenizer = r;
+      }
+      if (n2.hooks) {
+        let r = this.defaults.hooks || new S();
+        for (let o2 in n2.hooks) {
+          if (!(o2 in r)) throw new Error(`hook '${o2}' does not exist`);
+          if (["options", "block"].includes(o2)) continue;
+          let s = o2, u2 = n2.hooks[s], a2 = r[s];
+          S.passThroughHooks.has(o2) ? r[s] = (p) => {
+            if (this.defaults.async && S.passThroughHooksRespectAsync.has(o2)) return (async () => {
+              let h2 = await u2.call(r, p);
+              return a2.call(r, h2);
+            })();
+            let c3 = u2.call(r, p);
+            return a2.call(r, c3);
+          } : r[s] = (...p) => {
+            if (this.defaults.async) return (async () => {
+              let h2 = await u2.apply(r, p);
+              return h2 === false && (h2 = await a2.apply(r, p)), h2;
+            })();
+            let c3 = u2.apply(r, p);
+            return c3 === false && (c3 = a2.apply(r, p)), c3;
+          };
+        }
+        i2.hooks = r;
+      }
+      if (n2.walkTokens) {
+        let r = this.defaults.walkTokens, o2 = n2.walkTokens;
+        i2.walkTokens = function(s) {
+          let u2 = [];
+          return u2.push(o2.call(this, s)), r && (u2 = u2.concat(r.call(this, s))), u2;
+        };
+      }
+      this.defaults = { ...this.defaults, ...i2 };
+    }), this;
+  }
+  setOptions(e) {
+    return this.defaults = { ...this.defaults, ...e }, this;
+  }
+  lexer(e, t) {
+    return x.lex(e, t ?? this.defaults);
+  }
+  parser(e, t) {
+    return b.parse(e, t ?? this.defaults);
+  }
+  parseMarkdown(e) {
+    return (n2, i2) => {
+      let r = { ...i2 }, o2 = { ...this.defaults, ...r }, s = this.onError(!!o2.silent, !!o2.async);
+      if (this.defaults.async === true && r.async === false) return s(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));
+      if (typeof n2 > "u" || n2 === null) return s(new Error("marked(): input parameter is undefined or null"));
+      if (typeof n2 != "string") return s(new Error("marked(): input parameter is of type " + Object.prototype.toString.call(n2) + ", string expected"));
+      if (o2.hooks && (o2.hooks.options = o2, o2.hooks.block = e), o2.async) return (async () => {
+        let u2 = o2.hooks ? await o2.hooks.preprocess(n2) : n2, p = await (o2.hooks ? await o2.hooks.provideLexer(e) : e ? x.lex : x.lexInline)(u2, o2), c3 = o2.hooks ? await o2.hooks.processAllTokens(p) : p;
+        o2.walkTokens && await Promise.all(this.walkTokens(c3, o2.walkTokens));
+        let k = await (o2.hooks ? await o2.hooks.provideParser(e) : e ? b.parse : b.parseInline)(c3, o2);
+        return o2.hooks ? await o2.hooks.postprocess(k) : k;
+      })().catch(s);
+      try {
+        o2.hooks && (n2 = o2.hooks.preprocess(n2));
+        let a2 = (o2.hooks ? o2.hooks.provideLexer(e) : e ? x.lex : x.lexInline)(n2, o2);
+        o2.hooks && (a2 = o2.hooks.processAllTokens(a2)), o2.walkTokens && this.walkTokens(a2, o2.walkTokens);
+        let c3 = (o2.hooks ? o2.hooks.provideParser(e) : e ? b.parse : b.parseInline)(a2, o2);
+        return o2.hooks && (c3 = o2.hooks.postprocess(c3)), c3;
+      } catch (u2) {
+        return s(u2);
+      }
+    };
+  }
+  onError(e, t) {
+    return (n2) => {
+      if (n2.message += `
+Please report this to https://github.com/markedjs/marked.`, e) {
+        let i2 = "<p>An error occurred:</p><pre>" + R(n2.message + "", true) + "</pre>";
+        return t ? Promise.resolve(i2) : i2;
+      }
+      if (t) return Promise.reject(n2);
+      throw n2;
+    };
+  }
+};
+var M = new Q();
+function f(l3, e) {
+  return M.parse(l3, e);
+}
+f.options = f.setOptions = function(l3) {
+  return M.setOptions(l3), f.defaults = M.defaults, U(f.defaults), f;
+};
+f.getDefaults = A;
+f.defaults = T;
+function bt(...l3) {
+  return M.use(...l3), f.defaults = M.defaults, U(f.defaults), f;
+}
+f.use = bt;
+f.walkTokens = function(l3, e) {
+  return M.walkTokens(l3, e);
+};
+f.parseInline = M.parseInline;
+f.Parser = b;
+f.parser = b.parse;
+f.Renderer = P;
+f.TextRenderer = L;
+f.Lexer = x;
+f.lexer = x.lex;
+f.Tokenizer = y;
+f.Hooks = S;
+f.parse = f;
+var un = f.options;
+var pn = f.setOptions;
+var cn = f.walkTokens;
+var hn = f.parseInline;
+var kn = b.parse;
+var gn = x.lex;
+
+// src/ui/Markdown.js
+var LINKS = /* @__PURE__ */ new Set(["http:", "https:", "mailto:"]);
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\xA0" };
+var HEADING_OFFSET = 2;
+function decode(text) {
+  return text.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (whole, hex2, decimal2, name2) => {
+    if (name2) return ENTITIES[name2] ?? whole;
+    const code = hex2 ? parseInt(hex2, 16) : Number(decimal2);
+    return code > 0 && code <= 1114111 ? String.fromCodePoint(code) : whole;
+  });
+}
+function linkTo(href) {
+  try {
+    const url = new URL(href);
+    return LINKS.has(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+function createMarkdown(document2) {
+  const make = (tag, ...children) => {
+    const element = document2.createElement(tag);
+    element.append(...children);
+    return element;
+  };
+  function link(href, children) {
+    const address = linkTo(href);
+    if (!address) return make("span", ...children);
+    const a2 = make("a", ...children);
+    a2.setAttribute("href", address);
+    a2.setAttribute("target", "_blank");
+    a2.setAttribute("rel", "noopener noreferrer");
+    return a2;
+  }
+  function checkbox(checked) {
+    const box = make("span", checked ? "\u2611 " : "\u2610 ");
+    box.setAttribute("role", "img");
+    box.setAttribute("aria-label", checked ? "Done" : "Not done");
+    return box;
+  }
+  const inline = (tokens) => tokens.map((token) => {
+    switch (token.type) {
+      case "text":
+        return token.tokens ? make("span", ...inline(token.tokens)) : decode(token.text);
+      case "escape":
+        return token.text;
+      case "strong":
+      case "em":
+      case "del":
+        return make(token.type, ...inline(token.tokens));
+      case "codespan":
+        return make("code", token.text);
+      case "br":
+        return make("br");
+      case "link":
+        return link(token.href, inline(token.tokens));
+      case "image":
+        return link(token.href, [`Image: ${decode(token.text) || token.href}`]);
+      case "checkbox":
+        return checkbox(token.checked);
+      // Models put <br> in table cells, where Markdown has no line break.
+      case "html":
+        return /^<br\s*\/?>$/i.test(token.raw.trim()) ? make("br") : token.raw;
+      default:
+        return token.raw;
+    }
+  });
+  function list(token) {
+    const items = token.items.map((item) => make("li", ...item.tokens.flatMap((t) => t.type === "text" ? inline(t.tokens ?? [t]) : t.type === "checkbox" ? [checkbox(t.checked)] : t.type === "space" ? [] : [block(t)])));
+    const element = make(token.ordered ? "ol" : "ul", ...items);
+    if (token.ordered && token.start !== 1) element.setAttribute("start", String(token.start));
+    return element;
+  }
+  function table(token) {
+    const row = (tag, cells) => make("tr", ...cells.map((cell) => {
+      const element = make(tag, ...inline(cell.tokens));
+      if (tag === "th") element.setAttribute("scope", "col");
+      if (cell.align) element.className = `align-${cell.align}`;
+      return element;
+    }));
+    const wide = make("div", make("table", make("thead", row("th", token.header)), make("tbody", ...token.rows.map((cells) => row("td", cells)))));
+    wide.className = "md-table";
+    wide.setAttribute("role", "region");
+    wide.setAttribute("aria-label", "Table");
+    wide.setAttribute("tabindex", "0");
+    return wide;
+  }
+  function block(token) {
+    switch (token.type) {
+      case "heading":
+        return make(`h${Math.min(6, token.depth + HEADING_OFFSET)}`, ...inline(token.tokens));
+      case "paragraph":
+        return make("p", ...inline(token.tokens));
+      case "text":
+        return make("p", ...inline(token.tokens ?? [token]));
+      case "code":
+        return make("pre", make("code", token.text));
+      case "blockquote":
+        return make("blockquote", ...blocksOf(token.tokens).map(block));
+      case "hr":
+        return make("hr");
+      case "list":
+        return list(token);
+      case "table":
+        return table(token);
+      default:
+        return make("p", token.raw.trimEnd());
+    }
+  }
+  const blocksOf = (tokens) => tokens.filter((token) => token.type !== "space" && token.type !== "def");
+  function view() {
+    const element = make("div");
+    element.className = "md";
+    let drawn = [];
+    return {
+      element,
+      update(text) {
+        const blocks2 = blocksOf(gn(text, { gfm: true, breaks: true }));
+        const now = blocks2.map((token) => JSON.stringify(token));
+        let same3 = 0;
+        while (same3 < drawn.length && drawn[same3] === now[same3]) same3++;
+        while (element.childNodes.length > same3) element.lastChild.remove();
+        element.append(...blocks2.slice(same3).map(block));
+        drawn = now;
+      }
+    };
+  }
+  return { view };
+}
+
+// src/ui/ChatLog.js
+var GIST_VALUES = 3;
+var GIST_LENGTH = 40;
+var NEAR_END = 60;
+var short = (text) => text.length > GIST_LENGTH ? `${text.slice(0, GIST_LENGTH - 1)}\u2026` : text;
+function gist(args) {
+  return Object.entries(args).filter(([, value2]) => ["string", "number", "boolean"].includes(typeof value2)).slice(0, GIST_VALUES).map(([name2, value2]) => `${name2}: ${short(String(value2))}`).join(", ");
+}
+function createChatLog(document2, { element, scroller, schedule }) {
+  const markdown = createMarkdown(document2);
+  let reply = null;
+  let call = null;
+  const make = (tag, className, ...children) => {
+    const made = document2.createElement(tag);
+    made.className = className;
+    made.append(...children);
+    return made;
+  };
+  const json = (value2) => make("pre", "chat-json", JSON.stringify(value2, null, 2));
+  function follow(draw2, { always = false } = {}) {
+    const atEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < NEAR_END;
+    draw2();
+    if (always || atEnd) scroller.scrollTop = scroller.scrollHeight;
+  }
+  const add = (item, options) => follow(() => element.append(item), options);
+  function message(kind, speaker, body) {
+    return make("div", `chat-message ${kind}`, make("span", "visually-hidden", `${speaker}: `), body);
+  }
+  function startReply() {
+    const view = markdown.view();
+    const item = message("assistant", "Reply", view.element);
+    item.setAttribute("aria-busy", "true");
+    reply = { view, item, text: "", waiting: false };
+    add(item);
+  }
+  function drawReply(current) {
+    current.waiting = false;
+    if (reply === current) follow(() => current.view.update(current.text));
+  }
+  function endReply(text) {
+    if (!reply) return;
+    const { view, item } = reply;
+    follow(() => view.update(text ?? reply.text));
+    item.removeAttribute("aria-busy");
+    reply = null;
+  }
+  function startCall({ name: name2, arguments: args }) {
+    const state = make("span", "chat-call-state", "Running");
+    const about = make("span", "chat-call-about", gist(args));
+    const item = make("details", "chat-call running", make("summary", "", state, make("code", "", name2), about), make("h3", "", "Sent"), json(args));
+    call = { name: name2, item, state, about };
+    add(item);
+  }
+  function endCall({ result }) {
+    if (!call) return;
+    const { item, state, about } = call;
+    const refused4 = result?.ok === false;
+    follow(() => {
+      item.className = `chat-call ${refused4 ? "failed" : "done"}`;
+      state.textContent = refused4 ? "Not done" : "Done";
+      if (refused4 && result.error) about.textContent = String(result.error);
+      item.append(make("h3", "", "Came back"), json(result));
+    });
+    call = null;
+  }
+  return {
+    /** One step of a turn, as runAgentTurn gives them. */
+    step(step) {
+      if (step.role === "user") return add(message("user", "You", make("div", "chat-bubble", step.content)), { always: true });
+      if (step.role === "assistant_delta") {
+        if (!reply) startReply();
+        reply.text += step.content;
+        if (!reply.waiting) {
+          const current = reply;
+          current.waiting = true;
+          schedule(() => drawReply(current));
+        }
+        return;
+      }
+      if (step.role === "assistant") {
+        if (!step.content.trim() && !reply) return this.notice("The model sent an empty reply.");
+        if (!reply) startReply();
+        return endReply(step.content);
+      }
+      if (step.role === "tool_call") return startCall(step);
+      if (step.role === "tool_result") return endCall(step);
+      throw new Error(`no such step in a chat: ${step.role}`);
+    },
+    /** What the call being made is waiting for, or that it is running. */
+    callState(text) {
+      if (call) call.state.textContent = text;
+    },
+    /** Something the page says and nobody in the conversation did. */
+    notice(text, kind = "info") {
+      add(make("p", `chat-notice ${kind}`, text));
+    },
+    /** A turn is over, however it ended: nothing is left looking as if it were still going. */
+    settle() {
+      endReply();
+      if (call) {
+        call.item.className = "chat-call failed";
+        call.state.textContent = "Stopped";
+        call = null;
+      }
+    },
+    clear() {
+      reply = null;
+      call = null;
+      element.replaceChildren();
+    },
+    /** Run something that changes the room the conversation has, and stay at the end of it if that is where the person was. */
+    follow,
+    get empty() {
+      return !element.firstChild;
+    }
+  };
+}
+
+// src/ui/ChatComposer.js
+function sendOnEnter(field, send, { touch = () => false } = {}) {
+  field.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || event.isComposing || event.shiftKey || event.altKey) return;
+    if (touch() && !event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    send();
+  });
+}
+
 // web/app/Agent.js
+var GAP = 8;
+var LEAST_ROOM = 320;
 function createAgent(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   let active = null;
   let previewId = null;
-  let streamingText = null;
+  let conversation = [];
+  const chatLog = createChatLog(document2, {
+    element: $3("agent-log"),
+    scroller: $3("chat-scroll"),
+    schedule: (draw2) => ctx2.window.requestAnimationFrame(draw2)
+  });
+  function status(text, { busy = false } = {}) {
+    $3("agent-status").textContent = text;
+    $3("agent-status").classList.toggle("idle", !busy);
+  }
+  function showStart() {
+    $3("chat-start").hidden = !chatLog.empty;
+    $3("agent-new").hidden = chatLog.empty || active !== null;
+  }
+  function newChat() {
+    if (active) return;
+    conversation = [];
+    chatLog.clear();
+    showPreview(null);
+    status("New chat.");
+    showStart();
+    $3("agent-prompt").focus();
+  }
+  function pieceOpened(by) {
+    if (by === CHAT || chatLog.empty) return;
+    conversation = [];
+    chatLog.notice("Another session was opened. The model starts afresh from here.");
+  }
   function refreshContext({ forTurn = false } = {}) {
     if (active && !forTurn) return;
-    const enabled = $2("agent-share-context").checked;
-    $2("agent-context-details").hidden = !enabled;
+    const enabled = $3("agent-share-context").checked;
+    $3("agent-context-details").hidden = !enabled;
     if (!enabled) return null;
     const context = agentContext(ctx2.dispatcher?.project, ctx2.selection, ctx2.arrangement?.rollClipId);
-    $2("agent-context-data").textContent = context ? JSON.stringify(context, null, 2) : "Project context will be available when the studio starts.";
+    $3("agent-context-data").textContent = context ? JSON.stringify(context, null, 2) : "Project context will be available when the studio starts.";
     return context;
   }
   function review(name2, args, signal) {
-    const box = $2("agent-review");
-    const apply = $2("agent-apply");
-    const skip = $2("agent-skip");
-    $2("agent-proposal").textContent = `${name2}
-${JSON.stringify(args, null, 2)}`;
-    $2("agent-status").textContent = "Review the proposed tool call.";
-    box.hidden = false;
+    const box = $3("agent-review");
+    const apply = $3("agent-apply");
+    const skip = $3("agent-skip");
+    $3("agent-proposal-name").textContent = name2;
+    $3("agent-proposal").textContent = JSON.stringify(args, null, 2);
+    status("Review the proposed tool call.", { busy: true });
+    chatLog.callState("Waiting for you");
+    chatLog.follow(() => {
+      box.hidden = false;
+    });
     return new Promise((resolve) => {
       function finish(approved) {
         signal.removeEventListener("abort", stopped);
         apply.onclick = null;
         skip.onclick = null;
-        if (box.contains(document2.activeElement)) $2("agent-cancel").focus();
+        if (box.contains(document2.activeElement)) $3("agent-cancel").focus();
         box.hidden = true;
+        chatLog.callState("Running");
+        if (approved) status(`Running ${name2}.`, { busy: true });
         resolve(approved);
       }
       const stopped = () => finish(false);
@@ -50348,7 +52062,9 @@ ${JSON.stringify(args, null, 2)}`;
   }
   function showPreview(id) {
     previewId = id;
-    $2("agent-preview").hidden = !id;
+    chatLog.follow(() => {
+      $3("agent-preview").hidden = !id;
+    });
   }
   async function audition(action2) {
     if (!previewId) return;
@@ -50359,67 +52075,46 @@ ${JSON.stringify(args, null, 2)}`;
       const result = await ctx2.mcpSurface.call("audio_preview", { action: action2, previewId: id });
       if (!result.ok) {
         showPreview(null);
-        $2("agent-status").textContent = result.error;
+        chatLog.notice(result.error, "error");
       }
     } catch (error2) {
-      $2("agent-status").textContent = error2.message;
+      chatLog.notice(error2.message, "error");
     }
-  }
-  function renderAgentStep(step) {
-    if (step.role === "assistant_delta" && streamingText) {
-      streamingText.appendData(step.content);
-      $2("agent-log").scrollTop = $2("agent-log").scrollHeight;
-      return;
-    }
-    if (step.role === "assistant" && streamingText) {
-      streamingText.data = step.content;
-      streamingText.parentElement?.removeAttribute("aria-busy");
-      streamingText = null;
-      return;
-    }
-    const displayRole = step.role === "assistant_delta" ? "assistant" : step.role;
-    const line = document2.createElement("div");
-    line.className = `agent-step ${displayRole}`;
-    const text = step.role === "tool_call" ? `${step.name}(${JSON.stringify(step.arguments)})` : step.role === "tool_result" ? `${step.name} -> ${JSON.stringify(step.result)}` : step.content;
-    const role = document2.createElement("span");
-    role.className = "role";
-    role.textContent = displayRole;
-    const content = document2.createTextNode(text);
-    if (step.role === "assistant_delta") {
-      streamingText = content;
-      line.setAttribute("aria-busy", "true");
-    }
-    line.append(role, content);
-    $2("agent-log").append(line);
-    $2("agent-log").scrollTop = $2("agent-log").scrollHeight;
   }
   async function askAgent() {
     if (active) return;
-    const prompt = $2("agent-prompt").value.trim();
+    const field = $3("agent-prompt");
+    const prompt = field.value.trim();
     if (!prompt) return;
-    const model = $2("agent-model").value.trim();
-    const button = $2("agent-send");
-    const cancel2 = $2("agent-cancel");
-    const status = $2("agent-status");
+    const model = $3("agent-model").value.trim();
+    const send = $3("agent-send");
+    const stop = $3("agent-cancel");
     if (!model) {
-      status.textContent = "Enter a model name.";
+      chatLog.notice("Enter a model name.", "error");
+      showStart();
       return;
     }
     const controller = new AbortController();
     const { signal } = controller;
     active = controller;
-    button.disabled = true;
-    $2("agent-share-context").disabled = true;
-    cancel2.hidden = false;
-    status.textContent = "Starting chat.";
+    const sending = document2.activeElement === send;
+    send.hidden = true;
+    stop.hidden = false;
+    if (sending) stop.focus();
+    $3("agent-share-context").disabled = true;
+    status("Starting chat.", { busy: true });
+    const messages = conversation;
+    const before = messages.length;
     try {
       const dispatcher = await ctx2.runtime.ensureRunning();
       signal.throwIfAborted();
       const project = dispatcher.project;
-      $2("agent-context").textContent = `${project.info?.title || "Untitled project"} \xB7 revision ${project.revision}`;
+      $3("agent-context").textContent = `${project.info?.title || "Untitled project"} \xB7 revision ${project.revision}`;
       const context = refreshContext({ forTurn: true });
-      status.textContent = "Waiting for the model.";
+      status("Waiting for the model.", { busy: true });
+      field.value = "";
       await runAgentTurn({
+        messages,
         surface: reviewedSurface(ctx2.mcpSurface, dispatcher, signal),
         chat: chatCompletions,
         model,
@@ -50427,43 +52122,65 @@ ${JSON.stringify(args, null, 2)}`;
         context,
         signal,
         onStep(step) {
-          renderAgentStep(step);
+          chatLog.step(step);
+          if (step.role === "user") showStart();
           if (step.role === "tool_result" && step.name === "audio_compare") showPreview(step.result.previewId ?? null);
           if (!signal.aborted) {
-            status.textContent = step.role === "tool_call" ? `Running ${step.name}.` : step.role === "assistant_delta" ? "Receiving reply." : "Waiting for the model.";
+            status(step.role === "tool_call" ? `Running ${step.name}.` : step.role === "assistant_delta" ? "Receiving reply." : "Waiting for the model.", { busy: true });
           }
         }
       });
-      if ($2("agent-prompt").value.trim() === prompt) $2("agent-prompt").value = "";
-      status.textContent = "Done.";
+      status("Done.");
     } catch (error2) {
-      if (signal.aborted) status.textContent = "Chat stopped.";
-      else {
-        status.textContent = error2.message;
-        log2(`Chat failed: ${error2.message}`, "error");
-      }
+      const stopped = signal.aborted;
+      chatLog.settle();
+      chatLog.notice(stopped ? "Stopped." : error2.message, stopped ? "info" : "error");
+      status(stopped ? "Chat stopped." : "Chat failed.");
+      if (!stopped) log2(`Chat failed: ${error2.message}`, "error");
+      if (!field.value && messages.length === before) field.value = prompt;
     } finally {
       active = null;
-      streamingText?.parentElement?.removeAttribute("aria-busy");
-      streamingText = null;
-      button.disabled = false;
-      $2("agent-share-context").disabled = false;
-      if (document2.activeElement === cancel2) button.focus();
-      cancel2.hidden = true;
+      const stopping = document2.activeElement === stop;
+      send.hidden = false;
+      stop.hidden = true;
+      if (stopping) field.focus();
+      $3("agent-share-context").disabled = false;
       refreshContext();
+      showStart();
     }
   }
   function cancel() {
     if (!active) return;
     active.abort();
-    $2("agent-status").textContent = "Stopping chat.";
+    status("Stopping chat.", { busy: true });
+  }
+  function fit() {
+    const panel = $3("chat-panel");
+    if (!panel.getClientRects().length) return;
+    const screen = ctx2.window.innerHeight - $3("transport-dock").offsetHeight - GAP;
+    const room = screen - (panel.getBoundingClientRect().top + ctx2.window.scrollY);
+    const head = $3("transport-head");
+    const scrolled = screen - (ctx2.window.getComputedStyle(head).position === "sticky" ? head.offsetHeight : 0);
+    chatLog.follow(() => panel.style.setProperty("--chat-height", `${Math.floor(room < LEAST_ROOM ? scrolled : room)}px`));
   }
   function mount() {
-    $2("agent-share-context").addEventListener("change", () => refreshContext());
+    const sizes = new ctx2.window.ResizeObserver(fit);
+    for (const id of ["chat-panel", "transport-head", "transport-dock"]) sizes.observe($3(id));
+    ctx2.window.addEventListener("resize", fit);
+    $3("agent-share-context").addEventListener("change", () => refreshContext());
     ctx2.selection.subscribe(() => refreshContext());
+    sendOnEnter($3("agent-prompt"), askAgent, { touch: () => ctx2.window.matchMedia("(pointer: coarse)").matches });
+    $3("agent-new").addEventListener("click", newChat);
+    for (const idea of $3("chat-ideas").querySelectorAll("button")) {
+      idea.addEventListener("click", () => {
+        $3("agent-prompt").value = idea.textContent;
+        $3("agent-prompt").focus();
+      });
+    }
     refreshContext();
+    showStart();
   }
-  return { askAgent, cancel, audition, refreshContext, mount };
+  return { askAgent, cancel, audition, refreshContext, pieceOpened, mount };
 }
 
 // src/mcp/BridgeClient.js
@@ -50615,7 +52332,7 @@ var SAID = Object.freeze({
   closed: "Not connected."
 });
 function createBridgeLink(ctx2) {
-  const { window: window2, $: $2, log: log2 } = ctx2;
+  const { window: window2, $: $3, log: log2 } = ctx2;
   let link = null;
   let preview = null;
   let connection = null;
@@ -50626,22 +52343,22 @@ function createBridgeLink(ctx2) {
       connection?.abort();
       connection = null;
     }
-    $2("bridge-status").textContent = detail ? `${SAID[state]} ${detail}` : SAID[state];
+    $3("bridge-status").textContent = detail ? `${SAID[state]} ${detail}` : SAID[state];
     const live = state === "connecting" || state === "connected" || state === "retrying";
-    $2("bridge-connect").textContent = live ? "Disconnect" : "Connect";
+    $3("bridge-connect").textContent = live ? "Disconnect" : "Connect";
     if (!live) link = null;
   }
   async function connect() {
-    const token = $2("bridge-token").value.trim();
+    const token = $3("bridge-token").value.trim();
     if (!token) {
       show("refused", "There is no token.");
       return;
     }
     await ctx2.runtime.ensureRunning();
     preview ??= createFreesoundPlayer({
-      section: $2("freesound-preview"),
-      audio: $2("freesound-audio"),
-      label: $2("freesound-title"),
+      section: $3("freesound-preview"),
+      audio: $3("freesound-audio"),
+      label: $3("freesound-title"),
       timeoutMs: ctx2.hostConfig.bridgeCallTimeoutMs
     });
     link = connectBridge({
@@ -50667,7 +52384,7 @@ function createBridgeLink(ctx2) {
     });
   }
   function mount() {
-    $2("bridgebar").addEventListener("submit", (event) => {
+    $3("bridgebar").addEventListener("submit", (event) => {
       event.preventDefault();
       if (link) {
         link.close();
@@ -50686,22 +52403,22 @@ function createBridgeLink(ctx2) {
     fragment.delete("pair");
     url.hash = fragment.toString();
     window2.history.replaceState(window2.history.state, "", url.href);
-    $2("bridge-token").value = token;
-    queueMicrotask(() => $2("bridgebar").requestSubmit());
+    $3("bridge-token").value = token;
+    queueMicrotask(() => $3("bridgebar").requestSubmit());
   }
   return { mount };
 }
 
 // web/app/Layout.js
 function createLayout(ctx2) {
-  const { document: document2, window: window2, $: $2 } = ctx2;
+  const { document: document2, window: window2, $: $3 } = ctx2;
   function show(open, { focus = false } = {}) {
-    $2("browser").hidden = !open;
+    $3("browser").hidden = !open;
     document2.querySelector("main").classList.toggle("no-browser", !open);
-    const button = $2("toggle-browser");
+    const button = $3("toggle-browser");
     button.setAttribute("aria-expanded", String(open));
     if (focus) {
-      if (open) $2("q").focus();
+      if (open) $3("q").focus();
       else button.focus();
     }
   }
@@ -50710,9 +52427,9 @@ function createLayout(ctx2) {
   }
   function mount() {
     show(false);
-    $2("toggle-browser").addEventListener("click", () => show($2("browser").hidden, { focus: true }));
-    $2("close-browser").addEventListener("click", () => show(false, { focus: true }));
-    $2("browser").addEventListener("keydown", (event) => {
+    $3("toggle-browser").addEventListener("click", () => show($3("browser").hidden, { focus: true }));
+    $3("close-browser").addEventListener("click", () => show(false, { focus: true }));
+    $3("browser").addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
         event.preventDefault();
         show(false, { focus: true });
@@ -50732,6 +52449,7 @@ var KEY_SCOPES = Object.freeze({
   marker: "With a marker or region focused",
   roll: "In the piano roll (the keys of Reaper's MIDI editor)",
   script: "In the script box",
+  chat: "In the Chat message box",
   text: "In a plugin's text box",
   browser: "In the Browser",
   palette: "In Find an action",
@@ -50797,6 +52515,7 @@ var KEY_ROWS = Object.freeze([
   { scope: "roll", keys: "Delete or Backspace", does: "Delete the chosen notes, or the one at the cursor", press: [plain2("Delete"), plain2("Backspace")] },
   { scope: "roll", keys: "Escape", does: "Let go of the chosen notes, then close the roll", press: [plain2("Escape")] },
   { scope: "script", keys: "Ctrl or Cmd + Enter", does: "Run the script at the next bar; add Shift to run it now", press: [{ key: "Enter", ctrlKey: true }, { key: "Enter", ctrlKey: true, shiftKey: true }] },
+  { scope: "chat", keys: "Enter", does: "Send the message; Shift + Enter starts a new line. On a touch screen Enter starts a new line and Ctrl or Cmd + Enter sends", press: [plain2("Enter"), { key: "Enter", ctrlKey: true }] },
   { scope: "text", keys: "Ctrl or Cmd + Enter", does: "Apply the text to the plugin", press: [{ key: "Enter", ctrlKey: true }] },
   { scope: "browser", keys: "Escape", does: "Close the Browser and return to its button", press: [plain2("Escape")] },
   { scope: "palette", keys: "Down or Up", does: "Mark the next or the previous action", press: [plain2("ArrowDown"), plain2("ArrowUp")] },
@@ -50891,11 +52610,11 @@ function createKeysOverlay(document2, { rows = KEY_ROWS, scopes = KEY_SCOPES } =
 
 // web/app/Keys.js
 function createKeys(ctx2) {
-  const { document: document2, $: $2 } = ctx2;
+  const { document: document2, $: $3 } = ctx2;
   const overlay = createKeysOverlay(document2);
   function mount() {
     document2.body.append(overlay.element);
-    const button = $2("toggle-keys");
+    const button = $3("toggle-keys");
     button.addEventListener("click", () => overlay.toggle());
     document2.addEventListener("keydown", (event) => {
       if (event.key !== "F1" || event.ctrlKey || event.metaKey || event.altKey) return;
@@ -50993,9 +52712,9 @@ function isGoToShortcut(event) {
   return Boolean((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && String(event.key).toLowerCase() === "j");
 }
 function createGoTo(ctx2) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   async function open() {
-    const target2 = $2("position");
+    const target2 = $3("position");
     const dispatcher = await ctx2.runtime.ensureRunning();
     openGoTo(document2, {
       target: target2,
@@ -51008,7 +52727,7 @@ function createGoTo(ctx2) {
     });
   }
   function mount() {
-    $2("position").addEventListener("click", () => {
+    $3("position").addEventListener("click", () => {
       open().catch((error2) => log2(error2.message, "error"));
     });
     document2.addEventListener("keydown", (event) => {
@@ -51127,19 +52846,19 @@ function createShortcuts(document2, actions2) {
 }
 
 // web/app/ShortcutActions.js
-var markersInOrder = (project) => [...project.markers].sort((a2, b) => a2.atBeat - b.atBeat || String(a2.id).localeCompare(String(b.id)));
+var markersInOrder = (project) => [...project.markers].sort((a2, b2) => a2.atBeat - b2.atBeat || String(a2.id).localeCompare(String(b2.id)));
 function projectEnd(project) {
   const clipEnds = project.clips.map((c3) => c3.startBeat + c3.lengthBeats);
   const regionEnds = project.regions.map((r) => r.startBeat + r.lengthBeats);
   return Math.max(0, ...clipEnds, ...regionEnds);
 }
 function markerBeside(project, beat, direction) {
-  const beats2 = markersInOrder(project).map((m) => m.atBeat);
-  if (direction < 0) return [...beats2].reverse().find((b) => b < beat - 1e-6) ?? 0;
-  return beats2.find((b) => b > beat + 1e-6) ?? projectEnd(project);
+  const beats2 = markersInOrder(project).map((m2) => m2.atBeat);
+  if (direction < 0) return [...beats2].reverse().find((b2) => b2 < beat - 1e-6) ?? 0;
+  return beats2.find((b2) => b2 > beat + 1e-6) ?? projectEnd(project);
 }
 function shortcutActions(ctx2) {
-  const { $: $2, log: log2, document: document2 } = ctx2;
+  const { $: $3, log: log2, document: document2 } = ctx2;
   const running = async () => ctx2.runtime.ensureRunning();
   const here = () => ctx2.transport.position().beat;
   const seek = (beat) => {
@@ -51149,37 +52868,37 @@ function shortcutActions(ctx2) {
       log2(error2.message, "error");
     }
   };
-  const press = (id) => () => $2(id).click();
+  const press = (id) => () => $3(id).click();
   const report = (promise) => {
     promise.catch((error2) => log2(error2.message, "error"));
   };
   function setLoopPoint(edge) {
-    report(running().then((d) => {
-      const t = d.project.transport;
-      const at = here();
-      const start = edge === "start" ? at : t.loopStart;
-      const end = edge === "end" ? at : t.loopEnd;
+    report(running().then((d2) => {
+      const t = d2.project.transport;
+      const at2 = here();
+      const start = edge === "start" ? at2 : t.loopStart;
+      const end = edge === "end" ? at2 : t.loopEnd;
       if (!(end > start)) {
-        log2(`a loop ${edge} at ${at} would leave the loop with no length: its other end is ${edge === "start" ? t.loopEnd : t.loopStart}`, "error");
+        log2(`a loop ${edge} at ${at2} would leave the loop with no length: its other end is ${edge === "start" ? t.loopEnd : t.loopStart}`, "error");
         return;
       }
       ctx2.transport.setLoopRange({ start, end });
     }));
   }
   return {
-    playStop: () => (ctx2.transport.playing() ? $2("stop") : $2("play")).click(),
+    playStop: () => (ctx2.transport.playing() ? $3("stop") : $3("play")).click(),
     goStart: () => seek(0),
-    goEnd: () => report(running().then((d) => seek(projectEnd(d.project)))),
+    goEnd: () => report(running().then((d2) => seek(projectEnd(d2.project)))),
     toggleLoop: press("loop"),
     record: press("record"),
     addMarker: () => report(ctx2.arrangement.addMarker()),
     addRegion: () => report(ctx2.arrangement.addRegion()),
-    previousMarker: () => report(running().then((d) => seek(markerBeside(d.project, here(), -1)))),
-    nextMarker: () => report(running().then((d) => seek(markerBeside(d.project, here(), 1)))),
+    previousMarker: () => report(running().then((d2) => seek(markerBeside(d2.project, here(), -1)))),
+    nextMarker: () => report(running().then((d2) => seek(markerBeside(d2.project, here(), 1)))),
     loopStartHere: () => setLoopPoint("start"),
     loopEndHere: () => setLoopPoint("end"),
-    goToMarker: (n2) => report(running().then((d) => {
-      const marker = markersInOrder(d.project)[n2 - 1];
+    goToMarker: (n2) => report(running().then((d2) => {
+      const marker = markersInOrder(d2.project)[n2 - 1];
       if (!marker) {
         log2(`there is no marker ${n2}`, "error");
         return;
@@ -51200,14 +52919,14 @@ function shortcutActions(ctx2) {
 
 // web/app/Swap.js
 function createSwap(ctx2) {
-  const { $: $2 } = ctx2;
+  const { $: $3 } = ctx2;
   let nodeId = null;
   function show() {
-    const banner = $2("replacing");
+    const banner = $3("replacing");
     banner.hidden = nodeId === null;
     if (nodeId === null) return;
     const node = ctx2.dispatcher.project.node(nodeId);
-    $2("replacing-text").textContent = `Replacing ${node?.label ?? nodeId}: Load a plugin to put it in its place.`;
+    $3("replacing-text").textContent = `Replacing ${node?.label ?? nodeId}: Load a plugin to put it in its place.`;
   }
   function begin(id) {
     nodeId = id;
@@ -51224,9 +52943,9 @@ function createSwap(ctx2) {
     /** The node the next Load will replace, or null. */
     target: () => nodeId,
     mount() {
-      $2("cancel-replace").addEventListener("click", () => {
+      $3("cancel-replace").addEventListener("click", () => {
         end();
-        $2("q").focus();
+        $3("q").focus();
       });
     }
   };
@@ -51340,7 +53059,7 @@ function saveOff(window2, ids) {
   }
 }
 function createMidiIn(ctx2) {
-  const { $: $2, log: log2, window: window2, document: document2 } = ctx2;
+  const { $: $3, log: log2, window: window2, document: document2 } = ctx2;
   const armed = /* @__PURE__ */ new Set();
   const devices = document2.createElement("fieldset");
   devices.id = "midi-devices";
@@ -51367,9 +53086,9 @@ function createMidiIn(ctx2) {
     devices.replaceChildren(legend, ...boxes);
   }
   const say2 = ({ status, inputs, devices: list = [] }) => {
-    $2("midi-in").setAttribute("aria-pressed", String(status === MIDI_STATUS.on));
-    const off = list.filter((d) => !d.enabled).length;
-    $2("midi-state").textContent = status === MIDI_STATUS.on ? inputs.length === 0 ? "MIDI in: no controller found." : `MIDI in: ${list.filter((d) => d.enabled).map((d) => d.name).join(", ") || "every controller is turned off"}${off > 0 ? `, ${off} turned off` : ""}.` : SAID2[status];
+    $3("midi-in").setAttribute("aria-pressed", String(status === MIDI_STATUS.on));
+    const off = list.filter((d2) => !d2.enabled).length;
+    $3("midi-state").textContent = status === MIDI_STATUS.on ? inputs.length === 0 ? "MIDI in: no controller found." : `MIDI in: ${list.filter((d2) => d2.enabled).map((d2) => d2.name).join(", ") || "every controller is turned off"}${off > 0 ? `, ${off} turned off` : ""}.` : SAID2[status];
     drawDevices(status === MIDI_STATUS.on ? list : []);
   };
   function targets() {
@@ -51394,9 +53113,9 @@ function createMidiIn(ctx2) {
     disabled: loadOff(window2)
   });
   function mount() {
-    $2("midi-state").after(devices);
+    $3("midi-state").after(devices);
     say2({ status: midi2.status, inputs: [] });
-    $2("midi-in").addEventListener("click", async () => {
+    $3("midi-in").addEventListener("click", async () => {
       if (midi2.status === MIDI_STATUS.on) {
         midi2.disable();
         return;
@@ -51438,7 +53157,7 @@ function explain(error2) {
 var microphoneAvailable = (mediaDevices) => typeof mediaDevices?.getUserMedia === "function";
 async function listInputs(mediaDevices) {
   const all = await mediaDevices.enumerateDevices();
-  return all.filter((d) => d.kind === "audioinput" && d.deviceId !== "").map((d, i2) => ({ id: d.deviceId, name: d.label || `Microphone ${i2 + 1}` }));
+  return all.filter((d2) => d2.kind === "audioinput" && d2.deviceId !== "").map((d2, i2) => ({ id: d2.deviceId, name: d2.label || `Microphone ${i2 + 1}` }));
 }
 async function openMicrophone(getUserMedia, { deviceId = null } = {}) {
   try {
@@ -51450,7 +53169,7 @@ async function openMicrophone(getUserMedia, { deviceId = null } = {}) {
 
 // web/app/MicIn.js
 function createMicIn(ctx2, { getUserMedia, mediaDevices, available }) {
-  const { $: $2, log: log2, document: document2 } = ctx2;
+  const { $: $3, log: log2, document: document2 } = ctx2;
   let live = null;
   const devices = document2.createElement("label");
   devices.className = "mic-devices";
@@ -51459,11 +53178,11 @@ function createMicIn(ctx2, { getUserMedia, mediaDevices, available }) {
   select.id = "mic-device";
   devices.append("Microphone ", select);
   const say2 = (text) => {
-    $2("mic-state").textContent = text;
+    $3("mic-state").textContent = text;
   };
   const trackLabel = (id) => ctx2.dispatcher?.project.track(id)?.label ?? id;
   function show() {
-    $2("mic-in").setAttribute("aria-pressed", String(live !== null));
+    $3("mic-in").setAttribute("aria-pressed", String(live !== null));
     if (live) {
       const name2 = [...select.options].find((o2) => o2.selected)?.textContent;
       say2(`Mic in${name2 ? `: ${name2}` : ""}, into ${trackLabel(live.track)}.`);
@@ -51473,10 +53192,10 @@ function createMicIn(ctx2, { getUserMedia, mediaDevices, available }) {
   async function drawDevices(current) {
     const list = await listInputs(mediaDevices);
     devices.hidden = list.length < 2;
-    select.replaceChildren(...list.map((d) => {
+    select.replaceChildren(...list.map((d2) => {
       const option = document2.createElement("option");
-      option.value = d.id;
-      option.textContent = d.name;
+      option.value = d2.id;
+      option.textContent = d2.name;
       return option;
     }));
     const match = [...select.options].find((o2) => o2.value === current);
@@ -51525,9 +53244,9 @@ function createMicIn(ctx2, { getUserMedia, mediaDevices, available }) {
   }
   function mount() {
     if (!available) return;
-    $2("mic-in").hidden = false;
-    $2("mic-state").after(devices);
-    $2("mic-in").addEventListener("click", () => toggle().catch((error2) => {
+    $3("mic-in").hidden = false;
+    $3("mic-state").after(devices);
+    $3("mic-in").addEventListener("click", () => toggle().catch((error2) => {
       say2(error2.message);
       log2(error2.message, "error");
     }));
@@ -51570,7 +53289,7 @@ function createMicIn(ctx2, { getUserMedia, mediaDevices, available }) {
 // web/app/Align.js
 var KEY4 = "jigdaw.alignTracks";
 function createAlign(ctx2) {
-  const { window: window2, $: $2, log: log2 } = ctx2;
+  const { window: window2, $: $3, log: log2 } = ctx2;
   function preferred(fallback) {
     try {
       const stored = window2.localStorage.getItem(KEY4);
@@ -51583,30 +53302,30 @@ function createAlign(ctx2) {
   function sync() {
     const on = ctx2.dispatcher?.alignTracks;
     if (on === void 0) return;
-    $2("align-tracks").checked = on;
+    $3("align-tracks").checked = on;
     const said = ctx2.dispatcher.project.settings.alignTracks !== null;
-    $2("align-status").textContent = (on ? "Tracks with less latency are delayed to line up with the slowest." : "Tracks are not lined up: a track with latency sounds later than one without.") + (said ? " This session says so." : "");
+    $3("align-status").textContent = (on ? "Tracks with less latency are delayed to line up with the slowest." : "Tracks are not lined up: a track with latency sounds later than one without.") + (said ? " This session says so." : "");
   }
   function fromSession() {
-    const d = ctx2.dispatcher;
-    const said = d.project.settings.alignTracks;
-    d.setAlignTracks(said ?? preferred(ctx2.hostConfig.alignTracks));
+    const d2 = ctx2.dispatcher;
+    const said = d2.project.settings.alignTracks;
+    d2.setAlignTracks(said ?? preferred(ctx2.hostConfig.alignTracks));
     sync();
     ctx2.rack?.draw();
   }
   function mount() {
-    $2("align-tracks").addEventListener("change", async () => {
-      const on = $2("align-tracks").checked;
+    $3("align-tracks").addEventListener("change", async () => {
+      const on = $3("align-tracks").checked;
       try {
         window2.localStorage.setItem(KEY4, on ? "1" : "0");
       } catch {
       }
-      const d = await ctx2.runtime.ensureRunning().catch((error2) => {
+      const d2 = await ctx2.runtime.ensureRunning().catch((error2) => {
         log2(error2.message, "error");
         return null;
       });
-      d?.setAlignTracks(on);
-      d?.project.setSettings({ alignTracks: on });
+      d2?.setAlignTracks(on);
+      d2?.project.setSettings({ alignTracks: on });
       sync();
       ctx2.rack.draw();
     });
@@ -51656,7 +53375,7 @@ function createMonoSwitch(document2, { onChange }) {
 
 // web/app/Master.js
 function createMaster(ctx2) {
-  const { $: $2, log: log2 } = ctx2;
+  const { $: $3, log: log2 } = ctx2;
   const meter = createMeter(ctx2.document, { label: "the master" });
   const strip = createStrip(ctx2.document, { gain: 1, pan: 0, muted: false }, (change) => {
     const result = ctx2.dispatcher?.apply([{ op: "setMaster", ...change }]);
@@ -51705,7 +53424,7 @@ function createMaster(ctx2) {
           { label: "Add a plugin", run: () => ctx2.rack.addPluginTo(MASTER_TRACK) }
         ];
       });
-      $2("master-mount").append(wrapper);
+      $3("master-mount").append(wrapper);
     },
     /** Show the project's master, whoever changed it. */
     update() {
@@ -51727,7 +53446,7 @@ function createMaster(ctx2) {
 function peakOf(analyser, data) {
   analyser.getFloatTimeDomainData(data);
   let peak = 0;
-  for (const v of data) peak = Math.max(peak, Math.abs(v));
+  for (const v2 of data) peak = Math.max(peak, Math.abs(v2));
   return peak;
 }
 function createMeters(ctx2) {
@@ -51764,10 +53483,10 @@ function createMeters(ctx2) {
 
 // web/app/Pwa.js
 function createPwa(ctx2) {
-  const { window: window2, document: document2, $: $2, log: log2 } = ctx2;
+  const { window: window2, document: document2, $: $3, log: log2 } = ctx2;
   let offered = null;
   function showNetwork() {
-    $2("net-state").textContent = window2.navigator.onLine ? "" : "Offline. The page and the plugins you have opened still work.";
+    $3("net-state").textContent = window2.navigator.onLine ? "" : "Offline. The page and the plugins you have opened still work.";
   }
   function watchForUpdates(registration) {
     registration.addEventListener("updatefound", () => {
@@ -51775,8 +53494,8 @@ function createPwa(ctx2) {
       if (!worker) return;
       worker.addEventListener("statechange", () => {
         if (worker.state === "installed" && window2.navigator.serviceWorker.controller) {
-          $2("update-notice").hidden = false;
-          $2("update-notice").textContent = "A new version of Jiggy is ready. It is used the next time the page is opened.";
+          $3("update-notice").hidden = false;
+          $3("update-notice").textContent = "A new version of Jiggy is ready. It is used the next time the page is opened.";
         }
       });
     });
@@ -51797,17 +53516,17 @@ function createPwa(ctx2) {
     window2.addEventListener("beforeinstallprompt", (event) => {
       event.preventDefault();
       offered = event;
-      $2("install").hidden = false;
+      $3("install").hidden = false;
     });
     window2.addEventListener("appinstalled", () => {
       offered = null;
-      $2("install").hidden = true;
+      $3("install").hidden = true;
     });
-    $2("install").addEventListener("click", async () => {
+    $3("install").addEventListener("click", async () => {
       if (!offered) return;
       const prompt = offered;
       offered = null;
-      $2("install").hidden = true;
+      $3("install").hidden = true;
       await prompt.prompt();
     });
     if (document2.readyState === "complete") register();
@@ -51878,7 +53597,7 @@ var ReelClock = class {
     const start = this.#until;
     if (end <= start) return;
     const transport2 = this.#transport();
-    const earliest = this.#jobs.reduce((m, j) => j.live && j.since !== null ? Math.min(m, j.since) : m, start);
+    const earliest = this.#jobs.reduce((m2, j) => j.live && j.since !== null ? Math.min(m2, j.since) : m2, start);
     const all = [...segments(transport2, Math.max(0, earliest), end, { playedFrom: this.#from })];
     const due2 = [];
     for (const job of this.#jobs) {
@@ -51886,15 +53605,15 @@ var ReelClock = class {
       const from = job.since !== null ? Math.max(0, Math.min(start, job.since)) : start;
       job.since = null;
       const passes = from === start ? [...segments(transport2, start, end, { playedFrom: this.#from })] : all;
-      const at = job.kind === "at" ? this.#lastAt(transport2, passes, job.beat, from, end) : this.#lastEvery(transport2, passes, job.beats, from, end);
-      if (at !== null) due2.push({ at, order: job.order, job });
+      const at2 = job.kind === "at" ? this.#lastAt(transport2, passes, job.beat, from, end) : this.#lastEvery(transport2, passes, job.beats, from, end);
+      if (at2 !== null) due2.push({ at: at2, order: job.order, job });
     }
     this.#until = end;
-    due2.sort((a2, b) => a2.at - b.at || a2.order - b.order);
-    for (const { job, at } of due2) {
+    due2.sort((a2, b2) => a2.at - b2.at || a2.order - b2.order);
+    for (const { job, at: at2 } of due2) {
       if (!job.live) continue;
       try {
-        Promise.resolve(job.fn({ at })).catch(() => {
+        Promise.resolve(job.fn({ at: at2 })).catch(() => {
         });
       } catch {
       }
@@ -51919,9 +53638,9 @@ var ReelClock = class {
       const to = Math.min(end, pass.to);
       if (!(to > from)) continue;
       const a2 = from - pass.shift;
-      const b = to - pass.shift;
+      const b2 = to - pass.shift;
       const beatA = transport2.beatAtSeconds(a2);
-      const beatB = transport2.beatAtSeconds(b);
+      const beatB = transport2.beatAtSeconds(b2);
       let k = Math.ceil(beatA / period);
       if (k * period < beatA) k++;
       let last = null;
@@ -51974,16 +53693,16 @@ var Tokens = class {
   }
   ident() {
     this.skipSpace();
-    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.text.slice(this.pos));
-    if (!m) return null;
-    this.pos += m[0].length;
-    return m[0];
+    const m2 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.text.slice(this.pos));
+    if (!m2) return null;
+    this.pos += m2[0].length;
+    return m2[0];
   }
   /** A keyword, only when it is a whole word. */
   keyword(word) {
     this.skipSpace();
-    const m = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.text.slice(this.pos));
-    if (m && m[0] === word) {
+    const m2 = /^[A-Za-z_][A-Za-z0-9_]*/.exec(this.text.slice(this.pos));
+    if (m2 && m2[0] === word) {
       this.pos += word.length;
       return true;
     }
@@ -51998,9 +53717,9 @@ var Tokens = class {
 };
 function number6(t) {
   t.skipSpace();
-  const m = /^\d+(\.\d+)?|^\.\d+/.exec(t.text.slice(t.pos));
-  if (!m) return null;
-  t.pos += m[0].length;
+  const m2 = /^\d+(\.\d+)?|^\.\d+/.exec(t.text.slice(t.pos));
+  if (!m2) return null;
+  t.pos += m2[0].length;
   let unit = null;
   for (const u2 of UNITS2) {
     if (t.text.startsWith(u2, t.pos) && !/[A-Za-z0-9_]/.test(t.text[t.pos + u2.length] ?? "")) {
@@ -52009,7 +53728,7 @@ function number6(t) {
       break;
     }
   }
-  return { type: "number", value: Number(m[0]), unit };
+  return { type: "number", value: Number(m2[0]), unit };
 }
 function expression(t, depth = 0) {
   if (depth > MAX_EXPRESSION_DEPTH) throw new LineError("expression nested too deeply", t.pos + 1);
@@ -52073,12 +53792,12 @@ function target(t) {
 }
 function position(t) {
   t.skipSpace();
-  const m = /^(\d+):(\d+(?:\.\d+)?)/.exec(t.text.slice(t.pos));
-  if (!m) throw new LineError("expected a position such as 4:1 (bar, then beat)", t.pos + 1);
-  t.pos += m[0].length;
-  const bar = Number(m[1]);
-  const beat = Number(m[2]);
-  if (bar < 1 || beat < 1) throw new LineError("bars and beats count from 1", t.pos - m[0].length + 1);
+  const m2 = /^(\d+):(\d+(?:\.\d+)?)/.exec(t.text.slice(t.pos));
+  if (!m2) throw new LineError("expected a position such as 4:1 (bar, then beat)", t.pos + 1);
+  t.pos += m2[0].length;
+  const bar = Number(m2[1]);
+  const beat = Number(m2[2]);
+  if (bar < 1 || beat < 1) throw new LineError("bars and beats count from 1", t.pos - m2[0].length + 1);
   return { bar, beat };
 }
 function duration(t) {
@@ -52211,7 +53930,7 @@ var portDimension = (unit) => {
   const local = String(unit).split(/[#/]/).pop().toLowerCase();
   return PORT[local] ? { dim: PORT[local][0], factor: PORT[local][1], name: local } : { dim: void 0, factor: 1, name: local };
 };
-var q = (v, dim = null) => ({ v, dim });
+var q = (v2, dim = null) => ({ v: v2, dim });
 function literal5(node) {
   if (node.unit === null) return q(node.value);
   const [dim, factor2] = LITERAL[node.unit];
@@ -52220,18 +53939,18 @@ function literal5(node) {
 var need = (condition, message, node) => {
   if (!condition) throw new ReelError(message, null, node?.column ?? null);
 };
-function combine(op, a2, b, node) {
+function combine(op, a2, b2, node) {
   if (op === "+" || op === "-") {
-    need(a2.dim === b.dim, `cannot ${op === "+" ? "add" : "subtract"} ${a2.dim ?? "a plain number"} and ${b.dim ?? "a plain number"}`, node);
-    return q(op === "+" ? a2.v + b.v : a2.v - b.v, a2.dim);
+    need(a2.dim === b2.dim, `cannot ${op === "+" ? "add" : "subtract"} ${a2.dim ?? "a plain number"} and ${b2.dim ?? "a plain number"}`, node);
+    return q(op === "+" ? a2.v + b2.v : a2.v - b2.v, a2.dim);
   }
   if (op === "*") {
-    need(a2.dim === null || b.dim === null, "cannot multiply two quantities that both carry a unit", node);
-    return q(a2.v * b.v, a2.dim ?? b.dim);
+    need(a2.dim === null || b2.dim === null, "cannot multiply two quantities that both carry a unit", node);
+    return q(a2.v * b2.v, a2.dim ?? b2.dim);
   }
-  need(b.dim === null, "cannot divide by a quantity that carries a unit", node);
-  need(b.v !== 0, "division by zero", node);
-  return q(a2.v / b.v, a2.dim);
+  need(b2.dim === null, "cannot divide by a quantity that carries a unit", node);
+  need(b2.v !== 0, "division by zero", node);
+  return q(a2.v / b2.v, a2.dim);
 }
 var FUNCTIONS = {
   pick: { min: 1, max: 64 },
@@ -52240,11 +53959,11 @@ var FUNCTIONS = {
 };
 var FUNCTION_NAMES = Object.freeze(Object.keys(FUNCTIONS));
 function checkCall(node) {
-  const f = FUNCTIONS[node.name];
-  need(f, `unknown function "${node.name}"; Reel has ${Object.keys(FUNCTIONS).join(", ")}`, node);
+  const f2 = FUNCTIONS[node.name];
+  need(f2, `unknown function "${node.name}"; Reel has ${Object.keys(FUNCTIONS).join(", ")}`, node);
   need(
-    node.args.length >= f.min && node.args.length <= f.max,
-    `${node.name} takes ${f.min === f.max ? f.min : `${f.min} to ${f.max}`} argument(s), not ${node.args.length}`,
+    node.args.length >= f2.min && node.args.length <= f2.max,
+    `${node.name} takes ${f2.min === f2.max ? f2.min : `${f2.min} to ${f2.max}`} argument(s), not ${node.args.length}`,
     node
   );
 }
@@ -52279,8 +53998,8 @@ function bounds(node, env) {
   const i2 = (lo, hi, dim) => ({ lo: Math.min(lo, hi), hi: Math.max(lo, hi), dim });
   switch (node.type) {
     case "number": {
-      const v = literal5(node);
-      return i2(v.v, v.v, v.dim);
+      const v2 = literal5(node);
+      return i2(v2.v, v2.v, v2.dim);
     }
     case "variable": {
       need(env.has(node.name), `"${node.name}" is not defined; use let ${node.name} = ... first`, node);
@@ -52292,11 +54011,11 @@ function bounds(node, env) {
     }
     case "binary": {
       const a2 = bounds(node.left, env);
-      const b = bounds(node.right, env);
-      const corners = [[a2.lo, b.lo], [a2.lo, b.hi], [a2.hi, b.lo], [a2.hi, b.hi]];
-      const dim = combine(node.op, q(1, a2.dim), q(1, b.dim === null && node.op === "/" ? null : b.dim), node).dim;
-      if (node.op === "/") need(b.lo > 0 || b.hi < 0, "division by a value that could be zero", node);
-      const all = corners.map(([x, y]) => node.op === "+" ? x + y : node.op === "-" ? x - y : node.op === "*" ? x * y : x / y);
+      const b2 = bounds(node.right, env);
+      const corners = [[a2.lo, b2.lo], [a2.lo, b2.hi], [a2.hi, b2.lo], [a2.hi, b2.hi]];
+      const dim = combine(node.op, q(1, a2.dim), q(1, b2.dim === null && node.op === "/" ? null : b2.dim), node).dim;
+      if (node.op === "/") need(b2.lo > 0 || b2.hi < 0, "division by a value that could be zero", node);
+      const all = corners.map(([x2, y2]) => node.op === "+" ? x2 + y2 : node.op === "-" ? x2 - y2 : node.op === "*" ? x2 * y2 : x2 / y2);
       return i2(Math.min(...all), Math.max(...all), dim);
     }
     case "call": {
@@ -52330,20 +54049,20 @@ function makeRng(seed) {
 // src/reel/Planner.js
 var MAX_STATEMENTS = 500;
 function nearest(word, candidates, count2 = 3) {
-  const distance = (a2, b) => {
-    const row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  const distance = (a2, b2) => {
+    const row = Array.from({ length: b2.length + 1 }, (_2, j) => j);
     for (let i2 = 1; i2 <= a2.length; i2++) {
       let previous = row[0];
       row[0] = i2;
-      for (let j = 1; j <= b.length; j++) {
+      for (let j = 1; j <= b2.length; j++) {
         const above = row[j];
-        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a2[i2 - 1] === b[j - 1] ? 0 : 1));
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, previous + (a2[i2 - 1] === b2[j - 1] ? 0 : 1));
         previous = above;
       }
     }
-    return row[b.length];
+    return row[b2.length];
   };
-  return [...candidates].sort((x, y) => distance(word, x) - distance(word, y)).slice(0, count2);
+  return [...candidates].sort((x2, y2) => distance(word, x2) - distance(word, y2)).slice(0, count2);
 }
 var hint2 = (word, candidates) => {
   const near = nearest(word, candidates);
@@ -52356,7 +54075,7 @@ async function plan(statements, context) {
   if (statements.length > MAX_STATEMENTS) {
     return { ok: false, errors: [{ line: null, column: null, message: `a script is limited to ${MAX_STATEMENTS} statements, this has ${statements.length}` }] };
   }
-  const scope = new Map([...existing].map(([name2, v]) => [name2, v.ports]));
+  const scope = new Map([...existing].map(([name2, v2]) => [name2, v2.ports]));
   const loads = [];
   const fetched = /* @__PURE__ */ new Map();
   for (const s of statements.filter((s2) => s2.type === "load")) {
@@ -52398,28 +54117,28 @@ async function plan(statements, context) {
     return port;
   };
   const check = (expr, port, name2, line) => {
-    let b;
+    let b2;
     try {
-      b = bounds(expr, lets);
+      b2 = bounds(expr, lets);
     } catch (error2) {
       if (!(error2 instanceof ReelError)) throw error2;
       fail2(line, error2.message, error2.column);
       return null;
     }
     const unit = portDimension(port.unit);
-    if (b.dim !== null) {
+    if (b2.dim !== null) {
       if (!unit?.dim) {
-        fail2(line, `${name2}.${port.symbol} takes ${unit ? `${unit.name}` : "a plain number"}, not a ${b.dim} quantity`, expr.column);
+        fail2(line, `${name2}.${port.symbol} takes ${unit ? `${unit.name}` : "a plain number"}, not a ${b2.dim} quantity`, expr.column);
         return null;
       }
-      if (unit.dim !== b.dim) {
-        fail2(line, `${name2}.${port.symbol} is in ${unit.name}, and this value is ${b.dim}`, expr.column);
+      if (unit.dim !== b2.dim) {
+        fail2(line, `${name2}.${port.symbol} is in ${unit.name}, and this value is ${b2.dim}`, expr.column);
         return null;
       }
     }
-    const factor2 = b.dim === null ? 1 : unit.factor;
-    const lo = b.lo * factor2;
-    const hi = b.hi * factor2;
+    const factor2 = b2.dim === null ? 1 : unit.factor;
+    const lo = b2.lo * factor2;
+    const hi = b2.hi * factor2;
     const { minimum, maximum } = port;
     if (lo < minimum - 1e-9 || hi > maximum + 1e-9) {
       const reach = lo === hi ? `${lo}` : `${lo} to ${hi}`;
@@ -52627,12 +54346,12 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
     const cancels = [];
     const rng = makeRng(plan2.seed);
     const env = /* @__PURE__ */ new Map();
-    for (const l of plan2.lets) {
+    for (const l3 of plan2.lets) {
       try {
-        env.set(l.name, evaluate(l.expr, env, rng, { left: 2e3 }));
+        env.set(l3.name, evaluate(l3.expr, env, rng, { left: 2e3 }));
       } catch (error2) {
         if (!(error2 instanceof ReelError)) throw error2;
-        report(l.line, error2.message);
+        report(l3.line, error2.message);
       }
     }
     for (const load of plan2.loads) {
@@ -52649,8 +54368,8 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
       return id;
     };
     const value2 = (expr, port) => {
-      const v = evaluate(expr, env, rng, { left: TICK_BUDGET });
-      const scaled = v.dim === null ? v.v : v.v * port.factor;
+      const v2 = evaluate(expr, env, rng, { left: TICK_BUDGET });
+      const scaled = v2.dim === null ? v2.v : v2.v * port.factor;
       return Math.min(port.maximum, Math.max(port.minimum, scaled));
     };
     const nextBar = (beat) => Math.ceil(beat / beatsPerBar - 1e-9) * beatsPerBar;
@@ -52846,11 +54565,11 @@ function createReel({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, cu
   function atNextBar(fn) {
     let cancel = null;
     let done = false;
-    cancel = clock.every(beatsPerBar(), ({ at } = {}) => {
+    cancel = clock.every(beatsPerBar(), ({ at: at2 } = {}) => {
       if (done) return;
       done = true;
       cancel?.();
-      fn(at);
+      fn(at2);
     });
     return () => {
       done = true;
@@ -53015,7 +54734,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
   function goToLine(line) {
     const lines = source.value.split("\n");
     const index = Math.min(Math.max(line, 1), lines.length) - 1;
-    const start = lines.slice(0, index).reduce((n2, l) => n2 + l.length + 1, 0);
+    const start = lines.slice(0, index).reduce((n2, l3) => n2 + l3.length + 1, 0);
     source.focus();
     if (typeof source.setSelectionRange === "function") source.setSelectionRange(start, start + lines[index].length);
   }
@@ -53082,7 +54801,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
         plan2.setAttribute("hidden", "");
         return;
       }
-      for (const l of described.loads) planList.append(el("li", {}, `Line ${l.line}: load ${l.name} from ${l.iri}`));
+      for (const l3 of described.loads) planList.append(el("li", {}, `Line ${l3.line}: load ${l3.name} from ${l3.iri}`));
       for (const s of described.steps) planList.append(el("li", {}, `Line ${s.line}, ${s.when}: ${s.do}`));
       if (!planList.firstChild) planList.append(el("li", {}, "Nothing: the script has no statements."));
       plan2.removeAttribute("hidden");
@@ -53104,7 +54823,7 @@ var REEL_EXAMPLE = EXAMPLE;
 
 // web/app/Script.js
 function createScript(ctx2) {
-  const { window: window2, $: $2, log: log2 } = ctx2;
+  const { window: window2, $: $3, log: log2 } = ctx2;
   let reel = null;
   let clock = null;
   let startedAt = null;
@@ -53116,7 +54835,7 @@ function createScript(ctx2) {
     }
   })();
   const panel = createScriptPanel(ctx2.document, {
-    mount: $2("script-mount"),
+    mount: $3("script-mount"),
     storage,
     onRun: (source, options) => run(source, options),
     onCheck: (source) => check(source),
@@ -53138,9 +54857,9 @@ function createScript(ctx2) {
     clock = new ReelClock({ now: () => ctx2.engine.context.currentTime, transport: () => dispatcher.transport() });
     reel = createReel({
       dispatcher,
-      toolsOn(d) {
-        if (!built.has(d)) built.set(d, Object.fromEntries(toolsOn(d).map((t) => [t.name, t.handler])));
-        return built.get(d);
+      toolsOn(d2) {
+        if (!built.has(d2)) built.set(d2, Object.fromEntries(toolsOn(d2).map((t) => [t.name, t.handler])));
+        return built.get(d2);
       },
       clock,
       resolvePlugin: createPluginValidator(loader),
@@ -53157,9 +54876,9 @@ function createScript(ctx2) {
     });
     return reel;
   }
-  function clockStart(at, { from = 0 } = {}) {
-    startedAt = at;
-    clock?.start(at, { from });
+  function clockStart(at2, { from = 0 } = {}) {
+    startedAt = at2;
+    clock?.start(at2, { from });
   }
   function clockTick() {
     clock?.tick();
@@ -53310,11 +55029,11 @@ var FROM = Object.freeze({
   "#bridge": "advanced"
 });
 function drawnAt(step, from) {
-  const at = STEPS3.indexOf(step);
+  const at2 = STEPS3.indexOf(step);
   const first4 = STEPS3.indexOf(from);
-  if (at === -1) throw new Error(`no such step: ${step}`);
+  if (at2 === -1) throw new Error(`no such step: ${step}`);
   if (first4 === -1) throw new Error(`no such step: ${from}`);
-  return at >= first4;
+  return at2 >= first4;
 }
 function asStep(value2) {
   return STEPS3.includes(value2) ? value2 : null;
@@ -53329,7 +55048,7 @@ function tabsDrawnAt(step, tabs) {
 // web/app/Show.js
 var KEY5 = "jigdaw.show";
 function createShow(ctx2) {
-  const { document: document2, window: window2, $: $2 } = ctx2;
+  const { document: document2, window: window2, $: $3 } = ctx2;
   let step = null;
   let tabs = null;
   let tabList = [];
@@ -53347,29 +55066,29 @@ function createShow(ctx2) {
     }
   }
   function clearNote() {
-    $2("show-note").hidden = true;
+    $3("show-note").hidden = true;
   }
   function allowsTab(id) {
     return drawnAt(step, FROM[`#tab-${id}`]);
   }
   function refuseTab(id) {
     const from = FROM[`#tab-${id}`];
-    const label = $2(`tab-${id}`).textContent;
-    $2("show-note-text").textContent = `The ${label} tab is drawn in ${STEP_LABELS[from]}.`;
-    const raise = $2("show-note-raise");
+    const label = $3(`tab-${id}`).textContent;
+    $3("show-note-text").textContent = `The ${label} tab is drawn in ${STEP_LABELS[from]}.`;
+    const raise = $3("show-note-raise");
     raise.textContent = `Show ${STEP_LABELS[from]}`;
     raise.onclick = () => {
       set(from, { remember: true });
       tabs.select(id);
       clearNote();
     };
-    $2("show-note").hidden = false;
+    $3("show-note").hidden = false;
   }
   function set(next, { remember: choose = false } = {}) {
     if (!STEPS3.includes(next)) throw new Error(`no such step: ${next}`);
     step = next;
     document2.documentElement.dataset.step = next;
-    $2("show-step").value = next;
+    $3("show-step").value = next;
     if (choose) remember(next);
     clearNote();
     const drawn = tabsDrawnAt(next, tabList);
@@ -53382,8 +55101,8 @@ function createShow(ctx2) {
     for (const [selector, from] of Object.entries(FROM)) {
       for (const element of document2.querySelectorAll(selector)) element.dataset.from = from;
     }
-    $2("show-step").addEventListener("change", () => {
-      const chosen = asStep($2("show-step").value);
+    $3("show-step").addEventListener("change", () => {
+      const chosen = asStep($3("show-step").value);
       if (chosen) set(chosen, { remember: true });
     });
     set(stored() ?? defaultStep({ narrow: window2.matchMedia(NARROW_QUERY).matches, opening: Boolean(document2.documentElement.dataset.opening) }));
@@ -53395,9 +55114,9 @@ function createShow(ctx2) {
 
 // web/app/Theme.js
 function createTheme(ctx2) {
-  const { window: window2, $: $2, log: log2 } = ctx2;
+  const { window: window2, $: $3, log: log2 } = ctx2;
   function mount() {
-    const select = $2("theme-choice");
+    const select = $3("theme-choice");
     const theme = window2.__jigdawTheme;
     if (!theme) throw new Error("theme.js did not run: the page is missing its script tag");
     select.value = theme.current();
@@ -53479,7 +55198,7 @@ function agentsText(agents) {
   return `Here: ${agents.map((a2) => a2.doing ? `${a2.name}, running ${a2.doing.join(" and ")}` : a2.name).join("; ")}.`;
 }
 function createTogether(ctx2) {
-  const { document: document2, window: window2, $: $2 } = ctx2;
+  const { document: document2, window: window2, $: $3 } = ctx2;
   let shared = null;
   let heard = 0;
   let waiting = false;
@@ -53487,14 +55206,14 @@ function createTogether(ctx2) {
     waiting = false;
     const agents = shared.agents();
     const entries = shared.entries();
-    $2("together-count").textContent = agents.length ? `${agents.length} agent${agents.length === 1 ? "" : "s"}` : "";
+    $3("together-count").textContent = agents.length ? `${agents.length} agent${agents.length === 1 ? "" : "s"}` : "";
     const said = entries.filter((e) => e.kind === "message" && e.by !== PERSON && e.seq > heard).at(-1);
-    if (said) $2("together-status").textContent = entryText(said);
+    if (said) $3("together-status").textContent = entryText(said);
     heard = shared.latest;
-    if (!$2("together").open) return;
-    $2("together-agents").textContent = agentsText(agents);
+    if (!$3("together").open) return;
+    $3("together-agents").textContent = agentsText(agents);
     drawClaims();
-    $2("together-log").replaceChildren(...entries.slice(-SHOWN).reverse().map((entry) => {
+    $3("together-log").replaceChildren(...entries.slice(-SHOWN).reverse().map((entry) => {
       const item = document2.createElement("li");
       item.className = entry.kind;
       item.textContent = entryText(entry);
@@ -53503,9 +55222,9 @@ function createTogether(ctx2) {
   }
   function drawClaims() {
     const claims = shared.claims();
-    $2("together-claims").hidden = claims.length === 0;
+    $3("together-claims").hidden = claims.length === 0;
     const focused = document2.activeElement?.dataset?.claim;
-    $2("together-claims").replaceChildren(...claims.map(({ id, label, by }) => {
+    $3("together-claims").replaceChildren(...claims.map(({ id, label, by }) => {
       const item = document2.createElement("li");
       const text = document2.createElement("span");
       text.textContent = `${by} has claimed ${label ?? id}. Other agents cannot edit it. You can.`;
@@ -53516,13 +55235,13 @@ function createTogether(ctx2) {
       end.setAttribute("aria-label", `Release ${label ?? id} from ${by}`);
       end.addEventListener("click", () => {
         shared.release(null, [id]);
-        $2("together-status").textContent = `Released ${label ?? id}.`;
-        $2("together-text").focus();
+        $3("together-status").textContent = `Released ${label ?? id}.`;
+        $3("together-text").focus();
       });
       item.append(text, end);
       return item;
     }));
-    if (focused !== void 0) [...$2("together-claims").querySelectorAll("button")].find((b) => b.dataset.claim === focused)?.focus();
+    if (focused !== void 0) [...$3("together-claims").querySelectorAll("button")].find((b2) => b2.dataset.claim === focused)?.focus();
   }
   function drawSoon() {
     if (waiting) return;
@@ -53535,19 +55254,19 @@ function createTogether(ctx2) {
     draw2();
   }
   function mount() {
-    $2("together").addEventListener("toggle", () => {
+    $3("together").addEventListener("toggle", () => {
       if (shared) draw2();
     });
-    $2("together-form").addEventListener("submit", async (event) => {
+    $3("together-form").addEventListener("submit", async (event) => {
       event.preventDefault();
-      const field = $2("together-text");
+      const field = $3("together-text");
       try {
         await ctx2.runtime.ensureRunning();
         shared.say(null, field.value);
         field.value = "";
-        $2("together-status").textContent = "Said.";
+        $3("together-status").textContent = "Said.";
       } catch (error2) {
-        $2("together-status").textContent = error2.message;
+        $3("together-status").textContent = error2.message;
       }
     });
   }
@@ -53575,7 +55294,7 @@ function score(action2, query) {
 }
 function matching(actions2, query) {
   if (wordsOf(query).length === 0) return [...actions2];
-  return actions2.map((action2, at) => ({ action: action2, at, score: score(action2, query) })).filter((found) => found.score > 0).sort((a2, b) => b.score - a2.score || a2.at - b.at).map((found) => found.action);
+  return actions2.map((action2, at2) => ({ action: action2, at: at2, score: score(action2, query) })).filter((found) => found.score > 0).sort((a2, b2) => b2.score - a2.score || a2.at - b2.at).map((found) => found.action);
 }
 function createPalette(document2, { actions: actions2, onRun, onClose = () => {
 } }) {
@@ -53612,12 +55331,12 @@ function createPalette(document2, { actions: actions2, onRun, onClose = () => {
   element.append(label, head, list, status);
   let all = [...actions2];
   let shown = [];
-  let at = 0;
+  let at2 = 0;
   let gone = false;
   function mark(next, { scroll = true } = {}) {
-    list.children[at]?.setAttribute("aria-selected", "false");
-    at = next;
-    const row = list.children[at];
+    list.children[at2]?.setAttribute("aria-selected", "false");
+    at2 = next;
+    const row = list.children[at2];
     if (!row) {
       field.removeAttribute("aria-activedescendant");
       return;
@@ -53648,7 +55367,7 @@ function createPalette(document2, { actions: actions2, onRun, onClose = () => {
     }));
     list.hidden = shown.length === 0;
     status.textContent = found.length === 0 ? `No action has the words "${field.value.trim()}".` : found.length > MOST ? `${MOST} of ${found.length} actions. Type more to narrow them.` : `${found.length} ${found.length === 1 ? "action" : "actions"}`;
-    at = 0;
+    at2 = 0;
     mark(0);
   }
   function dismiss() {
@@ -53667,10 +55386,10 @@ function createPalette(document2, { actions: actions2, onRun, onClose = () => {
     if (event.isComposing) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (shown.length > 0) mark((at + (event.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
+      if (shown.length > 0) mark((at2 + (event.key === "ArrowDown" ? 1 : -1) + shown.length) % shown.length);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      if (shown[at]) run(shown[at]);
+      if (shown[at2]) run(shown[at2]);
     }
   });
   close.addEventListener("click", dismiss);
@@ -53686,7 +55405,7 @@ function createPalette(document2, { actions: actions2, onRun, onClose = () => {
     /** Add actions that took a moment to find, keeping what is typed and what is marked. */
     add(more) {
       if (gone) return;
-      const marked = shown[at];
+      const marked = shown[at2];
       all = [...all, ...more];
       draw2();
       const still = shown.indexOf(marked);
@@ -53742,27 +55461,27 @@ function labelOf(document2, field) {
   return squeeze(copy.textContent);
 }
 function createPaletteOpener(ctx2, { actions: actions2 }) {
-  const { document: document2, $: $2, log: log2 } = ctx2;
+  const { document: document2, $: $3, log: log2 } = ctx2;
   let palette = null;
   let plugins = null;
   let last = null;
   function leftOutUntil(element) {
     let latest = null;
-    for (let at = element.closest("[data-from]"); at; at = at.parentElement?.closest("[data-from]")) {
-      if (!drawnAt(ctx2.show.step, at.dataset.from) && (latest === null || drawnAt(at.dataset.from, latest))) latest = at.dataset.from;
+    for (let at2 = element.closest("[data-from]"); at2; at2 = at2.parentElement?.closest("[data-from]")) {
+      if (!drawnAt(ctx2.show.step, at2.dataset.from) && (latest === null || drawnAt(at2.dataset.from, latest))) latest = at2.dataset.from;
     }
     return latest;
   }
   function unusable(element) {
     if (element.disabled) return true;
-    for (let at = element; at; at = at.parentElement) if (at.hidden && at.id !== "browser" && !at.classList.contains("tabpanel")) return true;
+    for (let at2 = element; at2; at2 = at2.parentElement) if (at2.hidden && at2.id !== "browser" && !at2.classList.contains("tabpanel")) return true;
     return false;
   }
   function buttons(selector, { tab = null, detail = "", keys = {} } = {}) {
     return [...document2.querySelectorAll(selector)].filter((button) => button.id !== "palette-open" && !unusable(button)).map((button) => {
       const label = NAMES5[button.id] ?? squeeze(button.getAttribute("aria-label") ?? button.textContent);
       const key = tab ? keys[button.id] : CONTROL_KEYS[button.id || button.dataset.icon];
-      const from = leftOutUntil(button) ?? (tab ? leftOutUntil($2(`tab-${tab}`)) : null);
+      const from = leftOutUntil(button) ?? (tab ? leftOutUntil($3(`tab-${tab}`)) : null);
       const where2 = [detail, from && `drawn in ${STEP_LABELS[from]}`].filter(Boolean).join(", ");
       let about = squeeze(button.getAttribute("title"));
       if (key) about = about.replace(/\s*\([^)]*\)$/, "");
@@ -53783,7 +55502,7 @@ function createPaletteOpener(ctx2, { actions: actions2 }) {
   function fields(root, { where: where2, tab = null, show = () => {
     if (tab) ctx2.tabs.select(tab);
   } }) {
-    if (tab && leftOutUntil($2(`tab-${tab}`))) return [];
+    if (tab && leftOutUntil($3(`tab-${tab}`))) return [];
     return [...document2.querySelectorAll(`${root} select, ${root} input`)].filter((field) => field.type !== "file" && !unusable(field) && !leftOutUntil(field) && labelOf(document2, field) !== "").map((field) => ({
       label: labelOf(document2, field),
       detail: typeof where2 === "function" ? where2(field) : where2,
@@ -53820,16 +55539,16 @@ function createPaletteOpener(ctx2, { actions: actions2 }) {
     const around = menuAround(focused);
     if (!around) return [];
     const all = ctx2.dispatcher?.project.tracks ?? [];
-    const at = all.findIndex((track2) => {
-      const name2 = $2(`show-track-${track2.id}`);
+    const at2 = all.findIndex((track2) => {
+      const name2 = $3(`show-track-${track2.id}`);
       return name2 && menuAround(name2)?.target === around.target;
     });
-    return menuOf(focused, at === -1 ? around.name : ctx2.rack.trackLabel(all[at], at));
+    return menuOf(focused, at2 === -1 ? around.name : ctx2.rack.trackLabel(all[at2], at2));
   }
   function tracks(focused) {
     const around = focused ? menuAround(focused)?.target : null;
     return (ctx2.dispatcher?.project.tracks ?? []).flatMap((track2, i2) => {
-      const button = $2(`show-track-${track2.id}`);
+      const button = $3(`show-track-${track2.id}`);
       if (!button) return [];
       const name2 = ctx2.rack.trackLabel(track2, i2);
       return [
@@ -53919,25 +55638,25 @@ function createPaletteOpener(ctx2, { actions: actions2 }) {
     document2.addEventListener("focusin", (event) => {
       if (event.target.id !== "palette-open" && !event.target.closest?.("dialog")) last = event.target;
     });
-    $2("palette-open").addEventListener("click", open);
+    $3("palette-open").addEventListener("click", open);
   }
   return { mount, open };
 }
 
 // web/app/Versions.js
-function versionText({ name: name2, by, at, here }, time = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) {
-  return `${name2}, kept at ${time(at)}${by === null ? "" : ` by ${by}`}.${here ? " The piece is as it was then." : ""}`;
+function versionText({ name: name2, by, at: at2, here }, time = (ms) => new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })) {
+  return `${name2}, kept at ${time(at2)}${by === null ? "" : ` by ${by}`}.${here ? " The piece is as it was then." : ""}`;
 }
 function createVersions(ctx2) {
-  const { document: document2, $: $2 } = ctx2;
+  const { document: document2, $: $3 } = ctx2;
   let busy = false;
   const say2 = (text) => {
-    $2("versions-status").textContent = text;
+    $3("versions-status").textContent = text;
   };
   function draw2() {
     const versions = ctx2.dispatcher?.versions.list() ?? [];
-    $2("versions-count").textContent = versions.length ? String(versions.length) : "";
-    const list = $2("versions-list");
+    $3("versions-count").textContent = versions.length ? String(versions.length) : "";
+    const list = $3("versions-list");
     const restore = preserveFocus(list);
     list.hidden = versions.length === 0;
     list.replaceChildren(...versions.map((version) => {
@@ -53976,10 +55695,10 @@ function createVersions(ctx2) {
     }
   }
   const keep = (name2) => alone("Keeping it\u2026", async () => {
-    const d = await ctx2.runtime.ensureRunning();
-    const result = await d.versions.keep(name2 === "" ? {} : { name: name2 });
+    const d2 = await ctx2.runtime.ensureRunning();
+    const result = await d2.versions.keep(name2 === "" ? {} : { name: name2 });
     if (!result.ok) return `Not kept: ${result.message}.`;
-    $2("versions-name").value = "";
+    $3("versions-name").value = "";
     return `Kept as ${result.version.name}.`;
   });
   const open = ({ id, name: name2 }) => alone(`Going to ${name2}\u2026`, async () => {
@@ -53989,12 +55708,12 @@ function createVersions(ctx2) {
   function forget({ id, name: name2 }) {
     const result = ctx2.dispatcher.versions.forget(id);
     say2(result.ok ? `Forgot ${name2}. The piece is not changed.` : result.message);
-    $2("versions-name").focus();
+    $3("versions-name").focus();
   }
   function mount() {
-    $2("versions-form").addEventListener("submit", (event) => {
+    $3("versions-form").addEventListener("submit", (event) => {
       event.preventDefault();
-      keep($2("versions-name").value.trim());
+      keep($3("versions-name").value.trim());
     });
     draw2();
   }
@@ -54055,18 +55774,18 @@ function createChains({ iri: iri5, ...options }) {
 }
 
 // web/app.js
-var $ = (id) => document.getElementById(id);
+var $2 = (id) => document.getElementById(id);
 var log = (message, kind = "info") => {
   const line = document.createElement("div");
   line.className = `log-line log-${kind}`;
   line.textContent = message;
-  $("log").prepend(line);
+  $2("log").prepend(line);
   console.log(`[jigdaw] ${message}`);
 };
 var ctx = {
   document,
   window,
-  $,
+  $: $2,
   log,
   dispatcher: null,
   engine: null,
@@ -54127,78 +55846,78 @@ ctx.launcher = createLauncher(ctx);
 ctx.visuals = createVisuals(ctx, { download: defaultDownload });
 ctx.script = createScript(ctx);
 var { loading, browser, transport } = ctx;
-$("searchbar").addEventListener("submit", (e) => {
+$2("searchbar").addEventListener("submit", (e) => {
   e.preventDefault();
   browser.search();
 });
-$("agentbar").addEventListener("submit", (e) => {
+$2("agentbar").addEventListener("submit", (e) => {
   e.preventDefault();
   ctx.agent.askAgent();
 });
-$("agent-cancel").addEventListener("click", () => ctx.agent.cancel());
-$("agent-before").addEventListener("click", () => ctx.agent.audition("before"));
-$("agent-after").addEventListener("click", () => ctx.agent.audition("after"));
-$("agent-preview-stop").addEventListener("click", () => ctx.agent.audition("stop"));
+$2("agent-cancel").addEventListener("click", () => ctx.agent.cancel());
+$2("agent-before").addEventListener("click", () => ctx.agent.audition("before"));
+$2("agent-after").addEventListener("click", () => ctx.agent.audition("after"));
+$2("agent-preview-stop").addEventListener("click", () => ctx.agent.audition("stop"));
 ctx.agent.mount();
-$("loadbar").addEventListener("submit", (e) => {
+$2("loadbar").addEventListener("submit", (e) => {
   e.preventDefault();
-  loading.loadPlugin($("iri").value.trim()).catch(() => {
+  loading.loadPlugin($2("iri").value.trim()).catch(() => {
   });
 });
-$("collectionbar").addEventListener("submit", (e) => {
+$2("collectionbar").addEventListener("submit", (e) => {
   e.preventDefault();
-  browser.openCollection($("collection").value.trim()).catch((error2) => log(error2.message, "error"));
+  browser.openCollection($2("collection").value.trim()).catch((error2) => log(error2.message, "error"));
 });
-$("play").addEventListener("click", () => transport.play().catch((error2) => log(error2.message, "error")));
-$("rewind").addEventListener("click", () => {
+$2("play").addEventListener("click", () => transport.play().catch((error2) => log(error2.message, "error")));
+$2("rewind").addEventListener("click", () => {
   try {
     transport.seek(0);
   } catch (error2) {
     log(error2.message, "error");
   }
 });
-$("stop").addEventListener("click", () => {
+$2("stop").addEventListener("click", () => {
   Promise.all([ctx.record.finishTake(), ctx.midiRecord.finishTake()]).catch((error2) => log(error2.message, "error")).finally(() => transport.stop());
 });
-$("panic").addEventListener("click", () => transport.panic());
+$2("panic").addEventListener("click", () => transport.panic());
 document.addEventListener("keydown", (event) => {
   if (isPanicShortcut(event)) {
     event.preventDefault();
     transport.panic();
   }
 });
-$("record").addEventListener("click", () => ctx.record.toggle().catch((error2) => log(error2.message, "error")));
-$("record-midi").addEventListener("click", () => ctx.midiRecord.toggle().catch((error2) => log(error2.message, "error")));
-$("record-overdub").addEventListener("click", () => ctx.midiRecord.toggleOverdub());
+$2("record").addEventListener("click", () => ctx.record.toggle().catch((error2) => log(error2.message, "error")));
+$2("record-midi").addEventListener("click", () => ctx.midiRecord.toggle().catch((error2) => log(error2.message, "error")));
+$2("record-overdub").addEventListener("click", () => ctx.midiRecord.toggleOverdub());
 var setTempo = async (bpm) => {
-  const d = await ctx.runtime.ensureRunning();
-  const result = d.apply([{ op: "setTransport", tempoPoints: [{ atBeat: 0, bpm }] }]);
+  const d2 = await ctx.runtime.ensureRunning();
+  const result = d2.apply([{ op: "setTransport", tempoPoints: [{ atBeat: 0, bpm }] }]);
   if (!result.ok) log(result.message, "error");
 };
-$("tempo").addEventListener("change", () => setTempo(Number($("tempo").value)));
+$2("tempo").addEventListener("change", () => setTempo(Number($2("tempo").value)));
 var tapper = createTapper({ now: () => performance.now() });
-$("tap-tempo").addEventListener("click", () => {
+$2("tap-tempo").addEventListener("click", () => {
   const bpm = tapper.tap();
   if (bpm === null) {
-    $("tap-said").textContent = "Tap again to set the tempo";
+    $2("tap-said").textContent = "Tap again to set the tempo";
     return;
   }
-  $("tempo").value = String(bpm);
-  $("tap-said").textContent = `Tempo ${bpm}`;
+  $2("tempo").value = String(bpm);
+  $2("tap-said").textContent = `Tempo ${bpm}`;
   setTempo(bpm);
 });
-$("loop").addEventListener("click", () => transport.toggleLoop());
-$("metronome").addEventListener("click", () => transport.setClick($("metronome").getAttribute("aria-pressed") !== "true"));
-$("count-in").addEventListener("change", () => transport.setCountIn(Number($("count-in").value)));
-$("signature").addEventListener("change", async () => {
+$2("loop").addEventListener("click", () => transport.toggleLoop());
+$2("metronome").addEventListener("click", () => transport.setClick($2("metronome").getAttribute("aria-pressed") !== "true"));
+$2("count-in").addEventListener("change", () => transport.setCountIn(Number($2("count-in").value)));
+$2("signature").addEventListener("change", async () => {
   await ctx.runtime.ensureRunning();
-  transport.setSignature($("signature").value);
+  transport.setSignature($2("signature").value);
 });
 applyIcons(document);
-$("export").addEventListener("click", () => ctx.bounce.chooseWavExport().catch((error2) => log(error2.message, "error")));
-$("export-stems").addEventListener("click", () => ctx.bounce.chooseStemsExport().catch((error2) => log(error2.message, "error")));
+$2("export").addEventListener("click", () => ctx.bounce.chooseWavExport().catch((error2) => log(error2.message, "error")));
+$2("export-stems").addEventListener("click", () => ctx.bounce.chooseStemsExport().catch((error2) => log(error2.message, "error")));
 ctx.midiExport = createMidiExport(ctx);
-$("export-midi").addEventListener("click", () => {
+$2("export-midi").addEventListener("click", () => {
   try {
     ctx.midiExport.exportMidi();
   } catch (error2) {
@@ -54206,8 +55925,8 @@ $("export-midi").addEventListener("click", () => {
   }
 });
 var midiImport = createMidiImport(ctx);
-$("import-midi").addEventListener("click", () => $("midifile").click());
-$("midifile").addEventListener("change", async (event) => {
+$2("import-midi").addEventListener("click", () => $2("midifile").click());
+$2("midifile").addEventListener("change", async (event) => {
   const file = event.target.files?.[0];
   event.target.value = "";
   if (file) await midiImport.importFile(file).catch((error2) => log(error2.message, "error"));
@@ -54239,26 +55958,26 @@ ctx.swap.mount();
 ctx.midiIn.mount();
 ctx.micIn.mount();
 ctx.align.mount();
-$("iri").value = new URL($("iri").value, document.baseURI).href;
-$("collection").value = new URL($("collection").value, document.baseURI).href;
+$2("iri").value = new URL($2("iri").value, document.baseURI).href;
+$2("collection").value = new URL($2("collection").value, document.baseURI).href;
 var linked = new URLSearchParams(location.search).get("collection");
 if (linked) {
-  $("collection").value = new URL(linked, document.baseURI).href;
+  $2("collection").value = new URL(linked, document.baseURI).href;
   browser.openCollection(linked).catch((error2) => log(error2.message, "error"));
 }
 var TABS = [
-  { id: "arrangement", label: "Arrangement", panel: $("arrangement-panel") },
-  { id: "tracks", label: "Plugins", panel: $("tracks-panel") },
-  { id: "routing", label: "Routing", panel: $("routing-panel") },
-  { id: "mixer", label: "Mixer", panel: $("mixer-panel") },
-  { id: "launcher", label: "Launcher", panel: $("launcher-panel") },
-  { id: "script", label: "Script", panel: $("script-panel") },
-  { id: "chat", label: "Chat", panel: $("chat-panel") },
-  { id: "settings", label: "Settings", panel: $("settings-panel") }
+  { id: "arrangement", label: "Arrangement", panel: $2("arrangement-panel") },
+  { id: "tracks", label: "Plugins", panel: $2("tracks-panel") },
+  { id: "routing", label: "Routing", panel: $2("routing-panel") },
+  { id: "mixer", label: "Mixer", panel: $2("mixer-panel") },
+  { id: "launcher", label: "Launcher", panel: $2("launcher-panel") },
+  { id: "script", label: "Script", panel: $2("script-panel") },
+  { id: "chat", label: "Chat", panel: $2("chat-panel") },
+  { id: "settings", label: "Settings", panel: $2("settings-panel") }
 ];
 ctx.show = createShow(ctx);
 ctx.tabs = createTabs(document, TABS, { allowed: (id) => ctx.show.allowsTab(id), onRefused: (id) => ctx.show.refuseTab(id) });
-$("tabs-mount").append(ctx.tabs.element);
+$2("tabs-mount").append(ctx.tabs.element);
 ctx.show.mount(TABS, ctx.tabs);
 var actions = shortcutActions(ctx);
 ctx.palette = createPaletteOpener(ctx, { actions });
@@ -54271,26 +55990,26 @@ log("ready.");
 window.__jigdawLoad = loading.loadPlugin;
 async function startStudio() {
   const opening = document.documentElement.dataset.opening;
-  const d = await ctx.runtime.ensureRunning();
+  const d2 = await ctx.runtime.ensureRunning();
   if (!opening) return;
   await Promise.all([carryOffer, recoveryOffer]);
-  if (!$("recover").hidden || !$("carry").hidden || d.project.revision !== 0) return;
+  if (!$2("recover").hidden || !$2("carry").hidden || d2.project.revision !== 0) return;
   const url = new URL(`presets/${opening}.ttl`, document.baseURI).href;
   const text = await fetchPreset({ fetch: (url2) => fetch(url2), url });
-  if (d.project.revision !== 0) return;
-  $("transport-head").inert = true;
+  if (d2.project.revision !== 0) return;
+  $2("transport-head").inert = true;
   const opened = await ctx.sessions.openSession(text, url);
   if (!opened?.ok) return;
   const colors = ["#d87345", "#248e85", "#8971cf"];
   const laneHeight = Math.max(80, Math.min(160, Math.round(window.innerHeight * 0.14)));
-  d.project.tracks.forEach((track2, i2) => d.project.setTrackLayout(track2.id, { color: colors[i2], laneHeight }));
+  d2.project.tracks.forEach((track2, i2) => d2.project.setTrackLayout(track2.id, { color: colors[i2], laneHeight }));
   ctx.rack.draw();
   if (window.matchMedia("(min-width: 761px)").matches) ctx.arrangement.fit();
   else ctx.arrangement.zoom(0.5);
   ctx.recovery.markUnedited();
 }
 ctx.opening = startStudio().catch((error2) => log(`could not open the studio: ${error2.message}`, "error")).finally(() => {
-  $("transport-head").inert = false;
+  $2("transport-head").inert = false;
   delete document.documentElement.dataset.opening;
 });
 /*! Bundled license information:

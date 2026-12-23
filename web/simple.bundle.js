@@ -23455,8 +23455,9 @@ var Engine = class {
    * at the start of each quantum, and a span one quantum long contains exactly one such start wherever it falls. Two
    * messages, max then default, would both arrive before the next process() and the press would never be seen.
    *
-   * Both times are a whole frame count over the sample rate. `now + 128 / sampleRate` was measured in Chrome to land a
-   * rounding error past the next quantum's start when now was on one, and the press was then seen in two quanta.
+   * `currentTime` is always on a quantum's start, so the press begins half a quantum after it. With both ends on a start,
+   * rounding decides which side of each they fall: in Chrome 6% of presses were seen in no quantum and 7% in two. Half a
+   * quantum clear of any start, all of 5700 were seen in one.
    */
   pulseParameter(id, symbol) {
     const entry = this.get(id);
@@ -23466,7 +23467,7 @@ var Engine = class {
     const param = entry.node.parameters.get(symbol);
     if (!param) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`);
     const { currentTime, sampleRate } = this.#context;
-    const frame = Math.round(currentTime * sampleRate);
+    const frame = Math.round(currentTime * sampleRate) + RENDER_QUANTUM / 2;
     param.setValueAtTime(port.maximum, frame / sampleRate);
     param.setValueAtTime(port.defaultValue, (frame + RENDER_QUANTUM) / sampleRate);
   }
@@ -26379,9 +26380,14 @@ var PluginLoading = class {
    * in the same changeset, so dropping an instrument in makes a sound without a
    * second step. A plugin that accepts MIDI becomes that new track's MIDI
    * input, since it is the only node there for notes to go to. On an existing
-   * track nothing is guessed: which node takes the notes is a person's call.
+   * track which node takes the notes is a person's call, and is left as it is.
+   *
+   * `append` puts it after what is on its track, or on the master, joined to it,
+   * in the same changeset. It is what a person loading one plugin after another
+   * and an agent doing the same both mean. Without it the caller joins it, as
+   * reopening a session does.
    */
-  async addPlugin(iri4, { position: position2, foreign = false, appendMaster = false, by, group, ...node } = {}) {
+  async addPlugin(iri4, { position: position2, foreign = false, append = false, by, group, ...node } = {}) {
     const refused2 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
     if (refused2) return { ok: false, kind: "claimed", message: refused2 };
     const found = await this.load(iri4, { state: node.state, foreign });
@@ -26399,29 +26405,7 @@ var PluginLoading = class {
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId });
     }
-    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
-      const { project } = this.#host;
-      if (project.master.audioInput === null) changes.push({ op: "setMaster", audioInput: nodeId });
-      else {
-        const nodes = project.nodes.filter((existing) => existing.track === MASTER_TRACK);
-        const ids = new Set(nodes.map((existing) => existing.id));
-        const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
-        const active = /* @__PURE__ */ new Set([project.master.audioInput]);
-        for (const id of active) {
-          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
-        }
-        const previous = inSignalOrder(nodes.filter((existing) => active.has(existing.id)), connections).at(-1);
-        const into = inputsOf(entry.profile).filter((port) => port.portSymbol === void 0);
-        const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(this.#host.engineNode(previous?.id)?.profile).find((port) => !isMidiSignal(port.kind));
-        const to = into.find((port) => from?.kind && compatible(from, port));
-        if (to) changes.push({
-          op: "addConnection",
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        });
-      }
-    }
+    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId, entry.profile));
     const result = this.#host.apply(changes, { by, group });
     if (!result.ok) {
       this.release(entry);
@@ -26431,7 +26415,31 @@ var PluginLoading = class {
     if (position2) this.#host.project.moveNode(nodeId, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId, trackId, entry });
-    return { ...result, nodeId, trackId, entry };
+    const joined = changes.find((change) => change.op === "addConnection")?.from.node ?? null;
+    return { ...result, nodeId, trackId, entry, joined };
+  }
+  /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
+  #joinTo(track, nodeId, profile) {
+    const { project } = this.#host;
+    const profileOf = (id) => this.#host.engineNode(id)?.profile;
+    const onTrack = project.nodes.filter((existing) => existing.track === track);
+    const into = inputsOf(profile).filter((port) => port.portSymbol === void 0);
+    const join = (previous2, from2, to) => from2 && to && compatible(from2, to) ? [{ op: "addConnection", from: { node: previous2.id, portIndex: from2.portIndex }, to: { node: nodeId, portIndex: to.portIndex }, signalKind: from2.kind }] : [];
+    if (track !== MASTER_TRACK) {
+      const previous2 = inSignalOrder(onTrack, project.connections).at(-1);
+      return previous2 ? join(previous2, outputsOf(profileOf(previous2.id))[0], into[0]) : [];
+    }
+    if (!(profile.audioInputs > 0)) return [];
+    if (project.master.audioInput === null) return [{ op: "setMaster", audioInput: nodeId }];
+    const ids = new Set(onTrack.map((existing) => existing.id));
+    const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
+    const active = /* @__PURE__ */ new Set([project.master.audioInput]);
+    for (const id of active) {
+      for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
+    }
+    const previous = inSignalOrder(onTrack.filter((existing) => active.has(existing.id)), connections).at(-1);
+    const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(profileOf(previous?.id)).find((port) => !isMidiSignal(port.kind));
+    return join(previous, from, into.find((port) => from?.kind && compatible(from, port)));
   }
   /**
    * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
@@ -29169,7 +29177,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
     },
     {
       name: "plugin_load",
-      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. An audio effect on "master" is inserted into the master signal path. This is the only tool that reaches the network. Reports which step failed if it does.',
+      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. On a track, or on "master", it goes after what is there and is joined to it: `joined` is the node it follows, or null when there is nothing before it that it can take. This is the only tool that reaches the network. Reports which step failed if it does.',
       inputSchema: {
         type: "object",
         properties: {
@@ -29182,13 +29190,14 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
         if (!iri4) return failed("plugin_load needs an iri");
         if (!loadPlugin) return failed("this host cannot load plugins");
         const result = await loadPlugin(iri4, {
-          ...track ? { track, ...track === "master" ? { appendMaster: true } : {} } : {},
+          ...track ? { track, append: true } : {},
           ...by ? { by } : {}
         }, dispatcher);
         if (!result.ok) return failed(result.message, { step: result.step ?? null });
         return ok({
           nodeId: result.nodeId,
           trackId: result.trackId,
+          joined: result.joined ?? null,
           label: result.entry.profile.label,
           parameters: result.entry.profile.ports.map((p) => ({
             symbol: p.symbol,
@@ -33850,6 +33859,7 @@ function createSessions(ctx2) {
           ctx2.editors.closeAll();
           ctx2.editors.beginOpening();
           ctx2.arrangement.reset();
+          ctx2.agent?.pieceOpened(by);
         }
       });
     } catch (error2) {
@@ -36459,10 +36469,11 @@ var MARKUP = `
   <button id="visuals-new" type="button" title="The same look, another pattern">New pattern</button>
   <button id="visuals-full" type="button">Full screen</button>
   <label id="visuals-shape-choice" hidden>Shape <select id="visuals-shape"></select></label>
-  <button id="visuals-video" type="button" title="Render the whole piece with this look to an MP4" hidden>Make video</button>
-  <button id="visuals-cancel" type="button" hidden>Cancel video</button>
+  <button id="visuals-export" type="button" title="Choose a folder, then save the whole piece there as a video with this look and as a WAV" hidden>Export</button>
+  <button id="visuals-cancel" type="button" hidden>Cancel export</button>
   <button id="visuals-close" type="button">Close</button>
   <span id="visuals-status" role="status"></span>
+  <p id="visuals-note" hidden>To export a video, run Jiggy on your own computer, with FFmpeg. <a href="https://github.com/danja/jiggy#jiggy-on-your-own-computer" target="_blank" rel="noopener">How to run it</a></p>
 </div>`;
 var STYLE = `
 #visuals { position:fixed; right:12px; bottom:76px; z-index:45; width:min(30rem, calc(100vw - 24px)); background:var(--panel); color:var(--fg); border:1px solid var(--line);
@@ -36472,6 +36483,8 @@ var STYLE = `
 .visuals-bar select, .visuals-bar button { min-height:44px; padding:0 10px; font:inherit; font-size:16px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
 #visuals [hidden] { display:none !important; }
 #visuals.tall #visuals-canvas { width:auto; max-width:100%; height:min(50vh, 28rem); aspect-ratio:auto; margin:0 auto; }
+#visuals-note { flex:1 1 100%; margin:0; font-size:14px; }
+#visuals-note a { color:var(--focus); }
 #visuals-status:not(:empty) { flex:1 1 100%; overflow-wrap:anywhere; }
 #visuals:fullscreen { width:100vw; height:100vh; border:0; border-radius:0; background:#000; }
 #visuals:fullscreen #visuals-canvas, #visuals.tall:fullscreen #visuals-canvas { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; margin:0; }
@@ -36490,6 +36503,69 @@ function createVisualsWindow(document2) {
   panel.innerHTML = MARKUP;
   document2.body.append(panel);
   return panel;
+}
+
+// web/app/SavePlace.js
+async function holds(folder, name) {
+  try {
+    await folder.getFileHandle(name);
+    return true;
+  } catch (error2) {
+    if (error2.name === "NotFoundError") return false;
+    if (error2.name === "TypeMismatchError") return true;
+    throw error2;
+  }
+}
+function folderPlace(folder) {
+  return {
+    where: `in ${folder.name}`,
+    /** `base`, or `base 2` and so on, whichever is free for every one of `endings`. */
+    async free(base, endings) {
+      for (let n2 = 1; ; n2++) {
+        const name = n2 === 1 ? base : `${base} ${n2}`;
+        const taken = await Promise.all(endings.map((ending) => holds(folder, name + ending)));
+        if (!taken.includes(true)) return name;
+      }
+    },
+    /** Write `body`, a stream, as it comes, so a long video is never all in memory. */
+    async save(name, body, _type, signal) {
+      const file = await folder.getFileHandle(name, { create: true });
+      try {
+        let bytes = 0;
+        const counted = body.pipeThrough(new TransformStream({ transform(chunk, out) {
+          bytes += chunk.byteLength;
+          out.enqueue(chunk);
+        } }));
+        await counted.pipeTo(await file.createWritable(), { signal });
+        return bytes;
+      } catch (error2) {
+        await folder.removeEntry(name);
+        throw error2;
+      }
+    }
+  };
+}
+function downloadPlace(download) {
+  return {
+    where: "in your downloads",
+    // The browser gives a second file of the same name a number itself.
+    free: async (base) => base,
+    async save(name, body, type, signal) {
+      const bytes = new Uint8Array(await new Response(body).arrayBuffer());
+      signal.throwIfAborted();
+      download(bytes, name, type);
+      return bytes.byteLength;
+    }
+  };
+}
+async function choosePlace(window2, { download }) {
+  if (!window2.showDirectoryPicker) return downloadPlace(download);
+  try {
+    return folderPlace(await window2.showDirectoryPicker({ id: "jiggy-export", mode: "readwrite", startIn: "videos" }));
+  } catch (error2) {
+    if (error2.name === "AbortError") return null;
+    throw error2;
+  }
 }
 
 // web/app/Visuals.js
@@ -36516,8 +36592,16 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
   let running = false;
   let spent = { frames: 0, ms: 0 };
   let making = null;
+  let canExport = null;
   const look = () => own("look").value;
   const shape = () => own("shape").value;
+  const videoUrl = (rest = "") => new URL(`${VIDEO_PATH.slice(1)}${rest}`, document2.baseURI);
+  function showExport() {
+    own("export").hidden = canExport !== true || making !== null;
+    own("cancel").hidden = making === null;
+    own("shape-choice").hidden = canExport !== true;
+    own("note").hidden = canExport !== false;
+  }
   function begin(after = null) {
     const [width, height] = document2.fullscreenElement === panel ? SIZES[size] : shaped(shape(), SIZES[size]);
     image = drawing.createImageData(width, height);
@@ -36571,8 +36655,9 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     last = null;
     window2.requestAnimationFrame(frame);
     own("look").focus();
-    const answer3 = await fetch2(new URL("_jiggy/desktop", document2.baseURI)).then((r) => r.ok ? r.json() : null).catch(() => null);
-    own("video").hidden = own("shape-choice").hidden = answer3?.makesVideo !== true;
+    const answer3 = await fetch2(videoUrl()).then((r) => r.ok ? r.json() : null).catch(() => null);
+    canExport = answer3?.makesVideo === true;
+    showExport();
   }
   function close() {
     if (document2.fullscreenElement === panel) document2.exitFullscreen();
@@ -36585,47 +36670,59 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     if (document2.fullscreenElement === panel) await document2.exitFullscreen();
     else await panel.requestFullscreen();
   }
-  async function makeVideo() {
+  function fileName2({ look: look2, shape: shape2 }) {
+    const title = (ctx2.dispatcher.project.label ?? "").replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^[-.]+|[-.]+$/g, "");
+    return `${title || "jiggy"}-${look2}${shape2 === "wide" ? "" : `-${shape2}`}`;
+  }
+  async function exportFiles() {
     if (making) return null;
     making = new AbortController();
     const { signal } = making;
     const chosen = { look: look(), seed, shape: shape() };
-    own("video").hidden = true;
-    own("cancel").hidden = false;
-    own("cancel").focus();
+    const saved = [];
+    let place = null;
+    const megabytes = (bytes) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`;
+    const soFar = () => saved.length > 0 ? ` ${saved[0]} is ${place.where}.` : "";
     try {
+      place = await choosePlace(window2, { download });
+      if (!place) return null;
+      showExport();
+      own("cancel").focus();
       status.textContent = "Rendering the mix\u2026";
       const { buffer, errors } = await ctx2.bounce.render({ announce: false, includeLoop: false, signal });
       if (errors.length > 0) throw new Error(errors.join(". "));
-      const seconds = buffer.length / buffer.sampleRate;
       const channels = Array.from({ length: buffer.numberOfChannels }, (_, c3) => buffer.getChannelData(c3));
-      const url = new URL(VIDEO_PATH.slice(1), document2.baseURI);
+      const wav = new Blob([encodeWav(channels, buffer.sampleRate)], { type: "audio/wav" });
+      const name = await place.free(fileName2(chosen), [".wav", ".mp4"]);
+      status.textContent = "Saving the WAV\u2026";
+      await place.save(`${name}.wav`, wav.stream(), wav.type, signal);
+      saved.push(`${name}.wav`);
+      const url = videoUrl();
       url.search = new URLSearchParams(chosen);
-      const response = await fetch2(url, { method: "POST", body: new Blob([encodeWav(channels, buffer.sampleRate)], { type: "audio/wav" }), signal });
+      const response = await fetch2(url, { method: "POST", body: wav, signal });
       if (!response.ok) throw new Error(await response.text());
-      const id = await follow(response, seconds);
-      const file = await fetch2(new URL(`${VIDEO_PATH.slice(1)}/${id}`, document2.baseURI), { signal });
+      const id = await follow(response, buffer.length / buffer.sampleRate);
+      const file = await fetch2(videoUrl(`/${id}`), { signal });
       if (!file.ok) throw new Error(await file.text());
-      const bytes = new Uint8Array(await file.arrayBuffer());
-      const name = `${(ctx2.dispatcher.project.label ?? "jiggy").replace(/[^\w.-]+/g, "-")}-${chosen.look}${chosen.shape === "wide" ? "" : `-${chosen.shape}`}.mp4`;
-      download(bytes, name, "video/mp4");
-      status.textContent = `Made ${name}, ${(bytes.byteLength / 1048576).toFixed(0)} MB.`;
+      status.textContent = "Saving the video\u2026";
+      const size2 = await place.save(`${name}.mp4`, file.body, "video/mp4", signal);
+      saved.push(`${name}.mp4`);
+      status.textContent = `Saved ${name}.mp4 (${megabytes(size2)}) and ${name}.wav (${megabytes(wav.size)}) ${place.where}.`;
       log2(status.textContent, "ok");
-      return name;
+      return saved;
     } catch (error2) {
       if (signal.aborted) {
-        status.textContent = "Video cancelled.";
+        status.textContent = `Export cancelled.${soFar()}`;
         return null;
       }
-      status.textContent = `The video was not made. ${error2.message}`;
+      status.textContent = `The video was not made. ${error2.message.replace(/\.?$/, ".")}${soFar()}`;
       log2(status.textContent, "error");
       return null;
     } finally {
       const held = document2.activeElement === own("cancel");
       making = null;
-      own("cancel").hidden = true;
-      own("video").hidden = false;
-      if (held) own("video").focus();
+      showExport();
+      if (held) own("export").focus();
     }
   }
   async function follow(response, seconds) {
@@ -36634,7 +36731,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     let said = null;
     for (; ; ) {
       const { value: value2, done } = await reader.read();
-      if (done) throw new Error("The launcher stopped before the video was finished");
+      if (done) throw new Error("Jiggy stopped before the video was finished");
       text += value2;
       const lines = text.split("\n");
       text = lines.pop();
@@ -36680,7 +36777,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     const filled = () => fill().catch((error2) => log2(`full screen: ${error2.message}`, "error"));
     own("full").addEventListener("click", filled);
     canvas.addEventListener("dblclick", filled);
-    own("video").addEventListener("click", makeVideo);
+    own("export").addEventListener("click", exportFiles);
     own("cancel").addEventListener("click", () => making?.abort());
     panel.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && document2.fullscreenElement !== panel) {
@@ -36702,7 +36799,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     };
     for (const type of ["pointermove", "pointerdown", "keydown", "focusin"]) panel.addEventListener(type, stir);
   }
-  return { mount, open, close, makeVideo };
+  return { mount, open, close, exportFiles };
 }
 
 // src/host/Handoff.js

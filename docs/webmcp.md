@@ -257,12 +257,14 @@ A resource is a read. A read never changes anything and never needs a revision.
 | `plugin_describe` | `iri` | The full profile, plus any inspection |
 | `plugin_validate_chain` | `iris[]` | Per-adjacency verdict, pairings, cautions |
 | `collection_open` | `iri` | Every listed plugin, checked, with per-member notes and any load failure |
-| `plugin_load` | `iri`, `track?` | Fetches, validates and instantiates. Returns the node id and its track id, or a located failure |
+| `plugin_load` | `iri`, `track?` | Fetches, validates and instantiates. Returns the node id, its track id and `joined`, or a located failure |
 
 `plugin_load` is the one tool that reaches the network. It performs contract section 3 in
 order and reports which step failed, so an agent gets "no CORS header on the processor"
 rather than "could not load". Without `track` the plugin gets a new track of its own, named
-after it, and a plugin that accepts MIDI becomes that new track's MIDI input.
+after it, and a plugin that accepts MIDI becomes that new track's MIDI input. With `track` it goes
+after what is already there and is joined to it, in the same undo step: `joined` is the node it
+follows, or null when nothing before it can feed it.
 
 `collection_open` is [plugin-collections.md](plugin-collections.md) section 3, the same read
 the page's own "Open a collection" form performs: it reaches the network to fetch the

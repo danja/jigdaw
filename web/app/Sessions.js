@@ -147,7 +147,7 @@ export function createSessions (ctx) {
       opened = await openProject(d, read, {
         by,
         onLoading: (iri, index, total) => { log(`GET ${iri}`); progress.loading(iri, index, total) },
-        onCleared: () => { ctx.rack.reset(); ctx.editors.closeAll(); ctx.editors.beginOpening(); ctx.arrangement.reset() }
+        onCleared: () => { ctx.rack.reset(); ctx.editors.closeAll(); ctx.editors.beginOpening(); ctx.arrangement.reset(); ctx.agent?.pieceOpened(by) }
       })
     } catch (error) {
       // A load that throws must not leave "Loading" on the screen for good.

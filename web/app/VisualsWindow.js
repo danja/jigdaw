@@ -8,10 +8,11 @@ const MARKUP = `
   <button id="visuals-new" type="button" title="The same look, another pattern">New pattern</button>
   <button id="visuals-full" type="button">Full screen</button>
   <label id="visuals-shape-choice" hidden>Shape <select id="visuals-shape"></select></label>
-  <button id="visuals-video" type="button" title="Render the whole piece with this look to an MP4" hidden>Make video</button>
-  <button id="visuals-cancel" type="button" hidden>Cancel video</button>
+  <button id="visuals-export" type="button" title="Choose a folder, then save the whole piece there as a video with this look and as a WAV" hidden>Export</button>
+  <button id="visuals-cancel" type="button" hidden>Cancel export</button>
   <button id="visuals-close" type="button">Close</button>
   <span id="visuals-status" role="status"></span>
+  <p id="visuals-note" hidden>To export a video, run Jiggy on your own computer, with FFmpeg. <a href="https://github.com/danja/jiggy#jiggy-on-your-own-computer" target="_blank" rel="noopener">How to run it</a></p>
 </div>`
 
 // The page's own colours (web/index.html, web/simple.html).
@@ -23,6 +24,8 @@ const STYLE = `
 .visuals-bar select, .visuals-bar button { min-height:44px; padding:0 10px; font:inherit; font-size:16px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
 #visuals [hidden] { display:none !important; }
 #visuals.tall #visuals-canvas { width:auto; max-width:100%; height:min(50vh, 28rem); aspect-ratio:auto; margin:0 auto; }
+#visuals-note { flex:1 1 100%; margin:0; font-size:14px; }
+#visuals-note a { color:var(--focus); }
 #visuals-status:not(:empty) { flex:1 1 100%; overflow-wrap:anywhere; }
 #visuals:fullscreen { width:100vw; height:100vh; border:0; border-radius:0; background:#000; }
 #visuals:fullscreen #visuals-canvas, #visuals.tall:fullscreen #visuals-canvas { width:100%; height:100%; aspect-ratio:auto; object-fit:cover; margin:0; }

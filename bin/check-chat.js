@@ -9,7 +9,7 @@ let stream
 const model = createServer((request, response) => {
   request.resume()
   response.writeHead(200, { 'Content-Type': 'text/event-stream' })
-  response.write('data: ' + JSON.stringify({ choices: [{ delta: { content: 'Visible before ' } }] }) + '\n\n')
+  response.write('data: ' + JSON.stringify({ choices: [{ delta: { content: '**Visible** before ' } }] }) + '\n\n')
   stream = response
 })
 model.listen(0, '127.0.0.1')
@@ -40,6 +40,37 @@ try {
         document.querySelector('#agentbar').requestSubmit()
       })()`, { gesture: true })
     }
+    // What a person does: a click in the box at its own place, typing, and Enter.
+    async function type (text) {
+      const { x, y } = await evaluate(`(() => { const r = document.querySelector('#agent-prompt').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 } })()`)
+      for (const event of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type: event, x, y, button: 'left', clickCount: 1 }, session)
+      await send('Input.insertText', { text }, session)
+      for (const event of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type: event, key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13, ...(event === 'keyDown' ? { text: '\r' } : {}) }, session)
+    }
+    // The message box is on the screen above the bar at the foot, nothing is wider than the page, and the conversation is at its end.
+    async function laidOut (width, height) {
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 720 }, session)
+      await evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))')
+      // On a phone the top bar goes with the page, so a person scrolls to the chat. Anywhere else it is on the screen as it opens.
+      await evaluate(width < 720 ? 'document.querySelector("#chat-panel").scrollIntoView()' : 'scrollTo(0, 0)')
+      const seen = await evaluate(`(() => {
+        const box = document.querySelector('#agentbar').getBoundingClientRect()
+        const button = document.querySelector('#agent-send').getBoundingClientRect()
+        const scroll = document.querySelector('#chat-scroll')
+        return {
+          under: box.bottom - document.querySelector('#transport-dock').getBoundingClientRect().top, top: box.top,
+          wide: document.documentElement.scrollWidth - innerWidth, left: scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight, room: scroll.clientHeight,
+          round: Math.abs(button.width - button.height), target: button.width
+        }
+      })()`)
+      const at = `${width} by ${height}: ${JSON.stringify(seen)}`
+      assert.ok(seen.under <= 0 && seen.top > 0, `the message box is on the screen, at ${at}`)
+      assert.ok(seen.wide <= 0, `nothing is wider than the page, at ${at}`)
+      assert.ok(seen.left < 2, `the conversation is at its end, at ${at}`)
+      // The last sizes are tried with the comparison and the shared context showing, which leave a short window three lines.
+      assert.ok(seen.room > 70, `there is room to read, at ${at}`)
+      assert.ok(seen.round < 1 && seen.target >= 44, `Send is a round target, at ${at}`)
+    }
     async function reply (message, request = null) {
       request ??= await waitFor('model request', () => requests.shift())
       const input = JSON.parse(request.request.postData)
@@ -56,9 +87,11 @@ try {
       return input
     }
 
-    await submit('Add a track')
+    await laidOut(1440, 900)
+    await type('Add a track')
     const input = await reply({ role: 'assistant', tool_calls: [{ function: { name: 'track_add', arguments: { label: 'Chat test' } } }] })
     assert.equal(input.messages[0].content, 'Add a track')
+    assert.equal(await evaluate('document.querySelector("#agent-prompt").value'), '')
     assert.ok(input.tools.some(tool => tool.function.name === 'track_add'))
     await waitFor('track proposal', () => evaluate('!document.querySelector("#agent-review").hidden'))
     assert.equal(await evaluate('window.__jigdaw.dispatcher.project.tracks.length'), 0)
@@ -91,7 +124,8 @@ try {
     await submit('Compare a quieter track')
     const call = (name, args) => ({ role: 'assistant', tool_calls: [{ function: { name, arguments: args } }] })
     const withContext = await reply(call('audio_compare', { trackId: added.trackId, fromBeat: 0, toBeat: 1, gain: 0.5 }))
-    const outgoing = withContext.messages[0].content
+    assert.deepEqual(withContext.messages.slice(0, -1).map(m => m.role), ['user', 'assistant', 'tool', 'assistant'], 'the model has the conversation so far')
+    const outgoing = withContext.messages.at(-1).content
     assert.deepEqual(JSON.parse(outgoing.split('Jiggy context snapshot (JSON data):\n')[1]), shared)
     const compared = await waitFor('comparison result sent to model', () => requests.shift())
     const comparison = JSON.parse(JSON.parse(compared.request.postData).messages.at(-1).content)
@@ -133,12 +167,15 @@ try {
 
     await send('Fetch.disable', {}, session)
     await submit('Show a streamed answer')
-    await waitFor('partial reply', () => evaluate('document.querySelector("#agent-log").textContent.includes("Visible before ")'))
+    await waitFor('partial reply', () => evaluate('document.querySelector("#agent-log").textContent.includes("Visible before")'))
+    assert.equal(await evaluate('document.querySelector("#agent-log .chat-message:last-child strong").textContent'), 'Visible')
     assert.equal(await evaluate('document.querySelector("#agent-status").textContent'), 'Receiving reply.')
     stream.end('data: ' + JSON.stringify({ choices: [{ delta: { content: 'completion' } }] }) + '\n\ndata: [DONE]\n\n')
     await waitFor('stream completion', () => evaluate('document.querySelector("#agent-status").textContent === "Done."'))
     assert.equal(await evaluate('document.querySelector("#agent-log").textContent.split("Visible before completion").length - 1'), 1)
-    return { code: 0, lines: ['Chat streamed a reply, compared and applied a mix edit, and cancelled a model request in Chromium'] }
+
+    for (const [width, height] of [[1440, 900], [1000, 760], [800, 640], [390, 844], [360, 740]]) await laidOut(width, height)
+    return { code: 0, lines: ['Chat streamed a reply, compared and applied a mix edit, and cancelled a model request in Chromium, and fits from 1440 to 360 pixels wide'] }
   }, { serverEnv: { JIGGY_MODEL_URL: 'http://127.0.0.1:' + model.address().port } })
   for (const line of result.lines) console.log(line)
   process.exitCode = result.code

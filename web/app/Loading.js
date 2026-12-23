@@ -3,9 +3,6 @@
 // Loading a plugin from the page: by IRI, from search results or from a
 // collection, onto the track the Load onto menu names. A foreign plugin is
 // asked about first (contract section 12.4).
-import { inSignalOrder } from '../../src/ops/OpenProject.js'
-import { outputsOf, inputsOf, compatible } from '../../src/model/Endpoints.js'
-import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
 
 /**
  * Ask about a foreign plugin. Contract section 12.4.
@@ -107,7 +104,7 @@ export function createLoading (ctx) {
       ctx.expose()
       return { nodeId: swapped.nodeId, trackId: track, dropped: swapped.dropped }
     }
-    const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track } : {}), appendMaster: track === MASTER_TRACK }
+    const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track, append: true } : {}) }
     let result = await d.addPlugin(iri, where)
 
     // The dispatcher refuses until this container has been consented to and hands
@@ -134,33 +131,6 @@ export function createLoading (ctx) {
     // Where this one went is where the next Load goes, so an instrument and then
     // an effect build one chain rather than two tracks.
     ctx.rack.loadedOnto(trackId)
-
-    // Chain after the previous plugin on the same track, so loading twice onto
-    // one track builds a signal path.
-    //
-    // Only where there is a port at each end. This used to chain whatever came
-    // before to whatever came next, so loading a reverb and then an instrument
-    // asked to connect audio into a plugin with no audio input: the dispatcher
-    // now refuses that and says so, and before it did the refusal came out of
-    // Web Audio as an IndexSizeError in the middle of loading and left the slot
-    // half drawn. Not chaining is the ordinary case here rather than a failure,
-    // so it is not logged as one.
-    // After a move the last node created may be in the middle of the chain.
-    const nodes = d.project.nodes.filter(n => n.track === trackId && n.id !== nodeId)
-    const previous = trackId === MASTER_TRACK ? null : inSignalOrder(nodes, d.project.connections).at(-1)
-    if (previous) {
-      const from = outputsOf(d.engineNode(previous.id)?.profile)[0]
-      const to = inputsOf(entry.profile).find(port => port.portSymbol === undefined)
-      if (from && to && compatible(from, to)) {
-        const chained = d.apply([{
-          op: 'addConnection',
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        }])
-        if (!chained.ok) log(chained.message, 'error')
-      }
-    }
 
     // Nothing here connects anything to the speakers. The dispatcher links every
     // audio sink to its track's fader, and the fader to the master, which is

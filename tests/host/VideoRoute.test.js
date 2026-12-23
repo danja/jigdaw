@@ -57,6 +57,12 @@ describe('making a video from the page', () => {
     await expect.poll(() => existsSync(dirname(asked[0].wav))).toBe(false)
   })
 
+  it('says it is there to a page that asks, which is how the page knows to offer it', async () => {
+    const answer = await call('GET', VIDEO_PATH)
+    expect([answer.status, JSON.parse(answer.text)]).toEqual([200, { makesVideo: true }])
+    expect((await call('GET', VIDEO_PATH, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403)
+  })
+
   it('is only for a page this server gave, on this machine', async () => {
     for (const headers of [{ origin: 'https://other.test' }, { origin: '' }, { host: 'jiggy.test', origin: 'http://jiggy.test' }]) {
       expect((await make({ headers })).status, JSON.stringify(headers)).toBe(403)

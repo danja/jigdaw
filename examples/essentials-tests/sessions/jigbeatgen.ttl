@@ -1,0 +1,57 @@
+@base <http://127.0.0.1:45447/sessions/1798020536956/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigbeatgen" ;
+    rdfs:comment "Nothing into it, and it into JigDrum. A house beat on the sixteenth grid, kick on every beat." ;
+    dcterms:created "2026-12-23T10:09:00Z"^^xsd:dateTime ;
+    jig:revision 8 ;
+    jig:track <#track-1> ;
+    jig:node <#node-1> , <#node-2> ;
+    jig:connection <#conn-1> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "Beat" ;
+    jig:midiInput <#node-1> .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigBeatGen" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-1-humanise> , <#node-1-style> ;
+    jig:nodeState "{\"state\":{\"__jigdawArrayBuffer\":\"AAAAAEwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==\"}}" ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigbeatgen/> .
+<#node-1-humanise> a jig:ParameterSetting ; jig:symbol "humanise" ; jig:value 0.0 .
+<#node-1-style> a jig:ParameterSetting ; jig:symbol "style" ; jig:value 2.0 .
+
+<#node-2>
+    a jig:Node ;
+    rdfs:label "JigDrum" ;
+    jig:onTrack <#track-1> ;
+    jig:nodeState "{\"state\":{\"__jigdawArrayBuffer\":\"AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}}" ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigdrum/> .
+
+<#conn-1>
+    a jig:Connection ;
+    jig:from <#conn-1-from> ; jig:to <#conn-1-to> ;
+    jig:signalKind trn:Midi .
+<#conn-1-from> a jig:Endpoint ; jig:endpointNode <#node-1> ; jig:portIndex 0 .
+<#conn-1-to> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigbeatgen" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

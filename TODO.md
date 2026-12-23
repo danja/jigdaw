@@ -13,6 +13,9 @@ Sections: [Next](#next), [Decisions](#decisions-for-the-maintainer), [Checks in 
 
 ## Next
 
+- [x] **Every Jig Essentials plugin tried in a live Jiggy over MCP** (2026-12-23). [examples/essentials-tests](examples/essentials-tests/README.md) has the
+      setups, the checklist, the runner and what was found.
+
 Where to start, reviewed 2026-12-22. Follow the phases within each checklist in order.
 Checks that need a person are in [HUMANS.md](HUMANS.md).
 
@@ -27,6 +30,10 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 ## Decisions for the maintainer
 
 Each of these is blocked on a choice, not on work.
+
+- [ ] **Whether the contract should say that a processor starts at its settings.** Jiggy sets every parameter before the first block of a render, and every
+      Jig Essentials plugin with an Output glided there from its default through the first note, until 2026-12-23. Nothing in the contract forbids it, so another
+      author's plugin may do the same. The contract is in `jig-spec`.
 
 - [ ] **Whether the project format should require a plugin that cannot be loaded to be kept.** Jiggy keeps the node and saves it
       since 2026-12-22. [project-format.md](docs/project-format.md) says nothing, so another host may drop it on save. A sentence such as
@@ -639,6 +646,9 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
       Verify undo and refusal of a stale proposal in Chromium.
 - [x] Add optional selection and time-range context to Chat. Show the data before sending.
 - [x] Stream model text into Chat and wait for a complete response before running its tool calls.
+- [x] Make it look and work like a chat: replies as Markdown, tool calls folded to a line, a message box at the foot, and a model
+      that is given the conversation so far (`src/ui/Markdown.js`, `src/ui/ChatLog.js`, `npm run check:chat`).
+- [ ] Keep a conversation over a reload, and shorten a long one before it outgrows the model's context.
 - [ ] Add provider support with local credential handling and optional project history.
 
 ### 6. Work on a song remotely
@@ -661,6 +671,8 @@ three MCP clients by `npm run check:together`. Left:
 Built 2026-12-22 (`src/visual/`, `web/app/Visuals.js`, `npm run check:visuals`): twelve looks and a medley of them, drawn in plain JavaScript, so the page and the
 video share one renderer, and a video from the command line, an agent or the page. Butterchurn was not needed. Left:
 
+- [x] An Export button in the Visuals window: choose a folder, and the video and the WAV of the mix are saved there. Under `npm run serve` as well
+      as the desktop launcher (2026-12-23).
 - [ ] Watch each look with real music for a whole piece, and judge the finished video at full size after YouTube has encoded it
       (a person's job). They have been looked at over stretches of real tunes, as stills and not as they move.
 - [ ] Medley changes on a hit in the sound. In the window it could change at a bar line of the piece, which a video made from a WAV cannot know.

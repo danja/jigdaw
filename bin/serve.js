@@ -341,8 +341,27 @@ export function createAppServer ({ desktopStatus, videoRoute } = {}) {
   })
 }
 
+/**
+ * What makes a video for the page's Export button, where `--video` asks for it and there is an FFmpeg. `npm run serve` asks, and
+ * the public site does not (deploy/jigdaw.service): it is minutes of work for whoever sends the request.
+ */
+async function videoRouteFor (args) {
+  const unknown = args.filter(arg => arg !== '--video')
+  if (unknown.length > 0) throw new Error(`Usage: node bin/serve.js [--video]. Not known: ${unknown.join(' ')}`)
+  if (args.length === 0) return undefined
+  const { hasFfmpeg } = await import('../src/host/Ffmpeg.js')
+  if (!await hasFfmpeg()) {
+    console.log('No FFmpeg on PATH, so the Visuals window offers no Export')
+    return undefined
+  }
+  const { createVideoRoute } = await import('../src/host/VideoRoute.js')
+  const route = createVideoRoute()
+  for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => { await route.close(); process.exit() })
+  return route
+}
+
 if (isMain(import.meta.url)) {
-  const server = createAppServer()
+  const server = createAppServer({ videoRoute: await videoRouteFor(process.argv.slice(2)) })
   server.listen(port, host, () => {
     const actualPort = server.address().port
     console.log(`jigdaw server on http://${host}:${actualPort}`)

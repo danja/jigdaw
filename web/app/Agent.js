@@ -10,12 +10,54 @@ import { chatCompletions } from '../../src/mcp/ChatCompletions.js'
 import { agentContext } from './AgentContext.js'
 import { READ_ONLY } from '../../src/mcp/ToolKinds.js'
 import { CHAT } from '../../src/mcp/ActorName.js'
+import { createChatLog } from '../../src/ui/ChatLog.js'
+import { sendOnEnter } from '../../src/ui/ChatComposer.js'
+
+// Below the chat, before the bar at the foot, in pixels.
+const GAP = 8
+// What a conversation and the message box need between them, in pixels.
+const LEAST_ROOM = 320
 
 export function createAgent (ctx) {
   const { document, $, log } = ctx
   let active = null
   let previewId = null
-  let streamingText = null
+  // What the model is given with the next prompt, so a follow-up is one.
+  let conversation = []
+  const chatLog = createChatLog(document, {
+    element: $('agent-log'),
+    scroller: $('chat-scroll'),
+    schedule: draw => ctx.window.requestAnimationFrame(draw)
+  })
+
+  /** The line over the message box. Seen while something is happening; at rest it is only spoken, since the conversation shows how it ended. */
+  function status (text, { busy = false } = {}) {
+    $('agent-status').textContent = text
+    $('agent-status').classList.toggle('idle', !busy)
+  }
+
+  /** The start of a conversation has something to start from, and a conversation has a way to start another. */
+  function showStart () {
+    $('chat-start').hidden = !chatLog.empty
+    $('agent-new').hidden = chatLog.empty || active !== null
+  }
+
+  function newChat () {
+    if (active) return
+    conversation = []
+    chatLog.clear()
+    showPreview(null)
+    status('New chat.')
+    showStart()
+    $('agent-prompt').focus()
+  }
+
+  /** Ids are numbered from the start in every session, so what the model knew of the last one would name the wrong things in this one. */
+  function pieceOpened (by) {
+    if (by === CHAT || chatLog.empty) return
+    conversation = []
+    chatLog.notice('Another session was opened. The model starts afresh from here.')
+  }
 
   function refreshContext ({ forTurn = false } = {}) {
     if (active && !forTurn) return
@@ -33,9 +75,11 @@ export function createAgent (ctx) {
     const box = $('agent-review')
     const apply = $('agent-apply')
     const skip = $('agent-skip')
-    $('agent-proposal').textContent = `${name}\n${JSON.stringify(args, null, 2)}`
-    $('agent-status').textContent = 'Review the proposed tool call.'
-    box.hidden = false
+    $('agent-proposal-name').textContent = name
+    $('agent-proposal').textContent = JSON.stringify(args, null, 2)
+    status('Review the proposed tool call.', { busy: true })
+    chatLog.callState('Waiting for you')
+    chatLog.follow(() => { box.hidden = false })
     return new Promise(resolve => {
       function finish (approved) {
         signal.removeEventListener('abort', stopped)
@@ -43,6 +87,8 @@ export function createAgent (ctx) {
         skip.onclick = null
         if (box.contains(document.activeElement)) $('agent-cancel').focus()
         box.hidden = true
+        chatLog.callState('Running')
+        if (approved) status(`Running ${name}.`, { busy: true })
         resolve(approved)
       }
       const stopped = () => finish(false)
@@ -74,7 +120,7 @@ export function createAgent (ctx) {
 
   function showPreview (id) {
     previewId = id
-    $('agent-preview').hidden = !id
+    chatLog.follow(() => { $('agent-preview').hidden = !id })
   }
 
   async function audition (action) {
@@ -86,72 +132,43 @@ export function createAgent (ctx) {
       const result = await ctx.mcpSurface.call('audio_preview', { action, previewId: id })
       if (!result.ok) {
         showPreview(null)
-        $('agent-status').textContent = result.error
+        chatLog.notice(result.error, 'error')
       }
     } catch (error) {
-      $('agent-status').textContent = error.message
+      chatLog.notice(error.message, 'error')
     }
-  }
-
-  /** One transcript entry. Colour is never the only signal WCAG-wise, so the
-   * role is also written as text, uppercase, first. */
-  function renderAgentStep (step) {
-    if (step.role === 'assistant_delta' && streamingText) {
-      streamingText.appendData(step.content)
-      $('agent-log').scrollTop = $('agent-log').scrollHeight
-      return
-    }
-    if (step.role === 'assistant' && streamingText) {
-      streamingText.data = step.content
-      streamingText.parentElement?.removeAttribute('aria-busy')
-      streamingText = null
-      return
-    }
-    const displayRole = step.role === 'assistant_delta' ? 'assistant' : step.role
-    const line = document.createElement('div')
-    line.className = `agent-step ${displayRole}`
-    const text = step.role === 'tool_call'
-      ? `${step.name}(${JSON.stringify(step.arguments)})`
-      : step.role === 'tool_result'
-        ? `${step.name} -> ${JSON.stringify(step.result)}`
-        : step.content
-    const role = document.createElement('span')
-    role.className = 'role'
-    role.textContent = displayRole
-    const content = document.createTextNode(text)
-    if (step.role === 'assistant_delta') {
-      streamingText = content
-      line.setAttribute('aria-busy', 'true')
-    }
-    line.append(role, content)
-    $('agent-log').append(line)
-    $('agent-log').scrollTop = $('agent-log').scrollHeight
   }
 
   async function askAgent () {
     if (active) return
-    const prompt = $('agent-prompt').value.trim()
+    const field = $('agent-prompt')
+    const prompt = field.value.trim()
     if (!prompt) return
     const model = $('agent-model').value.trim()
-    const button = $('agent-send')
-    const cancel = $('agent-cancel')
-    const status = $('agent-status')
-    if (!model) { status.textContent = 'Enter a model name.'; return }
+    const send = $('agent-send')
+    const stop = $('agent-cancel')
+    if (!model) { chatLog.notice('Enter a model name.', 'error'); showStart(); return }
     const controller = new AbortController()
     const { signal } = controller
     active = controller
-    button.disabled = true
+    const sending = document.activeElement === send
+    send.hidden = true
+    stop.hidden = false
+    if (sending) stop.focus()
     $('agent-share-context').disabled = true
-    cancel.hidden = false
-    status.textContent = 'Starting chat.'
+    status('Starting chat.', { busy: true })
+    const messages = conversation
+    const before = messages.length
     try {
       const dispatcher = await ctx.runtime.ensureRunning()
       signal.throwIfAborted()
       const project = dispatcher.project
       $('agent-context').textContent = `${project.info?.title || 'Untitled project'} · revision ${project.revision}`
       const context = refreshContext({ forTurn: true })
-      status.textContent = 'Waiting for the model.'
+      status('Waiting for the model.', { busy: true })
+      field.value = ''
       await runAgentTurn({
+        messages,
         surface: reviewedSurface(ctx.mcpSurface, dispatcher, signal),
         chat: chatCompletions,
         model,
@@ -159,45 +176,74 @@ export function createAgent (ctx) {
         context,
         signal,
         onStep (step) {
-          renderAgentStep(step)
+          chatLog.step(step)
+          if (step.role === 'user') showStart()
           if (step.role === 'tool_result' && step.name === 'audio_compare') showPreview(step.result.previewId ?? null)
           if (!signal.aborted) {
-            status.textContent = step.role === 'tool_call' ? `Running ${step.name}.`
-              : step.role === 'assistant_delta' ? 'Receiving reply.' : 'Waiting for the model.'
+            status(step.role === 'tool_call' ? `Running ${step.name}.`
+              : step.role === 'assistant_delta' ? 'Receiving reply.' : 'Waiting for the model.', { busy: true })
           }
         }
       })
-      if ($('agent-prompt').value.trim() === prompt) $('agent-prompt').value = ''
-      status.textContent = 'Done.'
+      status('Done.')
     } catch (error) {
-      if (signal.aborted) status.textContent = 'Chat stopped.'
-      else {
-        status.textContent = error.message
-        log(`Chat failed: ${error.message}`, 'error')
-      }
+      const stopped = signal.aborted
+      chatLog.settle()
+      chatLog.notice(stopped ? 'Stopped.' : error.message, stopped ? 'info' : 'error')
+      status(stopped ? 'Chat stopped.' : 'Chat failed.')
+      if (!stopped) log(`Chat failed: ${error.message}`, 'error')
+      // Nothing came of it, so it is there to send again, unless something else has been typed since.
+      if (!field.value && messages.length === before) field.value = prompt
     } finally {
       active = null
-      streamingText?.parentElement?.removeAttribute('aria-busy')
-      streamingText = null
-      button.disabled = false
+      const stopping = document.activeElement === stop
+      send.hidden = false
+      stop.hidden = true
+      if (stopping) field.focus()
       $('agent-share-context').disabled = false
-      if (document.activeElement === cancel) button.focus()
-      cancel.hidden = true
       refreshContext()
+      showStart()
     }
   }
 
   function cancel () {
     if (!active) return
     active.abort()
-    $('agent-status').textContent = 'Stopping chat.'
+    status('Stopping chat.', { busy: true })
+  }
+
+  /**
+   * Fill the room between the tabs and the bar at the foot, so the message box is on the screen as the tab opens. The bars wrap, so the
+   * room is measured. Where there is too little of it, on a phone above all, the chat is as tall as the room there is once the page is
+   * scrolled to it: all of the screen but the bar at the foot, and the one at the top where that one stays.
+   */
+  function fit () {
+    const panel = $('chat-panel')
+    if (!panel.getClientRects().length) return
+    const screen = ctx.window.innerHeight - $('transport-dock').offsetHeight - GAP
+    const room = screen - (panel.getBoundingClientRect().top + ctx.window.scrollY)
+    const head = $('transport-head')
+    const scrolled = screen - (ctx.window.getComputedStyle(head).position === 'sticky' ? head.offsetHeight : 0)
+    chatLog.follow(() => panel.style.setProperty('--chat-height', `${Math.floor(room < LEAST_ROOM ? scrolled : room)}px`))
   }
 
   function mount () {
+    const sizes = new ctx.window.ResizeObserver(fit)
+    for (const id of ['chat-panel', 'transport-head', 'transport-dock']) sizes.observe($(id))
+    ctx.window.addEventListener('resize', fit)
     $('agent-share-context').addEventListener('change', () => refreshContext())
     ctx.selection.subscribe(() => refreshContext())
+    sendOnEnter($('agent-prompt'), askAgent, { touch: () => ctx.window.matchMedia('(pointer: coarse)').matches })
+    $('agent-new').addEventListener('click', newChat)
+    for (const idea of $('chat-ideas').querySelectorAll('button')) {
+      idea.addEventListener('click', () => {
+        $('agent-prompt').value = idea.textContent
+        $('agent-prompt').focus()
+      })
+    }
     refreshContext()
+    showStart()
   }
 
-  return { askAgent, cancel, audition, refreshContext, mount }
+  return { askAgent, cancel, audition, refreshContext, pieceOpened, mount }
 }

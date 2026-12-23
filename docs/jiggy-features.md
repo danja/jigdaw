@@ -122,7 +122,8 @@ starts on the simple page.
   waveform, bent), Roofs (a flock with electric arcs), Tubes (threads in a flow), Mountain (sand on a ringing plate), Tides (water and
   jellyfish), Coral (a pattern that grows and divides), Avalanche (falling sand, mirrored), Lava, Crystal (a turning solid of four
   dimensions) and the calm Drift. Medley, which it starts with, plays them all: every quarter of a minute or so a beat melts it into what one
-  look draws, moved the way another moves. Several began as ideas in [Hillside](https://github.com/danja/hillside). It has New pattern, Full screen and, from the desktop launcher, Make video, which gives an MP4 of the whole piece for YouTube, or a square or upright one,
+  look draws, moved the way another moves. Several began as ideas in [Hillside](https://github.com/danja/hillside). It has New pattern, Full screen and, where Jiggy runs on your own computer with FFmpeg, Export: choose a folder, and the whole piece is saved
+  there as an MP4 for YouTube, or a square or upright one, and as a WAV
   ([deployment.md](deployment.md#make-a-video-from-a-rendered-mix)). Off until opened, and it changes nothing in the project. The page and the
   video draw with the same code (`src/visual/`), from the sound alone, so a video is the same each time it is made. No part of the picture can
   brighten fast enough to flash more than three times a second, which `tests/visual/Visualiser.test.js` counts over sound made to
@@ -199,8 +200,12 @@ starts on the simple page.
 - **Time readout.** The transport bar shows the position as minutes, seconds and tenths (from the tempo map, so it follows tempo changes and loops) beside the bar and beat.
 - **Settings.** A Settings tab holds what is not part of playing: Line tracks up for latency, the project's title, author and notes, and
   the Agent bridge connection.
-- **Chat.** In Advanced, the Chat tab sends prompts to the local Basalt or llama.cpp server and displays the replies, tool calls
-  and their results as they arrive. Stop chat cancels the model request and prevents further tool calls.
+- **Chat.** In Advanced, the Chat tab is a conversation with a model on the local Basalt or llama.cpp server. Your messages are at the
+  right and replies at the left, drawn as Markdown as they arrive: headings, lists, tables, code and links. HTML in a reply shows as text and an image
+  is a link, never fetched. Each tool call is one line that says whether it is done, and opens to show what was sent and what came back. An
+  edit waits for Apply or Skip above the message box. Enter sends and Shift+Enter starts a new line; Stop chat takes the place of Send while a reply is coming,
+  cancels the model request and prevents further tool calls. The model is given the conversation so far, so a follow-up works. New chat
+  starts another, and opening another session does too, since the ids in it are not the same things. A conversation is not kept when the page is reloaded.
 - **Output meter with a clip hold.** The meter beside the transport shows the level of the mix, and a Clip button appears when it
   reached full scale and stays until pressed. Every strip on the Mixer tab has a level meter of its own with the held peak in decibels
   beside it, and the Master channel lists the plugins on the master.

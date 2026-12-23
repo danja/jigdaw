@@ -1,9 +1,11 @@
 // src/host/VideoRoute.js
 //
-// Making a video from the page: the desktop launcher (bin/desktop.js) answers here, and the public server does not. The page sends the
+// Making a video from the page: the desktop launcher (bin/desktop.js) and `npm run serve` answer here, and the public server, which is
+// bin/serve.js without --video, does not. The page asks whether anybody does, sends the
 // mix it rendered, hears how far the drawing has got, and fetches the finished file. Nothing is written but in a temporary folder,
 // which goes when the video has been asked for, when the next one starts and when the server stops.
 //
+//   GET  /_jiggy/video                      { makesVideo: true }
 //   POST /_jiggy/video?look=tunnel&seed=7&shape=wide   a WAV in; lines of JSON out, { seconds } and at the end { id } or { error }
 //   GET  /_jiggy/video/<id>                 the MP4, once
 import { randomUUID } from 'node:crypto'
@@ -97,6 +99,10 @@ export function createVideoRoute ({ render = renderVideo, maxBytes = MAX_BYTES }
       if (!LOCAL.has(request.socket.remoteAddress) || !origins.has(own) || !from) return reply(response, 403, 'Making a video requires a local Jiggy studio')
       const url = new URL(request.url, own)
       if (request.method === 'POST' && url.pathname === VIDEO_PATH) return make(request, response, url)
+      if (request.method === 'GET' && url.pathname === VIDEO_PATH) {
+        response.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify({ makesVideo: true }))
+        return
+      }
       if (request.method === 'GET' && url.pathname.startsWith(`${VIDEO_PATH}/`)) return give(response, url.pathname.slice(VIDEO_PATH.length + 1))
       reply(response, 405, 'Making a video requires POST')
     },

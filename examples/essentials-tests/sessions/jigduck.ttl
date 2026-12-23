@@ -1,0 +1,116 @@
+@base <http://127.0.0.1:45447/sessions/1798020590826/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigduck" ;
+    rdfs:comment "A pad through it, with a kick on beats 1 and 3 on its sidechain. The kick's own track is muted. The pad dips at the kick, and not on beats 2 and 4." ;
+    dcterms:created "2026-12-23T10:09:55Z"^^xsd:dateTime ;
+    jig:revision 18 ;
+    jig:track <#track-1> , <#track-2> ;
+    jig:node <#node-1> , <#node-2> , <#node-3> ;
+    jig:connection <#conn-1> , <#conn-2> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "Kick" ;
+    jig:muted true ;
+    jig:midiInput <#node-1> ;
+    jig:clip <#clip-1> .
+
+<#track-2>
+    a jig:Track ;
+    rdfs:label "Pad" ;
+    jig:midiInput <#node-2> ;
+    jig:clip <#clip-2> .
+
+<#clip-1>
+    a jig:MidiClip ;
+    trn:startBeat 0.0 ; trn:lengthBeats 16.0 ;
+    jig:note <#clip-1-n1> , <#clip-1-n2> , <#clip-1-n3> , <#clip-1-n4> , <#clip-1-n5> , <#clip-1-n6> , <#clip-1-n7> , <#clip-1-n8> .
+<#clip-1-n1> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n2> a jig:Note ; trn:startBeat 2.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n3> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n4> a jig:Note ; trn:startBeat 6.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n5> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n6> a jig:Note ; trn:startBeat 10.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n7> a jig:Note ; trn:startBeat 12.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+<#clip-1-n8> a jig:Note ; trn:startBeat 14.0 ; trn:lengthBeats 0.25 ; trn:pitch 36 ; trn:velocity 120 .
+
+<#clip-2>
+    a jig:MidiClip ;
+    trn:startBeat 0.0 ; trn:lengthBeats 16.0 ;
+    jig:note <#clip-2-n1> , <#clip-2-n2> , <#clip-2-n3> , <#clip-2-n4> , <#clip-2-n5> , <#clip-2-n6> , <#clip-2-n7> , <#clip-2-n8> , <#clip-2-n9> , <#clip-2-n10> , <#clip-2-n11> , <#clip-2-n12> .
+<#clip-2-n1> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 3.9 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-2-n2> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 3.9 ; trn:pitch 64 ; trn:velocity 100 .
+<#clip-2-n3> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 3.9 ; trn:pitch 67 ; trn:velocity 100 .
+<#clip-2-n4> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 3.9 ; trn:pitch 57 ; trn:velocity 100 .
+<#clip-2-n5> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 3.9 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-2-n6> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 3.9 ; trn:pitch 64 ; trn:velocity 100 .
+<#clip-2-n7> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 3.9 ; trn:pitch 53 ; trn:velocity 100 .
+<#clip-2-n8> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 3.9 ; trn:pitch 57 ; trn:velocity 100 .
+<#clip-2-n9> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 3.9 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-2-n10> a jig:Note ; trn:startBeat 12.0 ; trn:lengthBeats 3.9 ; trn:pitch 55 ; trn:velocity 100 .
+<#clip-2-n11> a jig:Note ; trn:startBeat 12.0 ; trn:lengthBeats 3.9 ; trn:pitch 59 ; trn:velocity 100 .
+<#clip-2-n12> a jig:Note ; trn:startBeat 12.0 ; trn:lengthBeats 3.9 ; trn:pitch 62 ; trn:velocity 100 .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigDrum" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-1-room> ;
+    jig:nodeState "{\"state\":{\"__jigdawArrayBuffer\":\"AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\"}}" ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigdrum/> .
+<#node-1-room> a jig:ParameterSetting ; jig:symbol "room" ; jig:value 0.0 .
+
+<#node-2>
+    a jig:Node ;
+    rdfs:label "JigSynth" ;
+    jig:onTrack <#track-2> ;
+    jig:setting <#node-2-amp_attack> , <#node-2-amp_release> , <#node-2-cutoff> , <#node-2-filter_env> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigsynth/> .
+<#node-2-amp_attack> a jig:ParameterSetting ; jig:symbol "amp_attack" ; jig:value 60.0 .
+<#node-2-amp_release> a jig:ParameterSetting ; jig:symbol "amp_release" ; jig:value 300.0 .
+<#node-2-cutoff> a jig:ParameterSetting ; jig:symbol "cutoff" ; jig:value 8000.0 .
+<#node-2-filter_env> a jig:ParameterSetting ; jig:symbol "filter_env" ; jig:value 0.0 .
+
+<#node-3>
+    a jig:Node ;
+    rdfs:label "JigDuck" ;
+    jig:onTrack <#track-2> ;
+    jig:setting <#node-3-depth> , <#node-3-length> , <#node-3-trigger_source> ;
+    jig:nodeState "{\"state\":{\"__jigdawArrayBuffer\":\"ZFhNQjgvJyAZEw4KBgQCAAA=\"}}" ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigduck/> .
+<#node-3-depth> a jig:ParameterSetting ; jig:symbol "depth" ; jig:value 12.0 .
+<#node-3-length> a jig:ParameterSetting ; jig:symbol "length" ; jig:value 60.0 .
+<#node-3-trigger_source> a jig:ParameterSetting ; jig:symbol "trigger_source" ; jig:value 1.0 .
+
+<#conn-1>
+    a jig:Connection ;
+    jig:from <#conn-1-from> ; jig:to <#conn-1-to> ;
+    jig:signalKind trn:Audio .
+<#conn-1-from> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+<#conn-1-to> a jig:Endpoint ; jig:endpointNode <#node-3> ; jig:portIndex 0 .
+
+<#conn-2>
+    a jig:Connection ;
+    jig:from <#conn-2-from> ; jig:to <#conn-2-to> ;
+    jig:signalKind trn:Audio .
+<#conn-2-from> a jig:Endpoint ; jig:endpointNode <#node-1> ; jig:portIndex 0 .
+<#conn-2-to> a jig:Endpoint ; jig:endpointNode <#node-3> ; jig:portIndex 1 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigduck" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

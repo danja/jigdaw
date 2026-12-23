@@ -345,9 +345,17 @@ node bin/render-video.js "My mix.wav" --look liquid --seed 7 "My mix.mp4"
 Either kind is 1920 by 1080 unless `--shape square` (1080 by 1080) or `--shape upright` (1080 by 1920) is given, for sites that show
 those. A look is drawn for the shape and not cropped to it.
 
-It takes about half as long as the piece lasts, and up to 60 MB a minute. In the studio opened by the desktop launcher (`./jiggy` or
-`npm run desktop`) the same is one button: open Visuals from the toolbar, choose a shape and press Make video. It renders the mix, draws it and downloads the MP4. The button is
-there when FFmpeg is, and never on the public site.
+It takes about half as long as the piece lasts, and up to 60 MB a minute.
+
+In the studio the same is one button. Open Visuals from the toolbar, choose a look and a shape, and press Export. Choose a folder in the
+file explorer, and the WAV of the mix is saved there, then the video, under one name: `My-tune-liquid.wav` and `My-tune-liquid.mp4`.
+Files already in the folder are left alone, and a second export is called `My-tune-liquid 2`. Chrome will not hand over some
+folders themselves, such as Downloads or your home folder, so choose or make one inside. Firefox and Safari cannot
+give a page a folder, and there both files go to your downloads.
+
+Export is there when Jiggy was started on your computer by `npm run desktop`, `./jiggy` or `npm run serve`, and FFmpeg is on PATH. The public
+site does not make videos, since that is minutes of work for whoever asks: `bin/serve.js` does it only with `--video`, which
+`npm run serve` gives it and `deploy/jigdaw.service` does not.
 
 To let a local MCP client run the same utility, choose an existing folder for the
 WAV, still image and finished MP4. Set `JIGGY_VIDEO_DIR` to that folder and opt in

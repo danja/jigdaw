@@ -23391,8 +23391,9 @@ var Engine = class {
    * at the start of each quantum, and a span one quantum long contains exactly one such start wherever it falls. Two
    * messages, max then default, would both arrive before the next process() and the press would never be seen.
    *
-   * Both times are a whole frame count over the sample rate. `now + 128 / sampleRate` was measured in Chrome to land a
-   * rounding error past the next quantum's start when now was on one, and the press was then seen in two quanta.
+   * `currentTime` is always on a quantum's start, so the press begins half a quantum after it. With both ends on a start,
+   * rounding decides which side of each they fall: in Chrome 6% of presses were seen in no quantum and 7% in two. Half a
+   * quantum clear of any start, all of 5700 were seen in one.
    */
   pulseParameter(id, symbol) {
     const entry = this.get(id);
@@ -23402,7 +23403,7 @@ var Engine = class {
     const param = entry.node.parameters.get(symbol);
     if (!param) throw new Error(`${entry.profile.label} has no parameter "${symbol}"`);
     const { currentTime, sampleRate } = this.#context;
-    const frame = Math.round(currentTime * sampleRate);
+    const frame = Math.round(currentTime * sampleRate) + RENDER_QUANTUM / 2;
     param.setValueAtTime(port.maximum, frame / sampleRate);
     param.setValueAtTime(port.defaultValue, (frame + RENDER_QUANTUM) / sampleRate);
   }
@@ -26315,9 +26316,14 @@ var PluginLoading = class {
    * in the same changeset, so dropping an instrument in makes a sound without a
    * second step. A plugin that accepts MIDI becomes that new track's MIDI
    * input, since it is the only node there for notes to go to. On an existing
-   * track nothing is guessed: which node takes the notes is a person's call.
+   * track which node takes the notes is a person's call, and is left as it is.
+   *
+   * `append` puts it after what is on its track, or on the master, joined to it,
+   * in the same changeset. It is what a person loading one plugin after another
+   * and an agent doing the same both mean. Without it the caller joins it, as
+   * reopening a session does.
    */
-  async addPlugin(iri3, { position: position2, foreign = false, appendMaster = false, by, group, ...node } = {}) {
+  async addPlugin(iri3, { position: position2, foreign = false, append = false, by, group, ...node } = {}) {
     const refused2 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
     if (refused2) return { ok: false, kind: "claimed", message: refused2 };
     const found = await this.load(iri3, { state: node.state, foreign });
@@ -26335,29 +26341,7 @@ var PluginLoading = class {
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: "setTrack", id: newTrack, midiInput: nodeId });
     }
-    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
-      const { project } = this.#host;
-      if (project.master.audioInput === null) changes.push({ op: "setMaster", audioInput: nodeId });
-      else {
-        const nodes = project.nodes.filter((existing) => existing.track === MASTER_TRACK);
-        const ids = new Set(nodes.map((existing) => existing.id));
-        const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
-        const active = /* @__PURE__ */ new Set([project.master.audioInput]);
-        for (const id of active) {
-          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
-        }
-        const previous = inSignalOrder(nodes.filter((existing) => active.has(existing.id)), connections).at(-1);
-        const into = inputsOf(entry.profile).filter((port) => port.portSymbol === void 0);
-        const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(this.#host.engineNode(previous?.id)?.profile).find((port) => !isMidiSignal(port.kind));
-        const to = into.find((port) => from?.kind && compatible(from, port));
-        if (to) changes.push({
-          op: "addConnection",
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        });
-      }
-    }
+    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId, entry.profile));
     const result = this.#host.apply(changes, { by, group });
     if (!result.ok) {
       this.release(entry);
@@ -26367,7 +26351,31 @@ var PluginLoading = class {
     if (position2) this.#host.project.moveNode(nodeId, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId, trackId, entry });
-    return { ...result, nodeId, trackId, entry };
+    const joined = changes.find((change) => change.op === "addConnection")?.from.node ?? null;
+    return { ...result, nodeId, trackId, entry, joined };
+  }
+  /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
+  #joinTo(track, nodeId, profile) {
+    const { project } = this.#host;
+    const profileOf = (id) => this.#host.engineNode(id)?.profile;
+    const onTrack = project.nodes.filter((existing) => existing.track === track);
+    const into = inputsOf(profile).filter((port) => port.portSymbol === void 0);
+    const join = (previous2, from2, to) => from2 && to && compatible(from2, to) ? [{ op: "addConnection", from: { node: previous2.id, portIndex: from2.portIndex }, to: { node: nodeId, portIndex: to.portIndex }, signalKind: from2.kind }] : [];
+    if (track !== MASTER_TRACK) {
+      const previous2 = inSignalOrder(onTrack, project.connections).at(-1);
+      return previous2 ? join(previous2, outputsOf(profileOf(previous2.id))[0], into[0]) : [];
+    }
+    if (!(profile.audioInputs > 0)) return [];
+    if (project.master.audioInput === null) return [{ op: "setMaster", audioInput: nodeId }];
+    const ids = new Set(onTrack.map((existing) => existing.id));
+    const connections = project.connections.filter((edge) => !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node));
+    const active = /* @__PURE__ */ new Set([project.master.audioInput]);
+    for (const id of active) {
+      for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node);
+    }
+    const previous = inSignalOrder(onTrack.filter((existing) => active.has(existing.id)), connections).at(-1);
+    const from = previous && this.#host.isMissing(previous.id) ? { portIndex: 0, kind: into.find((port) => !isMidiSignal(port.kind))?.kind } : outputsOf(profileOf(previous?.id)).find((port) => !isMidiSignal(port.kind));
+    return join(previous, from, into.find((port) => from?.kind && compatible(from, port)));
   }
   /**
    * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
@@ -28964,7 +28972,7 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
     },
     {
       name: "plugin_load",
-      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. An audio effect on "master" is inserted into the master signal path. This is the only tool that reaches the network. Reports which step failed if it does.',
+      description: 'Fetch, validate and instantiate a plugin by IRI, adding it to the session. Without a track it gets a new track of its own, named after it. On a track, or on "master", it goes after what is there and is joined to it: `joined` is the node it follows, or null when there is nothing before it that it can take. This is the only tool that reaches the network. Reports which step failed if it does.',
       inputSchema: {
         type: "object",
         properties: {
@@ -28977,13 +28985,14 @@ function sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, curso
         if (!iri3) return failed("plugin_load needs an iri");
         if (!loadPlugin) return failed("this host cannot load plugins");
         const result = await loadPlugin(iri3, {
-          ...track ? { track, ...track === "master" ? { appendMaster: true } : {} } : {},
+          ...track ? { track, append: true } : {},
           ...by ? { by } : {}
         }, dispatcher);
         if (!result.ok) return failed(result.message, { step: result.step ?? null });
         return ok({
           nodeId: result.nodeId,
           trackId: result.trackId,
+          joined: result.joined ?? null,
           label: result.entry.profile.label,
           parameters: result.entry.profile.ports.map((p) => ({
             symbol: p.symbol,
@@ -33645,6 +33654,7 @@ function createSessions(ctx2) {
           ctx2.editors.closeAll();
           ctx2.editors.beginOpening();
           ctx2.arrangement.reset();
+          ctx2.agent?.pieceOpened(by);
         }
       });
     } catch (error2) {

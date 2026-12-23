@@ -49,7 +49,7 @@ async function bypassed (page) {
   const heard = await page.evaluate(inPage(`
     must(d.apply(['source', 'bus'].map(id => ({ op: 'addTrack', id, label: id }))))
     const first = must(await d.addPlugin(location.origin + '/plugins/lookahead/', { track: 'bus' })).nodeId
-    const master = must(await d.addPlugin(location.origin + '/plugins/lookahead/', { track: 'master', appendMaster: true })).nodeId
+    const master = must(await d.addPlugin(location.origin + '/plugins/lookahead/', { track: 'master', append: true })).nodeId
     must(d.apply([{ op: 'setTrack', id: 'bus', audioInput: first }, { op: 'setTrack', id: 'source', output: 'bus' }, clip('source', 0.5)]))
     const bypass = (id, bypassed) => must(d.apply([{ op: 'setNode', id, bypassed }]))
     const out = { neither: await mixed() }

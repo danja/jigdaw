@@ -678,7 +678,8 @@ describe('tracks', () => {
     const load = input => tools.find(t => t.name === 'plugin_load').handler(input)
     expect((await load({ iri: IRI, track: 'track-9' })).trackId).toBe('track-9')
     await load({ iri: IRI })
-    expect(seen).toEqual([[IRI, { track: 'track-9' }], [IRI, {}]])
+    // On a track it goes after what is there, joined to it, as it does from the page.
+    expect(seen).toEqual([[IRI, { track: 'track-9', append: true }], [IRI, {}]])
   })
 })
 

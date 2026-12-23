@@ -74,6 +74,12 @@ See the piano roll rows in the F1 list; they follow the MIDI editor section: Ctr
 semitone, Ctrl+Left and Ctrl+Right a grid step, Left and Right move the edit cursor, Shift+Up and Shift+Down the pitch
 cursor, I inserts a note at the cursors, Delete deletes, Ctrl+A selects all, Ctrl+D duplicates, Q quantizes, Alt+M mutes.
 
+## The Chat message box
+
+| Key | Action | Source |
+|---|---|---|
+| Enter; Shift+Enter | Send; start a new line | Jiggy: neither has a chat, and this is what chats do. On a touch screen Enter starts a new line and the button sends |
+
 ## What the browser keeps
 
 Chrome does not let a page take Ctrl+T, Ctrl+N, Ctrl+W or Ctrl+Tab, so Reaper's Ctrl+T (add a track) and Ableton's are

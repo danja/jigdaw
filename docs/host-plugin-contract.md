@@ -357,8 +357,12 @@ below its `lv2:maximum`. Usually that is a minimum and default of 0 and a maximu
   frame `f`: `setValueAtTime(maximum, f / sampleRate)` and
   `setValueAtTime(default, (f + quantum) / sampleRate)`. A span one quantum long contains
   exactly one quantum start, so a k-rate trigger is read at its maximum in exactly one quantum.
-  Both times MUST be computed from frame counts: `t + quantum / sampleRate` rounds a hair past
-  the next quantum start when `t` is on one, and Chrome then read the press in two quanta. The
+- The frame `f` MUST NOT be on or next to a quantum start, and SHOULD be half a quantum after
+  one. `AudioContext.currentTime` is always on a quantum start, so a host adds half a quantum to
+  it. With both ends of the span on a start, the division by the sample rate decides which side
+  of each they fall: in Chrome, of 2000 presses at 48 kHz, 125 were read in no quantum and 135 in
+  two, and none of either with half a quantum added (measured on 2026-12-23, and the same at
+  44.1 kHz). Both times MUST be computed from frame counts, not by adding seconds. The
   host MUST NOT send the two values as two messages, since both would arrive before the next
   `process()` and the press would never be seen (measured in Chrome on 2026-12-19, both ways).
 - A processor SHOULD act on the change from below the maximum to the maximum, and not on the

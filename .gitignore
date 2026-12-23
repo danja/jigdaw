@@ -196,3 +196,6 @@ web/wam-demo/
 
 # Screenshots from bin/screenshot.js, for comparing Jiggy with a reference DAW by eye.
 .screenshots/
+
+# Audio rendered by examples/essentials-tests/run.js.
+examples/essentials-tests/renders/

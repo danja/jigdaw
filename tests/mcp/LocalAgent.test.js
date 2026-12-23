@@ -5,7 +5,7 @@
 // not depend on a model being installed. src/mcp/LocalAgent.js's own header
 // records what was measured against a real one instead.
 import { describe, it, expect, vi } from 'vitest'
-import { runAgentTurn, toolSchema, MAX_TURNS } from '../../src/mcp/LocalAgent.js'
+import { runAgentTurn, toolSchema, MAX_TURNS, CUT_SHORT } from '../../src/mcp/LocalAgent.js'
 import { chatCompletions, CHAT_PATH } from '../../src/mcp/ChatCompletions.js'
 
 const surfaceWith = handlers => ({
@@ -105,7 +105,70 @@ describe('runAgentTurn', () => {
   })
 })
 
+describe('a conversation', () => {
+  const says = content => ({ message: { role: 'assistant', content } })
+  const calls = (...names) => ({ message: { role: 'assistant', content: '', tool_calls: names.map(name => ({ id: name, function: { name, arguments: {} } })) } })
+  const roles = messages => messages.map(m => m.role)
+
+  it('gives the model what was said and done before, with the next prompt', async () => {
+    const surface = surfaceWith({ status: async () => ({ ok: true }) })
+    const seen = []
+    const replies = [calls('status'), says('All well.'), says('It was status.')]
+    const chat = async ({ messages }) => { seen.push(structuredClone(messages)); return replies.shift() }
+    const messages = []
+    await runAgentTurn({ messages, surface, chat, prompt: 'how is it?' })
+    await runAgentTurn({ messages, surface, chat, prompt: 'what did you run?' })
+    expect(seen.at(-1).map(m => m.content || m.tool_calls[0].id)).toEqual(['how is it?', 'status', '{"ok":true}', 'All well.', 'what did you run?'])
+    expect(messages.at(-1).content).toBe('It was status.')
+  })
+
+  it('takes back a prompt nothing came of, and keeps what was there before it', async () => {
+    const surface = surfaceWith({})
+    const messages = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }]
+    const before = structuredClone(messages)
+    await expect(runAgentTurn({ messages, surface, chat: async () => { throw new Error('no server') }, prompt: 'c' })).rejects.toThrow('no server')
+    expect(messages).toEqual(before)
+  })
+
+  it('keeps the tools that ran before a stop, and no call without its answer', async () => {
+    const controller = new AbortController()
+    const surface = surfaceWith({ first: async () => { controller.abort(); return { ok: true, trackId: 't1' } }, second: async () => ({ ok: true }) })
+    const messages = []
+    await expect(runAgentTurn({ messages, surface, chat: async () => calls('first', 'second'), prompt: 'edit', signal: controller.signal })).rejects.toThrow()
+    expect(roles(messages)).toEqual(['user', 'assistant', 'tool', 'assistant'])
+    expect(messages[1].tool_calls.map(c => c.id)).toEqual(['first'])
+    expect(messages[2].content).toContain('t1')
+    expect(messages.at(-1).content).toBe(CUT_SHORT)
+  })
+
+  it('drops a call whose arguments cannot be read, which a server would refuse with every later prompt', async () => {
+    const surface = surfaceWith({ status: async () => ({ ok: true }) })
+    const bad = { message: { role: 'assistant', content: '', tool_calls: [{ id: 'x', function: { name: 'status', arguments: '{"a":' } }] } }
+    const messages = []
+    await expect(runAgentTurn({ messages, surface, chat: async () => bad, prompt: 'go' })).rejects.toThrow()
+    expect(messages).toEqual([])
+    const replies = [calls('status'), bad]
+    await expect(runAgentTurn({ messages, surface, chat: async () => replies.shift(), prompt: 'go' })).rejects.toThrow()
+    expect(roles(messages)).toEqual(['user', 'assistant', 'tool', 'assistant'])
+    expect(messages.at(-1).content).toBe(CUT_SHORT)
+  })
+
+  it('ends on a reply when the rounds run out, so the next prompt can follow it', async () => {
+    const surface = surfaceWith({ status: async () => ({ ok: true }) })
+    const messages = []
+    await runAgentTurn({ messages, surface, chat: async () => calls('status'), prompt: 'loop' })
+    expect(messages.at(-1)).toMatchObject({ role: 'assistant', content: expect.stringContaining(`${MAX_TURNS} rounds`) })
+  })
+})
+
 describe('Chat Completions', () => {
+  it('says what is wrong where there is no model server, and not the web page that came back', async () => {
+    vi.stubGlobal('fetch', async () => new Response('<html>Not allowed</html>', { status: 405, headers: { 'content-type': 'text/html; charset=utf-8' } }))
+    try {
+      await expect(chatCompletions({ messages: [], tools: [] })).rejects.toThrow(/^Model endpoint returned 405: Chat needs Jiggy running/)
+    } finally { vi.unstubAllGlobals() }
+  })
+
   const event = (delta) => 'data: ' + JSON.stringify({ choices: [{ delta }] }) + '\r\n\r\n'
   const headers = { 'content-type': 'text/event-stream' }
   const done = 'data: [DONE]\n\n'

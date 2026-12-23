@@ -10,6 +10,7 @@ import { SHAPES, shaped } from '../../src/visual/Shapes.js'
 import { encodeWav } from '../../src/host/Wav.js'
 import { VIDEO_PATH } from '../../src/visual/VideoPath.js'
 import { createVisualsWindow } from './VisualsWindow.js'
+import { choosePlace } from './SavePlace.js'
 
 // The sizes a picture is drawn at, largest first. A machine that cannot keep up with one is given the next.
 const SIZES = [[960, 540], [640, 360], [480, 270], [320, 180]]
@@ -39,9 +40,18 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
   let running = false
   let spent = { frames: 0, ms: 0 }
   let making = null
+  let canExport = null
 
   const look = () => own('look').value
   const shape = () => own('shape').value
+  const videoUrl = (rest = '') => new URL(`${VIDEO_PATH.slice(1)}${rest}`, document.baseURI)
+
+  function showExport () {
+    own('export').hidden = canExport !== true || making !== null
+    own('cancel').hidden = making === null
+    own('shape-choice').hidden = canExport !== true
+    own('note').hidden = canExport !== false
+  }
 
   /** Start a picture at the present size, look and seed, carrying on from `after` when there is one. */
   function begin (after = null) {
@@ -92,9 +102,10 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     last = null
     window.requestAnimationFrame(frame)
     own('look').focus()
-    // Only the desktop launcher can make a video. Anywhere else the button is not there.
-    const answer = await fetch(new URL('_jiggy/desktop', document.baseURI)).then(r => (r.ok ? r.json() : null)).catch(() => null)
-    own('video').hidden = own('shape-choice').hidden = answer?.makesVideo !== true
+    // Only a Jiggy on the person's own computer can make a video. Anywhere else the window says so in the button's place.
+    const answer = await fetch(videoUrl()).then(r => (r.ok ? r.json() : null)).catch(() => null)
+    canExport = answer?.makesVideo === true
+    showExport()
   }
 
   function close () {
@@ -110,45 +121,63 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     else await panel.requestFullscreen()
   }
 
-  /** The whole piece with this look, as a file. Resolves with its name, or null when it was cancelled. */
-  async function makeVideo () {
+  /** What the files are called: the piece, the look, and the shape where it is not the usual one. */
+  function fileName ({ look, shape }) {
+    const title = (ctx.dispatcher.project.label ?? '').replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^[-.]+|[-.]+$/g, '')
+    return `${title || 'jiggy'}-${look}${shape === 'wide' ? '' : `-${shape}`}`
+  }
+
+  /**
+   * The whole piece with this look, saved as a video and as the WAV it was made from, where the person chooses. The WAV is saved
+   * first and stays whatever becomes of the video, which takes minutes. Resolves with the names saved, or null when nothing was chosen,
+   * it was cancelled or it failed.
+   */
+  async function exportFiles () {
     if (making) return null
     making = new AbortController()
     const { signal } = making
     const chosen = { look: look(), seed, shape: shape() }
-    own('video').hidden = true
-    own('cancel').hidden = false
-    own('cancel').focus()
+    const saved = []
+    let place = null
+    const megabytes = bytes => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`
+    const soFar = () => (saved.length > 0 ? ` ${saved[0]} is ${place.where}.` : '')
     try {
+      place = await choosePlace(window, { download })
+      if (!place) return null
+      showExport()
+      own('cancel').focus()
       status.textContent = 'Rendering the mix…'
       const { buffer, errors } = await ctx.bounce.render({ announce: false, includeLoop: false, signal })
       if (errors.length > 0) throw new Error(errors.join('. '))
-      const seconds = buffer.length / buffer.sampleRate
       const channels = Array.from({ length: buffer.numberOfChannels }, (_, c) => buffer.getChannelData(c))
-      const url = new URL(VIDEO_PATH.slice(1), document.baseURI)
+      const wav = new Blob([encodeWav(channels, buffer.sampleRate)], { type: 'audio/wav' })
+      const name = await place.free(fileName(chosen), ['.wav', '.mp4'])
+      status.textContent = 'Saving the WAV…'
+      await place.save(`${name}.wav`, wav.stream(), wav.type, signal)
+      saved.push(`${name}.wav`)
+      const url = videoUrl()
       url.search = new URLSearchParams(chosen)
-      const response = await fetch(url, { method: 'POST', body: new Blob([encodeWav(channels, buffer.sampleRate)], { type: 'audio/wav' }), signal })
+      const response = await fetch(url, { method: 'POST', body: wav, signal })
       if (!response.ok) throw new Error(await response.text())
-      const id = await follow(response, seconds)
-      const file = await fetch(new URL(`${VIDEO_PATH.slice(1)}/${id}`, document.baseURI), { signal })
+      const id = await follow(response, buffer.length / buffer.sampleRate)
+      const file = await fetch(videoUrl(`/${id}`), { signal })
       if (!file.ok) throw new Error(await file.text())
-      const bytes = new Uint8Array(await file.arrayBuffer())
-      const name = `${(ctx.dispatcher.project.label ?? 'jiggy').replace(/[^\w.-]+/g, '-')}-${chosen.look}${chosen.shape === 'wide' ? '' : `-${chosen.shape}`}.mp4`
-      download(bytes, name, 'video/mp4')
-      status.textContent = `Made ${name}, ${(bytes.byteLength / 1048576).toFixed(0)} MB.`
+      status.textContent = 'Saving the video…'
+      const size = await place.save(`${name}.mp4`, file.body, 'video/mp4', signal)
+      saved.push(`${name}.mp4`)
+      status.textContent = `Saved ${name}.mp4 (${megabytes(size)}) and ${name}.wav (${megabytes(wav.size)}) ${place.where}.`
       log(status.textContent, 'ok')
-      return name
+      return saved
     } catch (error) {
-      if (signal.aborted) { status.textContent = 'Video cancelled.'; return null }
-      status.textContent = `The video was not made. ${error.message}`
+      if (signal.aborted) { status.textContent = `Export cancelled.${soFar()}`; return null }
+      status.textContent = `The video was not made. ${error.message.replace(/\.?$/, '.')}${soFar()}`
       log(status.textContent, 'error')
       return null
     } finally {
       const held = document.activeElement === own('cancel')
       making = null
-      own('cancel').hidden = true
-      own('video').hidden = false
-      if (held) own('video').focus()
+      showExport()
+      if (held) own('export').focus()
     }
   }
 
@@ -159,7 +188,7 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     let said = null
     for (;;) {
       const { value, done } = await reader.read()
-      if (done) throw new Error('The launcher stopped before the video was finished')
+      if (done) throw new Error('Jiggy stopped before the video was finished')
       text += value
       const lines = text.split('\n')
       text = lines.pop()
@@ -196,7 +225,7 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     const filled = () => fill().catch(error => log(`full screen: ${error.message}`, 'error'))
     own('full').addEventListener('click', filled)
     canvas.addEventListener('dblclick', filled)
-    own('video').addEventListener('click', makeVideo)
+    own('export').addEventListener('click', exportFiles)
     own('cancel').addEventListener('click', () => making?.abort())
     panel.addEventListener('keydown', event => { if (event.key === 'Escape' && document.fullscreenElement !== panel) { event.stopPropagation(); close() } })
     document.addEventListener('fullscreenchange', () => {
@@ -215,5 +244,5 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     for (const type of ['pointermove', 'pointerdown', 'keydown', 'focusin']) panel.addEventListener(type, stir)
   }
 
-  return { mount, open, close, makeVideo }
+  return { mount, open, close, exportFiles }
 }

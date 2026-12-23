@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises'
 import { readHostConfig } from '../src/host/HostConfig.js'
 import { createAppServer } from './serve.js'
 import { createVideoRoute } from '../src/host/VideoRoute.js'
+import { hasFfmpeg } from '../src/host/Ffmpeg.js'
 import { startFreesound } from './desktop-freesound.js'
 
 const args = new Set(process.argv.slice(2))
@@ -24,7 +25,7 @@ const port = Number(process.env.PORT ?? 8748)
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('PORT must be between 1 and 65535')
 const base = new URL(`http://127.0.0.1:${port}/`)
 const appUrl = new URL('?studio', base)
-const status = { app: 'jiggy-desktop', ready: false, bridge: false, freesound: false, video: false, makesVideo: false }
+const status = { app: 'jiggy-desktop', ready: false, bridge: false, freesound: false, video: false }
 
 async function showStudio (token) {
   console.log(appUrl.href)
@@ -40,11 +41,6 @@ async function showStudio (token) {
   } catch (error) {
     console.error(`Open the studio URL above. Browser launcher: ${error.message}`)
   }
-}
-
-async function hasFfmpeg () {
-  const child = spawn('ffmpeg', ['-version'], { stdio: 'ignore', windowsHide: true })
-  try { return (await once(child, 'close'))[0] === 0 } catch { return false }
 }
 
 async function useRunningInstance () {
@@ -72,9 +68,8 @@ async function useRunningInstance () {
 
 async function launch () {
   await access(new URL('../web/index.html', import.meta.url))
-  // The page offers to make a video where there is an FFmpeg to make it with.
-  status.makesVideo = await hasFfmpeg()
-  const videoRoute = status.makesVideo ? createVideoRoute() : undefined
+  // The page offers Export where there is an FFmpeg to make the video with.
+  const videoRoute = await hasFfmpeg() ? createVideoRoute() : undefined
   const server = createAppServer({ desktopStatus: () => status, videoRoute })
   try {
     server.listen(port, '127.0.0.1')

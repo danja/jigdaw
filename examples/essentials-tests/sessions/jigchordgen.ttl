@@ -1,0 +1,59 @@
+@base <http://127.0.0.1:45447/sessions/1798020540893/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigchordgen" ;
+    rdfs:comment "Nothing into it, and it into JigSynth as sine waves. A chord a bar in C major, changing from bar to bar." ;
+    dcterms:created "2026-12-23T10:09:04Z"^^xsd:dateTime ;
+    jig:revision 7 ;
+    jig:track <#track-1> ;
+    jig:node <#node-1> , <#node-2> ;
+    jig:connection <#conn-1> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "Chords" ;
+    jig:midiInput <#node-1> .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigChordGen" ;
+    jig:onTrack <#track-1> ;
+    jig:nodeState "{\"state\":{\"__jigdawArrayBuffer\":\"AAAAAA==\"}}" ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigchordgen/> .
+
+<#node-2>
+    a jig:Node ;
+    rdfs:label "JigSynth" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-2-cutoff> , <#node-2-filter_env> , <#node-2-osc1_wave> , <#node-2-osc2_level> , <#node-2-resonance> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigsynth/> .
+<#node-2-cutoff> a jig:ParameterSetting ; jig:symbol "cutoff" ; jig:value 12000.0 .
+<#node-2-filter_env> a jig:ParameterSetting ; jig:symbol "filter_env" ; jig:value 0.0 .
+<#node-2-osc1_wave> a jig:ParameterSetting ; jig:symbol "osc1_wave" ; jig:value 3.0 .
+<#node-2-osc2_level> a jig:ParameterSetting ; jig:symbol "osc2_level" ; jig:value 0.0 .
+<#node-2-resonance> a jig:ParameterSetting ; jig:symbol "resonance" ; jig:value 0.0 .
+
+<#conn-1>
+    a jig:Connection ;
+    jig:from <#conn-1-from> ; jig:to <#conn-1-to> ;
+    jig:signalKind trn:Midi .
+<#conn-1-from> a jig:Endpoint ; jig:endpointNode <#node-1> ; jig:portIndex 0 .
+<#conn-1-to> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigchordgen" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

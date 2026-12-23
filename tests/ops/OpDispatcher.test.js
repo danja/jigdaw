@@ -580,8 +580,8 @@ describe('audio arriving at a track or the master reaches the engine', () => {
   it('inserts requested master effects in series and preserves the master input', async () => {
     const engine = fakeEngine()
     const d = new OpDispatcher({ engine })
-    const first = await d.addPlugin(IRI, { track: 'master', appendMaster: true })
-    const second = await d.addPlugin(IRI, { track: 'master', appendMaster: true })
+    const first = await d.addPlugin(IRI, { track: 'master', append: true })
+    const second = await d.addPlugin(IRI, { track: 'master', append: true })
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
     expect(d.project.master.audioInput).toBe(first.nodeId)
@@ -605,6 +605,59 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     await d.redo()
     expect(d.project.master.audioInput).toBe(nodeId)
     expect(d.project.node(nodeId).track).toBe('master')
+  })
+})
+
+describe('a plugin loaded onto a track that has one', () => {
+  const MIDI = 'http://purl.org/stuff/transmissions/Midi'
+
+  it('is joined to it, in one undo step', async () => {
+    const d = new OpDispatcher({ engine: fakeEngine() })
+    const first = await d.addPlugin(IRI, { append: true })
+    expect(first.joined).toBeNull()
+    const second = await d.addPlugin(IRI, { track: first.trackId, append: true })
+    const third = await d.addPlugin(IRI, { track: first.trackId, append: true })
+    expect([second.joined, third.joined]).toEqual([first.nodeId, second.nodeId])
+    expect(d.project.connections.map(c => [c.from.node, c.to.node])).toEqual([[first.nodeId, second.nodeId], [second.nodeId, third.nodeId]])
+    await d.undo()
+    expect(d.project.nodes).toHaveLength(2)
+    expect(d.project.connections).toHaveLength(1)
+  })
+
+  /** An engine whose plugins have these ports, in the order they are loaded. */
+  function engineOf (...profiles) {
+    const engine = fakeEngine()
+    const load = engine.addPlugin
+    engine.addPlugin = async function (...args) {
+      const entry = await load.apply(this, args)
+      Object.assign(entry.profile, profiles.shift())
+      return entry
+    }
+    return engine
+  }
+  const loaded = async (...profiles) => {
+    const d = new OpDispatcher({ engine: engineOf(...profiles) })
+    const first = await d.addPlugin(IRI, { append: true })
+    return { d, first, second: await d.addPlugin(IRI, { track: first.trackId, append: true }) }
+  }
+
+  it('is joined by MIDI where that is what the first gives and the second takes', async () => {
+    const { d, first, second } = await loaded({ audioInputs: 0, audioOutputs: 0, produces: [MIDI] }, { audioInputs: 0, accepts: [MIDI] })
+    expect(second.joined).toBe(first.nodeId)
+    expect(d.project.connections).toMatchObject([{ from: { node: first.nodeId }, to: { node: second.nodeId }, signalKind: MIDI }])
+  })
+
+  it('is loaded and not joined where the ports do not meet', async () => {
+    const { d, second } = await loaded({}, { audioInputs: 0, accepts: [MIDI] })
+    expect(second).toMatchObject({ ok: true, joined: null })
+    expect(d.project.connections).toEqual([])
+  })
+
+  it('is left alone when the caller does not ask, as reopening a session does not', async () => {
+    const d = new OpDispatcher({ engine: fakeEngine() })
+    const { trackId } = await d.addPlugin(IRI)
+    expect((await d.addPlugin(IRI, { track: trackId })).joined).toBeNull()
+    expect(d.project.connections).toEqual([])
   })
 })
 

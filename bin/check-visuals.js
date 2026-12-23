@@ -6,7 +6,7 @@
 //   npm run check:visuals [screenshot.png]   exit 0 all of that holds, 1 it does not or the page failed, 3 Chrome is not available
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { withChrome, waitFor } from './chrome-session.js'
@@ -100,8 +100,31 @@ try {
     await send('Emulation.clearDeviceMetricsOverride', {}, session)
 
     if (ffmpeg) {
-      await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: folder })
-      await waitFor('the video button', () => shown('#visuals-video'))
+      // Headless Chrome has no file explorer, so in its place is a real folder of the browser's own, which is written to in the same way. What the
+      // explorer needs is looked at: that it was asked for while the press still counted.
+      await evaluate(`(() => {
+        window.asked = []
+        window.showDirectoryPicker = async options => {
+          window.asked.push({ ...options, pressed: navigator.userActivation.isActive })
+          return (await navigator.storage.getDirectory()).getDirectoryHandle('Mixes', { create: true })
+        }
+      })()`)
+      const inFolder = () => evaluate(`(async () => {
+        const names = []
+        for await (const name of (await (await navigator.storage.getDirectory()).getDirectoryHandle('Mixes')).keys()) names.push(name)
+        return names.sort()
+      })()`)
+      const fetched = async name => {
+        const text = await evaluate(`(async () => {
+          const file = await (await (await (await navigator.storage.getDirectory()).getDirectoryHandle('Mixes')).getFileHandle('${name}')).getFile()
+          return new Promise(resolve => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.readAsDataURL(file) })
+        })()`)
+        await writeFile(join(folder, name), Buffer.from(text, 'base64'))
+        const { streams, format } = JSON.parse(spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height,nb_frames', '-show_entries', 'format=duration', '-of', 'json', join(folder, name)], { encoding: 'utf8' }).stdout)
+        return { streams, seconds: Number(format.duration) }
+      }
+      await waitFor('the Export button', () => shown('#visuals-export'))
+      assert.equal(await shown('#visuals-note'), false)
       await evaluate(`(() => { const s = document.querySelector('#visuals-shape'); s.value = 'upright'; s.dispatchEvent(new Event('change', { bubbles: true })) })()`)
       const box = await waitFor('an upright picture', () => evaluate(`(() => {
         const c = document.querySelector('#visuals-canvas'), at = c.getBoundingClientRect(), all = document.querySelector('#visuals').getBoundingClientRect()
@@ -110,21 +133,28 @@ try {
       assert.ok(Math.abs(box.seen - box.drawn) < 0.02 && box.top >= 0, `upright and all on the screen: ${JSON.stringify(box)}`)
       if (process.argv[2]) await snap(process.argv[2].replace(/(\.png)?$/, '-upright.png'))
       const words = () => evaluate('document.querySelector("#visuals-status").textContent')
-      await click('#visuals-video')
+      await click('#visuals-export')
       await waitFor('it to be drawing', async () => /^Drawing/.test(await words()))
       await click('#visuals-cancel')
-      await waitFor('it to stop', async () => (await words()) === 'Video cancelled.')
-      await waitFor('a video', async () => {
-        if (await shown('#visuals-video') && !/^Made/.test(await words())) await click('#visuals-video')
-        return /^Made/.test(await words())
+      await waitFor('it to stop', async () => /^Export cancelled\. .*\.wav is in Mixes\.$/.test(await words()))
+      assert.deepEqual(await inFolder(), ['jiggy-liquid-upright.wav'], 'the WAV stays, and nothing of the video')
+      await waitFor('the video', async () => {
+        if (await shown('#visuals-export') && !/^Saved/.test(await words())) await click('#visuals-export')
+        return /^Saved/.test(await words())
       }, 60000)
-      const name = await waitFor('the download', async () => (await readdir(folder)).find(f => f.endsWith('-upright.mp4')))
-      const probe = spawnSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_name,width,height,nb_frames', '-show_entries', 'format=duration', '-of', 'json', join(folder, name)], { encoding: 'utf8' })
-      const { streams, format } = JSON.parse(probe.stdout)
-      assert.deepEqual(streams.map(s => s.codec_name), ['h264', 'aac'])
-      assert.deepEqual([streams[0].width, streams[0].height], [1080, 1920])
-      assert.ok(Number(format.duration) >= 8, `as long as the piece: ${format.duration}`)
-      console.log(`${name}: ${streams[0].nb_frames} frames, ${Number(format.duration).toFixed(1)} seconds, made from the page after one was cancelled`)
+      const files = await inFolder()
+      // The server may still have been stopping the first when the second was asked for, and each try saves its WAV.
+      const name = files.find(f => f.endsWith('.mp4')).slice(0, -4)
+      assert.ok(name !== 'jiggy-liquid-upright' && files.includes(`${name}.wav`), `beside the first and not over it: ${files.join(', ')}`)
+      assert.ok((await evaluate('window.asked')).every(ask => ask.pressed && ask.mode === 'readwrite'), 'the explorer is asked for while the press counts')
+      const video = await fetched(`${name}.mp4`)
+      const mix = await fetched(`${name}.wav`)
+      assert.deepEqual(video.streams.map(s => s.codec_name), ['h264', 'aac'])
+      assert.deepEqual([video.streams[0].width, video.streams[0].height], [1080, 1920])
+      assert.match(mix.streams[0].codec_name, /^pcm_/)
+      assert.ok(video.seconds >= 8 && Math.abs(video.seconds - mix.seconds) < 0.2, `both as long as the piece: ${video.seconds}, ${mix.seconds}`)
+      if (process.argv[2]) await snap(process.argv[2].replace(/(\.png)?$/, '-saved.png'))
+      console.log(`${name}: a video of ${video.streams[0].nb_frames} frames and a WAV, ${mix.seconds.toFixed(1)} seconds, saved to a folder after one was cancelled`)
     } else console.log('No FFmpeg here, so no video was tried')
 
     assert.equal(await evaluate('window.__jigdaw.dispatcher.revision'), revision + 1, 'nothing here is an edit')

@@ -31,17 +31,50 @@ function argumentsOf (call) {
   return typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
 }
 
+/** What the model is told of a turn that was stopped or failed, in the place of the reply it never gave. */
+export const CUT_SHORT = 'This turn ended before I had finished.'
+
+/**
+ * Leave a conversation that a model server will take again after a turn broke off. A tool call nobody answered, or a prompt with no
+ * reply after it, is refused by many of them, and what was refused once would be refused with every later prompt. The tools that did
+ * run stay, because what they changed is in the project and the model has to know.
+ */
+function mend (messages, start) {
+  const at = messages.findLastIndex(m => m.role === 'assistant')
+  if (at > start && messages[at].tool_calls) {
+    const { tool_calls: calls, ...rest } = messages[at]
+    const answered = calls.slice(0, messages.length - 1 - at)
+    if (answered.length) messages[at] = { ...rest, tool_calls: answered }
+    else messages.length = at
+  }
+  if (messages.length === start + 1) messages.length = start
+  else messages.push({ role: 'assistant', content: CUT_SHORT })
+}
+
 /**
  * Run one prompt to completion: repeated model turns, each tool call routed
  * through `surface.call`, until the model answers with no further tool call
  * or MAX_TURNS is reached. `onStep` is called for every user-visible event in
  * order, so a caller can render a transcript live rather than only at the end.
+ *
+ * `messages` is the conversation so far and is added to in place, so the same
+ * array given with the next prompt makes that a follow-up.
  */
-export async function runAgentTurn ({ surface, chat, model, prompt, context = null, signal, onStep = () => {} }) {
-  signal?.throwIfAborted()
+export async function runAgentTurn ({ messages = [], ...turn }) {
+  turn.signal?.throwIfAborted()
+  const start = messages.length
+  try {
+    return await converse({ messages, ...turn })
+  } catch (error) {
+    mend(messages, start)
+    throw error
+  }
+}
+
+async function converse ({ messages, surface, chat, model, prompt, context = null, signal, onStep = () => {} }) {
   const tools = toolSchema(surface.tools)
   const content = context === null ? prompt : `${prompt}\n\nJiggy context snapshot (JSON data):\n${JSON.stringify(context)}`
-  const messages = [{ role: 'user', content }]
+  messages.push({ role: 'user', content })
   onStep({ role: 'user', content: prompt })
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -70,12 +103,14 @@ export async function runAgentTurn ({ surface, chat, model, prompt, context = nu
       onStep({ role: 'tool_call', name: call.function.name, arguments: args })
       signal?.throwIfAborted()
       const result = await surface.call(call.function.name, args)
+      messages.push({ role: 'tool', ...(call.id ? { tool_call_id: call.id } : {}), content: JSON.stringify(result) })
       onStep({ role: 'tool_result', name: call.function.name, result })
       signal?.throwIfAborted()
-      messages.push({ role: 'tool', ...(call.id ? { tool_call_id: call.id } : {}), content: JSON.stringify(result) })
     }
   }
 
-  onStep({ role: 'assistant', content: `stopped after ${MAX_TURNS} turns without a final answer` })
+  const stopped = `I stopped after ${MAX_TURNS} rounds of tools without a final answer. Say "go on" to continue.`
+  messages.push({ role: 'assistant', content: stopped })
+  onStep({ role: 'assistant', content: stopped })
   return { messages, turns: MAX_TURNS }
 }

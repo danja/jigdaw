@@ -1,0 +1,70 @@
+@base <http://127.0.0.1:45447/sessions/1798020621619/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigdelay" ;
+    rdfs:comment "One short note a bar. Quarter-note echoes, each fainter than the last." ;
+    dcterms:created "2026-12-23T10:10:25Z"^^xsd:dateTime ;
+    jig:revision 10 ;
+    jig:track <#track-1> ;
+    jig:node <#node-1> , <#node-2> ;
+    jig:connection <#conn-1> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "jigsynth" ;
+    jig:midiInput <#node-1> ;
+    jig:clip <#clip-1> .
+
+<#clip-1>
+    a jig:MidiClip ;
+    trn:startBeat 0.0 ; trn:lengthBeats 16.0 ;
+    jig:note <#clip-1-n1> , <#clip-1-n2> , <#clip-1-n3> , <#clip-1-n4> .
+<#clip-1-n1> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 0.2 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-1-n2> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 0.2 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-1-n3> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 0.2 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-1-n4> a jig:Note ; trn:startBeat 12.0 ; trn:lengthBeats 0.2 ; trn:pitch 60 ; trn:velocity 100 .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigSynth" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-1-amp_decay> , <#node-1-amp_release> , <#node-1-amp_sustain> , <#node-1-osc2_level> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigsynth/> .
+<#node-1-amp_decay> a jig:ParameterSetting ; jig:symbol "amp_decay" ; jig:value 120.0 .
+<#node-1-amp_release> a jig:ParameterSetting ; jig:symbol "amp_release" ; jig:value 40.0 .
+<#node-1-amp_sustain> a jig:ParameterSetting ; jig:symbol "amp_sustain" ; jig:value 0.0 .
+<#node-1-osc2_level> a jig:ParameterSetting ; jig:symbol "osc2_level" ; jig:value 0.0 .
+
+<#node-2>
+    a jig:Node ;
+    rdfs:label "JigDelay" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-2-feedback> , <#node-2-mix> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigdelay/> .
+<#node-2-feedback> a jig:ParameterSetting ; jig:symbol "feedback" ; jig:value 40.0 .
+<#node-2-mix> a jig:ParameterSetting ; jig:symbol "mix" ; jig:value 35.0 .
+
+<#conn-1>
+    a jig:Connection ;
+    jig:from <#conn-1-from> ; jig:to <#conn-1-to> ;
+    jig:signalKind trn:Audio .
+<#conn-1-from> a jig:Endpoint ; jig:endpointNode <#node-1> ; jig:portIndex 0 .
+<#conn-1-to> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigdelay" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

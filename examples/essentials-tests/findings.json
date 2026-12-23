@@ -1,0 +1,465 @@
+{
+  "jigsynth": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.5 dB",
+      "peak -8.6 dB",
+      "peak quieter -26.6 dB",
+      "notes off by 0, 0, 0, 0 cents",
+      "last chord -21.8 dB, a bar later silence",
+      "the limiter takes 0.0 dB off the chord's peak"
+    ]
+  },
+  "jigdrum": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.1 dB",
+      "peak -7.1 dB",
+      "32 of 32 eighths start a sound",
+      "lows -21.9 dB on the kick, -82.5 dB on a hat",
+      "highs -47.1 dB"
+    ]
+  },
+  "jigutil": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.3 dB",
+      "peak -15.9 dB",
+      "peak bypassed -9.9 dB",
+      "Right -6.0 dB (-24.4 dB to -30.4 dB)",
+      "Left -12.0 dB (-24.4 dB to -36.4 dB)"
+    ]
+  },
+  "jigkeys": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -13.4 dB",
+      "peak -4.2 dB",
+      "peak quieter -22.2 dB",
+      "notes off by 0, 0, 0, 0 cents",
+      "last chord -17.8 dB, a bar later silence",
+      "the limiter takes 0.0 dB off the chord's peak"
+    ],
+    "note": "Fixed: an ordinary chord was pressed into its limiter"
+  },
+  "jigstring": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -10.9 dB",
+      "peak -5.6 dB",
+      "peak quieter -23.6 dB",
+      "notes off by 4, 7, 6, 12 cents",
+      "last chord -29.8 dB, a bar later silence",
+      "the limiter takes 0.0 dB off the chord's peak"
+    ],
+    "note": "Fixed: an ordinary chord was pressed into its limiter"
+  },
+  "jigperc": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -9.5 dB",
+      "peak -2.3 dB",
+      "peak quieter -20.3 dB",
+      "notes off by -3, -1, -1, 0 cents",
+      "last chord -19.5 dB, a bar later silence",
+      "the limiter takes -0.0 dB off the chord's peak"
+    ],
+    "note": "Fixed: an ordinary chord was pressed into its limiter. Three drums (Membrane) struck at once still are"
+  },
+  "jigwind": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -4.8 dB",
+      "peak -4.8 dB",
+      "peak quieter -22.8 dB",
+      "notes off by 0, 0, -1, 0 cents",
+      "last chord -9.0 dB, a bar later silence",
+      "the limiter takes 0.0 dB off the chord's peak"
+    ]
+  },
+  "jiggm": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -10.5 dB",
+      "peak -1.9 dB",
+      "peak quieter -19.9 dB",
+      "notes off by 0, 0, 0, 0 cents",
+      "last chord -17.5 dB, a bar later silence",
+      "the limiter takes 0.0 dB off the chord's peak"
+    ]
+  },
+  "jigsampler": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -11.5 dB",
+      "peak -2.0 dB",
+      "peak quieter -20.0 dB",
+      "notes off by 0, 0, 0, 0 cents",
+      "last chord -9.8 dB, a bar later silence",
+      "the limiter takes -0.0 dB off the chord's peak"
+    ],
+    "note": "Fixed: an ordinary chord was pressed into its limiter"
+  },
+  "jigarp": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -20.0 dB",
+      "peak -19.9 dB",
+      "64 starts, 63 on the grid",
+      "64 of 64 sixteenths are notes of the chord"
+    ]
+  },
+  "jigbassgen": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -17.3 dB",
+      "peak -17.3 dB",
+      "16 of 16 beats have a note",
+      "16 of 16 pitches heard are in the scale",
+      "highest note 40",
+      "9 different notes"
+    ]
+  },
+  "jigbeatgen": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -4.9 dB",
+      "peak -4.9 dB",
+      "33 starts, 31 on the grid",
+      "16 of 16 beats have a kick"
+    ]
+  },
+  "jigchordgen": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -9.1 dB",
+      "peak -9.0 dB",
+      "at most 0.0% of the sound is outside the key",
+      "notes in each bar (C is 0): 0.4.7, 2.7.11, 0.4.9, 0.4.7",
+      "3 different chords"
+    ]
+  },
+  "jigmelgen": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -17.7 dB",
+      "peak -17.7 dB",
+      "a note in 64 of 64 sixteenths",
+      "64 of 64 pitches heard are in the scale",
+      "notes from 62 to 77",
+      "10 different notes"
+    ]
+  },
+  "jigeq": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -8.3 dB",
+      "peak -7.5 dB",
+      "peak bypassed -7.1 dB",
+      "30 to 60 Hz -24.3 dB (-31.9 dB to -56.2 dB)",
+      "900 to 1100 Hz +5.9 dB (-55.9 dB to -50.0 dB)",
+      "5 to 6 kHz +0.2 dB (-51.1 dB to -50.9 dB)"
+    ]
+  },
+  "jigtilt": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.6 dB",
+      "peak -7.3 dB",
+      "peak bypassed -9.9 dB",
+      "200 to 300 Hz -6.0 dB (-28.8 dB to -34.8 dB)",
+      "4 to 5 kHz +6.7 dB (-44.5 dB to -37.8 dB)"
+    ]
+  },
+  "jigfilter": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -17.5 dB",
+      "peak -16.6 dB",
+      "peak bypassed -9.9 dB",
+      "5 to 10 kHz -47.8 dB (-43.9 dB to -91.8 dB)",
+      "brightness moves by 64.9 dB in a bar, 3.5 bypassed"
+    ]
+  },
+  "jigbass": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.5 dB",
+      "peak -16.1 dB",
+      "peak bypassed -16.7 dB",
+      "120 to 500 Hz +17.6 dB (-60.2 dB to -42.6 dB)",
+      "30 to 80 Hz +0.0 dB (-23.3 dB to -23.3 dB)"
+    ]
+  },
+  "jigdistort": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.9 dB",
+      "peak -17.1 dB",
+      "peak bypassed -16.7 dB",
+      "700 Hz to 4 kHz +16.4 dB (-70.3 dB to -53.9 dB)",
+      "Overall +0.0 dB (-23.3 dB to -23.3 dB)"
+    ],
+    "note": "Fixed: the first note was 15 dB too loud"
+  },
+  "jigcomp": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -5.5 dB",
+      "peak -5.5 dB",
+      "peak bypassed -7.1 dB",
+      "kick over hat: 26.7 dB bypassed, 16.7 dB on"
+    ]
+  },
+  "jigglue": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.6 dB",
+      "peak -14.6 dB",
+      "peak bypassed -6.3 dB",
+      "kick over what follows: 14.2 dB bypassed, 6.2 dB on",
+      "Between hits -5.7 dB (-29.3 dB to -35.0 dB)"
+    ]
+  },
+  "jiglimit": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -1.1 dB",
+      "peak -1.1 dB",
+      "peak bypassed -7.1 dB",
+      "unlimited, the peak would be 4.9 dB",
+      "peak -1.1 dB",
+      "Average +7.3 dB (-25.5 dB to -18.2 dB)"
+    ]
+  },
+  "jiggate": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -8.6 dB",
+      "peak -7.8 dB",
+      "peak bypassed -7.6 dB",
+      "Hits -1.2 dB (-18.2 dB to -19.4 dB)",
+      "Between them -62.6 dB (-52.7 dB to -115.3 dB)"
+    ]
+  },
+  "jigtrans": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -1.0 dB",
+      "peak -1.0 dB",
+      "peak bypassed -7.6 dB",
+      "hit over body: 37.5 dB bypassed, 54.4 dB on"
+    ]
+  },
+  "jigduck": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -13.6 dB",
+      "peak -13.0 dB",
+      "peak bypassed -9.9 dB",
+      "just after the kick -8.0 dB",
+      "a beat later 0.0 dB"
+    ]
+  },
+  "jigpmix": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.1 dB",
+      "peak -7.1 dB",
+      "peak bypassed -7.1 dB",
+      "7 bars play, 1 are silent, of 8"
+    ]
+  },
+  "jigpitch": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -11.6 dB",
+      "peak -12.8 dB",
+      "peak bypassed -17.5 dB",
+      "moved by 7.00, 7.00, 7.00, 7.00 semitones"
+    ]
+  },
+  "jigtune": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.7 dB",
+      "peak -16.7 dB",
+      "peak bypassed -16.7 dB",
+      "bypassed 35, 35, 35, 35 cents out",
+      "tuned -4, 5, -4, -1 cents out"
+    ]
+  },
+  "jigharmony": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -12.6 dB",
+      "peak -12.7 dB",
+      "peak bypassed -17.4 dB",
+      "the third above each note rises by 61, 68, 66, 85 dB"
+    ]
+  },
+  "jigtapestop": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -18.0 dB",
+      "peak -18.0 dB",
+      "peak bypassed -18.0 dB",
+      "note 69.0 before, 55.8 as it slows",
+      "stopped: silence",
+      "note 69.0 after"
+    ]
+  },
+  "jigdelay": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -24.5 dB",
+      "peak -24.5 dB",
+      "peak bypassed -21.2 dB",
+      "first echo -47.0 dB, bypassed silence",
+      "each fainter by 8.0, 8.0 dB"
+    ]
+  },
+  "jigverb": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -24.7 dB",
+      "peak -24.9 dB",
+      "peak bypassed -21.2 dB",
+      "A beat after the note +76.4 dB (silence to -63.6 dB)",
+      "two beats later 24.4 dB fainter",
+      "correlation 0.80"
+    ]
+  },
+  "jigir": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -26.2 dB",
+      "peak -26.1 dB",
+      "peak bypassed -21.2 dB",
+      "A beat after the note +83.5 dB (silence to -56.5 dB)",
+      "two beats later 27.8 dB fainter",
+      "correlation 0.28"
+    ]
+  },
+  "jigmod": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -15.5 dB",
+      "peak -13.8 dB",
+      "peak bypassed -9.9 dB",
+      "correlation 1.00 bypassed, 0.72 on",
+      "overall level changes by -4.0 dB"
+    ]
+  },
+  "jigstereo": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -9.0 dB",
+      "peak -8.5 dB",
+      "peak bypassed -9.9 dB",
+      "correlation 1.00 bypassed, 0.35 on",
+      "overall level changes by 1.7 dB"
+    ]
+  },
+  "jigvoc": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -9.8 dB",
+      "peak -9.6 dB",
+      "peak bypassed -7.9 dB",
+      "25 to 45 Hz -26.5 dB (-29.2 dB to -55.7 dB)",
+      "3 to 5 kHz over the middle +3.3 dB (-17.9 dB to -14.6 dB)",
+      "loud over soft: 6.7 dB bypassed, 4.5 dB on"
+    ]
+  },
+  "jigdenoise": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -16.5 dB",
+      "peak -17.5 dB",
+      "peak bypassed -16.6 dB",
+      "Between notes -14.8 dB (-39.0 dB to -53.8 dB)",
+      "Notes -0.1 dB (-25.2 dB to -25.3 dB)"
+    ]
+  },
+  "jigmeter": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.1 dB",
+      "peak -7.1 dB",
+      "peak bypassed -7.1 dB",
+      "source -25.5 dB",
+      "largest difference from bypassed: silence"
+    ]
+  },
+  "jigspect": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.1 dB",
+      "peak -7.1 dB",
+      "peak bypassed -7.1 dB",
+      "source -25.5 dB",
+      "largest difference from bypassed: silence"
+    ]
+  },
+  "jigtuner": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -17.5 dB",
+      "peak -17.5 dB",
+      "peak bypassed -17.5 dB",
+      "source -28.6 dB",
+      "largest difference from bypassed: silence"
+    ]
+  },
+  "jigloop": {
+    "result": "pass",
+    "measured": [
+      "no plugin failed",
+      "live, a peak of -7.1 dB",
+      "the bar as played -26.7 dB",
+      "the next three -26.7 dB, -26.7 dB, -26.7 dB"
+    ],
+    "note": "Heard live only: a render has nobody to press Record. Not published yet"
+  }
+}

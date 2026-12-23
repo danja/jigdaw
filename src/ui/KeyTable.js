@@ -16,6 +16,7 @@ export const KEY_SCOPES = Object.freeze({
   marker: 'With a marker or region focused',
   roll: 'In the piano roll (the keys of Reaper\'s MIDI editor)',
   script: 'In the script box',
+  chat: 'In the Chat message box',
   text: 'In a plugin\'s text box',
   browser: 'In the Browser',
   palette: 'In Find an action',
@@ -90,6 +91,8 @@ export const KEY_ROWS = Object.freeze([
   { scope: 'roll', keys: 'Escape', does: 'Let go of the chosen notes, then close the roll', press: [plain('Escape')] },
 
   { scope: 'script', keys: 'Ctrl or Cmd + Enter', does: 'Run the script at the next bar; add Shift to run it now', press: [{ key: 'Enter', ctrlKey: true }, { key: 'Enter', ctrlKey: true, shiftKey: true }] },
+
+  { scope: 'chat', keys: 'Enter', does: 'Send the message; Shift + Enter starts a new line. On a touch screen Enter starts a new line and Ctrl or Cmd + Enter sends', press: [plain('Enter'), { key: 'Enter', ctrlKey: true }] },
 
   { scope: 'text', keys: 'Ctrl or Cmd + Enter', does: 'Apply the text to the plugin', press: [{ key: 'Enter', ctrlKey: true }] },
 

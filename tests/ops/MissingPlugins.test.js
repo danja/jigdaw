@@ -196,7 +196,7 @@ describe('an effect added to the master behind a missing one', () => {
     const { away, engine, dispatcher: d } = host()
     away.mode = 'down'
     await openProject(d, { changes: [{ op: 'addTrack', id: 'lead' }, tremolo(AWAY, 'visitor', { track: 'master' }), { op: 'setMaster', audioInput: 'visitor' }] })
-    const { nodeId } = await d.addPlugin(`${SITE}plugins/tremolo/`, { track: 'master', appendMaster: true })
+    const { nodeId } = await d.addPlugin(`${SITE}plugins/tremolo/`, { track: 'master', append: true })
     const heads = () => d.project.connections.map(c => `${c.from.node}>${c.to.node}`)
     expect(heads()).toEqual([`visitor>${nodeId}`])
     expect(d.engineNode(nodeId).node.connections.map(c => c.destination)).toEqual([engine.trackInput('master')])

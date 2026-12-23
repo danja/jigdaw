@@ -1,0 +1,51 @@
+@base <http://127.0.0.1:45447/sessions/1798020518038/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigwind" ;
+    rdfs:comment "Five single notes, since it plays one at a time. The four notes are in tune within a quarter of a semitone, it dies away after the last, and the chord is not squashed by its limiter." ;
+    dcterms:created "2026-12-23T10:08:41Z"^^xsd:dateTime ;
+    jig:revision 7 ;
+    jig:track <#track-1> ;
+    jig:node <#node-1> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "jigwind" ;
+    jig:midiInput <#node-1> ;
+    jig:clip <#clip-1> .
+
+<#clip-1>
+    a jig:MidiClip ;
+    trn:startBeat 0.0 ; trn:lengthBeats 16.0 ;
+    jig:note <#clip-1-n1> , <#clip-1-n2> , <#clip-1-n3> , <#clip-1-n4> , <#clip-1-n5> .
+<#clip-1-n1> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 1.5 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-1-n2> a jig:Note ; trn:startBeat 2.0 ; trn:lengthBeats 1.5 ; trn:pitch 64 ; trn:velocity 100 .
+<#clip-1-n3> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 1.5 ; trn:pitch 67 ; trn:velocity 100 .
+<#clip-1-n4> a jig:Note ; trn:startBeat 6.0 ; trn:lengthBeats 1.5 ; trn:pitch 72 ; trn:velocity 100 .
+<#clip-1-n5> a jig:Note ; trn:startBeat 8.0 ; trn:lengthBeats 3.0 ; trn:pitch 60 ; trn:velocity 100 .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigWind" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-1-output> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigwind/> .
+<#node-1-output> a jig:ParameterSetting ; jig:symbol "output" ; jig:value 0.0 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigwind" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

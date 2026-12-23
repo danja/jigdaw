@@ -8,7 +8,11 @@ export async function chatCompletions ({ model, messages, tools, signal, onDelta
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ model, messages, tools, stream: Boolean(onDelta) })
   })
-  if (!response.ok) throw new Error(`Model endpoint returned ${response.status}: ${await response.text()}`)
+  if (!response.ok) {
+    // A published copy of the studio has no model behind it, and answers with a web page nobody wants to read here.
+    const page = response.headers.get('content-type')?.includes('text/html')
+    throw new Error(`Model endpoint returned ${response.status}: ${page ? 'Chat needs Jiggy running on this computer (npm run serve) with a local model server' : await response.text()}`)
+  }
   if (response.headers.get('content-type')?.includes('text/event-stream')) {
     return { message: await readCompletionStream(response.body, signal, onDelta) }
   }

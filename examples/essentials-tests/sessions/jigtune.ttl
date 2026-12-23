@@ -1,0 +1,84 @@
+@base <http://127.0.0.1:45447/sessions/1798020608213/> .
+
+@prefix jig: <http://purl.org/stuff/jigdaw/> .
+@prefix trn: <http://purl.org/stuff/transmissions/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<>
+    a jig:Project ;
+    rdfs:label "Jig Essentials: jigtune" ;
+    rdfs:comment "A melody put 35 cents sharp by JigPitch. Each note comes back to within 10 cents of the scale." ;
+    dcterms:created "2026-12-23T10:10:13Z"^^xsd:dateTime ;
+    jig:revision 12 ;
+    jig:track <#track-1> ;
+    jig:node <#node-1> , <#node-2> , <#node-3> ;
+    jig:connection <#conn-1> , <#conn-2> ;
+    jig:region <#region-1> ;
+    jig:transport <#transport> .
+
+<#track-1>
+    a jig:Track ;
+    rdfs:label "Melody" ;
+    jig:midiInput <#node-1> ;
+    jig:clip <#clip-1> .
+
+<#clip-1>
+    a jig:MidiClip ;
+    trn:startBeat 0.0 ; trn:lengthBeats 16.0 ;
+    jig:note <#clip-1-n1> , <#clip-1-n2> , <#clip-1-n3> , <#clip-1-n4> .
+<#clip-1-n1> a jig:Note ; trn:startBeat 0.0 ; trn:lengthBeats 1.8 ; trn:pitch 60 ; trn:velocity 100 .
+<#clip-1-n2> a jig:Note ; trn:startBeat 2.0 ; trn:lengthBeats 1.8 ; trn:pitch 64 ; trn:velocity 100 .
+<#clip-1-n3> a jig:Note ; trn:startBeat 4.0 ; trn:lengthBeats 1.8 ; trn:pitch 67 ; trn:velocity 100 .
+<#clip-1-n4> a jig:Note ; trn:startBeat 6.0 ; trn:lengthBeats 1.8 ; trn:pitch 72 ; trn:velocity 100 .
+
+<#node-1>
+    a jig:Node ;
+    rdfs:label "JigSynth" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-1-cutoff> , <#node-1-filter_env> , <#node-1-osc2_level> , <#node-1-resonance> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigsynth/> .
+<#node-1-cutoff> a jig:ParameterSetting ; jig:symbol "cutoff" ; jig:value 5000.0 .
+<#node-1-filter_env> a jig:ParameterSetting ; jig:symbol "filter_env" ; jig:value 0.0 .
+<#node-1-osc2_level> a jig:ParameterSetting ; jig:symbol "osc2_level" ; jig:value 0.0 .
+<#node-1-resonance> a jig:ParameterSetting ; jig:symbol "resonance" ; jig:value 0.0 .
+
+<#node-2>
+    a jig:Node ;
+    rdfs:label "JigPitch" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-2-cents> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigpitch/> .
+<#node-2-cents> a jig:ParameterSetting ; jig:symbol "cents" ; jig:value 35.0 .
+
+<#node-3>
+    a jig:Node ;
+    rdfs:label "JigTune" ;
+    jig:onTrack <#track-1> ;
+    jig:setting <#node-3-speed> ;
+    jig:plugin <https://strandz.it/jig-essentials/plugins/jigtune/> .
+<#node-3-speed> a jig:ParameterSetting ; jig:symbol "speed" ; jig:value 10.0 .
+
+<#conn-1>
+    a jig:Connection ;
+    jig:from <#conn-1-from> ; jig:to <#conn-1-to> ;
+    jig:signalKind trn:Audio .
+<#conn-1-from> a jig:Endpoint ; jig:endpointNode <#node-1> ; jig:portIndex 0 .
+<#conn-1-to> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+
+<#conn-2>
+    a jig:Connection ;
+    jig:from <#conn-2-from> ; jig:to <#conn-2-to> ;
+    jig:signalKind trn:Audio .
+<#conn-2-from> a jig:Endpoint ; jig:endpointNode <#node-2> ; jig:portIndex 0 .
+<#conn-2-to> a jig:Endpoint ; jig:endpointNode <#node-3> ; jig:portIndex 0 .
+
+<#region-1> a jig:Region ; trn:startBeat 0.0 ; trn:lengthBeats 16.0 ; rdfs:label "jigtune" .
+
+<#transport>
+    a jig:Transport ;
+    jig:beatsPerBar 4 ; jig:beatUnit 4 ;
+    jig:loopEnabled false ;
+    jig:tempoPoint <#t0> .
+<#t0> a jig:TempoPoint ; jig:atBeat 0.0 ; jig:bpm 120.0 .

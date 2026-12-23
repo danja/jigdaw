@@ -19,6 +19,7 @@ import { createChainStrip } from '../../src/ui/ChainStrip.js'
 import { createEnvelopeLane, LANE_HEIGHT } from '../../src/ui/EnvelopeLane.js'
 import { createPanel } from '../../src/ui/Panel.js'
 import { createScriptPanel } from '../../src/ui/ScriptPanel.js'
+import { sendOnEnter } from '../../src/ui/ChatComposer.js'
 import { createPianoRoll } from '../../src/ui/PianoRoll.js'
 import { createLayout } from '../../web/app/Layout.js'
 import { createHistory } from '../../web/app/History.js'
@@ -147,6 +148,17 @@ const BINDERS = {
       const panel = createScriptPanel(document, { mount: document.getElementById('mount'), onRun: () => runs.push(1), onCheck () {}, onStop () {} })
       panel.elements.source.dispatchEvent(keydown(window, init))
       return runs.length
+    }
+  },
+  chat () {
+    return init => {
+      const { document, window } = page()
+      const field = document.createElement('textarea')
+      document.body.append(field)
+      let sent = 0
+      sendOnEnter(field, () => sent++)
+      field.dispatchEvent(keydown(window, init))
+      return sent
     }
   },
   text () {
@@ -353,7 +365,7 @@ describe('the list of shortcuts', () => {
 describe('every handler of keydown', () => {
   const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js', 'src/ui/PanelAssets.js',
     'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
-    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js', 'src/ui/Palette.js']
+    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js', 'src/ui/Palette.js', 'src/ui/ChatComposer.js']
   const walk = dir => readdirSync(dir).flatMap(name => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)

@@ -5,6 +5,36 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## One press of a trigger button in fifteen did nothing (found 2026-12-23, from 2026-12-19)
+
+`pulseParameter` began a press at `currentTime`, which is always on a quantum's start, and ended it on the next. Whether a quantum sees a value set
+exactly at its start depends on how the division by the sample rate rounds, so Chrome read 6% of presses in no quantum and 7% in two. The
+contract asked for this, and an earlier fix for presses seen twice (whole frames in place of added seconds) had moved the rounding and not removed
+it. The offline test passed: `OfflineHost` computes its quantum starts with the same division, so there the two always agree. Found
+by pressing JigLoop's Play a hundred times in Chrome. Prevention: a press starts half a quantum after a start, the engine test holds
+both ends clear of one, and contract 5.6 says so. Try anything timed against the audio clock some hundreds of times in a browser, since once is not
+evidence.
+
+## An agent's effects were not connected to anything (found 2026-12-23)
+
+`plugin_load` with a `track` put the plugin on the track and joined it to nothing. The page joined it, in `web/app/Loading.js`, after the shared load: a
+second implementation of an edit, which this repository rules out, and so one only a person got. The answer to the agent was `ok`, and the effect did nothing. The master
+had been done properly, which is why the MCP trial songs, which put their effects there, did not find it. Found by building the same chain 33 times over MCP. Prevention: the
+joining is in `src/ops/PluginLoading.js` for both, in the one undo step, and the tool says what it joined to. When the page does something after calling the
+dispatcher, ask whether an agent gets it.
+
+## A check called a limited sound clean, and then called it clipped (2026-12-23)
+
+The first essentials check passed any peak under 0 dB, and a 16-bit file cannot show a higher one. Corrected to refuse a peak at full scale, it said four instruments clipped,
+which they cannot: each ends in a soft limiter. What was wrong was how hard a chord was pressed into it, and only the same chord with Output turned down shows that. Prevention:
+ask what the thing measured can say at its limit, and read the figures of a pass as well as of a failure.
+
+## Three browser checks measured whatever page was built last (2026-12-23)
+
+`check:visuals`, `check:layout` and `check:missing-audio` did not run `build:web` first, as the other checks do, so each tested the last bundle and not
+the working tree. It came out because the new Export button was not in the old bundle; a change that broke something already there would have passed. Prevention: all
+three build first now, and a new `check:` script that opens the page starts with `npm run build:web`.
+
 ## Three guards on versions of a piece guarded nothing, and one hid a real fault (2026-12-23)
 
 Going to a version compared edges by `from.port`, a field that does not exist (it is `portIndex`), so two edges between the same plugins on different

@@ -39,9 +39,14 @@ export class PluginLoading {
    * in the same changeset, so dropping an instrument in makes a sound without a
    * second step. A plugin that accepts MIDI becomes that new track's MIDI
    * input, since it is the only node there for notes to go to. On an existing
-   * track nothing is guessed: which node takes the notes is a person's call.
+   * track which node takes the notes is a person's call, and is left as it is.
+   *
+   * `append` puts it after what is on its track, or on the master, joined to it,
+   * in the same changeset. It is what a person loading one plugin after another
+   * and an agent doing the same both mean. Without it the caller joins it, as
+   * reopening a session does.
    */
-  async addPlugin (iri, { position, foreign = false, appendMaster = false, by, group, ...node } = {}) {
+  async addPlugin (iri, { position, foreign = false, append = false, by, group, ...node } = {}) {
     // Asked before the fetch, which can take many seconds, and again by the edit after it.
     const refused = node.track ? this.#host.claimRefusal([node.track], { by }) : null
     if (refused) return { ok: false, kind: 'claimed', message: refused }
@@ -61,34 +66,7 @@ export class PluginLoading {
     if (newTrack && (entry.profile.accepts ?? []).some(carriesNotes)) {
       changes.push({ op: 'setTrack', id: newTrack, midiInput: nodeId })
     }
-    if (appendMaster && node.track === MASTER_TRACK && entry.profile.audioInputs > 0) {
-      const { project } = this.#host
-      if (project.master.audioInput === null) changes.push({ op: 'setMaster', audioInput: nodeId })
-      else {
-        const nodes = project.nodes.filter(existing => existing.track === MASTER_TRACK)
-        const ids = new Set(nodes.map(existing => existing.id))
-        const connections = project.connections.filter(edge =>
-          !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node))
-        const active = new Set([project.master.audioInput])
-        for (const id of active) {
-          for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node)
-        }
-        const previous = inSignalOrder(nodes.filter(existing => active.has(existing.id)), connections).at(-1)
-        const into = inputsOf(entry.profile).filter(port => port.portSymbol === undefined)
-        // Nobody can say what ports a missing plugin has. It is on the master's path, so it is joined at its main output, and
-        // loading it again says so if that does not fit (MissingPlugins.js).
-        const from = previous && this.#host.isMissing(previous.id)
-          ? { portIndex: 0, kind: into.find(port => !isMidiSignal(port.kind))?.kind }
-          : outputsOf(this.#host.engineNode(previous?.id)?.profile).find(port => !isMidiSignal(port.kind))
-        const to = into.find(port => from?.kind && compatible(from, port))
-        if (to) changes.push({
-          op: 'addConnection',
-          from: { node: previous.id, portIndex: from.portIndex },
-          to: { node: nodeId, portIndex: to.portIndex },
-          signalKind: from.kind
-        })
-      }
-    }
+    if (append && node.track) changes.push(...this.#joinTo(node.track, nodeId, entry.profile))
 
     const result = this.#host.apply(changes, { by, group })
     if (!result.ok) {
@@ -101,7 +79,42 @@ export class PluginLoading {
     if (position) this.#host.project.moveNode(nodeId, position.x, position.y)
     const trackId = node.track ?? newTrack
     this.#host.emit({ type: 'plugin-added', nodeId, trackId, entry })
-    return { ...result, nodeId, trackId, entry }
+    const joined = changes.find(change => change.op === 'addConnection')?.from.node ?? null
+    return { ...result, nodeId, trackId, entry, joined }
+  }
+
+  /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
+  #joinTo (track, nodeId, profile) {
+    const { project } = this.#host
+    const profileOf = id => this.#host.engineNode(id)?.profile
+    const onTrack = project.nodes.filter(existing => existing.track === track)
+    const into = inputsOf(profile).filter(port => port.portSymbol === undefined)
+    const join = (previous, from, to) => from && to && compatible(from, to)
+      ? [{ op: 'addConnection', from: { node: previous.id, portIndex: from.portIndex }, to: { node: nodeId, portIndex: to.portIndex }, signalKind: from.kind }]
+      : []
+
+    // Only where there is a port at each end: an instrument after a reverb is a second sound, not the reverb's next step.
+    if (track !== MASTER_TRACK) {
+      const previous = inSignalOrder(onTrack, project.connections).at(-1)
+      return previous ? join(previous, outputsOf(profileOf(previous.id))[0], into[0]) : []
+    }
+
+    if (!(profile.audioInputs > 0)) return []
+    if (project.master.audioInput === null) return [{ op: 'setMaster', audioInput: nodeId }]
+    const ids = new Set(onTrack.map(existing => existing.id))
+    const connections = project.connections.filter(edge =>
+      !isMidiSignal(edge.signalKind) && ids.has(edge.from.node) && ids.has(edge.to.node))
+    const active = new Set([project.master.audioInput])
+    for (const id of active) {
+      for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node)
+    }
+    const previous = inSignalOrder(onTrack.filter(existing => active.has(existing.id)), connections).at(-1)
+    // Nobody can say what ports a missing plugin has. It is on the master's path, so it is joined at its main output, and
+    // loading it again says so if that does not fit (MissingPlugins.js).
+    const from = previous && this.#host.isMissing(previous.id)
+      ? { portIndex: 0, kind: into.find(port => !isMidiSignal(port.kind))?.kind }
+      : outputsOf(profileOf(previous?.id)).find(port => !isMidiSignal(port.kind))
+    return join(previous, from, into.find(port => from?.kind && compatible(from, port)))
   }
 
   /**
