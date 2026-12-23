@@ -15,7 +15,7 @@ const clip = { id: 'c3', track: 't', kind: 'audio', startBeat: 8, lengthBeats: 4
 
 function build () {
   const calls = []
-  const panel = createAudioClipPanel(document, { onSet: (...a) => calls.push(['set', ...a]), onRemove: (...a) => calls.push(['remove', ...a]) })
+  const panel = createAudioClipPanel(document, { onSet: (...a) => calls.push(['set', ...a]), onRemove: (...a) => calls.push(['remove', ...a]), onReplace: (...a) => calls.push(['replace', ...a]) })
   document.body.append(panel.element)
   panel.show(clip, { bars: 4, label: 'Loop' })
   return { panel, calls, $: id => document.getElementById(id) }
@@ -65,7 +65,7 @@ describe('the audio clip panel', () => {
 
   it('removes the clip it shows', () => {
     const { calls } = build()
-    document.querySelector('button').dispatchEvent(event('click'))
+    ;[...document.querySelectorAll('button')].find(b => b.textContent === 'Remove clip').dispatchEvent(event('click'))
     expect(calls).toEqual([['remove', 'c3']])
   })
 
@@ -73,6 +73,22 @@ describe('the audio clip panel', () => {
     const { panel } = build()
     panel.show(clip, { bars: 4, label: 'Loop', unplayable: '404 for loop.wav' })
     expect(document.querySelector('.audio-problem').textContent).toBe('Cannot play: 404 for loop.wav')
+  })
+
+  it('asks for a file for its clip, and stops saying it cannot play once it can', () => {
+    const { panel, calls, $ } = build()
+    expect($('audio-replace').textContent).toBe('Replace file')
+    panel.show(clip, { bars: 4, label: 'Loop', unplayable: '404' })
+    expect($('audio-replace').textContent).toBe('Find file')
+    $('audio-replace').dispatchEvent(event('click'))
+    expect(calls).toEqual([['replace', 'c3']])
+    panel.show(clip, { bars: 4, label: 'Loop' })
+    expect(document.querySelector('.audio-problem').textContent).toBe('')
+    // What a field said about itself stays through a redraw.
+    $('audio-startBeat').value = 'abc'
+    $('audio-startBeat').dispatchEvent(event('change'))
+    panel.show(clip, { bars: 4, label: 'Loop' })
+    expect(document.querySelector('.audio-problem').textContent).toMatch(/must be a number/)
   })
 
   it('will not be built without its handlers', () => {

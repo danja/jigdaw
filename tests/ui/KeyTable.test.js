@@ -11,6 +11,7 @@ import { createMarkerRow } from '../../src/ui/MarkerRow.js'
 import { KEY_ROWS, KEY_SCOPES, UNLISTED_KEY_FILES } from '../../src/ui/KeyTable.js'
 import { createKeysOverlay } from '../../src/ui/KeysOverlay.js'
 import { createContextMenu } from '../../src/ui/ContextMenu.js'
+import { createPalette } from '../../src/ui/Palette.js'
 import { createLauncherGrid } from '../../src/ui/LauncherGrid.js'
 import { createClipButton } from '../../src/ui/ClipButton.js'
 import { createTrackHeader } from '../../src/ui/TrackHeader.js'
@@ -202,6 +203,16 @@ const BINDERS = {
       return focused.length + (menu.isOpen ? 0 : 1)
     }
   },
+  palette () {
+    return init => {
+      const { document, window } = page()
+      let ran = 0
+      const palette = createPalette(document, { actions: ['A', 'B', 'C'].map(label => ({ label, run () {} })), onRun: () => ran++ })
+      const before = palette.field.getAttribute('aria-activedescendant')
+      palette.field.dispatchEvent(keydown(window, init))
+      return ran + (palette.field.getAttribute('aria-activedescendant') === before ? 0 : 1)
+    }
+  },
   everywhere () {
     // Undo and redo are the page's own handler; F1 is Keys.js; panic is the predicate web/app.js calls (the wiring in app.js is
     // asserted below by its text, since the page itself cannot be built here).
@@ -221,7 +232,7 @@ const BINDERS = {
       createGoTo({ ...ctx, runtime: { ensureRunning: async () => ({ transport: () => transport }) }, transport: { seek () {} } }).mount()
       const actions = new Proxy({}, { get: (_, name) => () => calls.push(String(name)) })
       const names = ['playStop', 'goStart', 'goEnd', 'toggleLoop', 'record', 'addMarker', 'addRegion', 'previousMarker', 'nextMarker',
-        'loopStartHere', 'loopEndHere', 'goToMarker', 'zoomIn', 'zoomOut', 'toggleSnap', 'showMixer', 'save', 'open', 'panic', 'showKeys']
+        'loopStartHere', 'loopEndHere', 'goToMarker', 'zoomIn', 'zoomOut', 'toggleSnap', 'showMixer', 'save', 'open', 'panic', 'findAction']
       createShortcuts(document, Object.fromEntries(names.map(n => [n, actions[n]]))).mount()
       const before = keys.overlay.element.hidden
       const event = keydown(window, init)
@@ -342,7 +353,7 @@ describe('the list of shortcuts', () => {
 describe('every handler of keydown', () => {
   const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js', 'src/ui/PanelAssets.js',
     'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
-    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js']
+    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js', 'src/ui/Palette.js']
   const walk = dir => readdirSync(dir).flatMap(name => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)

@@ -1,6 +1,6 @@
 # vocabs/jigdaw.ttl
 #
-# The JigDAW vocabulary: what a plugin profile must say for a browser to fetch,
+# The Jig vocabulary: what a plugin profile must say for a browser to fetch,
 # instantiate and run the plugin.
 #
 # This file adds only web delivery and runtime terms. Everything about what a
@@ -30,8 +30,8 @@
 
 <http://purl.org/stuff/jigdaw/>
     a owl:Ontology ;
-    rdfs:label "JigDAW" ;
-    dcterms:title "JigDAW Web Delivery Vocabulary" ;
+    rdfs:label "Jig" ;
+    dcterms:title "Jig Web Delivery Vocabulary" ;
     dcterms:description """Terms describing how an audio plugin is fetched and run in a
         web browser: the WebAssembly module, the AudioWorklet processor, the user
         interface, subresource integrity, the capabilities a plugin needs from its host,
@@ -96,7 +96,7 @@ jig:Skin a owl:Class ;
 jig:Artwork a owl:Class ;
     rdfs:subClassOf jig:Resource ;
     rdfs:label "Artwork" ;
-    rdfs:comment """The SVG a skin is drawn with. It knows nothing about JigDAW: it is a
+    rdfs:comment """The SVG a skin is drawn with. It knows nothing about Jig: it is a
         picture whose elements have ids, which is all a binding needs.""" .
 
 jig:Control a owl:Class ;
@@ -149,7 +149,7 @@ jig:Inspection a owl:Class ;
     rdfs:label "Inspection" ;
     rdfs:comment """A record of what a host observed when it actually loaded a module:
         the exports it found, the port counts it read back, the features it needed. This
-        is the discovered half of the two-layer split JigDAW inherits from transmission.
+        is the discovered half of the two-layer split Jig inherits from transmission.
         Inspection is authoritative for technical facts and the curated profile is
         authoritative for what the signals mean, because the two answer different
         questions and the second cannot be derived from the first.""" .
@@ -296,12 +296,12 @@ jig:ModuleAbi a owl:Class ;
     rdfs:comment "A published calling convention between a host and a WebAssembly module, letting a host without a JavaScript engine load the module directly." .
 
 jig:Abi1 a owl:NamedIndividual , jig:ModuleAbi ;
-    rdfs:label "JigDAW ABI 1" ;
+    rdfs:label "Jig ABI 1" ;
     rdfs:seeAlso <https://github.com/danja/jigdaw/blob/main/docs/module-abi.md> ;
     rdfs:comment "The first published ABI. Exports jig_init, jig_max_frames, jig_output_ptr, jig_process and jig_set_param, plus jig_input_ptr when the plugin takes audio and jig_note_on, jig_note_off and jig_all_notes_off when it takes MIDI. One pointer per channel; nothing is interleaved." .
 
 jig:Abi2 a owl:NamedIndividual , jig:ModuleAbi ;
-    rdfs:label "JigDAW ABI 2" ;
+    rdfs:label "Jig ABI 2" ;
     rdfs:seeAlso <https://github.com/danja/jigdaw/blob/main/docs/module-abi.md> ;
     rdfs:comment """Everything ABI 1 requires, plus three optional facilities it deliberately
 left out: MIDI arriving as whole frame stamped messages rather than note on and note off
@@ -1107,7 +1107,7 @@ jig:canonicalDigest a owl:DatatypeProperty ;
 ## -- Versioning and authorship -------------------------------------------------
 ##
 ## A plugin's version is doap:revision, not a jig: term. DOAP is what LV2 itself
-## uses to describe a plugin project, and JigDAW already reuses LV2's
+## uses to describe a plugin project, and Jig already reuses LV2's
 ## conventions for ports, so minting jig:version would be a second name for a
 ## thing that already has one.
 ##
@@ -1137,7 +1137,7 @@ jig:canonicalDigest a owl:DatatypeProperty ;
 jig:ForeignPlugin a owl:Class ;
     owl:disjointWith jig:WebPlugin ;
     rdfs:label "Foreign Plugin" ;
-    rdfs:comment """A plugin in a format JigDAW does not define, carried in one verified
+    rdfs:comment """A plugin in a format Jig does not define, carried in one verified
         container and started through an adapter. It is outside the guarantees of contract
         sections 9.1 and 11, which is why it has a class of its own rather than a flag on
         the native one: a reader who does not know what this class means must not be able

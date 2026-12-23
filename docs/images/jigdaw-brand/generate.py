@@ -46,12 +46,12 @@ fav=svgdoc(64,64,f'<rect width="64" height="64" rx="14" fill="{INK}"/><path d="{
 open("favicon.svg","w").write(fav)
 
 # --- horizontal logo ---
-wp,ww=text_path("JigDAW",0,0,120,-0.01)
+wp,ww=text_path("Jiggy",0,0,120,-0.01)
 W=int(200+ww+40)
 logo=svgdoc(W,200,mark_body+f'<path transform="translate(200,146)" d="{wp}" fill="{INK}"/>')
-open("jigdaw-logo.svg","w").write(logo)
+open("jiggy-logo.svg","w").write(logo)
 logo_rev=svgdoc(W,200,f'<path d="{piece(22,40,132)}" fill="{SIGNAL}"/><path transform="translate(200,146)" d="{wp}" fill="{PAPER}"/>')
-open("jigdaw-logo-dark.svg","w").write(logo_rev)
+open("jiggy-logo-dark.svg","w").write(logo_rev)
 
 # --- social card 1200x630 ---
 s=120; row_y=440; parts=[]
@@ -68,19 +68,19 @@ for i in range(-1,11):
 lx=6*s+20
 parts.append(f'<path d="{piece(lx,row_y,s,A=0.13,top=True,right=True,bottom=True,left=True)}" fill="{INK}" opacity="0.55" transform="translate(0,0)"/>')
 parts.append(f'<g transform="translate(22,-96) rotate(-7 {lx+s/2} {row_y+s/2})"><path d="{piece(lx,row_y,s,A=0.13,top=True,right=True,bottom=True,left=True)}" fill="{SIGNAL}"/></g>')
-tp,tw=text_path("JigDAW",0,0,168,-0.015)
+tp,tw=text_path("Jiggy",0,0,168,-0.015)
 sp,sw=text_path("A plugin is a URL.",0,0,54,0)
-up,uw=text_path("danja.github.io/jigdaw",0,0,26,0.01)
+up,uw=text_path("strandz.it/jiggy",0,0,26,0.01)
 card=svgdoc(1200,630,f'<rect width="1200" height="630" fill="{INK}"/>'+"".join(parts)+
   f'<path transform="translate(80,215)" d="{tp}" fill="{PAPER}"/>'
   f'<path transform="translate(84,300)" d="{sp}" fill="{SIGNAL}"/>'
   f'<path transform="translate(86,74)" d="{up}" fill="{PAPER}" opacity="0.6"/>')
-open("jigdaw-social-card.svg","w").write(card)
+open("jiggy-social-card.svg","w").write(card)
 
 # renders
-cairosvg.svg2png(url="jigdaw-social-card.svg",write_to="jigdaw-social-card.png",output_width=1200,output_height=630)
-cairosvg.svg2png(url="jigdaw-logo.svg",write_to="jigdaw-logo.png",output_width=W*3,output_height=600)
-cairosvg.svg2png(url="jigdaw-logo-dark.svg",write_to="jigdaw-logo-dark.png",output_width=W*3,output_height=600)
+cairosvg.svg2png(url="jiggy-social-card.svg",write_to="jiggy-social-card.png",output_width=1200,output_height=630)
+cairosvg.svg2png(url="jiggy-logo.svg",write_to="jiggy-logo.png",output_width=W*3,output_height=600)
+cairosvg.svg2png(url="jiggy-logo-dark.svg",write_to="jiggy-logo-dark.png",output_width=W*3,output_height=600)
 cairosvg.svg2png(url="jigdaw-mark.svg",write_to="jigdaw-mark-512.png",output_width=512,output_height=512)
 for n in (16,32,48,180,192,512):
     cairosvg.svg2png(url="favicon.svg",write_to=f"fav-{n}.png",output_width=n,output_height=n)

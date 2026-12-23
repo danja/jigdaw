@@ -4,7 +4,7 @@
 **Status:** normative for what the namespace serves. The deployment is an operational
 decision recorded here because it is nearly made already.
 
-JigDAW's premise is that a significant component is identified by an IRI and that the IRI
+The Jig format's premise is that a significant component is identified by an IRI and that the IRI
 dereferences. The vocabulary is a significant component, so the same rule applies to it.
 A project that tells plugin authors to publish dereferenceable IRIs and does not dereference
 its own has an argument it has not taken seriously.
@@ -30,7 +30,7 @@ generated into `deploy/vocab/` by `npm run build:vocab`. Both are validated by
 `deploy/nginx/check.sh`, and a test fails if the deployed copy of the vocabulary drifts from
 `vocabs/jigdaw.ttl`.
 
-**JigDAW needs no PURL administration.** `http://purl.org/stuff/jigdaw/` already resolves to
+**Jig needs no PURL administration.** `http://purl.org/stuff/jigdaw/` already resolves to
 `https://hyperdata.it/xmlns/jigdaw/`. Putting the vocabulary there is the whole job. A
 specific override to a jigdaw.org, were there ever one, would be an optimisation and not a
 requirement.
@@ -72,12 +72,12 @@ Individual terms dereference for nobody in this family today.
 replacement that maps the namespace root correctly and everything below it to the site root.
 
 **`trn:` dereferences as of 2026-09-18.** It is the vocabulary all four projects share and the
-one JigDAW's profile format is built on, and for as long as anyone had been publishing
+one Jig's profile format is built on, and for as long as anyone had been publishing
 profiles that use it, `purl.org/stuff/transmissions/` landed on a 404. It now answers 200 with
 208 terms, content negotiated, with `Access-Control-Allow-Origin` and a 303 from every term,
 served the same way this one is from `~/github/transmission/deploy/`.
 
-So a JigDAW profile's `trn:role`, `trn:accepts` and `trn:produces` now resolve to definitions,
+So a Jig profile's `trn:role`, `trn:accepts` and `trn:produces` now resolve to definitions,
 which was the largest remaining dead link in anything this project publishes.
 
 ## Where things are served
@@ -100,7 +100,7 @@ anywhere keeps its canonical IRI and is fetched from wherever it was found.
 
 ## Never mint under the serving domain
 
-An IRI in JigDAW's own vocabulary MUST be minted under `http://purl.org/stuff/jigdaw/` and
+An IRI in Jig's own vocabulary MUST be minted under `http://purl.org/stuff/jigdaw/` and
 never under whatever host currently serves it.
 
 The PURL is the identity and the host is an implementation detail. Minting under the serving

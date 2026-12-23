@@ -633,7 +633,7 @@ describe('arrival points and the master chain', () => {
   it('sends it through the audio input node instead, so a plugin on a bus is in the path', () => {
     const { engine, effect } = make()
     engine.setTrackOutput('a', 'bus')
-    engine.setTrackArrival('bus', 'effect')
+    engine.setTrackArrival('bus', ['effect'])
     expect(reaches(engine.trackTap('a'), effect)).toBe(true)
     // The arrival no longer reaches the fader by itself: only what the effect passes on does.
     expect(reaches(engine.trackTap('a'), engine.trackInput('bus'))).toBe(false)
@@ -645,9 +645,9 @@ describe('arrival points and the master chain', () => {
   it('does the same for a send, and goes back to the fader when the input is cleared', () => {
     const { engine, effect } = make()
     engine.addSend('s1', 'a', 'bus', { level: 1, tap: 'post' })
-    engine.setTrackArrival('bus', 'effect')
+    engine.setTrackArrival('bus', ['effect'])
     expect(reaches(engine.trackTap('a'), effect)).toBe(true)
-    engine.setTrackArrival('bus', null)
+    engine.setTrackArrival('bus', [])
     expect(reaches(engine.trackTap('a'), engine.trackInput('bus'))).toBe(true)
     expect(reaches(engine.trackTap('a'), effect)).toBe(false)
   })
@@ -656,40 +656,42 @@ describe('arrival points and the master chain', () => {
     const { engine } = make()
     engine.setTrackOutput('a', 'bus')
     engine.addSend('s1', 'a', 'bus', { tap: 'pre' })
-    engine.setTrackArrival('bus', null, { muted: true })
+    engine.setTrackArrival('bus', [], { muted: true })
     expect(reaches(engine.trackTap('a', { pre: true }), engine.trackInput('bus'))).toBe(false)
     expect(reaches(engine.trackInput('bus'), engine.master)).toBe(true)
-    engine.setTrackArrival('bus', null)
+    // The track's own clips are not what other tracks send it.
+    expect(reaches(engine.clipInput('bus'), engine.trackInput('bus'))).toBe(true)
+    engine.setTrackArrival('bus', [])
     expect(reaches(engine.trackTap('a', { pre: true }), engine.trackInput('bus'))).toBe(true)
   })
 
   it('touches the graph only when the destination changed', () => {
     const { engine } = make()
     const before = engine.trackTap('a').outgoing.length
-    engine.setTrackArrival('bus', 'effect')
-    engine.setTrackArrival('bus', 'effect')
+    engine.setTrackArrival('bus', ['effect'])
+    engine.setTrackArrival('bus', ['effect'])
     expect(engine.trackTap('a').outgoing).toHaveLength(before)
   })
 
   it('refuses a node with no audio input, and a track that is not there', () => {
     const { engine } = make()
-    expect(() => engine.setTrackArrival('bus', 'instrument')).toThrow(/no audio input/)
-    expect(() => engine.setTrackArrival('ghost', null)).toThrow(/no such track strip/)
-    expect(() => engine.setMasterArrival('instrument')).toThrow(/no audio input/)
+    expect(() => engine.setTrackArrival('bus', ['instrument'])).toThrow(/no audio input/)
+    expect(() => engine.setTrackArrival('ghost', [])).toThrow(/no such track strip/)
+    expect(() => engine.setMasterArrival(['instrument'])).toThrow(/no audio input/)
   })
 
   it('puts the mix of every track through the master\'s audio input node, then its pan and level', () => {
     const { engine, effect } = make()
     // Without one, the tracks reach the master directly.
     expect(reaches(engine.trackTap('a'), engine.master)).toBe(true)
-    engine.setMasterArrival('effect')
+    engine.setMasterArrival(['effect'])
     expect(reaches(engine.trackTap('a'), effect)).toBe(true)
     // The master's pre-fader input is where a plugin on the master sounds through.
     expect(reaches(engine.trackTap('a'), engine.trackInput('master'))).toBe(false)
     engine.linkToTrack('effect', 'master')
     expect(reaches(engine.trackTap('a'), engine.master)).toBe(true)
     expect(reaches(effect, engine.master)).toBe(true)
-    engine.setMasterArrival(null)
+    engine.setMasterArrival([])
     expect(reaches(engine.trackTap('a'), effect)).toBe(false)
     expect(reaches(engine.trackTap('a'), engine.master)).toBe(true)
   })
@@ -699,7 +701,7 @@ describe('arrival points and the master chain', () => {
     delete context.createGain
     const engine = new Engine({ context, loader: noLoader, AudioWorkletNode: noWorkletNode })
     expect(() => engine.trackInput('master')).toThrow(/no master/)
-    expect(() => engine.setMasterArrival(null)).not.toThrow()
+    expect(() => engine.setMasterArrival([])).not.toThrow()
   })
 })
 

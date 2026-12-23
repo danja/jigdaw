@@ -84,7 +84,7 @@ export function decodeMultikey (multibase) {
   if (first !== ED25519_PUBLIC_PREFIX[0] || second !== ED25519_PUBLIC_PREFIX[1]) {
     throw new Error(
       `not an Ed25519 public key: the multicodec prefix is 0x${(first ?? 0).toString(16)}` +
-      `${(second ?? 0).toString(16)}, and JigDAW signatures are Ed25519 only`
+      `${(second ?? 0).toString(16)}, and Jig signatures are Ed25519 only`
     )
   }
   const key = bytes.slice(2)

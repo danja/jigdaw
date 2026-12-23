@@ -1,4 +1,4 @@
-desc:JigDAW Gain Trim
+desc:Jig Gain Trim
 
 // A worked example for bin/jsfx-import.js: as small as a JSFX effect gets,
 // one slider and one multiply, proving the pipeline end to end before the

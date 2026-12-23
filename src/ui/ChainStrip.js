@@ -14,7 +14,7 @@ import { say } from './ChainModel.js'
 import { setIcon } from './Icons.js'
 import { attachMenu } from './ContextMenu.js'
 
-export function createChainStrip (document, { onSelect, onBypass, onMove, onReplace = null, onRemove = null, onShow = null, menu = null }) {
+export function createChainStrip (document, { onSelect, onBypass, onMove, onReplace = null, onLoadAgain = null, onRemove = null, onShow = null, menu = null }) {
   if (typeof onSelect !== 'function') throw new Error('createChainStrip needs onSelect')
   if (typeof onBypass !== 'function') throw new Error('createChainStrip needs onBypass')
   if (typeof onMove !== 'function') throw new Error('createChainStrip needs onMove')
@@ -36,6 +36,8 @@ export function createChainStrip (document, { onSelect, onBypass, onMove, onRepl
         item.className = 'chain-item'
         if (node.failed) item.classList.add('failed')
         if (node.bypassed) item.classList.add('bypassed')
+        // Its plugin could not be loaded and it is keeping the place: what can be done is to try again, or put another there.
+        const missing = !node.loaded && Boolean(node.failed)
 
         const button = document.createElement('button')
         button.type = 'button'
@@ -68,7 +70,8 @@ export function createChainStrip (document, { onSelect, onBypass, onMove, onRepl
             ...(onShow ? [{ label: 'Show controls', run: () => onShow(node.id) }] : []),
             '-',
             ...(node.loaded && !node.failed ? [{ label: 'Bypass', checked: node.bypassed === true, run: () => onBypass(node.id, !node.bypassed) }] : []),
-            ...(node.loaded && !node.failed && onReplace ? [{ label: 'Replace with another plugin', run: () => onReplace(node.id) }] : []),
+            ...(missing && onLoadAgain ? [{ label: 'Load again', run: () => onLoadAgain(node.id) }] : []),
+            ...(((node.loaded && !node.failed) || missing) && onReplace ? [{ label: 'Replace with another plugin', run: () => onReplace(node.id) }] : []),
             ...(canEarlier ? [{ label: 'Move earlier', hint: 'Alt+Left', run: () => onMove(node.id, -1) }] : []),
             ...(canLater ? [{ label: 'Move later', hint: 'Alt+Right', run: () => onMove(node.id, 1) }] : []),
             ...(onRemove ? ['-', { label: 'Remove', danger: true, run: () => onRemove(node.id) }] : [])
@@ -96,6 +99,20 @@ export function createChainStrip (document, { onSelect, onBypass, onMove, onRepl
           li.className = 'other'
           li.textContent = `${r.kind} from ${r.fromLabel} on ${r.fromTrackLabel}`
           links.append(li)
+        }
+        if (missing && onLoadAgain) {
+          const again = document.createElement('button')
+          again.type = 'button'
+          again.className = 'chain-again'
+          again.id = `chain-again-${node.id}`
+          again.textContent = 'Load again'
+          again.setAttribute('aria-label', `Load again: ${node.label}`)
+          again.addEventListener('click', () => onLoadAgain(node.id))
+          const head = document.createElement('div')
+          head.className = 'chain-head'
+          head.append(button, again)
+          item.append(head, io, links)
+          return item
         }
         // A plugin that has not loaded has nothing to bypass, so the button is left out. The state is said
         // in the name and pressed state, and the plugin's own button and line say it in words too.

@@ -47,7 +47,7 @@ import {
 
 /**
  * The software agent every bundle names, minted under the PURL for the same
- * reason every other JigDAW IRI is: the repository that happens to host the
+ * reason every other Jig IRI is: the repository that happens to host the
  * tool is an implementation detail and the identity is not.
  */
 const TOOL = `${JIG}tool/bundle`

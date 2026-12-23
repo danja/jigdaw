@@ -14,7 +14,7 @@
   :root {
     color-scheme: dark;
     --bg:#101216; --panel:#181b21; --fg:#e8eaed; --dim:#a3abb8;
-    --line:#2a2f38; --accent:#2c78c2; --ok:#7ddc8e; --err:#ff8a8a;
+    --line:#2a2f38; --accent:#2c78c2; --ok:#7ddc8e; --err:#ff8a8a; --err-ink:#ff8a8a;
     --controls:#222c3a; --controls-line:#34445a;
     --play:#1b7f35; --play-hover:#166a2c; --rec:#b3261e; --rec-hover:#951d17;
     --link:#8fc0ff; --focus:#7fb3ff; --control:#242a33; --control-hover:#2d343f; --track-bg:#232a33; --notice-info:#1d2a3d; --field:#0e1013;
@@ -22,7 +22,7 @@
   html[data-theme="light"] {
     color-scheme: light;
     --bg:#f4f6f9; --panel:#ffffff; --fg:#1a1d23; --dim:#566070;
-    --line:#c9d0da; --accent:#2b6cb0; --ok:#1a7f37; --err:#b42318;
+    --line:#c9d0da; --accent:#2b6cb0; --ok:#1a7f37; --err:#b42318; --err-ink:#b42318;
     --link:#1d4ed8; --focus:#1d4ed8; --control:#dde3ea; --control-hover:#cfd7e1; --track-bg:#d5dbe3; --notice-info:#e1edfb; --field:#ffffff;
     --controls:#dbe6f4; --controls-line:#a9bdd6;
   }
@@ -175,6 +175,7 @@
     <div class="actions">
       <button id="save" type="button">Save my piece</button>
       <button id="export" type="button" aria-haspopup="dialog">Make a sound file</button>
+      <button id="visuals-open" type="button" aria-expanded="false" title="Pictures that move with the music">Visuals</button>
       <a href="./?studio">Open the full studio</a>
       <a href="https://strandz.it/jig-spec/">Jig specification</a>
       <a href="https://strandz.it/jig-essentials/">Jig Essentials</a>

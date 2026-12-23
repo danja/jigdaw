@@ -123,6 +123,24 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     return panel
   }
 
+  /** In place of the controls of a plugin that could not be loaded: that it is kept, why it is silent, and a way to try again. */
+  function missingNotice (node, why, labelFor) {
+    const notice = document.createElement('div')
+    notice.className = 'missing-plugin'
+    const text = document.createElement('p')
+    text.textContent = `This plugin did not load, so it makes no sound. Its place, settings and connections are kept.`
+    const reason = document.createElement('p')
+    reason.textContent = `Why: ${why}`
+    const again = document.createElement('button')
+    again.type = 'button'
+    again.id = `again-${node.id}`
+    again.textContent = 'Load again'
+    again.setAttribute('aria-label', `Load again: ${labelFor(node.id)}`)
+    again.addEventListener('click', () => ctx.sessions.loadAgain([node.id]))
+    notice.append(text, reason, again)
+    return notice
+  }
+
   function drawSlot (node, group, { tracks, labelOfTrack, labelFor, nodes, allNodes, track }) {
     const { dispatcher, engine } = ctx
     const entry = dispatcher.engineNode(node.id)
@@ -312,7 +330,8 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     })
     header.append(remove)
 
-    element.append(createPortBar(document, {
+    // Nobody can say what ports a plugin that never loaded has.
+    if (profile) element.append(createPortBar(document, {
       node: { ...node, label: labelFor(node.id) },
       profile,
       pending: slots.pending(),
@@ -340,7 +359,11 @@ export function createSlots (ctx, { panels, keyboards, redraw: slots_redraw, for
     // one fits, giving keys below the size anyone can reliably press.
     group.append(element)
 
-    if (!profile) return
+    if (!profile) {
+      const why = dispatcher.loadFailure(node.id)
+      if (why !== null) element.append(missingNotice(node, why, labelFor))
+      return
+    }
     const panel = panelFor(node, profile, panels)
     if (hasEditor) {
       // A details element is a button and a state to assistive technology and to the keyboard without any code of ours.

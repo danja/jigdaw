@@ -73,3 +73,54 @@ export function encodeWav (channels, sampleRate, { float = false } = {}) {
 
   return bytes
 }
+
+/**
+ * Read a WAV file held in `bytes`: 16, 24 or 32 bit PCM, or 32 bit float. `mono(start, into)` fills an array with the channels averaged,
+ * from frame `start`, and silence where that is outside the file. Samples are read when asked for, since a long mix decoded
+ * whole is several times the size of its file.
+ */
+export function decodeWav (bytes) {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const tag = at => String.fromCharCode(...bytes.subarray(at, at + 4))
+  if (bytes.length < 12 || tag(0) !== 'RIFF' || tag(8) !== 'WAVE') throw new Error('This is not a WAV file')
+  let format = null
+  let data = null
+  for (let at = 12; at + 8 <= bytes.length;) {
+    const size = view.getUint32(at + 4, true)
+    if (tag(at) === 'fmt ' && at + 24 <= bytes.length) {
+      const kind = view.getUint16(at + 8, true)
+      // An extensible header says what it really is in the first two bytes of a longer name.
+      format = {
+        kind: kind === 0xfffe && size >= 40 ? view.getUint16(at + 32, true) : kind,
+        channels: view.getUint16(at + 10, true), sampleRate: view.getUint32(at + 12, true), bits: view.getUint16(at + 22, true)
+      }
+    }
+    // A file still being written, or cut short, claims more than it has.
+    if (tag(at) === 'data') data = { at: at + 8, size: Math.min(size, bytes.length - at - 8) }
+    at += 8 + size + size % 2
+  }
+  if (!format || !data) throw new Error('This WAV file has no audio in it')
+  const { kind, channels, sampleRate, bits } = format
+  const read = {
+    '1/16': at => view.getInt16(at, true) / 0x8000,
+    '1/24': at => (view.getUint8(at) | view.getInt16(at + 1, true) << 8) / 0x800000,
+    '1/32': at => view.getInt32(at, true) / 0x80000000,
+    '3/32': at => view.getFloat32(at, true)
+  }[`${kind}/${bits}`]
+  if (!read || channels === 0 || sampleRate === 0) throw new Error(`This WAV file is in a format that is not read here: format ${kind}, ${bits} bits`)
+  const size = channels * bits / 8
+  const frames = Math.floor(data.size / size)
+  return {
+    sampleRate,
+    channels,
+    frames,
+    mono (start, into) {
+      for (let i = 0; i < into.length; i++) {
+        const frame = start + i
+        let sum = 0
+        if (frame >= 0 && frame < frames) for (let c = 0; c < channels; c++) sum += read(data.at + frame * size + c * bits / 8)
+        into[i] = sum / channels
+      }
+    }
+  }
+}

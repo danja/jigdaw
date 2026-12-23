@@ -55,9 +55,54 @@ describe('the loading bar', () => {
     progress.finished({ loaded: new Set(['a', 'b', 'c']), total: 4, errors: ['node-2: 404 for monochord'] })
     expect(progress.element.hidden).toBe(false)
     expect(text(progress)).toBe('Something went wrong: 3 of 4 plugins loaded. node-2: 404 for monochord')
-    const dismiss = progress.element.querySelector('button')
+    const dismiss = [...progress.element.querySelectorAll('button')].find(b => b.textContent === 'Dismiss')
     expect(dismiss.hidden).toBe(false)
     dismiss.click()
+    expect(progress.element.hidden).toBe(true)
+  })
+
+  it('names what did not load and offers to load it again, which a new load takes away', () => {
+    const { progress } = make()
+    let tried = 0
+    progress.finished({ loaded: new Set(['a']), total: 3, errors: ['b: a long reason', 'c: a long reason'], missing: ['Visitor', 'Guest'], retry: () => { tried += 1 } })
+    expect(text(progress)).toBe('1 of 3 plugins loaded. Not loaded: Visitor, Guest. They keep their places and make no sound until loaded.')
+    const again = [...progress.element.querySelectorAll('button')].find(b => b.textContent === 'Load again')
+    expect(again.hidden).toBe(false)
+    again.click()
+    expect(tried).toBe(1)
+    progress.loading('https://x.test/plugins/b/', 1, 2)
+    expect(again.hidden).toBe(true)
+    progress.finished({ loaded: new Set(), total: 1, errors: ['something else'] })
+    expect(again.hidden).toBe(true)
+  })
+
+  it('says which audio is missing beside the plugins, keeps it while a plugin loads again, and forgets both when dismissed', () => {
+    const { progress } = make()
+    const button = name => [...progress.element.querySelectorAll('button')].find(b => b.textContent === name)
+    const tried = []
+    progress.finished({ loaded: new Set(), total: 1, errors: ['x'], missing: ['Visitor'], retry: () => tried.push('plugin') })
+    expect(button('Find files').hidden).toBe(true)
+    progress.audio({ names: ['a.wav on Kit'], retry: () => tried.push('audio'), find: () => tried.push('find') })
+    expect(text(progress)).toMatch(/Not loaded: Visitor\..* An audio file was not found: a\.wav on Kit\. Its clips are silent until it is found\.$/)
+    button('Load again').click()
+    button('Find files').click()
+    expect(tried).toEqual(['plugin', 'audio', 'find'])
+    progress.loading('https://x.test/plugins/visitor/', 1, 1)
+    expect([button('Find files').hidden, button('Load again').hidden]).toEqual([true, true])
+    progress.finished({ loaded: new Set(['v']), total: 1, errors: [] })
+    expect(text(progress)).toMatch(/^An audio file was not found/)
+    progress.audio({ names: ['a', 'b', 'c', 'd', 'e'], retry () {}, find () {} })
+    expect(text(progress)).toBe('5 audio files were not found: a, b, c and 2 more. Their clips are silent until they are found.')
+    button('Dismiss').click()
+    progress.finished({ loaded: new Set(), total: 0, errors: [] })
+    expect(progress.element.hidden).toBe(true)
+  })
+
+  it('goes away when the last missing file is found', () => {
+    const { progress } = make()
+    progress.audio({ names: ['a'], retry () {}, find () {} })
+    expect(progress.element.hidden).toBe(false)
+    progress.audio(null)
     expect(progress.element.hidden).toBe(true)
   })
 
@@ -75,7 +120,16 @@ describe('the pages that open sessions', () => {
     const source = readFileSync(resolve(import.meta.dirname, '../../web/app/Sessions.js'), 'utf8')
     expect(source).toContain('createLoadProgress(document)')
     expect(source).toContain('progress.loading(iri, index, total)')
-    expect(source).toContain('progress.finished(opened)')
+    expect(source).toContain('progress.finished({ ...opened, ...stillMissing(opened.missing) })')
+  })
+
+  it('each define every colour the bar is drawn in, in both themes', () => {
+    const read = path => readFileSync(resolve(import.meta.dirname, '../../web', path), 'utf8')
+    const used = [...new Set([...read('app/LoadProgress.js').matchAll(/var\((--[\w-]+)\)/g)].map(m => m[1]))]
+    expect(used).toContain('--err-ink')
+    for (const page of ['index.html', 'simple.html', 'reel.html']) {
+      for (const name of used) expect(read(page).split(`${name}:`).length - 1, `${name} in ${page}`).toBeGreaterThanOrEqual(2)
+    }
   })
 
   it('the simple page does not call a tune with a missing plugin ready', () => {

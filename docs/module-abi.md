@@ -151,7 +151,7 @@ it generates its MIDI, and MUST leave the audio passing through it untouched.
 **In a browser this takes work rather than nothing.** Web Audio pulls from the destination, so
 an `AudioWorkletNode` with no outputs and no inputs is attached to nothing and its `process`
 is never called: the plugin would load, report ready, and silently never run. A host MUST keep
-such a node rendered. JigDAW gives it one input and feeds it silence, which the module neither
+such a node rendered. Jiggy gives it one input and feeds it silence, which the module neither
 sees nor needs to know about. A native host has no such problem, which is exactly why this is
 worth writing down: it works on the first host it is tried on.
 

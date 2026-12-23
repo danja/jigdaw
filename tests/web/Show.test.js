@@ -45,7 +45,7 @@ describe('the step list and the page', () => {
   })
 
   it('places every details block with an id that holds the log, an agent or the history', () => {
-    for (const id of ['history', 'log-details', 'bridge']) {
+    for (const id of ['versions', 'history', 'log-details', 'bridge']) {
       expect(FROM[`#${id}`], id).toBeDefined()
     }
   })

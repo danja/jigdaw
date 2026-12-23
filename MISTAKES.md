@@ -5,6 +5,64 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Three guards on versions of a piece guarded nothing, and one hid a real fault (2026-12-23)
+
+Going to a version compared edges by `from.port`, a field that does not exist (it is `portIndex`), so two edges between the same plugins on different
+ports were the same edge. The test for it passed: its own edit used the same wrong field, was refused by the model, and nothing looked at the
+result. Two tests of claimed tracks passed with the check removed, since a later edit was refused for the same reason after half the work was
+done. All three were found by breaking the guard. Prevention: a test asserts `ok` on the edits it makes to set the scene as well as on the one it
+is about, and a test of a refusal gives the work something it could do first, so that stopping half way shows. Compare edges with
+`connectionKey` (`src/model/ProjectRules.js`).
+
+## The simple page and the Reel page could not open anything (found 2026-12-22, from 2026-12-19)
+
+`Sessions.js` began to call `ctx.editors.beginOpening` and `endOpening`, and the two pages that share it have a stand-in for `editors` that had
+neither, so opening any tune failed. `tests/web/PageStandIns.test.js` exists for this fault, and passed: it was written after the same thing
+happened to `align` and read the `align` stand-in alone. No browser check opened a tune on either page. Prevention: the test now
+reads every module those pages load and every call in them, which found a second missing method at once, and `npm run check:pages` opens every
+tune and runs a script in Chrome. A guard written after a fault covers the kind of fault and not the one instance of it.
+
+## A test rewrote a file that other tests were reading (2026-12-22)
+
+`tests/bin/write-loops.test.js` ran the generator over `web/loops/index.json` itself, and once in many runs `tests/ui/LoopLibrary.test.js` read it
+half written. The rule was already in CLAUDE.md for the documentation site ("suites must not build into one folder") and had been
+applied to that generator alone. Prevention: the generator takes `LOOPS_OUT` and the test writes to a folder of its own.
+
+## A button nobody could reach, clicked by its own browser check (2026-12-22)
+
+The Visuals button was put in the More menu, which is drawn only when Show is on Advanced. The Chrome check pressed it with `element.click()`,
+which works on a control that is not on the screen, so everything passed for a button no one in the Standard view could have found.
+It came out only because the focus could not return to it. Prevention: the first press in a browser check, the one a person starts from, is a
+pointer event at the control's own position, in the view the page opens in. `bin/check-visuals.js` does this.
+
+## Bypassing the first plugin on the master silenced the piece (2026-12-22)
+
+Bypass steps over a plugin by rewriting the connections into and out of it. What arrives at a track or the master from other tracks, and
+a track's audio clips, reach their first plugin by `audioInput`, which is not a connection, so they went on being sent into a plugin
+whose output had been taken away. The tests covered a plugin in the middle of a chain. Where a signal has two ways in, a rule about the
+signal has to be tested on both. `npm run check:missing-plugin` measures it on a bus, on the master and with a clip.
+
+## Saving a session after a plugin host was down lost the plugin (2026-12-22)
+
+Opening dropped the node of a plugin that would not load, with its settings, joins and automation, and said so in one line. The next save
+wrote what was left. A test asserted the dropping, since it was written from what the code did. A failure to fetch is about this
+moment and not about the project, so it must not be written into it.
+
+## Stems left out every track that played into a bus (2026-12-22)
+
+A stem was made by muting every other track, which mutes the bus the track plays through, so it rendered silent and was left out of
+the zip with a line in the log. A send's return was missing from the stems too. The tests fake the render, so they checked which tracks
+were asked for and never what was heard, and the browser check exported one track. `npm run check:stems` adds the stems up and
+compares them with the mix, which is the property a stem is for. It also found that a plugin that is not processed offline does not
+report its latency, and neither does the live page in the moment after a change, so the render has to say how late the mix is.
+
+## An agent's render stood in front of the person's page (2026-12-22)
+
+`track_render` reused the button's progress dialog, which is modal and waits for Done, so an agent freezing a track locked the
+person out until they answered for it. `audio_export_mix` had done the same since it was built. Every check passed, since each asked
+whether the render worked and none whether the page did; a screenshot showed it. A tool that reuses an interface has to ask who is
+looking at it. `npm run check:together` now holds the person's focus and pointer through an agent's render.
+
 ## An undo step held whatever happened while it ran (2026-12-22)
 
 A group was recorded by switching recording off for everybody until it ended. Loading a plugin takes seconds, so a fader

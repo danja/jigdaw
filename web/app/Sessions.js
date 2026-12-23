@@ -16,13 +16,15 @@ import { vocabulary } from '../../src/rdf/Vocabulary.js'
 import { openProject } from '../../src/ops/OpenProject.js'
 import { listPresets, fetchPreset } from '../../src/ui/Presets.js'
 import { encodeState } from '../../src/host/StateCodec.js'
-import { createLoadProgress } from './LoadProgress.js'
+import { createLoadProgress, pluginName } from './LoadProgress.js'
+import { createMissingAudio } from './MissingAudio.js'
 import { readZip } from '../../src/host/Zip.js'
 import { packSession, unpackSession } from '../../src/host/SessionArchive.js'
 
 export function createSessions (ctx) {
   const { document, $, log } = ctx
   const progress = createLoadProgress(document)
+  const missingAudio = createMissingAudio(ctx, { show: progress.audio })
   let openPresetByLabel = () => Promise.resolve()
   // The names of the bundled presets once the index has arrived. The start screen offers them, so it is drawn again when they do.
   let listedPresets = []
@@ -87,6 +89,9 @@ export function createSessions (ctx) {
     log(packed.kind === 'turtle'
       ? `saved ${packed.nodes} nodes as Turtle`
       : `saved ${packed.nodes} nodes, ${packed.audioFiles} audio file(s) and the editor layout as a zip`, 'ok')
+    // The session still names them, so they can be found later, but this file does not hold them.
+    const lost = missingAudio.list()
+    if (lost.length > 0) log(`the saved file does not hold ${lost.map(m => m.name).join(', ')}, which could not be found`, 'error')
     return { name: link.download, kind: packed.kind, nodes: packed.nodes, audioFiles: packed.audioFiles }
   }
 
@@ -135,6 +140,8 @@ export function createSessions (ctx) {
       ctx.media.put(new URL(name, ctx.media.base).href, bytes)
     }
 
+    // What the last session could not find is not this one's.
+    progress.audio(null)
     let opened
     try {
       opened = await openProject(d, read, {
@@ -150,7 +157,7 @@ export function createSessions (ctx) {
       ctx.editors.endOpening(d.project.nodes.map(n => n.id))
     }
     for (const message of opened.errors) log(message, 'error')
-    progress.finished(opened)
+    progress.finished({ ...opened, ...stillMissing(opened.missing) })
     if (!opened.ok) return opened
 
     // After the nodes exist: editor metadata naming nothing is dropped. Always
@@ -193,9 +200,37 @@ export function createSessions (ctx) {
     ctx.history.updateButtons()
     ctx.expose()
     log(`opened ${opened.loaded.size} of ${opened.total} nodes`, 'ok')
+    // Not waited for: the session is open, and long files take a while to come.
+    missingAudio.check()
     return opened
   }
 
+
+  const nameOf = id => { const n = ctx.dispatcher.project.node(id); return n?.label ?? (n ? pluginName(n.pluginIri) : id) }
+  /** What the bar needs to say which plugins are missing and to try them again. */
+  const stillMissing = nodeIds => (nodeIds.length > 0 ? { missing: nodeIds.map(nameOf), retry: () => loadAgain(nodeIds) } : {})
+
+  /** Try plugins that could not be loaded again, with the same bar as opening a session and the reasons in the log. */
+  async function loadAgain (nodeIds) {
+    const d = ctx.dispatcher
+    const names = new Map(nodeIds.map(id => [id, nameOf(id)]))
+    // The button pressed goes when its plugin arrives; the focus then goes to what is still there for that plugin.
+    const pressed = document.activeElement
+    const result = await d.loadAgain({ nodeIds, onLoading: progress.loading })
+    if (!result.ok) {
+      log(result.message, 'error')
+      progress.finished({ loaded: new Set(), total: nodeIds.length, errors: [result.message] })
+      return
+    }
+    for (const id of result.loaded) log(`loaded ${names.get(id)}`, 'ok')
+    const errors = [...result.missing.map(m => `${names.get(m.nodeId)}: ${m.why}`), ...result.notSet]
+    for (const message of errors) log(message, 'error')
+    progress.finished({ loaded: new Set(result.loaded), total: nodeIds.length, errors, ...stillMissing(result.missing.map(m => m.nodeId)) })
+    if (!document.activeElement || document.activeElement === document.body) {
+      const stem = pressed?.id?.startsWith('chain-') ? 'chain-' : 'track-of-'
+      document.getElementById(`${stem}${nodeIds[0]}`)?.focus()
+    }
+  }
 
   /** Wire Save, Open and the presets menu. */
   function mount () {
@@ -248,5 +283,5 @@ export function createSessions (ctx) {
     }).catch(error => log(`presets: ${error.message}`, 'error'))
   }
 
-  return { saveSession, pack, openBytes, openSession, mount, openPreset: label => openPresetByLabel(label), presetNames: () => [...listedPresets] }
+  return { saveSession, pack, openBytes, openSession, loadAgain, missingAudio, mount, openPreset: label => openPresetByLabel(label), presetNames: () => [...listedPresets] }
 }

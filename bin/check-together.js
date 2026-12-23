@@ -103,6 +103,20 @@ try {
     const kitLevel = async () => (await mixer.call('audio_measure', { trackId: kit, fromBeat: 0, toBeat: 4 })).track.rmsDbFS
     const kitPlugins = async () => (await drums.call('project_get')).project.nodes.filter(n => n.track === kit).length
     const live = await kitLevel()
+    // The person is typing a message. The render must not take the field from them, nor cover the page.
+    await evaluate(`(() => {
+      const field = document.querySelector('#together-text')
+      field.scrollIntoView({ block: 'center' })
+      field.focus()
+      window.__seen = []
+      new MutationObserver(() => {
+        const dialog = document.querySelector('.render-progress')
+        if (!dialog) return
+        const { x, y, width, height } = field.getBoundingClientRect()
+        window.__seen.push({ words: dialog.querySelector('h2').textContent, modal: dialog.matches(':modal'), typing: document.activeElement === field,
+          reached: document.elementFromPoint(x + width / 4, y + height / 2) === field })
+      }).observe(document.body, { childList: true })
+    })()`)
     const [frozen] = await Promise.all([
       drums.call('track_render', { trackId: kit, mode: 'freeze' }),
       mixer.call('track_set', { trackId: low, label: 'Bass guitar' })
@@ -114,6 +128,9 @@ try {
     assert.ok((await evaluate('window.__jigdaw.dispatcher.history()')).done.includes('Freeze track, by drums'))
     await drums.call('track_render', { trackId: kit, mode: 'unfreeze' })
     assert.equal(await kitPlugins(), 1)
+    const seen = await evaluate('window.__seen')
+    assert.deepEqual(seen, ['Freeze track', 'Unfreeze track'].map(words => ({ words: `drums: ${words} · Kit`, modal: false, typing: true, reached: true })))
+    assert.equal(await evaluate('document.querySelectorAll("dialog[open]").length'), 0, 'nothing is left in front of the page')
     console.log(`An agent froze the kit (${live.toFixed(1)} dBFS live, ${printed.toFixed(1)} frozen) and brought it back`)
 
     const before = await mixer.call('session_activity', { after: 0 })
@@ -178,6 +195,52 @@ try {
     assert.equal((await mixer.call('history_undo')).stepped, 'Change level, pan, mute or solo')
     assert.equal(await gain(), 1)
     console.log('The person was heard by a waiting agent, and undo kept to its own')
+
+    // A claim is between agents. The bass player holds its track: the mixer is refused, the person's own fader is not.
+    const claims = () => evaluate(`(() => {
+      document.querySelector('#together').open = true
+      const list = document.querySelector('#together-claims')
+      return { shown: list.getClientRects().length > 0, words: [...list.querySelectorAll('span')].map(s => s.textContent) }
+    })()`)
+    assert.deepEqual(await claims(), { shown: false, words: [] }, 'nothing about claims on the page while there are none')
+    await bass.call('track_claim', { trackIds: [low] })
+    const kept = await mixer.ask('track_set_channel', { trackId: low, gain: 0.1 })
+    assert.equal(kept.ok, false)
+    assert.match(kept.error, /claimed by bass/)
+    assert.equal(await gain(), 1)
+    await evaluate(`(() => {
+      const field = document.getElementById('strip-${low}-level')
+      field.value = String(Number(field.min) + (Number(field.max) - Number(field.min)) / 4)
+      field.dispatchEvent(new Event('input', { bubbles: true }))
+      field.dispatchEvent(new Event('change', { bubbles: true }))
+    })()`, { gesture: true })
+    assert.notEqual(await gain(), 1, 'the person moves the fader of a claimed track')
+    const listed = await waitFor('the claim on the page', async () => { const c = await claims(); return c.shown && c })
+    assert.equal(listed.words.length, 1)
+    assert.match(listed.words[0], /^bass has claimed .* You can\.$/)
+    await evaluate('document.querySelector("#together-claims button").click()', { gesture: true })
+    await waitFor('the claim to go', async () => !(await claims()).shown)
+    await mixer.call('track_set_channel', { trackId: low, gain: 0.7 })
+    await bass.call('track_claim', { trackIds: [low] })
+    console.log('A claimed track refused another agent, let the person move its fader, and was released from the page')
+
+    // A version kept by an agent is on the page for the person, who goes on working. The agent may not then go back over that work, and the
+    // person may go where they like.
+    const level = () => evaluate(`window.__jigdaw.dispatcher.project.track(${JSON.stringify(kit)}).channel.gain`)
+    const { version } = await drums.call('version_keep', { name: 'Dry kit' })
+    const dry = await level()
+    await evaluate(`window.__jigdaw.dispatcher.setTrackChannel(${JSON.stringify(kit)}, { gain: 0.33 })`)
+    const over = await drums.ask('version_open', { version: version.id })
+    assert.deepEqual([over.ok, over.kind], [false, 'later-work'])
+    assert.match(over.error, /the person edited since "Dry kit" was kept/)
+    assert.equal(await level(), 0.33)
+    await evaluate('document.querySelector("#versions").open = true')
+    await waitFor('the version on the page', () => evaluate('/^Dry kit, kept at .* by drums/.test(document.querySelector("#versions-list span")?.textContent)'))
+    await evaluate('document.querySelector("#versions-list button").click()', { gesture: true })
+    await waitFor('the piece to be the dry kit', async () => (await level()) === dry)
+    assert.deepEqual((await mixer.call('version_list')).versions.map(v => [v.name, v.by, v.here]), [['Dry kit', 'drums', true]])
+    await evaluate('document.querySelector("#versions").open = false')
+    console.log('An agent kept a version, was refused going back over the person\'s work, and the person went to it from the page')
 
     const text = await waitFor('the log on the page', async () => {
       const shown = await evaluate('document.querySelector("#together").innerText')

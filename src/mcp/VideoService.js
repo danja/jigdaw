@@ -4,6 +4,8 @@ import { realpathSync, statSync } from 'node:fs'
 import { lstat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { renderVideo } from '../host/RenderVideo.js'
+import { LOOKS } from '../visual/Looks.js'
+import { SHAPES } from '../visual/Shapes.js'
 import { ok, failed } from './tools/Result.js'
 
 // Use plain filenames on Windows and POSIX, with no path separators or drive syntax.
@@ -24,29 +26,34 @@ export function createVideoService (directory) {
     tools: [
       {
         name: 'video_export',
-        description: 'Start a still-image MP4 export in the video folder explicitly enabled at launch. Supply a WAV, PNG or JPEG artwork, and a new MP4 filename. Poll video_status or use video_cancel.',
+        description: 'Start an MP4 export in the video folder explicitly enabled at launch. Supply a WAV, a new MP4 filename, and either `image`, PNG or JPEG artwork, or `look`, pictures that move with the music. `seed`, a whole number, gives a different picture of the same look. `shape` is wide (1920 by 1080) unless you say square (1080 by 1080) or upright (1080 by 1920). A look takes about half as long as the piece. Poll video_status or use video_cancel.',
         inputSchema: {
           type: 'object',
-          properties: { wav: { type: 'string' }, image: { type: 'string' }, output: { type: 'string' } },
-          required: ['wav', 'image', 'output']
+          properties: { wav: { type: 'string' }, image: { type: 'string' }, look: { type: 'string', enum: Object.keys(LOOKS) }, seed: { type: 'integer' }, shape: { type: 'string', enum: Object.keys(SHAPES) }, output: { type: 'string' } },
+          required: ['wav', 'output']
         },
-        async handler ({ wav, image, output } = {}) {
+        async handler ({ wav, image, look, seed, shape, output } = {}) {
           if (closed) return failed('Video export is shutting down')
           if (running()) return failed('A video export is already running')
-          if (![wav, image, output].every(validName)) return failed('Supply plain filenames in the configured video folder')
-          if (!/\.wav$/i.test(wav) || !/\.(png|jpe?g)$/i.test(image) || !/\.mp4$/i.test(output)) {
+          if (Boolean(image) === Boolean(look)) return failed('Supply either image or look')
+          if (look && !Object.hasOwn(LOOKS, look)) return failed(`look is one of ${Object.keys(LOOKS).join(', ')}`)
+          if (seed !== undefined && !(look && Number.isInteger(seed))) return failed('seed is a whole number and goes with a look')
+          if (shape !== undefined && !Object.hasOwn(SHAPES, shape)) return failed(`shape is one of ${Object.keys(SHAPES).join(', ')}`)
+          const files = image ? [wav, image] : [wav]
+          if (![...files, output].every(validName)) return failed('Supply plain filenames in the configured video folder')
+          if (!/\.wav$/i.test(wav) || (image && !/\.(png|jpe?g)$/i.test(image)) || !/\.mp4$/i.test(output)) {
             return failed('Supply a WAV mix, PNG or JPEG artwork, and an MP4 output name')
           }
           const job = { id: randomUUID(), state: 'encoding', seconds: 0, output, controller: new AbortController() }
           latest = job
           const { signal } = job.controller
           job.finished = (async () => {
-            for (const name of [wav, image]) {
+            for (const name of files) {
               const info = await lstat(join(root, name))
               if (!info.isFile()) throw new Error(`Choose a regular file for ${name}`)
             }
             await renderVideo({
-              wav: join(root, wav), image: join(root, image), output: join(root, output), signal,
+              wav: join(root, wav), ...(image ? { image: join(root, image) } : { look, ...(seed === undefined ? {} : { seed }) }), ...(shape ? { shape } : {}), output: join(root, output), signal,
               onProgress: seconds => { job.seconds = Math.max(job.seconds, seconds) }
             })
             job.state = 'complete'

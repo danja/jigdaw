@@ -548,7 +548,7 @@ const eightbitSuite = eightbitBuilt ? describe : describe.skip
 if (!eightbitBuilt) console.warn('run plugins/8b8/build.sh first')
 
 // The 8-Bit 8asterd is the first plugin here that is somebody else's firmware
-// rather than DSP written for JigDAW, the first with a channel that means
+// rather than DSP written for Jig, the first with a channel that means
 // something (percussion is 10), and by a wide margin the first with 42
 // parameters. Each of those is a way the path could work for the other three
 // and not for it, so it goes through the whole path rather than only through

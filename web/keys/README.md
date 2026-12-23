@@ -1,6 +1,6 @@
 # Published signing keys
 
-The public half of a JigDAW signing key, served at `https://strandz.it/jigdaw/keys/<name>`
+The public half of a Jig signing key, served at `https://strandz.it/jigdaw/keys/<name>`
 as `text/turtle` with CORS, which is what `bin/verify.js --online` dereferences.
 
 Nothing secret goes here. `bin/keys.js` refuses to write a private key anywhere inside a git

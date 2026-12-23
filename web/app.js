@@ -12,8 +12,9 @@
 // dispatcher and the engine do not exist until the first thing that needs
 // sound (web/app/Runtime.js), so nothing can hold them any earlier.
 import { fetchPreset } from '../src/ui/Presets.js'
-import { createBounce } from './app/Bounce.js'
+import { createBounce, defaultDownload } from './app/Bounce.js'
 import { createLauncher } from './app/Launcher.js'
+import { createVisuals } from './app/Visuals.js'
 import { createContextMenu } from '../src/ui/ContextMenu.js'
 import { createMidiExport } from './app/MidiExport.js'
 import { createMidiImport } from './app/MidiImport.js'
@@ -62,6 +63,9 @@ import { createShow } from './app/Show.js'
 import { createTheme } from './app/Theme.js'
 import { createHelp } from './app/Help.js'
 import { createTogether } from './app/Together.js'
+import { createPaletteOpener } from './app/Palette.js'
+import { createVersions } from './app/Versions.js'
+import { createChains } from '../src/host/Chains.js'
 
 const $ = id => document.getElementById(id)
 
@@ -118,6 +122,8 @@ ctx.addTrack = createAddTrack(ctx)
 ctx.loops = createLoops(ctx)
 ctx.sessions = createSessions(ctx)
 ctx.history = createHistory(ctx)
+ctx.versions = createVersions(ctx)
+ctx.chains = createChains({ iri: new URL('chains/', document.baseURI).href })
 ctx.projectInfo = createProjectInfo(ctx)
 ctx.templates = createTemplatesPanel(ctx)
 ctx.agent = createAgent(ctx)
@@ -135,6 +141,7 @@ ctx.micIn = createMicIn(ctx, {
   available: Boolean(window.__jigdawMicrophone) || microphoneAvailable(navigator.mediaDevices)
 })
 ctx.launcher = createLauncher(ctx)
+ctx.visuals = createVisuals(ctx, { download: defaultDownload })
 ctx.script = createScript(ctx)
 
 const { loading, browser, transport } = ctx
@@ -193,7 +200,7 @@ $('signature').addEventListener('change', async () => {
 })
 applyIcons(document)
 $('export').addEventListener('click', () => ctx.bounce.chooseWavExport().catch(error => log(error.message, 'error')))
-$('export-stems').addEventListener('click', () => ctx.bounce.exportStems().catch(error => log(error.message, 'error')))
+$('export-stems').addEventListener('click', () => ctx.bounce.chooseStemsExport().catch(error => log(error.message, 'error')))
 ctx.midiExport = createMidiExport(ctx)
 $('export-midi').addEventListener('click', () => { try { ctx.midiExport.exportMidi() } catch (error) { log(error.message, 'error') } })
 const midiImport = createMidiImport(ctx)
@@ -206,6 +213,7 @@ $('midifile').addEventListener('change', async event => {
 })
 ctx.sessions.mount()
 ctx.history.mount()
+ctx.versions.mount()
 ctx.projectInfo.mount()
 ctx.templates.mount()
 ctx.arrangement.mount()
@@ -220,6 +228,7 @@ ctx.recovery.start()
 ctx.pwa.mount()
 ctx.rack.mount()
 ctx.launcher.mount()
+ctx.visuals.mount()
 ctx.meters.start()
 ctx.bridge.mount()
 ctx.together.mount()
@@ -269,7 +278,10 @@ ctx.tabs = createTabs(document, TABS, { allowed: id => ctx.show.allowsTab(id), o
 $('tabs-mount').append(ctx.tabs.element)
 ctx.show.mount(TABS, ctx.tabs)
 // After the tabs and the arrangement, which the keys reach.
-createShortcuts(document, shortcutActions(ctx)).mount()
+const actions = shortcutActions(ctx)
+ctx.palette = createPaletteOpener(ctx, { actions })
+ctx.palette.mount()
+createShortcuts(document, actions).mount()
 createTheme(ctx).mount()
 createHelp(ctx).mount()
 

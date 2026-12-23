@@ -3,7 +3,7 @@
 **Version:** 0.1.0-draft
 **Status:** normative for the graph model. The serialisation is Turtle or JSON-LD.
 
-A JigDAW project says which tracks there are, which plugins are loaded on them, how they are
+A Jig project says which tracks there are, which plugins are loaded on them, how they are
 wired, what their parameters are set to, what the tracks play against the transport, and what
 the transport is doing. It is RDF, it validates against
 `vocabs/shapes.ttl`, and the worked example is `examples/session-project.ttl`.
@@ -25,14 +25,14 @@ precedent and the rule disagree, and the disagreement had to be settled rather t
 inherited.
 
 **It is settled in valis's favour, and more strongly.** There is no `rdf:List` anywhere in a
-JigDAW project.
+Jig project.
 
 The reasoning is that a project contains two things that look ordered, and neither one is.
 
 **Processing order is derived, not declared.** Web Audio determines processing order from
 the connections. A declared order would be a second answer to a question the graph already
 answers, and when the two disagree there is no rule for which wins. transmission needs its
-pipe list because it schedules its own graph; JigDAW does not, because the platform does.
+pipe list because it schedules its own graph; Jiggy does not, because the platform does.
 
 **Everything else that looks ordered is keyed.** A tempo change happens at a beat. A scale
 point has a value. Keying it explicitly is better than a list on three counts: inserting in

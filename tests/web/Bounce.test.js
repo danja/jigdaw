@@ -16,7 +16,7 @@ const buffer = (left, right = left, sampleRate = 48000) => ({
 })
 const tone = frames => Float32Array.from({ length: frames }, (_, i) => Math.sin(i / 20) * 0.5)
 
-function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null, progressOpened = () => {} } = {}) {
+function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null, progressOpened = () => {}, arrivals = {}, missing = [], claimed = null } = {}) {
   const project = new Project()
   project.apply([{ op: 'addTrack', id: 't1', label: 'Bass' }, { op: 'addTrack', id: 't2' }])
   project.label = 'My song'
@@ -29,6 +29,8 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
     transport: () => Transport.fromProject(project, 48000),
     apply: changes => project.apply(changes) && { ok: true },
     alignTracks: true,
+    missing: () => missing,
+    claimRefusal: () => claimed,
     getNodeState: async () => null,
     // An edit through any dispatcher but the one handed out would be a step of its own, so it is refused.
     async grouped (fn) {
@@ -65,7 +67,7 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
       return { update () {}, finish () {} }
     },
     download: (bytes, name, type) => downloads.push({ bytes, name, type }),
-    bounceFn: async options => { calls.push(options); options.onProgress?.(0.5); const buf = renderFor ? renderFor(options.onlyTrack) : rendered; return { buffer: buf, seconds: buf.length / 48000, errors } }
+    bounceFn: async options => { calls.push(options); options.onProgress?.(0.5); const buf = renderFor ? renderFor(options.onlyTrack) : rendered; return { buffer: buf, seconds: buf.length / 48000, errors, trackLatencySeconds: (arrivals[options.onlyTrack] ?? 0) / 48000, mixLatencySeconds: Math.max(0, ...Object.values(arrivals)) / 48000 } }
   })
   return { bounce, ctx, project, logs, downloads, media, calls }
 }
@@ -81,6 +83,12 @@ describe('export', () => {
     expect(decodeState(calls[0].snapshot.nodes[0].state)).toEqual({ bytes })
     expect(project.node('fx').state).toBe('{"old":true}')
     expect(project.revision).toBe(revision)
+  })
+
+  it('tells the render which plugins the page is playing without, so it does not wait for them again', async () => {
+    const { bounce, calls } = setup({ missing: [{ nodeId: 'fx', label: 'Visitor', plugin: 'https://s.test/fx', why: 'its host is down' }] })
+    await bounce.exportWav()
+    expect([...calls[0].missing]).toEqual([['fx', 'Visitor is not loaded, so this is not the whole sound. Load it again or remove it. its host is down']])
   })
 
   it('refuses a mix whose project changed while plugin state was being read', async () => {
@@ -179,6 +187,12 @@ describe('track rendering', () => {
     expect(project.track('t2').output).toBe('t1')
   })
 
+  it('does not start a render on a track another agent has claimed', async () => {
+    const { bounce, calls } = setup({ claimed: 'Bass is claimed by drums' })
+    await expect(bounce.renderTrackAs('t1', 'freeze', { by: 'mixer' })).rejects.toThrow('Bass is claimed by drums')
+    expect(calls).toHaveLength(0)
+  })
+
   it('tells an agent what was made, or why nothing was', async () => {
     const { bounce, ctx, project } = setup()
     const labels = []
@@ -199,10 +213,14 @@ describe('track rendering', () => {
     expect(labels).toEqual(['Freeze track', 'Unfreeze track'])
   })
 
-  it('answers an agent with null when the person cancels, and changes nothing', async () => {
-    const { bounce, project } = setup({ progressOpened: ({ cancel }) => cancel?.() })
+  it('answers an agent with null when the person cancels, changes nothing, and shows whose render it was', async () => {
+    const shown = []
+    const { bounce, project } = setup({ progressOpened: ({ cancel, by }) => { shown.push(by); cancel?.() } })
     const before = project.revision
-    expect(await bounce.renderTrackAs('t1', 'adjacent')).toBeNull()
+    expect(await bounce.renderTrackAs('t1', 'adjacent', { by: 'drums' })).toBeNull()
+    await bounce.exportWav({ by: 'bass' })
+    await bounce.renderTrack('t1')
+    expect(shown).toEqual(['drums', 'bass', null])
     expect(project.revision).toBe(before)
   })
 
@@ -308,6 +326,44 @@ describe('a range, and stems', () => {
       { op: 'addClip', track: 't2', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav' }])
     const result = await bounce.exportStems()
     expect(result.entries).toEqual(['01-Bass.wav', '02-Track-2.wav'])
+  })
+
+  const clipOn = track => ({ op: 'addClip', track, kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://example.org/a.wav' })
+
+  it('takes a bus and not what feeds it, at the fader, and leaves out a muted track', async () => {
+    const { bounce, project, calls } = setup()
+    project.apply([{ op: 'addTrack', id: 'bus', label: 'Bus' }, { op: 'addTrack', id: 'off' }, { op: 'setTrack', id: 't1', output: 'bus' },
+      { op: 'setTrackChannel', track: 'off', muted: true }, clipOn('t1'), clipOn('t2'), clipOn('off')])
+    expect((await bounce.exportStems()).entries).toEqual(['01-Track-2.wav', '02-Bus.wav'])
+    expect(calls.every(c => c.directTrack && c.besideMix && !c.preFader)).toBe(true)
+  })
+
+  it('exports the tracks chosen, whatever they are, in the project\'s order, and says which cannot be', async () => {
+    const { bounce, project } = setup()
+    project.apply([{ op: 'addTrack', id: 'bus' }, { op: 'addTrack', id: 'bare' }, { op: 'setTrack', id: 't1', output: 'bus' }, clipOn('t1'), clipOn('t2')])
+    expect((await bounce.exportStems({ trackIds: ['t2', 't1'] })).entries).toEqual(['01-Bass.wav', '02-Track-2.wav'])
+    await expect(bounce.exportStems({ trackIds: ['nope'] })).rejects.toThrow(/no such track: nope/)
+    await expect(bounce.exportStems({ trackIds: ['bare'] })).rejects.toThrow(/bare has nothing on it that makes sound/)
+    await expect(bounce.exportStems({ trackIds: [] })).rejects.toThrow(/choose at least one/)
+  })
+
+  it('holds each stem back by as much as the mix does', async () => {
+    const click = new Float32Array(48000)
+    click[100] = 0.5
+    const { bounce, project, downloads } = setup({ renderFor: () => buffer(click), arrivals: { t1: 512, t2: 0 } })
+    project.apply([clipOn('t1'), clipOn('t2')])
+    const starts = async () => [...(await readZip(downloads.at(-1).bytes)).values()].map(wav => {
+      const view = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
+      for (let frame = 0; ; frame++) if (view.getInt16(44 + frame * 4, true) !== 0) return frame
+    })
+    await bounce.exportStems()
+    expect(await starts()).toEqual([100, 612])
+  })
+
+  it('names a track left out for its silence', async () => {
+    const { bounce, project } = setup({ renderFor: track => (track === 't1' ? buffer(tone(48000)) : buffer(new Float32Array(48000))) })
+    project.apply([clipOn('t1'), clipOn('t2')])
+    expect(await bounce.exportStems()).toMatchObject({ entries: ['01-Bass.wav'], silent: ['Track 2'] })
   })
 
   it('refuses to download a stem archive when a render has errors', async () => {

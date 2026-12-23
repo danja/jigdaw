@@ -1,8 +1,8 @@
-# JigDAW: a web-native plugin specification
+# Jig: a web-native plugin specification
 
 A Jig is a plugin conforming to this specification.
 
-JigDAW is a specification for audio plugins that run natively in a browser but which is also 
+Jig is a specification for audio plugins that run natively in a browser but which is also 
 designed to build on the substantial ecosystem of tools and code targeting native/desktop
 DAWs. 
 A plugin is identified by a single dereferenceable IRI. Fetching it returns a description of what the
@@ -15,7 +15,7 @@ registry; publishing a plugin is putting these files somewhere a browser can fet
 Native plugin formats such as VST3 and LV2 separate identity, discovery and delivery into
 different mechanisms: a class ID, a catalogue entry, an installer. The web has not had an
 equivalent for a plugin whose processing is real code, distributed by URL and verified before
-it runs. Web Audio Modules cover part of this gap; JigDAW adds identity, verification,
+it runs. Web Audio Modules cover part of this gap; the Jig format adds identity, verification,
 capability negotiation and an RDF description a catalogue can query, and interoperates with
 WAM rather than replacing it.
 
@@ -33,17 +33,17 @@ A profile is RDF. Its musical description (role, the signals it accepts and prod
 written in the `trn:` vocabulary already published by the plugin-universe catalogue, so a
 Jig is a valid entry there without translation. Its parameters are plain LV2
 (`lv2:`), so an existing LV2 plugin's port descriptions carry over unchanged. Only the terms
-specific to running a plugin in a browser, `jig:`, belong to JigDAW, published at
+specific to running a plugin in a browser, `jig:`, belong to Jig, published at
 [http://purl.org/stuff/jigdaw/](http://purl.org/stuff/jigdaw/) and dereferenceable like
 everything else here.
 
 ## Relation to other specifications
 
-- **LV2**: a plugin's parameters are LV2 ports, not a JigDAW-specific format.
+- **LV2**: a plugin's parameters are LV2 ports, not a Jig-specific format.
 - **plugin-universe / transmissions (`trn:`)**: the musical vocabulary, shared rather than
   forked. `jig:WebPlugin` is a subclass of `trn:PluginProfile`, so an existing catalogue entry
   becomes loadable by extension, not by being rewritten.
-- **Web Audio Modules**: a Jig can be packaged as a WAM 2.0 module, and JigDAW can
+- **Web Audio Modules**: a Jig can be packaged as a WAM 2.0 module, and Jig can
   host a foreign WAM under stricter isolation and explicit user consent than the WAM API
   itself requires.
 - **REAPER JSFX**: an importer converts a JSFX effect's script to bytecode run by a shared

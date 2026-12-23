@@ -1,11 +1,11 @@
-# JigDAW
+# Jiggy
 
-JigDAW is a web-native plugin format. A Jig is a plugin conforming to it. Everything runs in the browser, everything is
+Jiggy is a testbed DAW for Jig, a web-native plugin format. A Jig is a plugin conforming to it. Everything runs in the browser, everything is
 identified by a dereferenceable IRI, and the signal processing is usually WebAssembly:
 `jig:module` is optional, for a plugin simple enough that its AudioWorklet processor is
 plain JavaScript.
 
-The specification is complete and normative, and **Jiggy**, a browser host, implements it: 39
+The specification is complete and normative, and Jiggy implements it: 39
 worked plugins, undo and redo, a catalogue search, a WebMCP surface, sessions that save and
 reopen as RDF. A second host, a native VST3/CLAP/LV2 adapter, implements it independently. Read
 [docs/architecture.md](docs/architecture.md) for the shape of the thing, then
@@ -241,7 +241,7 @@ lists match is worth more than either list being carefully reviewed.
 
 That instance is now closed, and it is worth reading as a worked example. `trn:WebAudio` did
 not exist upstream and plugin-universe's `pu:PluginShape` had an `sh:in` list of permitted
-formats, so every JigDAW profile harvested there was a violation. Fixing it turned out to
+formats, so every Jig profile harvested there was a violation. Fixing it turned out to
 need **three** files in step, not two: the format individual in
 `plugin-universe/vocabs/trn-extensions.ttl`, the `sh:in` list in its `vocabs/shapes.ttl`, and
 `PLUGIN_FORMATS` in `src/contrib/Submissions.js`, which is the list its submission form
@@ -435,7 +435,7 @@ exists where there is one.
 ## Related repositories
 
 Prior art and seed data, described in [docs/local-references.md](docs/local-references.md).
-JigDAW depends on none of them.
+Jiggy depends on none of them.
 
 - `~/github/transmission` gives the `trn:` vocabulary and the discovered/curated split, and
   now hosts Jigs itself by linking `jigdaw_core`, which makes it the one place a

@@ -14,7 +14,7 @@ import { barBeat } from '../../src/ui/ClipText.js'
 import { encodeWav } from '../../src/host/Wav.js'
 import { writeZip } from '../../src/host/Zip.js'
 import { captureRenderSnapshot, captureTrack, checkTrackReplacement, consolidateChanges, hasRoutedAudio, restoreTrack } from './TrackRender.js'
-import { chooseRenderRange, openRenderProgress } from './RenderProgress.js'
+import { chooseRenderRange, chooseStems, openRenderProgress } from './RenderProgress.js'
 
 // How long reverbs and delays are given to ring out past the end of what is rendered.
 const TAIL_SECONDS = 2
@@ -58,7 +58,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
    * render still starts at beat zero, so everything is in the state it would be in playing, and what comes
    * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept.
    */
-  async function render ({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
+  async function render ({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
     if (busy) throw new Error('a render is already running')
     busy = true
     try {
@@ -87,6 +87,9 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
             fetch: (input, init) => fetch(input, signal ? { ...init, signal: AbortSignal.any([signal, init.signal]) } : init)
           })
         }),
+        // What the page is playing without, a render does without too, and says so.
+        missing: new Map(d.missing().map(m => [m.nodeId,
+          `${m.label ?? m.plugin} is not loaded, so this is not the whole sound. Load it again or remove it. ${m.why}`])),
         fetchBytes: iri => ctx.media.fetchBytes(iri, { signal }),
         signal,
         hostConfig: ctx.hostConfig,
@@ -95,6 +98,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         comparison,
         onlyTrack,
         directTrack,
+        besideMix,
         preFader,
         captureModuleUrl: preFader || comparison ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
         captureRange,
@@ -118,6 +122,17 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     }
   }
 
+  /** The same sound `frames` later, in the same length. */
+  function held (buffer, frames) {
+    if (frames <= 0) return buffer
+    const channels = channelsOf(buffer).map(channel => {
+      const late = new Float32Array(channel.length)
+      late.set(channel.subarray(0, Math.max(0, channel.length - frames)), Math.min(frames, channel.length))
+      return late
+    })
+    return { sampleRate: buffer.sampleRate, numberOfChannels: channels.length, length: buffer.length, getChannelData: c => channels[c] }
+  }
+
   const channelsOf = buffer => Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
   const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options)
 
@@ -131,7 +146,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   }
 
   /** Export the mix from beat zero by default, or keep an exact range. */
-  async function exportWav ({ scope = 'project', regionId, expectedRevision } = {}) {
+  async function exportWav ({ scope = 'project', regionId, expectedRevision, by = null } = {}) {
     if (busy || stemming || editing) throw new Error('a render is already running')
     if (!['project', 'loop', 'region'].includes(scope)) throw new Error('Choose the whole project, time selection, or a region.')
     editing = true
@@ -161,7 +176,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       }
       const name = `${baseName()}${suffix}.wav`
       progress = showProgress(ctx.document, label, 'Render WAV', {
-        cancel: () => controller.abort()
+        cancel: () => controller.abort(), by
       })
       const { buffer, errors } = await render({
         range, exactRange: Boolean(range), includeLoop: false, announce: false, onWaveform: progress.update, signal
@@ -204,63 +219,100 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   }
 
   /**
-   * Every track that makes sound, rendered alone, as one WAV each in a zip: the tracks as they leave their faders,
-   * the master not applied, so the stems can be mixed again elsewhere. A track that is silent is left out.
+   * The tracks a stem can be made of, in the project's order: `{ id, label, muted, whole }`. `whole` is a track that plays straight to the
+   * master. Those are the stems that add up to the mix before the master, since a bus carries what feeds it and a return what is
+   * sent to it.
    */
-  async function exportStems ({ expectedRevision } = {}) {
+  function stemTracks (d) {
+    const { project } = d
+    const makesSound = track => hasRoutedAudio(project, track.id) ||
+      project.nodes.some(n => n.track === track.id && (d.engineNode(n.id)?.profile?.audioOutputs ?? 0) > 0) ||
+      project.clips.some(c => c.track === track.id && c.kind === 'audio')
+    return project.tracks.filter(makesSound).map(track => ({
+      id: track.id, label: ctx.rack.trackLabel(track, project.tracks.indexOf(track)), muted: track.channel.muted, whole: track.output == null
+    }))
+  }
+
+  /** The stems made when nobody chooses: those that add up to the mix, so not a track that is muted. */
+  const wholeMix = tracks => tracks.filter(t => t.whole && !t.muted)
+
+  /**
+   * Tracks as they leave their faders, one WAV each in a zip, with the master not applied, so they can be mixed again elsewhere.
+   * They start together and line up as they do in the mix. `trackIds` chooses them; without it they are the ones that add up to the
+   * mix. A track that is silent is left out, and named in `silent`.
+   */
+  async function exportStems ({ expectedRevision, trackIds } = {}) {
     if (stemming || busy || editing) throw new Error('a render is already running')
     stemming = true
     try {
       const d = await ctx.runtime.ensureRunning()
       if (expectedRevision !== undefined && expectedRevision !== d.project.revision) throw new Error('Stale project revision')
       const range = loopRange(d.project)
-      const makers = d.project.tracks.filter(track => d.project.nodes.some(n => n.track === track.id && (d.engineNode(n.id)?.profile?.audioOutputs ?? 0) > 0) ||
-        d.project.clips.some(c => c.track === track.id && c.kind === 'audio'))
-      if (makers.length === 0) throw new Error('no track makes sound, so there are no stems')
+      const possible = stemTracks(d)
+      if (possible.length === 0) throw new Error('no track makes sound, so there are no stems')
+      const refused = (trackIds ?? []).find(id => !possible.some(t => t.id === id))
+      if (refused !== undefined) throw new Error(d.project.track(refused) ? `${refused} has nothing on it that makes sound` : `no such track: ${refused}`)
+      const chosen = trackIds ? possible.filter(t => trackIds.includes(t.id)) : wholeMix(possible)
+      if (chosen.length === 0) throw new Error(trackIds ? 'choose at least one track' : 'every track that makes sound is muted, so there are no stems')
       const snapshot = await captureRenderSnapshot(d)
       const entries = []
-      for (const [index, track] of makers.entries()) {
-        const label = ctx.rack.trackLabel(track, d.project.tracks.indexOf(track))
-        log(`stem ${index + 1} of ${makers.length}: ${label}`)
-        const { buffer, errors } = await render({ onlyTrack: track.id, announce: false, range, snapshot })
+      const silent = []
+      for (const [index, { id, label }] of chosen.entries()) {
+        log(`stem ${index + 1} of ${chosen.length}: ${label}`)
+        const { buffer, errors, trackLatencySeconds, mixLatencySeconds } = await render({ onlyTrack: id, directTrack: true, besideMix: true, announce: false, range, snapshot })
         if (errors.length) throw new Error(`${label}: ${errors.join('. ')}`)
-        const peak = Math.max(...[0, 1].map(c => buffer.getChannelData(c).reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
-        if (peak < 1e-5) { log(`${label} made no sound, so it is left out`); continue }
-        entries.push({ name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`, bytes: wavOf(buffer) })
+        const peak = Math.max(...channelsOf(buffer).map(c => c.reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
+        if (peak < 1e-5) { log(`${label} made no sound, so it is left out`); silent.push(label); continue }
+        entries.push({
+          name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`,
+          // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
+          bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
+        })
       }
       if (entries.length === 0) throw new Error('no track made any sound, so there are no stems')
       const zip = writeZip(entries)
       const name = `${baseName()}-stems.zip`
       download(zip, name, 'application/zip')
       log(`exported ${name}, ${entries.length} stem${entries.length === 1 ? '' : 's'}, ${(zip.byteLength / 1048576).toFixed(1)} MB`, 'ok')
-      return { name, entries: entries.map(e => e.name), revision: snapshot.revision }
+      return { name, entries: entries.map(e => e.name), ...(silent.length ? { silent } : {}), revision: snapshot.revision }
     } finally {
       stemming = false
     }
   }
 
+  /** The Stems button: which tracks, with the ones that add up to the mix chosen, when there is more than one to choose from. */
+  async function chooseStemsExport () {
+    const d = await ctx.runtime.ensureRunning()
+    const tracks = stemTracks(d)
+    if (tracks.length < 2) return exportStems()
+    const whole = wholeMix(tracks)
+    const trackIds = await chooseStems(ctx.document, tracks.map(t => ({ ...t, chosen: whole.includes(t) })))
+    if (trackIds) return exportStems({ trackIds })
+  }
+
   /**
    * Render a track into the project, or restore a frozen one, for the buttons and for an agent. A failure is shown to the person,
-   * logged and thrown; null is the person's Cancel. `through` is the dispatcher to edit with, which signs an agent's work.
+   * logged and thrown; null is the person's Cancel. `through` is the dispatcher to edit with, which signs an agent's
+   * work, and `by` the agent's name, which keeps the progress out of the person's way.
    */
-  async function renderTrackAs (trackId, mode, { through = ctx.dispatcher, expectedRevision } = {}) {
+  async function renderTrackAs (trackId, mode, { through = ctx.dispatcher, by = null, expectedRevision } = {}) {
     const project = through?.project
     const track = project?.track(trackId)
     const refusal = !track ? 'The track is no longer available.'
       : busy || stemming || editing ? 'A render is already running.'
-        : expectedRevision !== undefined && expectedRevision !== project.revision ? 'Stale project revision' : null
+        : expectedRevision !== undefined && expectedRevision !== project.revision ? 'Stale project revision' : through.claimRefusal([trackId])
     if (refusal) {
       log(refusal, 'error')
       throw new Error(refusal)
     }
-    if (mode === 'unfreeze') return unfreeze(track, through)
+    if (mode === 'unfreeze') return unfreeze(track, through, by)
 
     const label = ctx.rack.trackLabel(track, project.tracks.indexOf(track))
     editing = true
     const action = RENDERS[mode]
     const controller = new AbortController()
     const { signal } = controller
-    const progress = showProgress(ctx.document, label, action, { cancel: () => controller.abort() })
+    const progress = showProgress(ctx.document, label, action, { cancel: () => controller.abort(), by })
     const revision = project.revision
     const timing = ctx.dispatcher.transport()
     try {
@@ -341,7 +393,9 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         const { folder } = project.trackLayout(trackId)
         if (folder) project.setTrackLayout(id, { folder })
       }
-      progress.finish(adjacent ? `Added ${renderedLabel} below ${label} and muted the original.` : `${action} complete for ${label}.`, buffer)
+      const message = adjacent ? `Added ${renderedLabel} below ${label} and muted the original.` : `${action} complete for ${label}.`
+      progress.finish(message, buffer)
+      if (by !== null) log(`${by}: ${message}`, 'ok')
       return { trackId: id, clipId: renderedClip, iri, seconds }
     } catch (error) {
       if (signal.aborted) {
@@ -361,10 +415,10 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   const renderTrack = (trackId, mode = 'adjacent') => renderTrackAs(trackId, mode).catch(() => null)
   const toggleFreeze = trackId => renderTrack(trackId, ctx.dispatcher.project.track(trackId)?.freezeState ? 'unfreeze' : 'freeze')
 
-  async function unfreeze (track, through) {
+  async function unfreeze (track, through, by) {
     if (!track.freezeState) throw new Error('This track is not frozen.')
     editing = true
-    const progress = showProgress(ctx.document, ctx.rack.trackLabel(track, ctx.dispatcher.project.tracks.indexOf(track)), RENDERS.unfreeze)
+    const progress = showProgress(ctx.document, ctx.rack.trackLabel(track, ctx.dispatcher.project.tracks.indexOf(track)), RENDERS.unfreeze, { by })
     try {
       await restoreTrack(through, track)
       progress.finish('Restored the original clips and plugins.')
@@ -399,7 +453,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     return actions
   }
 
-  return { render, exportWav, chooseWavExport, exportStems, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy () { return busy || stemming || editing } }
+  return { render, exportWav, chooseWavExport, exportStems, chooseStemsExport, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy () { return busy || stemming || editing } }
 }
 
 /** Hand bytes to the person as a file, the way a link with a download name does. */

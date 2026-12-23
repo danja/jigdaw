@@ -18,8 +18,8 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 
 1. **Whole-project rendering.** Prioritize the remaining bounce work in Phase E. Whole project, time selection and named
    region are available in WAV export.
-2. **Several agents on one session: what is left** ([Desktop and agents](#desktop-and-agents), step 7). Naming, the shared log, turns and
-   an undo that keeps to its own are built.
+2. **Several agents on one session: what is left** ([Desktop and agents](#desktop-and-agents), step 7). Naming, the shared log, turns,
+   an undo that keeps to its own and claimed tracks are built.
 3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
    spec tools before removing the migration copies from Jiggy.
@@ -28,6 +28,9 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 
 Each of these is blocked on a choice, not on work.
 
+- [ ] **Whether the project format should require a plugin that cannot be loaded to be kept.** Jiggy keeps the node and saves it
+      since 2026-12-22. [project-format.md](docs/project-format.md) says nothing, so another host may drop it on save. A sentence such as
+      "a writer MUST NOT leave out a node because its plugin could not be loaded" binds the native adapter and transmission as well.
 - [ ] **A latency that is part frames and part time.** JigLimit's is 44 fixed frames (clipper and true-peak detector)
       plus its lookahead in milliseconds, so neither `jig:latencyFrames 140` nor `jig:latencySeconds` is right at every rate
       (at 44.1 kHz it is 132; seconds would say 129). It stays in frames, and its `ready` message carries the real figure.
@@ -468,6 +471,9 @@ the page, it is research, not committed.
 
 ### Phase C. Mixing, routing and automation
 
+- [ ] **Versions: what is left.** Built 2026-12-23 (`src/ops/Versions.js`, `web/app/Versions.js`, `version_keep` and the rest, `npm run check:versions`):
+      the whole piece kept under a name, for a person and for agents. Not built: keeping them in the saved file or across a reload, which needs a decision
+      about the project format; saying what differs between two; the simple page; the script, the track colours and the lane sizes, which are not in a version.
 - [ ] **Mixer snapshots.** Save and recall every strip and send as one named, undoable object, reusing the snapshot path
       `UndoHistory` takes.
 - [ ] **Metering and gain staging.** Phase invert, stereo width, pan law, RMS. LUFS, phase correlation and spectrum stay
@@ -484,8 +490,9 @@ the page, it is research, not committed.
 - [ ] **Safe mode.** An open-with-FX-bypassed recovery path.
 - [ ] **Plugin presets and A/B compare.** Named parameter sets per plugin IRI, saved beside the session, with A/B slots that
       swap without a revision.
-- [ ] **FX-chain presets.** Save and load a whole track chain including order and settings: a collection of IRIs plus
-      settings, not a new format.
+- [ ] **Kept chains: what is left.** Built 2026-12-23 (`src/ops/TrackChain.js`, `src/host/Chains.js`, `web/app/Chains.js`, the `chain_` tools,
+      `npm run check:chains`): a track's plugins kept in the browser as a one-track project, and used on any track. Not built: saving one to a file and
+      reading one from a file, for another browser or another person; automation in a chain; foreign plugins, which a chain refuses to load as copying a track does.
 - [ ] **MIDI learn and parameter mapping.** Bind a controller to a parameter explicitly, on top of the declared CC bindings
       Quefrency and 8-Bit 8asterd have. A learned binding can also write into the automation lanes.
 - [ ] **Input and monitoring FX chains.** Where a chain may sit besides a track and the master: an input monitoring chain, a
@@ -495,7 +502,7 @@ the page, it is research, not committed.
 ### Phase E. Render, export and delivery
 
 - [ ] **Bounce.** Add a razor range to the available export ranges. Support foreign (WAM) plugins in the offline host.
-- [ ] **Stems.** Stems back into the project as clips, choosing which tracks, and including sends' returns.
+- [ ] **Stems.** Stems back into the project as clips. Foreign (WAM) plugins, as for the bounce.
 - [ ] **Formats and options.** AIFF, FLAC, MP3 and OGG only if the encoder runs in the page (WebCodecs does not encode MP3 in
       every browser, so a WASM encoder may be needed), with sample rate, mono or stereo, normalize, tail and dither. No FFmpeg
       dependency: a page cannot shell out.
@@ -516,14 +523,16 @@ the page, it is research, not committed.
       server would serve, relative links, and a Turtle manifest `media.ttl` for the audio files (maintainer's decision 2026-10-24).
 - [ ] **Project settings, notes, metadata: what is left.** A save and reopen of a typed title was unit-tested and not clicked through. Not built: a revision note per save, and the title in the page's heading.
 - [ ] **Templates: what is left; project tabs.** Not built: templates shipped with the host (presets cover that for now), rename, export and import of a template as a file, and an agent tool for them. Project tabs stay out until sessions are independent documents with no shared audio state.
-- [ ] **Media explorer and missing media.** Browse and import audio by drag and drop (import exists), resolve missing files on
-      open with a replace dialog. Missing media must block render loudly.
+- [ ] **Media explorer.** Browse the session's audio files and import by drag and drop. A missing file is named on opening and put back with
+      Find files (`web/app/MissingAudio.js`, `npm run check:missing-audio`). Left: an agent can give a clip another address
+      and cannot send a file.
 - [ ] **Undo history panel: what is left.** A few labels are generic (a changeset of several kinds says its first and counts the rest), and the list is not kept across a reload, since history is not saved.
 
 ### Phase G. Workflow and customization
 
-- [ ] **Command palette.** Every Op reachable by name search over the one dispatcher, as WebMCP tools are. No palette-only
-      commands.
+- [ ] **Command palette, the rest.** Find an action (`?`, `web/app/Palette.js`, `npm run check:palette`) lists the bars, the tabs, the fields,
+      the panels' own buttons (mixer, launcher, piano roll, selected track), the focused thing's menu, each track's menu, the markers and the
+      plugins, and runs what is already on the page. Left: an Op that needs a value and has no field to go to, and plugin parameters by name.
 - [ ] **Keyboard shortcuts and profiles.** A searchable shortcut list, scoped rebinding with conflict checks, import and export
       of named profiles, all from one binding store. The keys are hardcoded in the files that handle them today and only listed, not read, by `src/ui/KeyTable.js`. The default
       is chosen (Reaper's, then Ableton's: docs/key-bindings.md, 2026-12-19); the machinery is left.
@@ -643,15 +652,18 @@ Follow [the desktop plan](docs/desktop-plan.md). Phase 1 can run in the current 
 Built 2026-12-22 and described in [webmcp.md](docs/webmcp.md#several-agents-on-one-session). Checked in headless Chrome with
 three MCP clients by `npm run check:together`. Left:
 
-- [ ] **Take a track.** An agent says in a message which tracks it is taking and nothing holds the others to it. Decide, after
-      watching several agents work, whether a claim that refuses other agents' edits to a track is worth having, and when it lapses.
-      `src/ops/TouchedTracks.js` already says which tracks a changeset touches.
-- [ ] **Watch real agents of different kinds do it.** The check's agents are scripts. Whether a model reads `unread`, says what it is
+- [ ] **Watch real agents of different kinds do it.** The check's agents are scripts. Whether a model reads `unread`, claims (`track_claim`) what it is
       taking and leaves other tracks alone has not been seen.
-- [ ] **Opening a session with many plugins on one dead server** gives each up in turn, `pluginSilenceMs` (15 seconds) apiece, and holds
-      every agent's edits for all of it. A load by itself is given up once (`src/host/PatientFetch.js`). An origin that has just gone
-      quiet could be refused at once for the rest of the same opening.
 - [ ] A screen reader pass on the Working together section.
+
+### 8. Audio-reactive visuals
+
+Built 2026-12-22 (`src/visual/`, `web/app/Visuals.js`, `npm run check:visuals`): twelve looks and a medley of them, drawn in plain JavaScript, so the page and the
+video share one renderer, and a video from the command line, an agent or the page. Butterchurn was not needed. Left:
+
+- [ ] Watch each look with real music for a whole piece, and judge the finished video at full size after YouTube has encoded it
+      (a person's job). They have been looked at over stretches of real tunes, as stills and not as they move.
+- [ ] Medley changes on a hit in the sound. In the window it could change at a bar line of the piece, which a video made from a WAV cannot know.
 
 ## Ardour review (2026-12-21, from ~/github/ardour menus/source)
 
@@ -672,12 +684,11 @@ Makes sense for Jiggy (additions / gaps):
       shape, how it interacts with folders/buses and undo).
 - [ ] **Polarity invert and phase tools.** Ardour has polarity toggles per region/route. TODO already names phase invert under
       "Metering and gain staging"; keep there but make per-track/per-region polarity explicit.
-- [ ] **Session snapshots/variants.** Ardour has Snapshot (stay/switch), Save As, templates. Jiggy has templates and recovery but no
-      named snapshots inside a session. Worth a small design note: snapshot as a named revision/bookmark over the same session graph
-      (fits revision model) rather than Ardour's separate session files.
+- [x] **Session snapshots/variants.** Built as versions (see "Versions: what is left"), which last while the session is open. Whether the saved file
+      should hold them is the open question there.
 - [ ] **Import/export of track/strip settings.** Ardour has import/export track/bus strips, plugin presets and mixer settings
-      (Lua). Jiggy has FX-chain presets and plugin preset TODO items; add strip export/import as the same object (ports/settings/routing
-      for one track) once FX-chain presets exist.
+      (Lua). Jiggy has kept chains and a plugin preset TODO item; add strip export/import as the same object (ports/settings/routing
+      for one track). A kept chain is already a one-track project, so the strip is what that file would also hold.
 - [ ] **Select by position/range.** Ardour has select all before/after cursor, between cursors, in loop/punch range, by region
       range. Useful keyboard/agent selection ops; add to Phase A / selection work as concrete Op names.
 - [ ] **Capture cleanup/archive.** Ardour has cleanup unused regions/sources/peaks and archive. Jiggy's Phase F has missing-media

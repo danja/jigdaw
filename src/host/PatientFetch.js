@@ -6,9 +6,9 @@
 // long as it likes, and with it every agent's edit behind that one (SharedSession.inTurn). The limit is on silence and not
 // on the whole download, because a large sample on a slow line is late and not lost: each piece that arrives starts it again.
 
-/** The error a quiet server ends in. Named as the platform names its own timeouts. */
+/** The error a quiet server ends in. Named as the platform names its own timeouts, with the `url` that was being waited for. */
 function silence (url, silenceMs) {
-  return new DOMException(`nothing arrived from ${url} for ${silenceMs / 1000} seconds`, 'TimeoutError')
+  return Object.assign(new DOMException(`nothing arrived from ${url} for ${silenceMs / 1000} seconds`, 'TimeoutError'), { url })
 }
 
 /**

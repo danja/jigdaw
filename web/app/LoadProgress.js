@@ -34,11 +34,38 @@ export function createLoadProgress (doc) {
   dismiss.style.cssText = 'min-height:44px;min-width:44px;font:inherit;color:inherit;background:var(--bg);' +
     'border:1px solid var(--line);border-radius:6px;padding:0 14px'
   dismiss.hidden = true
-  dismiss.addEventListener('click', () => { root.hidden = true })
-  root.append(text, bar, dismiss)
+    const again = dismiss.cloneNode(false)
+  again.textContent = 'Load again'
+  again.hidden = true
+  const find = dismiss.cloneNode(false)
+  find.textContent = 'Find files'
+  find.hidden = true
+  // What is wrong, in two parts that are found out at different times: the plugins, and then the audio files.
+  let plugins = null
+  let sounds = null
+  // Dismissed is forgotten: what comes next is not to bring it back.
+  dismiss.addEventListener('click', () => { plugins = null; sounds = null; root.hidden = true })
+  again.addEventListener('click', () => { const tries = [plugins?.retry, sounds?.retry]; for (const retry of tries) retry?.() })
+  find.addEventListener('click', () => sounds.find())
+  root.append(text, bar, find, again, dismiss)
   doc.body.append(root)
 
   const show = () => { root.hidden = false }
+
+  /** Say what is wrong and offer what can be done about it, or go away when nothing is. */
+  function settle () {
+    bar.hidden = true
+    again.hidden = !plugins?.retry && !sounds
+    find.hidden = !sounds
+    if (!plugins && !sounds) { root.hidden = true; return }
+    show()
+    dismiss.hidden = false
+    text.style.color = 'var(--err-ink)'
+    text.textContent = [plugins?.words, sounds?.words].filter(Boolean).join(' ')
+  }
+
+  /** The first few names, since a session can be missing a hundred files and the bar is at the foot of a phone. */
+  const few = names => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', '))
 
   return {
     element: root,
@@ -46,7 +73,10 @@ export function createLoadProgress (doc) {
     /** A plugin is about to be fetched: `index` counts from 1 of `total`. */
     loading (iri, index, total) {
       show()
+      plugins = null
       dismiss.hidden = true
+      again.hidden = true
+      find.hidden = true
       bar.hidden = false
       bar.max = total
       bar.value = index - 1
@@ -56,14 +86,29 @@ export function createLoadProgress (doc) {
       bar.setAttribute('aria-label', words)
     },
 
-    /** Everything has been tried. A clean open goes away; a failure stays, in words, until dismissed. */
-    finished ({ loaded, total, errors }) {
-      bar.hidden = true
-      if (errors.length === 0) { root.hidden = true; return }
-      show()
-      dismiss.hidden = false
-      text.style.color = 'var(--err)'
-      text.textContent = `Something went wrong: ${loaded.size} of ${total} plugins loaded. ${errors.join(' ')}`
+    /**
+     * Everything has been tried. A clean open goes away; a failure stays, in words, until dismissed. `missing` is the names of
+     * the plugins that did not load and `retry` tries them again: their names are enough here, since the reasons are long, are often
+     * the same one several times over, and are in the log and on each plugin.
+     */
+    finished ({ loaded, total, errors, missing = [], retry = null }) {
+      const words = missing.length > 0
+        ? `${loaded.size} of ${total} plugins loaded. Not loaded: ${missing.join(', ')}. ` +
+          `${missing.length === 1 ? 'It keeps its place and makes' : 'They keep their places and make'} no sound until loaded.`
+        : `Something went wrong: ${loaded.size} of ${total} plugins loaded. ${errors.join(' ')}`
+      plugins = errors.length > 0 ? { words, retry } : null
+      settle()
+    },
+
+    /** The audio files that could not be had: their `names`, `retry` to ask for them again and `find` to choose them. Null when none. */
+    audio (missing) {
+      const one = missing?.names.length === 1
+      sounds = missing && {
+        ...missing,
+        words: `${one ? 'An audio file was' : `${missing.names.length} audio files were`} not found: ${few(missing.names)}. ` +
+          `${one ? 'Its clips are' : 'Their clips are'} silent until ${one ? 'it is' : 'they are'} found.`
+      }
+      settle()
     }
   }
 }

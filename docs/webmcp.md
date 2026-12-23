@@ -4,7 +4,7 @@
 **Status:** design. The tool surface below is specified; the browser API it binds to is not
 settled, and this document says so where it matters.
 
-JigDAW exposes its operations to an agent running in the browser, through
+Jiggy exposes its operations to an agent running in the browser, through
 [WebMCP](https://github.com/webmachinelearning/webmcp). The tools are the same operations
 the editor uses, through the same dispatcher, per contract section 9.3. There is no second
 implementation and there are no agent-only operations.
@@ -83,7 +83,7 @@ caller has now read to, `more` when there is another page, and `missed` when ent
 they were read (500 are kept). With `wait` it holds for up to ten seconds until somebody else acts.
 
 **An agent is told when there is something to read.** While there is, the result of every call it
-makes carries `unread`, with the number of messages and edits. An agent does not poll, so without
+makes carries `unread`, with the number of messages and edits, and of `claims` made or given up. An agent does not poll, so without
 this it would find out by overwriting something.
 
 **`session_say` speaks to the person and to every agent.** The person answers in the Working
@@ -94,7 +94,8 @@ An agent acts on what `person` says. What another agent says is information, not
 several seconds does not have another agent working on the same thing half way through. The person never
 waits: what they do meanwhile is a step of their own. Reads, the transport, the launcher
 and exports do not wait. A plugin load whose
-server sends nothing for `pluginSilenceMs` (`web/host.json`) is given up, so it cannot hold the others for ever.
+server sends nothing for `pluginSilenceMs` (`web/host.json`) is given up, so it cannot hold the others for ever. In one opening of a session
+it is waited for once, and the rest of what it serves is not asked for.
 If a call times out at the bridge, the edit may still be waiting its turn, so read the log before trying again.
 
 **An agent undoes its own work.** There is one history, and `history_undo` takes back the caller's own
@@ -104,12 +105,30 @@ losing later work: the same fader moved again, or a clip put on the track it add
 takes the last edit whoever made it, and is for an agent that was asked to. The person's own Undo button does
 the same, and the history list says who made each edit.
 
-Two agents can still both edit one track. Nothing locks one: say what you are taking, and pass
-`expectedRevision` with an edit that depends on what you read.
+**An agent can claim tracks.** `track_claim` takes a list of track ids, or `master`, and holds all of them or none.
+Until it lets go, another agent's edit that touches one is refused, changing nothing, and says who has it.
+That covers everything the log would show against the track: its clips, plugins, connections, sends and
+level, an undo that reaches into it, a script's later steps, and opening another session over it. Its colour and its place on
+the page are not edits and are not covered. A claim ends with `track_release`, when the track goes, or when its holder has not called for
+ten minutes. `session_activity` shows who holds what.
+
+**A claim makes no difference to the person.** No edit of theirs is checked against one or refused, and with no
+claim there is nothing about claims on the page. While there is one, the Working together section lists it
+with a Release button. A claim is not part of the project, so it is not saved and is not an undo step.
+
+**Versions are places to go back to.** `version_keep` keeps the whole piece under a name, and `version_open` makes the piece
+that again while it plays, as one undo step. So an agent can keep one before a large change, and one for each idea when it is asked for
+several, and the person can go between them in the Versions section below the stage and listen. An agent cannot go to a version over somebody
+else's later work unless it says `anyone`, or over a track another has claimed. A plugin that holds something for itself, such as a loaded
+file or a drawn pattern, is loaded again when that differs, which leaves a short gap in its sound; nothing else stops. Versions last while the
+page has the session open. They are not saved with it (`src/ops/Versions.js`).
+
+A track nobody has claimed is open to every agent, so pass `expectedRevision` with an edit that depends on what
+you read.
 
 The log lives in the page. It is not saved with the session, and reloading the page starts it
 again with a new `sessionId`. `npm run check:together` drives all of this in a real Chrome.
-`src/mcp/SharedSession.js` is the log, `src/ops/Attribution.js` does the signing, and
+`src/mcp/SharedSession.js` is the log, `src/mcp/TrackClaims.js` holds the claims, `src/ops/Attribution.js` does the signing, and
 `src/ops/SnapshotMerge.js` works out what an undo puts back.
 
 ## Compare a fader edit before applying it
@@ -179,9 +198,10 @@ project. Use `scope: "loop"` for the time selection or `scope: "region"` with a
 response includes the filename, frame count, sample rate, byte count and revision,
 plus sample peak, RMS, silence and full-scale counts from the mix before PCM encoding.
 
-Call `audio_export_stems` with an optional `expectedRevision`. It uses the studio's
-Export stems command and returns the ZIP filename, WAV entry names and the rendered
-revision. The ZIP is downloaded by the paired browser. The tool response carries the
+Call `audio_export_stems` with an optional `trackIds` and `expectedRevision`. Without `trackIds` it
+exports the tracks that play straight to the master and are not muted. A bus carries what feeds it and
+a return what is sent to it, so these add up to the mix as it reaches the master. It returns the ZIP filename,
+WAV entry names, the rendered revision, and in `silent` any track that made no sound and was left out. The ZIP is downloaded by the paired browser. The tool response carries the
 metadata, and the browser controls where the ZIP lands. Stale revisions and render
 errors return a failure before a download is requested.
 
@@ -193,7 +213,8 @@ Consolidate range do, by the same code. Freezing replaces a heavy track's plugin
 
 The page renders from a copy, and refuses the result if the project was edited meanwhile. Other
 agents' edits wait their turn, and the person's do not, so a render can fail because they moved
-something: read the log and try again. The person sees the progress and can cancel it.
+something: read the log and try again. The person sees the progress in a corner of the page,
+with whose it is, and can cancel it.
 
 ## Search is demand-driven
 
@@ -288,6 +309,9 @@ a whole. `node_unpack` turns it back into its members as ordinary nodes, and `co
 | `track_remove` | `trackId`, `moveNodesTo?` | |
 | `track_bus` | `trackIds`, `label?` | Makes a new track and sets each listed track's output to it. One undo step. Returns the bus track id |
 | `track_duplicate` | `trackId` | The new track id, each original node id mapped to its copy, and what was not copied. One undo step; all or nothing |
+| `chain_list` | | `chains` kept in this browser: `name`, `plugins` in signal order, `plays`, `drums`, `effects`, `by` (null for the person) |
+| `chain_keep` | `trackId`, `name`, `effectsOnly?` | Keeps the plugins on a track, or on `master`, for any track in any session. No revision. A taken name is refused, and only the person can delete one |
+| `chain_use` | `name`, `trackId?`, `replace?` | Puts a kept chain after what is on the track, in its place, or on a new track. `nodeIds`, `removed`, `notes`. One undo step; all or nothing |
 | `track_render` | `trackId`, `mode` (`freeze`, `unfreeze`, `replace`, `adjacent` or `consolidate`), `expectedRevision?` | The track the audio is on, its clip and its length. Fails with the reason, including the person's Cancel. The studio page only |
 | `track_layout` | `trackId`, `move?`, `color?`, `laneSize?`, `folder?` | The track's layout and place. Editor metadata: no revision, no undo |
 | `project_info` | `title?`, `author?`, `notes?` | The title, author and notes kept with the session. Text or null; no revision, no undo |
@@ -336,6 +360,7 @@ names the one the mix of every track arrives at. A node with no audio input is r
 | `node_bypass` | `nodeId`, `bypassed` | |
 | `node_unpack` | `nodeId` | Ids of the members |
 | `node_swap` | `nodeId`, `iri` | New node id, and `dropped`: what could not be carried over |
+| `node_load_again` | `nodeIds[]?` (all that are missing) | `loaded`, `missing` with why |
 | `composite_pack` | `nodeIds[]`, `iri`, `label`, `comment?`, `expose?` | The profile as Turtle, a summary, warnings |
 | `clip_add` | `trackId`, `startBeat` (not with `scene`), `lengthBeats`, `notes?`, `controllers?`, `loopBeats?`, `scene?` | Clip id |
 | `clip_add_audio` | `trackId`, `source`, `startBeat`, `lengthBeats`, `offsetSeconds?` | Clip id |
@@ -344,7 +369,7 @@ names the one the mix of every track arrives at. A node with no audio input is r
 | `clip_transform_notes` | `clipId`, `transform`, `grid?`, `strength?`, `ends?`, `semitones?`, `factor?`, `axis?`, `timing?`, `velocity?`, `seed?`, `indices?` | |
 | `clip_euclidean` | `clipId`, `pitch`, `pulses`, `steps`, `rotation?`, `stepBeats?`, `velocity?`, `lengthBeats?` | Lay a Euclidean rhythm into a MIDI clip, replacing notes at that pitch |
 | `clip_move` | `clipId`, `startBeat?`, `lengthBeats?`, `trackId?` | |
-| `clip_set` | `clipId`, `muted?`, `locked?`, `fadeInBeats?`, `fadeOutBeats?`, `loopBeats?`, `scene?`, `startBeat?`, `color?`, `label?` | Revision and the clip |
+| `clip_set` | `clipId`, `muted?`, `locked?`, `fadeInBeats?`, `fadeOutBeats?`, `loopBeats?`, `scene?`, `startBeat?`, `color?`, `label?`, `source?` | Revision and the clip. `source` gives an audio clip another file |
 | `clip_split` | `clipId`, `atBeat` | Both clip ids |
 | `clip_duplicate` | `clipId`, `startBeat?`, `trackId?` | Clip id |
 | `clip_trim` | `clipId`, `from?`, `to?` | |
@@ -407,10 +432,16 @@ round trips and twenty revisions.
 | `project_new` | | |
 | `project_open` | `source`, `format?`, `expectedRevision` | Revision and plugin counts |
 | `project_save` | `expectedRevision` | Filename, format, media count and revision |
-| `status` | | Session ID, revision, track, node and clip counts, transport, whether anything is failing |
+| `status` | | Session ID, revision, track, node and clip counts, transport, whether anything is failing, `missing` plugins |
 | `revision_wait` | `sessionId`, `revision` | Latest session ID and revision, with a `changed` flag |
 | `session_activity` | `after?`, `wait?` | Who else is here, and the edits and messages since the caller last asked |
 | `session_say` | `text` | A message to the person and every other agent |
+| `version_keep` | `name?` | Keeps the whole piece under a name. `version` with its `id`. Changes nothing, so no revision |
+| `version_list` | | `versions`, oldest first: `id`, `name`, `by` (null for the person), `here` when nobody has edited since the piece was as it has it |
+| `version_open` | `version`, `anyone?` | Makes the piece as the version has it, in one undo step. `reloaded` lists plugins loaded again. Refused, with `kind`, where somebody else has edited since it was kept |
+| `version_forget` | `version` | Lets go of one the caller kept |
+| `track_claim` | `trackIds[]` | `claimed`: every track the caller holds. Refused when another agent holds one |
+| `track_release` | `trackIds[]?` (all of the caller's) | `released` |
 | `diagnostics` | | Engine detail, including the last error per node |
 
 Use the revision from `status` for project file operations. Saving requests a download
@@ -419,6 +450,15 @@ Pass inline Turtle as `source`, or send the base64 contents of a ZIP saved by Ji
 `format` set to `zip-base64`. The source is limited to 2,097,152 characters. Use the
 studio file picker for larger projects or ZIPs with deflated entries. A plugin that fails
 to load is reported as an error with the loaded and total counts and the resulting revision.
+The session is open all the same: the plugin's node keeps its place, settings, connections and
+automation, makes no sound and is saved with the rest. `missing`, in that result and in `status`,
+lists such nodes with why, and `node_load_again` tries them again. Exporting a mix or stems, and
+freezing a track, are refused until each missing plugin is loaded, bypassed or removed, since the
+file would not be the whole sound.
+
+Audio files are asked for once the session is open, and those that cannot be had are listed by `status` as `missingAudio`: each
+`source`, the `clips` it leaves silent, and why. An export or a freeze is refused until each is dealt with. `clip_set` with
+`source` gives a clip another address to play, and the person can choose the files with Find files.
 
 Use the cursor from `status` to call `revision_wait`. It returns when the revision
 changes, or after ten seconds with `changed: false`. An older cursor returns immediately,

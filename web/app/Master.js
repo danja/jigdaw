@@ -40,7 +40,7 @@ export function createMaster (ctx) {
     onRemove: nodeId => ctx.rack.removePlugin(nodeId),
     // The rack is built after the master, so each is looked up when pressed.
     menu: ctx.menu,
-    actions: Object.fromEntries(['onBypass', 'onMove', 'onReplace', 'onShow'].map(name => [name, (...args) => ctx.rack.fxActions[name](...args)]))
+    actions: Object.fromEntries(['onBypass', 'onMove', 'onReplace', 'onLoadAgain', 'onShow'].map(name => [name, (...args) => ctx.rack.fxActions[name](...args)]))
   })
   // Listening in mono is the viewer's, for this visit: not in the session, and not in an export, which builds its own engine.
   const mono = createMonoSwitch(ctx.document, {

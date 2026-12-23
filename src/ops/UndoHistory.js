@@ -8,6 +8,7 @@
 // private state directly.
 //
 import { clipChange, arrangementReconcile } from '../model/Project.js'
+import { connectionKey } from '../model/ProjectRules.js'
 import { mergeSpans } from './SnapshotMerge.js'
 
 // Bounded so a long session's history is not an unbounded array of full
@@ -59,10 +60,11 @@ export class UndoHistory {
   /**
    * Record a step: the spans it was made in, each the project `before` and `after`, with a few words saying what it was.
    * One span, unless somebody else edited in the middle of it. Called by OpDispatcher, never from here, because only it
-   * knows whether an edit it just committed should be undoable.
+   * knows whether an edit it just committed should be undoable. `tracks` is the ids of the tracks it touched, and `reload` of the plugins it
+   * loaded again to give them another state, which taking it back has to do as well.
    */
-  record (spans, label = 'Edit', by = null) {
-    this.#undoStack.push({ spans, label, by })
+  record (spans, label = 'Edit', by = null, tracks = [], reload = []) {
+    this.#undoStack.push({ spans, label, by, tracks, reload })
     if (this.#undoStack.length > this.#limit) this.#undoStack.shift()
     this.#redoStack.length = 0
   }
@@ -86,11 +88,14 @@ export class UndoHistory {
     return this.#step(dispatcher, this.#redoStack, this.#undoStack, { ...options, back: false })
   }
 
-  async #step (dispatcher, from, onto, { back, owner }) {
+  async #step (dispatcher, from, onto, { back, owner, refusal }) {
     const verb = back ? 'undo' : 'redo'
     const at = owner === undefined ? from.length - 1 : from.findLastIndex(entry => entry.by === owner)
     if (at < 0) return from.length ? { ok: false, kind: 'not-yours', message: `nothing of yours to ${verb}` } : { ok: false, message: `nothing to ${verb}` }
     const entry = from[at]
+    // Before anything moves: a step taken out in several edits must not be stopped half way.
+    const refused = refusal(entry.tracks)
+    if (refused) return { ok: false, kind: 'claimed', message: refused }
     const merged = () => mergeSpans(entry.spans, dispatcher.project.snapshot(), { back })
     const { conflicts } = merged()
     if (owner !== undefined && conflicts.length > 0) {
@@ -98,7 +103,7 @@ export class UndoHistory {
     }
     from.splice(at, 1)
     onto.push(entry)
-    const result = await this.#restoreTo(dispatcher, () => merged().target)
+    const result = await this.bring(dispatcher, () => merged().target, { reload: entry.reload })
     if (!result.ok) {
       onto.splice(onto.indexOf(entry), 1)
       from.splice(at, 0, entry)
@@ -129,12 +134,16 @@ export class UndoHistory {
    * than the console: its connections are skipped rather than left dangling,
    * which is one node's worth of undo history lost rather than the whole
    * step refused for a plugin that may no longer be reachable.
+   *
+   * A plugin is given its own state only as it loads, so the ones in `reload` are taken out and loaded again. So is one whose id is another
+   * plugin's now, which an undo followed by a different edit can make it. Used by undo, by redo and by going to a version (Versions.js).
    */
-  async #restoreTo (dispatcher, targetNow) {
+  async bring (dispatcher, targetNow, { reload = [] } = {}) {
     let target = targetNow()
     const current = dispatcher.project.snapshot()
-    const currentIds = new Set(current.nodes.map(n => n.id))
-    const targetIds = new Set(target.nodes.map(n => n.id))
+    const wanted = new Map(target.nodes.map(n => [n.id, n]))
+    const staying = current.nodes.filter(n => wanted.get(n.id)?.pluginIri === n.pluginIri && !reload.includes(n.id))
+    const currentIds = new Set(staying.map(n => n.id))
     const currentTrackIds = new Set(current.tracks.map(t => t.id))
 
     const toAddTracks = target.tracks.filter(t => !currentTrackIds.has(t.id))
@@ -142,9 +151,10 @@ export class UndoHistory {
       dispatcher.apply(toAddTracks.map(t => ({ op: 'addTrack', id: t.id, label: t.label, channel: t.channel, freezeState: t.freezeState, routedAudioMuted: t.routedAudioMuted, renderLatencySeconds: t.renderLatencySeconds })))
     }
 
-    const toRemove = current.nodes.filter(n => !targetIds.has(n.id)).map(n => n.id)
+    const toRemove = current.nodes.filter(n => !currentIds.has(n.id)).map(n => n.id)
     if (toRemove.length > 0) {
-      dispatcher.apply(toRemove.map(id => ({ op: 'removeNode', id })))
+      const removed = dispatcher.apply(toRemove.map(id => ({ op: 'removeNode', id })))
+      if (!removed.ok) return removed
     }
 
     for (const node of target.nodes) {
@@ -153,7 +163,10 @@ export class UndoHistory {
         id: node.id, label: node.label, track: node.track, settings: node.settings, state: node.state, bypassed: node.bypassed
       })
       if (!result.ok) {
-        console.warn(`undo/redo: could not reload ${node.pluginIri} as ${node.id}: ${result.message}`)
+        // Its place comes back without it, to be loaded again, so what it was joined to and set to is not lost.
+        dispatcher.holdPlace(node.pluginIri, {
+          reason: result.message, id: node.id, label: node.label, track: node.track, settings: node.settings, state: node.state, bypassed: node.bypassed
+        })
         continue
       }
       // addNode writes settings into the model; it does not push them to
@@ -213,10 +226,12 @@ export class UndoHistory {
     // project's history whether or not the connection itself survives, so
     // diffing by id is exact rather than a comparison of shape.
     const liveIds = new Set(dispatcher.project.nodes.map(n => n.id))
-    const currentConnIds = new Set(dispatcher.project.connections.map(c => c.id))
-    const targetConnIds = new Set(target.connections.map(c => c.id))
-    for (const id of currentConnIds) {
-      if (!targetConnIds.has(id)) reconcile.push({ op: 'removeConnection', id })
+    const joins = c => `${connectionKey(c)} ${c.delayFrames}`
+    const targetConns = new Map(target.connections.map(c => [c.id, c]))
+    // One whose id has since been given to another edge is that other edge, and goes.
+    const currentConnIds = new Set(dispatcher.project.connections.filter(c => { const t = targetConns.get(c.id); return t && joins(t) === joins(c) }).map(c => c.id))
+    for (const { id } of dispatcher.project.connections) {
+      if (!currentConnIds.has(id)) reconcile.push({ op: 'removeConnection', id })
     }
     // A connection that stays can still have had its note range changed, which is one Op and not a new edge.
     const liveConnections = new Map(dispatcher.project.connections.map(c => [c.id, c]))

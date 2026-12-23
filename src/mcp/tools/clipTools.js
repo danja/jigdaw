@@ -210,7 +210,8 @@ export function clipTools ({ dispatcher }) {
         'that many beats of notes and events to fill its length (null clears it; notes after the loop end are kept but not played), and an audio clip play its file again from its offset every that many beats. scene moves a MIDI clip ' +
         'into a clip launcher row (it then has no start) or, as null, back onto the timeline at startBeat 0 unless startBeat is also given. color is a lower case ' +
         '#rrggbb or null, editor metadata that changes no revision and has no undo. label names the clip (null or an empty ' +
-        'string takes the name away); a locked clip can still be renamed.',
+        'string takes the name away); a locked clip can still be renamed. source is the absolute IRI of another audio file for an audio clip to play, ' +
+        'as when status lists it in missingAudio.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -224,17 +225,18 @@ export function clipTools ({ dispatcher }) {
           startBeat: { type: 'number', minimum: 0, description: 'With scene null: where the clip lands on the timeline.' },
           color: { type: ['string', 'null'] },
           label: { type: ['string', 'null'], maxLength: CLIP_LABEL_MAX },
+          source: { type: 'string' },
           expectedRevision: { type: 'integer' }
         },
         required: ['clipId']
       },
-      async handler ({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, label, expectedRevision } = {}) {
+      async handler ({ clipId, muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, color, label, source, expectedRevision } = {}) {
         const change = { op: 'setClip', id: clipId }
-        for (const [key, value] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, label })) {
+        for (const [key, value] of Object.entries({ muted, locked, fadeInBeats, fadeOutBeats, loopBeats, scene, startBeat, label, source })) {
           if (value !== undefined) change[key] = value
         }
         const edited = Object.keys(change).length > 2
-        if (!edited && color === undefined) return failed('nothing to change: give muted, locked, a fade, loopBeats, scene, a label or a color', { kind: 'change' })
+        if (!edited && color === undefined) return failed('nothing to change: give muted, locked, a fade, loopBeats, scene, a label, a source or a color', { kind: 'change' })
         try {
           let revision = dispatcher.project.revision
           if (edited) {

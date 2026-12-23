@@ -21,7 +21,7 @@ describe('the log in words', () => {
 
 describe('the section', () => {
   function page () {
-    const { document } = parseHTML(`<details id="together" open><span id="together-count"></span><p id="together-agents"></p>
+    const { document } = parseHTML(`<details id="together" open><span id="together-count"></span><p id="together-agents"></p><ul id="together-claims" hidden></ul>
       <form id="together-form"><input id="together-text"></form><p id="together-status"></p><ol id="together-log"></ol></details>`)
     const $ = id => document.getElementById(id)
     $('together').open = true
@@ -48,6 +48,21 @@ describe('the section', () => {
     $('together-status').textContent = ''
     d.apply([{ op: 'addTrack' }], { by: 'bass' })
     expect($('together-status').textContent).toBe('')
+  })
+
+  it('shows a claim only while there is one, says it is not for the person, and lets them end it', () => {
+    const { document, $, d, shared } = page()
+    d.apply([{ op: 'addTrack', id: 't1', label: 'Bass' }])
+    expect($('together-claims').hidden).toBe(true)
+    shared.claim('bass', ['t1'])
+    expect($('together-claims').hidden).toBe(false)
+    expect($('together-claims').querySelector('span').textContent).toBe('bass has claimed Bass. Other agents cannot edit it. You can.')
+    const button = $('together-claims').querySelector('button')
+    expect(button.getAttribute('aria-label')).toBe('Release Bass from bass')
+    button.dispatchEvent(new document.defaultView.Event('click'))
+    expect(shared.claims()).toEqual([])
+    expect($('together-claims').hidden).toBe(true)
+    expect($('together-log').firstElementChild.textContent).toBe('You released Bass')
   })
 
   it('sends what the person writes, as the person', async () => {

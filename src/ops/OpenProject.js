@@ -4,6 +4,8 @@
 // sequence behind opening a saved file and opening a preset, so a test that
 // loads every bundled preset exercises the same code a person's click does.
 
+import { QuietHosts } from './MissingPlugins.js'
+
 /**
  * The nodes in the order signal flows through them: every node after the ones
  * feeding it, ties kept in the order given.
@@ -40,11 +42,14 @@ export function inSignalOrder (nodes, connections) {
 /**
  * Tracks first, because a node names its track. Then plugins, and connections
  * after, because a connection names nodes that have to exist, and each plugin has to be fetched and instantiated before its
- * node means anything. A plugin that cannot be loaded is reported and skipped
- * rather than abandoning the rest: an unreachable origin should cost one node,
- * not the session.
+ * node means anything. A plugin that cannot be loaded is reported and its node
+ * keeps its place without it (MissingPlugins.js), joined and set as the file
+ * says: an unreachable origin should cost one sound for now, not the session,
+ * and not the plugin at the next save.
  *
  * `onLoading(pluginIri, index, total)` is called before each fetch, for a log and a progress bar; index counts from 1.
+ * `missing(nodeId)` says why a plugin is known not to be there, or null: a render of a piece leaves out what the piece being
+ * heard is without, and does not go and ask for it. One that is bypassed as well is no loss to the sound, so it is not an error.
  * `onCleared()` is called once the old nodes are gone and before any new one
  * exists, which is when a surface caching anything by node id has to drop it:
  * the new nodes can reuse the old ids for different plugins.
@@ -52,7 +57,7 @@ export function inSignalOrder (nodes, connections) {
  * Nothing is connected until the last plugin is in and the connections are added, so a plugin that is heavy to run
  * cannot slow the loading of the ones after it.
  *
- * Returns `{ ok, loaded, total, errors }`. `ok` is false only when the current
+ * Returns `{ ok, loaded, missing, total, errors }`: `missing` is the ids of the nodes keeping a place. `ok` is false only when the current
  * session could not be cleared, in which case nothing was loaded; a node that
  * failed is in `errors` and does not make the whole open fail. `by` is the agent that opened it (Attribution.js).
  */
@@ -67,25 +72,26 @@ export async function openProject (dispatcher, read, { by, ...options } = {}) {
   return opened
 }
 
-async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared = () => {} }) {
+async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared = () => {}, missing = () => null }) {
   const existing = [
     ...[...dispatcher.project.nodes].map(n => ({ op: 'removeNode', id: n.id })),
     ...[...dispatcher.project.tracks].map(t => ({ op: 'removeTrack', id: t.id }))
   ]
   if (existing.length > 0) {
     const cleared = dispatcher.apply(existing)
-    if (!cleared.ok) return { ok: false, loaded: new Set(), total: 0, errors: [cleared.message] }
+    if (!cleared.ok) return { ok: false, loaded: new Set(), missing: [], total: 0, errors: [cleared.message] }
   }
   onCleared()
 
   const tracks = read.changes.filter(c => c.op === 'addTrack')
   if (tracks.length > 0) {
     const added = dispatcher.apply(tracks)
-    if (!added.ok) return { ok: false, loaded: new Set(), total: 0, errors: [added.message] }
+    if (!added.ok) return { ok: false, loaded: new Set(), missing: [], total: 0, errors: [added.message] }
   }
 
   const errors = []
   const loaded = new Set()
+  const quiet = new QuietHosts()
   const additions = inSignalOrder(
     read.changes.filter(c => c.op === 'addNode'),
     read.changes.filter(c => c.op === 'addConnection'))
@@ -95,8 +101,16 @@ async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared 
     // everything a node carries, state included, and picking some of them
     // here is how a saved mix came back at unity.
     const { op, pluginIri, ...node } = change
-    const result = await dispatcher.addPlugin(pluginIri, node)
-    if (!result.ok) { errors.push(`${change.id}: ${result.message}`); continue }
+    const known = missing(change.id)
+    const why = known ?? quiet.reason(pluginIri)
+    const result = why ? { ok: false, message: why } : await dispatcher.addPlugin(pluginIri, node)
+    if (!result.ok) {
+      quiet.note(result)
+      if (!(known && change.bypassed)) errors.push(`${change.id}: ${result.message}`)
+      const held = dispatcher.holdPlace(pluginIri, { ...node, reason: result.message })
+      if (!held.ok) errors.push(`${change.id}: ${held.message}`)
+      continue
+    }
     loaded.add(change.id)
     for (const [symbol, value] of Object.entries(change.settings ?? {})) {
       const set = dispatcher.setParameter(change.id, symbol, value)
@@ -104,24 +118,11 @@ async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared 
     }
   }
 
-  // Only between nodes that actually loaded. A connection to a node that failed
-  // would be refused by the model and reported as a second error about the same
-  // failure, and so would a track input naming one.
-  const loadedOrNull = id => (id === null || loaded.has(id) ? id : null)
-  const rest = read.changes
-    .filter(c =>
-      c.op !== 'addNode' && c.op !== 'addTrack' &&
-      (c.op !== 'addConnection' || (loaded.has(c.from.node) && loaded.has(c.to.node))) &&
-      // An envelope on a node that failed to load has nothing to move.
-      (c.op !== 'addEnvelope' || c.target.node === undefined || loaded.has(c.target.node)))
-    // Only a change that names inputs: one that sets a bus output alone must not clear them.
-    .map(c => c.op === 'setTrack' && ('midiInput' in c || 'audioInput' in c)
-      ? { ...c, midiInput: loadedOrNull(c.midiInput ?? null), audioInput: loadedOrNull(c.audioInput ?? null) }
-      : c)
+  const rest = read.changes.filter(c => c.op !== 'addNode' && c.op !== 'addTrack')
   if (rest.length > 0) {
     const applied = dispatcher.apply(rest)
     if (!applied.ok) errors.push(applied.message)
   }
 
-  return { ok: true, loaded, total: additions.length, errors }
+  return { ok: true, loaded, missing: dispatcher.missing().map(m => m.nodeId), total: additions.length, errors }
 }

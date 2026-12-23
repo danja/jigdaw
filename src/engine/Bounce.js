@@ -45,6 +45,8 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  * - `makeLoader()`: a PluginLoader for the offline engine, built as the live one is.
  * - `fetchBytes(iri)`: the bytes of an audio clip's file.
  * - `hostConfig`: `{ schedulerLookaheadMs, schedulerTickMs, maxTrackDelayMs }`, from web/host.json.
+ * - `besideMix`: with `directTrack`, run the rest of the mix unheard, so the result can say how late it is (`mixLatencySeconds`).
+ * - `missing`: node id -> why its plugin is not there. It is left out of the render and said in `errors`, and not asked for again.
  * - `seconds`: how long to render. `onlyTrack`: a track id, or nothing for the mix.
  * - `preFader`: preserve the track's channel layout before the fader. Requires `captureModuleUrl`.
  *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
@@ -54,7 +56,7 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
   comparison = null, directTrack = false, preFader = false, captureModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
-  alignTracks = true, OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
+  alignTracks = true, besideMix = false, missing = new Map(), OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
   if (!(seconds > 0)) throw new Error('a bounce needs a length above zero')
@@ -107,7 +109,7 @@ export async function bounce ({
     try {
       opened = await openProject(dispatcher, {
         changes: changesFor({ ...snapshot, transport: { ...snapshot.transport, loopEnabled: false } })
-      }, { onLoading: () => signal?.throwIfAborted() })
+      }, { onLoading: () => signal?.throwIfAborted(), missing: id => missing.get(id) ?? null })
     } catch (error) {
       checkCancellation()
       throw error
@@ -136,6 +138,13 @@ export async function bounce ({
       const tap = engine.trackTap(onlyTrack, { pre: preFader })
       if (preFader) await connectTrackCapture(context, tap, captureModuleUrl, AudioWorkletNode)
       else tap.connect(context.destination)
+      if (besideMix) {
+        // Heard by nobody, and run all the same: a plugin that is not processed does not say how late it is.
+        const unheard = context.createGain()
+        unheard.gain.value = 0
+        engine.master.connect(unheard)
+        unheard.connect(context.destination)
+      }
       checkCancellation()
     } else if (onlyTrack !== null) {
       // Others silenced, this one heard whatever its own mute says: a freeze of a muted track is still its sound.
@@ -157,10 +166,8 @@ export async function bounce ({
     const errors = [...opened.errors, ...sources.filter(iri => clipPlayer.failure(iri)).map(iri => `audio ${iri}: ${clipPlayer.failure(iri).message}`)]
 
     const playAudioClip = (clip, { when, offset, duration, fadeIn, fadeOut, part }) => {
-      const track = dispatcher.project.track(clip.track)
-      if (!track) return
-      const destination = track.audioInput ? dispatcher.engineNode(track.audioInput)?.node : engine.trackInput(track.id)
-      if (!destination) return
+      if (!dispatcher.project.track(clip.track)) return
+      const destination = engine.clipInput(clip.track)
       clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
     }
 
@@ -223,8 +230,11 @@ export async function bounce ({
     if (progressError) throw progressError
     checkCancellation()
     const buffer = readComparison ? await readComparison() : preFader ? readTrackCapture(rendered, captureRange ?? undefined) : rendered
-    const trackLatencySeconds = directTrack ? dispatcher.trackArrivalFrames(onlyTrack) / sampleRate : 0
-    return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds }
+    const arrivalSeconds = id => dispatcher.trackArrivalFrames(id) / sampleRate
+    const trackLatencySeconds = directTrack ? arrivalSeconds(onlyTrack) : 0
+    // How late the mix is, which a track taken at its fader is not: what a stem is held back by to line up with the others.
+    const mixLatencySeconds = alignTracks ? Math.max(...dispatcher.project.tracks.map(t => arrivalSeconds(t.id))) : trackLatencySeconds
+    return { buffer, seconds: frames / sampleRate, errors, trackLatencySeconds, ...(besideMix ? { mixLatencySeconds } : {}) }
   }
 }
 

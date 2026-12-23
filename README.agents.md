@@ -1,10 +1,10 @@
-# JigDAW Agent Reference
+# Jiggy Agent Reference
 
-JigDAW is a plugin format native to the web. A plugin is a dereferenceable IRI, fetching it is
+Jig is a plugin format native to the web. A plugin is a dereferenceable IRI, fetching it is
 installing it, and signal processing is usually WebAssembly: `jig:module` is optional, for a
-plugin simple enough that its AudioWorklet processor is plain JavaScript. A digital audio
-workstation in the browser is the reference host: it exists to hold the format up rather than
-the other way round.
+plugin simple enough that its AudioWorklet processor is plain JavaScript. Jiggy is
+a digital audio workstation in the browser and the format's testbed: it exists to hold the
+format up rather than the other way round.
 
 This file describes the tools and fixtures available in the Jiggy checkout. The specification
 lives in [jig-spec](https://github.com/danja/jig-spec), and [Jig Essentials](https://github.com/danja/jig-essentials)
@@ -15,7 +15,7 @@ while their consumers migrate.
 
 To work on a session a person has open, perhaps with other agents, run `npm run mcp-bridge` and connect to
 `http://127.0.0.1:8749/mcp?as=<your-name>`. Read [Several agents on one session](docs/webmcp.md#several-agents-on-one-session)
-first: call `status`, say what you are taking with `session_say`, and call `session_activity` whenever a
+first: call `status`, claim the tracks you need with `track_claim` when another agent is there, and call `session_activity` whenever a
 result carries `unread`. `npm run check:together` runs three agents and a person at once in a real Chrome.
 
 For a mix change, use [audio_compare and audio_preview](docs/webmcp.md#compare-a-fader-edit-before-applying-it)
@@ -34,7 +34,7 @@ that both recordings replay identically. No microphone is needed.
 | You are | Read, in this order | Check your work with |
 |---|---|---|
 | Writing a plugin | `docs/for-plugin-authors.md`, then `docs/plugin-profiles.md` and `docs/host-plugin-contract.md` section 3. Copy a plugin from `plugins/` that is close to yours; `plugins/boost/` is the smallest in C++ and `plugins/tremolo/` has no WebAssembly. For your own look without code, add a skin (`docs/svg-skins.md`) | `npm run validate -- <profile.ttl>`, then `npm run check-plugin -- <IRI>` |
-| Writing a host, or adding DAW support | `docs/for-hosts.md`, then `docs/host-plugin-contract.md`, `docs/messaging.md` and `docs/latency.md`. `src/` is the reference host | `examples/reference-profile.ttl` must load and `examples/counterexample-*.ttl` must each be refused |
+| Writing a host, or adding DAW support | `docs/for-hosts.md`, then `docs/host-plugin-contract.md`, `docs/messaging.md` and `docs/latency.md`. `src/` is Jiggy, a working example | `examples/reference-profile.ttl` must load and `examples/counterexample-*.ttl` must each be refused |
 | Making a native host | the above, then `docs/module-abi.md` and `native/jigdaw-adapter/README.md` | the plugins in `plugins/` that declare a portable ABI |
 
 Where a guide and the contract disagree, the contract governs. Where the contract and
@@ -82,7 +82,7 @@ Working in this repository itself, `AGENTS.md` holds the conventions and `/new-p
 
 ## Vocabularies
 
-JigDAW writes mainly in `trn:`, `jig:` and `lv2:`, and which statement belongs to which matters. The rest are supporting.
+Jiggy writes mainly in `trn:`, `jig:` and `lv2:`, and which statement belongs to which matters. The rest are supporting.
 
 | Prefix | IRI | Used for |
 |---|---|---|
@@ -165,5 +165,5 @@ npm run check-realtime -- plugins/<name>             # does process() allocate, 
 [plugin-universe.com](https://plugin-universe.com) holds a large, growing catalogue of plugins
 under CC0, with a public read-only SPARQL endpoint at
 `sparql.plugin-universe.com/public/query` and a public MCP endpoint at
-`mcp.plugin-universe.com/mcp`, faceted on `accepts` and `produces`. JigDAW extends its profile
+`mcp.plugin-universe.com/mcp`, faceted on `accepts` and `produces`. Jig extends its profile
 format rather than competing with it.

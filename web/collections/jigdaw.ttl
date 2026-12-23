@@ -22,7 +22,7 @@
 <>
     a jig:PluginCollection ;
     rdfs:label "Jigs" ;
-    rdfs:comment "Every plugin in the JigDAW repository: instruments, effects and the converted JSFX." ;
+    rdfs:comment "Every plugin in the Jiggy repository: instruments, effects and the converted JSFX." ;
     dcterms:hasPart
         <../plugins/8b8/> ,
         <../plugins/bassgen/> ,
@@ -81,9 +81,9 @@
 <../plugins/jigeqa/> rdfs:label "JigEQa" .
 <../plugins/jigeqb/> rdfs:label "JigEQb" .
 <../plugins/jigeqc/> rdfs:label "JigEQc" .
-<../plugins/jsfx-gain-trim/> rdfs:label "JigDAW Gain Trim" .
-<../plugins/jsfx-one-pole-filter/> rdfs:label "JigDAW One-Pole Filter" .
-<../plugins/jsfx-soft-clipper/> rdfs:label "JigDAW Soft Clipper" .
+<../plugins/jsfx-gain-trim/> rdfs:label "Jig Gain Trim" .
+<../plugins/jsfx-one-pole-filter/> rdfs:label "Jig One-Pole Filter" .
+<../plugins/jsfx-soft-clipper/> rdfs:label "Jig Soft Clipper" .
 <../plugins/keyframe/> rdfs:label "Keyframe" .
 <../plugins/lookahead/> rdfs:label "Lookahead" .
 <../plugins/markov/> rdfs:label "Markov" .

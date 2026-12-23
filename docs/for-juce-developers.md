@@ -11,7 +11,7 @@ replacement for it.
 different document: [native/jigdaw-adapter/src/juce/](https://github.com/danja/jiggy/blob/main/native/jigdaw-adapter/src/juce/README.md)
 is a JUCE `AudioProcessor` that loads Jigs by IRI and runs them, for a JUCE
 developer building a DAW or a plugin host. This page is the reverse: publishing your own
-plugin's DSP so a JigDAW host can load it.
+plugin's DSP so a Jig host can load it.
 
 ## What is not possible, checked rather than assumed
 

@@ -159,6 +159,22 @@ export function graphTools ({ dispatcher }) {
     },
 
     {
+      name: 'node_load_again',
+      description:
+        'Try plugins that did not load again: the nodes named, or every one that is missing (status and project_open list them). A ' +
+        'missing plugin keeps its place, settings and connections and makes no sound. Not an edit: no revision and no undo. The ' +
+        'result lists those that loaded and those still missing, with why.',
+      inputSchema: { type: 'object', properties: { nodeIds: { type: 'array', items: { type: 'string' } } } },
+      async handler ({ nodeIds } = {}) {
+        if (nodeIds !== undefined && !(Array.isArray(nodeIds) && nodeIds.every(id => typeof id === 'string'))) return failed('nodeIds is a list of node ids')
+        const result = await dispatcher.loadAgain(nodeIds === undefined ? {} : { nodeIds })
+        if (!result.ok) return failed(result.message, { kind: result.kind })
+        const { loaded, missing, notSet } = result
+        return ok({ loaded, missing, ...(notSet.length ? { notSet } : {}) })
+      }
+    },
+
+    {
       name: 'composite_pack',
       description:
         'Describe a selection of loaded plugins as a composite plugin: the Turtle profile of one plugin made of them, wired as they ' +

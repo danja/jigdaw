@@ -16,10 +16,11 @@ function build (chain, selected = null) {
   const picked = []
   const bypassed = []
   const moved = []
-  const strip = createChainStrip(document, { onSelect: id => picked.push(id), onBypass: (id, on) => bypassed.push([id, on]), onMove: (id, delta) => moved.push([id, delta]) })
+  const again = []
+  const strip = createChainStrip(document, { onLoadAgain: id => again.push(id), onSelect: id => picked.push(id), onBypass: (id, on) => bypassed.push([id, on]), onMove: (id, delta) => moved.push([id, delta]) })
   document.body.append(strip.element)
   strip.update(chain, { label: 'Lead', selected })
-  return { strip, picked, bypassed, moved }
+  return { strip, picked, bypassed, moved, again }
 }
 
 describe('the chain strip', () => {
@@ -74,6 +75,15 @@ describe('the chain strip', () => {
   it('leaves Bypass out for a plugin that failed or has not loaded', () => {
     build({ nodes: [node({ id: 'a', failed: 'no' }), node({ id: 'b', loaded: false })] })
     expect(document.querySelectorAll('.chain-bypass')).toHaveLength(0)
+  })
+
+  it('offers a plugin that could not be loaded to be loaded again, and not one that is loading or broke while running', () => {
+    const { again } = build({ nodes: [node({ id: 'a', loaded: false, failed: 'no host' }), node({ id: 'b', loaded: false }), node({ id: 'c', failed: 'threw' })] })
+    const buttons = [...document.querySelectorAll('.chain-again')]
+    expect(buttons.map(b => [b.id, b.textContent, b.getAttribute('aria-label')])).toEqual([['chain-again-a', 'Load again', 'Load again: Synth']])
+    expect(document.querySelectorAll('.chain-io')).toHaveLength(3)
+    buttons[0].dispatchEvent(new window.Event('click', { bubbles: true }))
+    expect(again).toEqual(['a'])
   })
 
   it('selects a plugin from its button and says which is selected', () => {

@@ -75,6 +75,8 @@
   .chooser h2 { font-size:1.1rem; margin:0 0 .5rem; }
   .render-progress canvas { display:block; width:100%; height:auto; background:var(--bg); color:var(--accent); }
   .render-progress button { min-height:44px; min-width:44px; }
+  /* An agent's render: above the transport, in the corner, and in nobody's way. */
+  .render-progress.beside { position:fixed; inset:auto 1rem 7rem auto; margin:0; max-width:min(20rem, calc(100vw - 2rem)); z-index:40; }
   .render-options label { display:flex; align-items:center; gap:.5rem; min-height:44px; }
   .render-options .render-region { flex-wrap:wrap; margin-inline-start:1.5rem; }
   .render-region select { min-width:0; max-width:100%; min-height:44px; }
@@ -292,8 +294,8 @@
   .searchbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
   .searchbar input, .searchbar select { padding:9px 10px; font-size:16px; background:var(--field);
     color:var(--fg); border:1px solid var(--line); border-radius:4px; }
-  .searchbar input { flex:1 1 8rem; min-width:0; }
-  .searchbar select { flex:1 1 100%; min-height:40px; }
+  .searchbar input { flex:1 1 8rem; min-width:0; min-height:44px; }
+  .searchbar select { flex:1 1 100%; min-height:44px; }
   .searchbar button { flex:1 1 100%; min-height:44px; background:var(--accent); color:#fff;
     border:0; border-radius:4px; font-size:15px; cursor:pointer; }
   .result { padding:6px 10px; border:1px solid var(--line); border-radius:5px; margin-bottom:4px; background:var(--panel); }
@@ -346,6 +348,8 @@
   .slot .remove { min-height:32px; padding:4px 10px; font-size:12px; background:var(--control);
     color:var(--dim); border:1px solid var(--line); border-radius:4px; cursor:pointer; }
   .slot .remove:hover { color:var(--err-ink); border-color:var(--err); }
+  .missing-plugin p { margin:0 0 10px; overflow-wrap:anywhere; }
+  .missing-plugin button { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; cursor:pointer; }
   .slot .reorder { min-height:32px; min-width:32px; padding:4px 8px; font-size:12px;
     background:var(--control); color:var(--dim); border:1px solid var(--line); border-radius:4px;
     cursor:pointer; }
@@ -476,6 +480,13 @@
   .replacing { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border:2px solid var(--solo); border-radius:4px; margin:0 0 8px; }
   .replacing button { min-height:44px; }
   .chain-bypass { flex:none; min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; }
+  #together-claims, #versions-list { list-style:none; margin:0 0 8px; padding:0; }
+  #versions-list li + li { margin-top:8px; }
+  #versions-list li[aria-current] { box-shadow:inset 4px 0 0 var(--accent); padding-left:12px; }
+  #together-claims li, #versions-list li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+  #together-claims span, #versions-list span { flex:1 1 14rem; overflow-wrap:anywhere; }
+  #together-claims button, #versions-list button { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .chain-again { flex:none; min-height:44px; padding:0 10px; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; font:inherit; }
   .chain-bypass[aria-pressed="true"] { border-color:var(--hilite); box-shadow:0 0 0 1px var(--hilite); }
   .chain-item.bypassed { border-style:dotted; opacity:.75; }
   .chain-node { min-height:44px; text-align:left; padding:0 8px; background:var(--control); color:var(--fg);
@@ -817,6 +828,7 @@
 
   /* Log */
   details.log { border-top:1px solid var(--line); padding:8px 14px; background:var(--lane); }
+  #together-form button { flex:0 0 auto; }
   #together-log { max-height:32vh; overflow:auto; font-size:12px; overflow-wrap:anywhere; }
   #together-log li { padding:3px 0; border-bottom:1px solid var(--raised); }
   .history-list ol { list-style:none; margin:8px 0 0; padding:0; }
@@ -867,6 +879,22 @@
     .timeline-head[data-size="small"] .head-mix .head-dial { display:none; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition-duration:0.01ms !important; } }
+  .palette { width:min(38rem, calc(100% - 24px)); max-height:min(36rem, 84vh); margin:8vh auto auto; padding:12px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; }
+  .palette[open] { display:flex; flex-direction:column; gap:8px; }
+  .palette label { font-weight:600; }
+  .palette-head { display:flex; gap:8px; }
+  .palette-head input { flex:1 1 0; min-width:0; min-height:44px; font-size:16px; }
+  .palette-head button { min-height:44px; }
+  .palette ul { margin:0; padding:0; list-style:none; overflow-y:auto; min-height:0; }
+  .palette li { display:flex; align-items:center; gap:12px; min-height:44px; padding:4px 10px; box-sizing:border-box; cursor:pointer; border-left:4px solid transparent; }
+  .palette li:hover { background:var(--control); }
+  .palette li[aria-selected=true] { background:var(--control); border-left-color:var(--accent); }
+  .palette-words { flex:1 1 0; min-width:0; }
+  .palette-detail, .palette-on, .palette kbd { color:var(--dim); font-size:13px; }
+  .palette-detail::before { content:'· '; }
+  .palette-about { display:block; color:var(--dim); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .palette kbd { font-family:inherit; white-space:nowrap; }
+  .palette .note { margin:0; }
   .context-menu { position:fixed; z-index:50; min-width:12rem; max-width:min(20rem, 92vw); margin:0; padding:4px; list-style:none; background:var(--panel); color:var(--fg);
     border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
   .context-menu li { margin:0; }
@@ -950,6 +978,15 @@
   .fx-editor .fx-add { min-height:44px; }
   .fx-editor .fx-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; }
   .fx-editor :is(.fx-search,.fx-kind) { font-size:1rem; }
+  .fx-kept { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); }
+  .fx-kept h3 { margin-bottom:.25rem; }
+  .fx-kept .note { margin:0 0 .6rem; }
+  .fx-keep, .fx-use { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-bottom:.6rem; }
+  .fx-kept :is(input[type=text], select) { flex:1 1 11rem; min-width:0; min-height:44px; padding:.5rem .75rem; font:inherit; font-size:1rem; background:var(--field); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .fx-kept select { flex-basis:100%; }
+  .fx-kept button { min-height:44px; padding:.5rem .75rem; font:inherit; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .fx-only { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; }
+  .fx-only input { width:1.2rem; height:1.2rem; }
   .fx-results { grid-column:1/-1; display:grid; gap:.35rem; }
   .fx-choice { display:flex; justify-content:space-between; text-align:left; align-items:center; gap:1rem; overflow-wrap:anywhere; }
   .fx-choice .fx-verb { font-weight:600; }
@@ -981,6 +1018,7 @@
     </span>
   <div class="tgroup" id="group-view" role="group" aria-label="Sounds and help">
       <button id="toggle-browser" data-icon="browser" type="button" aria-expanded="false" aria-controls="browser" title="Find and load plugins, open presets">Browser</button>
+      <button id="palette-open" data-icon="find" type="button" aria-haspopup="dialog" title="Find any action by name and run it (?)">Find an action</button>
       <button id="toggle-keys" data-icon="keys" type="button" title="List the keyboard shortcuts (F1)">Keys</button>
     </div>
   <div class="tgroup" id="group-input" role="group" aria-label="Input">
@@ -1002,6 +1040,7 @@
       <button id="export" data-icon="download" title="Render the project mix to a WAV file" aria-haspopup="dialog">Export</button>
       <button id="export-midi" data-icon="midiExport" title="Save the notes of every MIDI clip to a Standard MIDI file, one track each">Export MIDI</button>
       <button id="import-midi" data-icon="midiImport" title="Add the parts of a Standard MIDI file as new tracks">Import MIDI</button>
+      <button id="visuals-open" data-icon="visuals" type="button" aria-expanded="false" aria-controls="visuals" title="Pictures that move with the music">Visuals</button>
       <input type="file" id="openfile" accept=".ttl,text/turtle,.zip,application/zip" class="visually-hidden">
       <input type="file" id="midifile" accept=".mid,.midi,audio/midi,audio/x-midi" class="visually-hidden" aria-label="MIDI file to import">
       <input type="file" id="audiofile" accept="audio/*" class="visually-hidden" aria-label="Audio file to add">
@@ -1010,7 +1049,7 @@
       <summary>More</summary>
       <div class="tgroup" role="group" aria-label="More">
         <button id="panic" data-icon="panic" type="button" title="Silence every note that is stuck on, and keep playing (Ctrl or Cmd and full stop)">Panic</button>
-        <button id="export-stems" data-icon="stems" title="Render every track that makes sound to its own WAV, in one zip">Stems</button>
+        <button id="export-stems" data-icon="stems" title="Render tracks to a WAV each, in one zip">Stems</button>
         <button id="install" type="button" hidden title="Install Jiggy as an app on this device">Install app</button>
       </div>
     </details>
@@ -1221,6 +1260,19 @@
   </section>
 </main>
 
+<details class="log" id="versions">
+  <summary>Versions <span id="versions-count" style="color:var(--dim)"></span></summary>
+  <p class="note">Keep the piece as it is now, try something else, and go back or compare the two while it plays. Agents can keep versions
+    too. They last while this session is open in this page, and are not in the saved file.</p>
+  <form class="searchbar" id="versions-form">
+    <label class="visually-hidden" for="versions-name">Name for this version</label>
+    <input type="text" id="versions-name" maxlength="60" autocomplete="off" placeholder="Name, if you like">
+    <button type="submit" id="versions-keep" title="Keep the piece as it is now, to come back to">Keep this version</button>
+  </form>
+  <p class="note" id="versions-status" role="status"></p>
+  <ul id="versions-list" aria-label="Versions kept, oldest first" hidden></ul>
+</details>
+
 <details class="log" id="history">
   <summary>Undo history</summary>
   <div id="history-body"></div>
@@ -1231,6 +1283,7 @@
   <p class="note">What you and the agents on this session have done and said, latest first. Agents see what you write here with
     their next call. It is not saved with the session.</p>
   <p id="together-agents"></p>
+  <ul id="together-claims" aria-label="Claimed tracks" hidden></ul>
   <label for="together-text">Message to every agent</label>
   <form class="searchbar" id="together-form">
     <input type="text" id="together-text" maxlength="2000" autocomplete="off" required>

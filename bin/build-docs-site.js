@@ -35,12 +35,12 @@ const REPO = 'https://github.com/danja/jiggy'
 const SITE = 'https://danja.github.io/jiggy/'
 
 // Brand files copied beside the pages, from docs/images/jigdaw-brand/. Pages
-// refer to them relatively, so the site works under /jigdaw/ and from a
+// refer to them relatively, so the site works under /jiggy/ and from a
 // local file alike; only the Open Graph tags need absolute URLs.
 const brandDir = join(docsDir, 'images', 'jigdaw-brand')
 const BRAND_FILES = [
   'favicon.ico', 'favicon.svg', 'apple-touch-icon.png',
-  'jigdaw-logo-dark.svg', 'jigdaw-social-card.png'
+  'jiggy-logo-dark.svg', 'jiggy-social-card.png'
 ]
 
 hljs.registerLanguage('turtle', turtle)
@@ -141,7 +141,7 @@ function descriptionOf (markdown) {
   // A document with no prose paragraph yet, such as one only just created
   // and not written, still needs a page: the title on its own is a fine
   // description of a document that is otherwise empty.
-  if (!block) return titleOf(markdown, 'A JigDAW specification document')
+  if (!block) return titleOf(markdown, 'A Jiggy document')
   const text = block.replace(/\n/g, ' ')
     .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/[*_`]/g, '')
@@ -203,35 +203,43 @@ function sidebar (current) {
 }
 
 function page ({ name, title, description, bodyHtml }) {
+  // The home page is itself called "Jiggy", which alone is too little for a tab or a search result.
+  const heading = escapeHtml(name === 'index' ? 'Jiggy : a browser DAW for Jigs' : `${title} : Jiggy`)
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${escapeHtml(title)} : JigDAW</title>
+<title>${heading}</title>
 <meta name="description" content="${escapeHtml(description)}">
 <meta name="theme-color" content="#10183A">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta property="og:title" content="${escapeHtml(title)} : JigDAW">
+<meta property="og:title" content="${heading}">
 <meta property="og:description" content="${escapeHtml(description)}">
-<meta property="og:image" content="${SITE}jigdaw-social-card.png">
+<meta property="og:image" content="${SITE}jiggy-social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="${SITE}${name}.html">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${SITE}jigdaw-social-card.png">
-<meta name="twitter:image:alt" content="JigDAW: A plugin is a URL. A row of interlocking jigsaw pieces with waveform edges, one yellow piece lifting out.">
+<meta name="twitter:image" content="${SITE}jiggy-social-card.png">
+<meta name="twitter:image:alt" content="Jiggy: A plugin is a URL. A row of interlocking jigsaw pieces with waveform edges, one yellow piece lifting out.">
 <link rel="stylesheet" href="docs.css">
 </head>
 <body>
 <div class="shell${name === 'index' ? ' landing' : ''}">
   <aside class="sidebar">
-    <a class="brand" href="index.html"${name === 'index' ? ' aria-current="page"' : ''}><img src="jigdaw-logo-dark.svg" alt="JigDAW" width="574" height="200"></a>
-    <p class="tagline">A plugin format native to the web</p>
+    <a class="brand" href="index.html"${name === 'index' ? ' aria-current="page"' : ''}><img src="jiggy-logo-dark.svg" alt="Jiggy" width="465" height="200"></a>
+    <p class="tagline">A browser DAW and testbed for Jigs</p>
     <nav aria-label="Documentation">
 ${sidebar(name)}
+      <div class="nav-group">
+        <h2>Elsewhere</h2>
+        <a href="https://strandz.it/jiggy/">Open Jiggy</a>
+        <a href="https://strandz.it/jig-spec/">Jig specification</a>
+        <a href="https://strandz.it/jig-essentials/">Jig Essentials plugins</a>
+      </div>
     </nav>
     <a class="github" href="${REPO}">Source on GitHub &#8599;</a>
   </aside>
@@ -265,7 +273,7 @@ const catalogue = await renderCatalogue(root)
 await writeFile(join(outDir, 'catalogue.html'), page({
   name: 'catalogue',
   title: 'Example plugins',
-  description: 'The worked example plugins in the JigDAW repository, with their generated panels.',
+  description: 'The worked example plugins in the Jiggy repository, with their generated panels.',
   bodyHtml: catalogue.body
 }))
 await mkdir(join(outDir, 'shots'), { recursive: true })

@@ -52,15 +52,11 @@ export function createTransport (ctx) {
 
   /**
    * Start one audio clip, into its track's audio input if it names one and
-   * straight into its fader if not (project-format.md "Tracks").
+   * straight into its fader if not (project-format.md "Tracks"), which the engine's strip knows (Mixing.js).
    */
   function playAudioClip (clip, { when, offset, duration, fadeIn, fadeOut, part }) {
-    const track = ctx.dispatcher.project.track(clip.track)
-    if (!track) return
-    const destination = track.audioInput
-      ? ctx.dispatcher.engineNode(track.audioInput)?.node
-      : ctx.engine.trackInput(track.id)
-    if (!destination) return
+    if (!ctx.dispatcher.project.track(clip.track)) return
+    const destination = ctx.engine.clipInput(clip.track)
     ctx.clipPlayer.start({ iri: clip.source, when, offset, duration, destination, fadeIn, fadeOut, part })
   }
 

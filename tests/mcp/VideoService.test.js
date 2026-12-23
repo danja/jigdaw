@@ -41,6 +41,20 @@ it.skipIf(!available)('exports a video through MCP, reports progress and cancels
     expect(complete.encodedSeconds).toBeGreaterThan(0.8)
     expect((await readFile(join(directory, 'finished.mp4'))).toString('ascii', 4, 8)).toBe('ftyp')
 
+    // With a look in place of the picture, and with exactly one of the two.
+    await call('video_export', { ...args, look: 'tunnel' }, true)
+    await call('video_export', { wav: 'mix.wav', output: 'look.mp4' }, true)
+    await call('video_export', { ...args, seed: 3 }, true)
+    await call('video_export', { ...args, shape: 'round' }, true)
+    const looked = await call('video_export', { wav: 'mix.wav', look: 'liquid', seed: 3, shape: 'square', output: 'look.mp4' })
+    const drawn = await waitFor('the look', async () => {
+      const value = await call('video_status', { jobId: looked.jobId })
+      return value.state !== 'encoding' && value
+    }, 20000)
+    expect(drawn).toMatchObject({ state: 'complete', output: 'look.mp4' })
+    expect(spawnSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=width', '-of', 'csv=p=0', join(directory, 'look.mp4')], { encoding: 'utf8' }).stdout.trim()).toBe('1080')
+    await rm(join(directory, 'look.mp4'))
+
     const long = new Float32Array(48000 * 45)
     await writeFile(join(directory, 'long.wav'), encodeWav([long, long], 48000))
     const second = await call('video_export', { ...args, wav: 'long.wav', output: 'cancelled.mp4' })
@@ -54,4 +68,4 @@ it.skipIf(!available)('exports a video through MCP, reports progress and cancels
     await bridge.close()
     await rm(directory, { recursive: true, force: true })
   }
-}, 25000)
+}, 45000)

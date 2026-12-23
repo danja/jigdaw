@@ -30,6 +30,7 @@ export const FROM = Object.freeze({
   '#transport-more': 'advanced',
   // Play, stop and the things a person needs the first minute.
   '#toggle-browser': 'simple',
+  '#palette-open': 'simple',
   '#toggle-keys': 'simple',
   '#rewind': 'simple',
   '#play': 'simple',
@@ -55,6 +56,7 @@ export const FROM = Object.freeze({
   '#export': 'standard',
   '#export-midi': 'standard',
   '#import-midi': 'standard',
+  '#visuals-open': 'standard',
   // Building: the controls whose job is to put right something that went wrong, or to publish.
   '#panic': 'advanced',
   '#export-stems': 'advanced',
@@ -70,6 +72,7 @@ export const FROM = Object.freeze({
   '#tab-script': 'advanced',
   '#tab-chat': 'advanced',
   // Below the stage.
+  '#versions': 'standard',
   '#history': 'standard',
   '#log-details': 'advanced',
   '#together': 'advanced',

@@ -1,6 +1,6 @@
 # What Jiggy does
 
-Jiggy is the browser host for JigDAW: a page that loads Jigs by IRI, plays and edits a piece, and
+Jiggy is a testbed DAW for the Jig plugin format: a page that loads Jigs by IRI, plays and edits a piece, and
 saves it as RDF. This document lists what it does now. It is a catalogue of what is built, not a
 plan; what is not built is in [TODO.md](../TODO.md), and where Jiggy stands against other browser
 DAWs is in [usp.md](usp.md). A figure here is checked by a test against what it counts.
@@ -89,7 +89,7 @@ starts on the simple page.
 
 - **Keys, Reaper's by default.** Space plays and stops, R loops, M adds a marker, [ and ] go between markers, Ctrl+J goes to a
   position, and a clip duplicates with Ctrl+D and mutes with Alt+M; where Reaper has no key, Ableton's. Which key comes from
-  where, and the few Jiggy chose, is [key-bindings.md](key-bindings.md). A Keys button, F1 and ? open a dialog listing them by
+  where, and the few Jiggy chose, is [key-bindings.md](key-bindings.md). **Find an action** (its button, or ?) runs any action by name: type a few letters and press Enter. A Keys button and F1 open a dialog listing them by
   what has to be focused. The list is data (`src/ui/KeyTable.js`) and `tests/ui/KeyTable.test.js` fires each row's keys at the
   real control, and holds the keys a context menu shows to the same list, so a listed key that does nothing fails.
 
@@ -106,7 +106,27 @@ starts on the simple page.
   that they follow the tabs, and a new one is scrolled into view. Seen in Chrome on 2026-12-19 at 1920px and 900px.
 - **Chain strip.** Under each track, its plugins in signal order with what each takes and gives. Bypass a
   plugin (it keeps its state, passes the signal on, and is put back instantly). Move one earlier or later
-  (Alt with Left or Right, or the buttons), which rewires the joins as one edit.
+  (Alt with Left or Right, or the buttons), which rewires the joins as one edit. A bypassed plugin that is the first on a bus or on the
+  master passes on what arrives there, and what the track's own audio clips play into it.
+- **A plugin that does not load keeps its place.** When a plugin's host is down as a session opens, or as an undo wants the plugin
+  back, its node stays with its settings, connections and automation, the sound goes round it, and saving keeps it. The Plugins tab
+  says why it is silent, and **Load again** is there, in the chain strip, in the FX list and in the bar shown after opening, which tries all of
+  them. A host that takes a request and never answers is waited for once, not once for each of its plugins. Loading again is not an
+  edit, so there is nothing to undo. Exports and freezes are refused while one is missing, naming it. Checked in Chrome by `npm run check:missing-plugin`: the render after loading again is the one there was.
+- **Audio that is not there is named and can be put back.** When a session's audio files cannot be fetched, the bar at the foot of the page
+  says which, on which tracks, and offers Find files, Load again and Dismiss. Files chosen are matched by their content, then by
+  name, so a renamed file is still found; the very file goes back without an edit, and another in its place is one undo step. Find file in
+  the clip's editor does it for one clip, and is Replace file when nothing is missing. An agent sees the list as `missingAudio` in
+  `status`. Exports, freezes and comparisons are refused while a file is missing. Checked in Chrome by `npm run check:missing-audio`.
+- **Visuals.** The Visuals button in the toolbar opens a small window of pictures that move with the music, after MilkDrop: Tunnel, Liquid and Petals (the
+  waveform, bent), Roofs (a flock with electric arcs), Tubes (threads in a flow), Mountain (sand on a ringing plate), Tides (water and
+  jellyfish), Coral (a pattern that grows and divides), Avalanche (falling sand, mirrored), Lava, Crystal (a turning solid of four
+  dimensions) and the calm Drift. Medley, which it starts with, plays them all: every quarter of a minute or so a beat melts it into what one
+  look draws, moved the way another moves. Several began as ideas in [Hillside](https://github.com/danja/hillside). It has New pattern, Full screen and, from the desktop launcher, Make video, which gives an MP4 of the whole piece for YouTube, or a square or upright one,
+  ([deployment.md](deployment.md#make-a-video-from-a-rendered-mix)). Off until opened, and it changes nothing in the project. The page and the
+  video draw with the same code (`src/visual/`), from the sound alone, so a video is the same each time it is made. No part of the picture can
+  brighten fast enough to flash more than three times a second, which `tests/visual/Visualiser.test.js` counts over sound made to
+  provoke it. Checked in Chrome by `npm run check:visuals`.
 - **Composite plugins.** A plugin made of other plugins, such as an effects rack, loads as one plugin: one node, with the few
   controls its author exposed, which saves and reopens, undoes as one edit and is bypassed as a whole. Its members are loaded and wired
   behind it and compensated for latency as if wired by hand, and a bad member refuses the whole thing, naming it. The page generates its
@@ -220,7 +240,8 @@ starts on the simple page.
   A separate check matched on Pulse with MIDI notes, automated cutoff and automated master level.
 - A session with no clips that starts with an effect gets the same repeating test burst in Play and in offline renders.
   Sessions with clips play their own material. Connecting a live audio input also suppresses the test burst.
-- **Stems** render every track that makes sound to its own WAV in one zip.
+- **Stems** render tracks to a WAV each in one zip, taken at the fader and lined up as they are in the mix. The tracks that play straight to
+  the master are chosen to start with, which add up to the mix (checked sample by sample in Chrome by `npm run check:stems`); any others can be chosen.
 - **Export MIDI** saves the notes of every unmuted MIDI clip as a Standard MIDI File (format 1, 480 ticks to the quarter): a conductor track with the tempo and time signature changes, then one track per project track that has notes, each on its own channel from 1 (10 is skipped, as General MIDI keeps it for drums). Audio clips, muted clips and mixing are not in it.
 - **Controller and pitch bend lanes** sit under the note roll: velocity bars for each note, or a lane for pitch bend, modulation, volume, pan, expression, sustain or any controller number. A clip holds the events as a step curve, plays them with its notes, and carries them through split, copy and MIDI import and export. Where a loop comes round, or playing starts part way in, each controller is set to what it held at that point, and a pitch bend wheel with nothing earlier to say goes back to rest.
 - **Undo history** under the arrangement lists every edit in words, naming the agent that made it if one did, with the current state marked; choosing one goes there by undoing or redoing. It holds the last 100 edits and is not saved with the session.
@@ -284,7 +305,14 @@ starts on the simple page.
 
 ## For agents
 
-- **79 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **Versions.** Keep the whole piece under a name, try something else, and go between the two while it plays; each going is one undo step. Under
+  the stage in Standard, in Find an action, and in the agents' `version_` tools, so an agent can offer three ideas and a person can listen to each.
+  They last while the session is open and are not in the saved file (`src/ops/Versions.js`).
+- **Kept chains.** Keep the plugins on a track under a name, with their settings and what each one holds, and put them on any track in any session: after what
+  is there, instead of it, or as a new track. A chain of effects used instead leaves the instrument. In the FX window, in Add a track (Your chains, with
+  Hear), in Find an action, and in the agents' `chain_` tools. They stay in the browser, not in the session. A kept chain is a project file with one track, not a
+  format of its own (`src/ops/TrackChain.js`, `src/host/Chains.js`).
+- **89 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

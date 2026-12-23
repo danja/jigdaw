@@ -5,7 +5,7 @@
 import { FACET_NAMES, expandTerm as expand, compactTerm as compact } from '../../catalogue/facets.js'
 import { ok, failed } from './Result.js'
 
-export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection, cursor, by }) {
+export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollection, cursor, missingAudio = null, by }) {
   const requireCatalogue = () =>
     catalogue ? null : failed('this host has no catalogue configured, so it cannot search')
 
@@ -14,11 +14,12 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
       name: 'status',
       description:
         'The state of the session: revision, how many tracks and nodes, the transport, and whether anything is failing. ' +
-        'Deliberately small and cheap. Call it before making changes. `you` is the name your edits are signed with.',
+        'Deliberately small and cheap. Call it before making changes. `missing`, when it is there, lists plugins that did not load: they keep their places and make no sound until node_load_again. `missingAudio` lists audio files that could not be had, with the clips they leave silent; every export is refused until each is replaced (clip_set source), removed or supplied by the person. `you` is the name your edits are signed with.',
       inputSchema: { type: 'object', properties: {} },
       async handler () {
         const compiled = dispatcher.compile()
         const project = dispatcher.project
+        const silenced = missingAudio ? missingAudio().map(({ source, clips, why }) => ({ source, clips, why })) : []
         return ok({
           ...cursor(),
           ...(by ? { you: by } : {}),
@@ -29,6 +30,8 @@ export function sessionTools ({ dispatcher, catalogue, loadPlugin, openCollectio
           totalLatencyFrames: compiled.totalLatency,
           compiles: compiled.ok,
           problems: compiled.errors.map(e => e.message),
+          ...(dispatcher.missing().length > 0 ? { missing: dispatcher.missing() } : {}),
+          ...(silenced.length > 0 ? { missingAudio: silenced } : {}),
           transport: {
             tempo: project.transport.tempoPoints[0]?.bpm ?? null,
             beatsPerBar: project.transport.beatsPerBar,

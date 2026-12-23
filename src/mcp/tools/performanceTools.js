@@ -246,7 +246,7 @@ export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launche
               id: n.id,
               plugin: n.pluginIri,
               loaded: Boolean(entry),
-              failed: entry?.failed ?? null,
+              failed: dispatcher.loadFailure(n.id) ?? entry?.failed ?? null,
               latencyFrames: entry?.ready?.latencyFrames ?? null
             }
           })

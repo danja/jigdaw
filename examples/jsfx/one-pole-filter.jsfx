@@ -1,4 +1,4 @@
-desc:JigDAW One-Pole Filter
+desc:Jig One-Pole Filter
 
 // A worked example for bin/jsfx-import.js: a standard exponential one-pole
 // lowpass, proving that state a script assigns in @sample (z0, z1) survives

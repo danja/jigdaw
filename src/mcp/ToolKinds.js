@@ -10,7 +10,7 @@
 /** Changes nothing that anybody else can see or hear, apart from audio_preview, which plays in the page and is asked for. */
 export const READ_ONLY = new Set([
   'status', 'project_get', 'plugins_search', 'plugin_describe', 'plugin_validate_chain',
-  'revision_wait', 'session_activity', 'diagnostics', 'launcher_state', 'audio_measure', 'audio_compare', 'audio_preview'
+  'revision_wait', 'session_activity', 'version_list', 'chain_list', 'diagnostics', 'launcher_state', 'audio_measure', 'audio_compare', 'audio_preview'
 ])
 
 /**
@@ -19,7 +19,8 @@ export const READ_ONLY = new Set([
  */
 export const IMMEDIATE = new Set([
   'transport_play', 'transport_stop', 'transport_panic', 'launcher_launch', 'launcher_stop',
-  'audio_export_mix', 'audio_export_stems', 'collection_open', 'composite_pack', 'session_say'
+  'audio_export_mix', 'audio_export_stems', 'collection_open', 'composite_pack', 'session_say',
+  'track_claim', 'track_release'
 ])
 
 /** Whether a tool edits the project, and so takes its turn. */

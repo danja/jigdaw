@@ -1,4 +1,4 @@
-# JigDAW architecture
+# Jiggy architecture
 
 The specification is complete and normative, and a browser host implements it. This document
 says what the pieces are and where the boundaries fall, so that the normative
@@ -90,7 +90,7 @@ The rest of the catalogue is one checkbox away, dimmed and labelled, because hid
 entirely would misrepresent what exists. `plugin-universe.com` runs a public read-only SPARQL
 endpoint at `sparql.plugin-universe.com/public/query` and a public MCP endpoint at
 `mcp.plugin-universe.com/mcp`, over its whole catalogue with `accepts` and `produces` facets, under
-CC0, and JigDAW's search reaches it through the same query service rather than through a
+CC0, and Jiggy's search reaches it through the same query service rather than through a
 second implementation. Those figures were taken from `/health` and should be re-measured
 rather than trusted.
 
@@ -135,7 +135,7 @@ not settled, and that document says where the boundary between the two falls.
 
 ## The vocabulary is a component too
 
-JigDAW tells plugin authors to publish dereferenceable IRIs, so its own vocabulary
+Jig tells plugin authors to publish dereferenceable IRIs, so its own vocabulary
 dereferences. `http://purl.org/stuff/jigdaw/` already resolves, through an existing wildcard,
 to `https://hyperdata.it/xmlns/jigdaw/`, and serving the vocabulary there is the whole job.
 What it must serve, and why each term answers `303` rather than `200`, is in

@@ -1,7 +1,7 @@
 # vocabs/shapes.ttl
 #
 # SHACL shapes every profile is validated against before it is written to the
-# store. JigDAW ingests profiles from origins it does not control, so validation
+# store. A host ingests profiles from origins it does not control, so validation
 # is a gate rather than a diagnostic.
 #
 # Three decisions here were made by trying to validate examples/ and watching
@@ -348,7 +348,7 @@ jig:PortShape a sh:NodeShape ;
         sh:path jig:automationRate ;
         sh:maxCount 1 ;
         sh:in ( jig:ARate jig:KRate ) ;
-        sh:message "jig:automationRate must be jig:ARate or jig:KRate. Constrained by value rather than by sh:class so that a profile fetched from a third party validates on its own, without the JigDAW vocabulary loaded alongside it."
+        sh:message "jig:automationRate must be jig:ARate or jig:KRate. Constrained by value rather than by sh:class so that a profile fetched from a third party validates on its own, without the Jig vocabulary loaded alongside it."
     ] ;
 
     # A default outside its own range is accepted by every parser and produces a
@@ -939,7 +939,7 @@ jig:ProofShape a sh:NodeShape ;
         sh:path sec:cryptosuite ;
         sh:minCount 1 ; sh:maxCount 1 ;
         sh:in ( "jigdaw-eddsa-2026" ) ;
-        sh:message "JigDAW defines one cryptosuite, jigdaw-eddsa-2026. A proof naming another is one this host cannot check, and a proof it cannot check is worse than none because it looks like one."
+        sh:message "Jig defines one cryptosuite, jigdaw-eddsa-2026. A proof naming another is one this host cannot check, and a proof it cannot check is worse than none because it looks like one."
     ] ;
     sh:property [
         sh:path sec:verificationMethod ;

@@ -49,20 +49,21 @@ describe('openProject', () => {
     read = readProject(await parseText(project, `${SITE}sessions/one/`))
   })
 
-  it('skips a plugin that cannot be loaded, with one error, and loads the rest', async () => {
+  it('keeps the place of a plugin that cannot be loaded, with one error, and loads the rest', async () => {
     const opened = await openProject(dispatcher, read)
     expect(opened.ok).toBe(true)
     expect(opened.total).toBe(3)
     expect([...opened.loaded].sort()).toEqual(['a', 'b'])
+    expect(opened.missing).toEqual(['gone'])
     // One error for the missing plugin, and none for the connection to it,
-    // which would only be the same failure said a second time.
+    // which is there for when it can be loaded (MissingPlugins.test.js).
     expect(opened.errors).toHaveLength(1)
     expect(opened.errors[0]).toMatch(/^gone: /)
-    expect(dispatcher.project.connections).toHaveLength(1)
+    expect(dispatcher.project.connections).toHaveLength(2)
     expect(dispatcher.project.node('a').settings.get('rate')).toBe(3)
   })
 
-  it('keeps an envelope on a node that loaded, drops one on a node that did not, and keeps track inputs beside a bus output', async () => {
+  it('keeps an envelope on a node that loaded and on one that did not, and keeps track inputs beside a bus output', async () => {
     const text = `
 @prefix jig:  <http://purl.org/stuff/jigdaw/> .
 <> a jig:Project ; jig:revision 1 ; jig:track <#t1> , <#t2> ; jig:node <#a> , <#gone> ;
@@ -78,7 +79,7 @@ describe('openProject', () => {
     const opened = await openProject(dispatcher, readProject(await parseText(text, `${SITE}sessions/two/`)))
     expect(opened.ok).toBe(true)
     expect(opened.errors).toHaveLength(1)
-    expect(dispatcher.project.envelopes.map(e => e.id)).toEqual(['envelope-1'])
+    expect(dispatcher.project.envelopes.map(e => e.id)).toEqual(['envelope-1', 'envelope-2'])
     expect(dispatcher.project.sends).toHaveLength(1)
     const t1 = dispatcher.project.track('t1')
     expect(t1.output).toBe('t2')
@@ -90,7 +91,7 @@ describe('openProject', () => {
     const opened = await openProject(dispatcher, read, { onCleared: () => cleared.push(dispatcher.project.nodes.length) })
     expect(opened.ok).toBe(true)
     expect(cleared).toEqual([0])
-    expect(dispatcher.project.nodes.map(n => n.id).sort()).toEqual(['a', 'b'])
+    expect(dispatcher.project.nodes.map(n => n.id).sort()).toEqual(['a', 'b', 'gone'])
     expect(dispatcher.canUndo()).toBe(false)
   })
 
@@ -100,7 +101,7 @@ describe('openProject', () => {
     const renamed = readProject(await parseText(project.replaceAll('<#a>', '<#zed>'), `${SITE}sessions/one/`))
     expect(renamed.changes.filter(c => c.op === 'addNode').map(c => c.id)[0]).not.toBe('zed')
     await openProject(dispatcher, renamed)
-    expect(dispatcher.project.nodes.map(n => n.id)).toEqual(['zed', 'b'])
+    expect(dispatcher.project.nodes.map(n => n.id)).toEqual(['zed', 'b', 'gone'])
   })
 
   it('names each plugin before fetching it', async () => {

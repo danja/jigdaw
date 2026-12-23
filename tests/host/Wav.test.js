@@ -1,6 +1,6 @@
 // tests/host/Wav.test.js
 import { describe, it, expect } from 'vitest'
-import { encodeWav } from '../../src/host/Wav.js'
+import { encodeWav, decodeWav } from '../../src/host/Wav.js'
 
 const ascii = (bytes, from, to) => String.fromCharCode(...bytes.slice(from, to))
 const viewOf = bytes => new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
@@ -75,5 +75,46 @@ describe('encodeWav', () => {
     expect(view.getUint16(22, true)).toBe(1) // channels
     expect(view.getUint16(32, true)).toBe(2) // block align: 1 channel * 2 bytes
     expect(view.getUint32(40, true)).toBe(3 * 2) // 3 frames * 2 bytes
+  })
+})
+
+describe('decodeWav', () => {
+  const left = Float32Array.from({ length: 100 }, (_, i) => Math.sin(i / 5) * 0.5)
+  const right = left.map(v => v / 2)
+  const read = (wav, start, count) => { const into = new Float32Array(count); wav.mono(start, into); return into }
+
+  it('reads back what encodeWav wrote, as whole numbers or floats, averaging the channels', () => {
+    for (const float of [false, true]) {
+      const wav = decodeWav(encodeWav([left, right], 44100, { float }))
+      expect(wav).toMatchObject({ sampleRate: 44100, channels: 2, frames: 100 })
+      read(wav, 10, 50).forEach((v, i) => expect(v).toBeCloseTo((left[i + 10] + right[i + 10]) / 2, 3))
+    }
+  })
+
+  it('is silent before the beginning and after the end', () => {
+    const wav = decodeWav(encodeWav([new Float32Array(10).fill(0.5)], 48000, { float: true }))
+    expect([...read(wav, -3, 5)]).toEqual([0, 0, 0, 0.5, 0.5])
+    expect([...read(wav, 8, 4)]).toEqual([0.5, 0.5, 0, 0])
+  })
+
+  it('reads 24 bits, a chunk it does not know, and an array that starts part of the way into its buffer', () => {
+    const plain = encodeWav([new Float32Array(2)], 48000)
+    const bytes = new Uint8Array(4 + 36 + 12 + 8 + 6)
+    const wav = bytes.subarray(4)
+    wav.set(plain.subarray(0, 36))
+    const view = new DataView(bytes.buffer, 4)
+    view.setUint16(34, 24, true)
+    wav.set([76, 73, 83, 84], 36); view.setUint32(40, 3, true)
+    wav.set([100, 97, 116, 97], 48); view.setUint32(52, 6, true)
+    wav.set([0, 0, 0x40, 0, 0, 0xc0], 56)
+    expect([...read(decodeWav(wav), 0, 2)]).toEqual([0.5, -0.5])
+  })
+
+  it('refuses what is not a WAV, what has no audio and what it cannot read', () => {
+    expect(() => decodeWav(new Uint8Array(100))).toThrow(/not a WAV/)
+    expect(() => decodeWav(encodeWav([left], 48000).subarray(0, 36))).toThrow(/no audio/)
+    const eight = encodeWav([left], 48000)
+    eight[34] = 8
+    expect(() => decodeWav(eight)).toThrow(/format 1, 8 bits/)
   })
 })

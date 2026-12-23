@@ -1,6 +1,6 @@
 // src/wam/WamModule.js
 //
-// A JigDAW plugin as a Web Audio Module, for hosts that speak WAM 2.0 rather
+// A Jig as a Web Audio Module, for hosts that speak WAM 2.0 rather
 // than this contract.
 //
 // `bin/wam.js` bakes a plugin's profile into a data object at build time and
@@ -28,7 +28,7 @@ import { verifyIntegrity } from '../host/Integrity.js'
 import { LoadError, STEPS } from '../host/LoadError.js'
 import { decodeOutgoing } from '../engine/OutgoingEvents.js'
 
-/** Seconds on the WebAudio clock to absolute frames, which is what JigDAW uses. */
+/** Seconds on the WebAudio clock to absolute frames, which is what Jig uses. */
 const framesOf = (time, sampleRate, currentTime) =>
   Math.max(0, Math.round((time ?? currentTime) * sampleRate))
 
@@ -199,7 +199,7 @@ function asWamNode (node, module, data) {
     },
 
     // PARAMETER NOTE. WAM addresses parameters through this method and through
-    // wam-automation events; JigDAW parameters are AudioParams and
+    // wam-automation events; Jig parameters are AudioParams and
     // messaging.md section 1.5 forbids sending them as messages. The bridge is
     // here, and it is lossy in one direction only: a WAM host cannot express
     // a-rate automation, because WAM has no a-rate concept, so audio-rate
@@ -274,7 +274,7 @@ function asWamNode (node, module, data) {
   })
 }
 
-/** WamTransportData to the JigDAW transport message. */
+/** WamTransportData to the Jig transport message. */
 function transportOf (data, sampleRate) {
   const beatsPerSecond = (data.tempo ?? 120) / 60
   return {

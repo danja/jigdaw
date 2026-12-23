@@ -1,4 +1,4 @@
-desc:JigDAW Soft Clipper
+desc:Jig Soft Clipper
 
 // A worked example for bin/jsfx-import.js: a cubic soft clipper crossfaded
 // against a hard clip, exercising min/max, ||, and nested ternaries without

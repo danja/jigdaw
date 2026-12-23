@@ -6,6 +6,12 @@
 import { checkLoopBeats } from './ClipLoop.js'
 import { noteExplicitId, checkScene, checkNotes, checkControllers, checkFade, checkMuted, checkFlag, refuseIfLocked, checkPlacement, checkClipLabel } from './ProjectRules.js'
 
+/** Absolute: a reader resolves a relative jig:source against the session document before it gets here, so anything relative is a mistake. */
+function checkSource (source) {
+  if (typeof source !== 'string' || !URL.canParse(source)) throw new Error('an audio clip needs a source, the absolute IRI of the file it plays')
+  return source
+}
+
 export const CLIP_OPERATIONS = {
   addClip (state, change, counters) {
     if (!state.tracks.has(change.track)) throw new Error(`no such track: ${change.track}`)
@@ -28,14 +34,9 @@ export const CLIP_OPERATIONS = {
       clip.notes = checkNotes(change.notes ?? [])
       clip.controllers = checkControllers(change.controllers ?? [])
     } else {
-      // Absolute: a reader resolves a relative jig:source against the session
-      // document before it gets here, so anything relative is a mistake.
-      if (typeof change.source !== 'string' || !URL.canParse(change.source)) {
-        throw new Error('an audio clip needs a source, the absolute IRI of the file it plays')
-      }
       const offset = change.offsetSeconds ?? 0
       if (!(Number.isFinite(offset) && offset >= 0)) throw new Error('offsetSeconds must be at or after zero')
-      clip.source = change.source
+      clip.source = checkSource(change.source)
       clip.offsetSeconds = offset
       clip.fadeInBeats = checkFade('fadeInBeats', change.fadeInBeats ?? 0)
       clip.fadeOutBeats = checkFade('fadeOutBeats', change.fadeOutBeats ?? 0)
@@ -46,7 +47,7 @@ export const CLIP_OPERATIONS = {
     return id
   },
 
-  /** Move a clip in time or to another track, resize it, or change its offset. */
+  /** Move a clip in time or to another track, resize it, or change its offset or the file it plays. */
   setClip (state, change) {
     const clip = state.clips.get(change.id)
     if (!clip) throw new Error(`no such clip: ${change.id}`)
@@ -59,6 +60,11 @@ export const CLIP_OPERATIONS = {
       if (clip.kind !== 'audio') throw new Error('only an audio clip has an offset')
       if (!(Number.isFinite(change.offsetSeconds) && change.offsetSeconds >= 0)) throw new Error('offsetSeconds must be at or after zero')
       clip.offsetSeconds = change.offsetSeconds
+    }
+    if (change.source !== undefined) {
+      if (clip.kind !== 'audio') throw new Error('only an audio clip has a source')
+      refuseIfLocked(clip, change, 'given another file')
+      clip.source = checkSource(change.source)
     }
     if (change.muted !== undefined) clip.muted = checkMuted(change.muted)
     // A name is not the music, so a locked clip can still be renamed.

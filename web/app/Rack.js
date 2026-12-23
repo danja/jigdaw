@@ -42,6 +42,7 @@ export function createRack (ctx) {
     onBypass: (nodeId, bypassed) => editNode([{ op: 'setNode', id: nodeId, bypassed }]),
     onMove: (nodeId, delta) => movePlugin(nodeId, delta),
     onReplace: nodeId => ctx.swap.begin(nodeId),
+    onLoadAgain: nodeId => ctx.sessions.loadAgain([nodeId]),
     onShow: nodeId => showPlugin(nodeId)
   }
 
@@ -92,7 +93,7 @@ export function createRack (ctx) {
     return describeFx(project, trackId, {
       profileOf: id => ctx.dispatcher.engineNode(id)?.profile,
       labelOf: id => { const n = project.node(id); return n?.label ?? ctx.dispatcher.engineNode(id)?.profile?.label ?? id },
-      failedOf: id => ctx.dispatcher.engineNode(id)?.failed ?? null,
+      failedOf: id => ctx.dispatcher.loadFailure(id) ?? ctx.dispatcher.engineNode(id)?.failed ?? null,
       trackLabelOf: id => trackLabel(project.track(id), project.tracks.indexOf(project.track(id)))
     })
   }

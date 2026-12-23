@@ -24,6 +24,7 @@ import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, d
 import { createArrangementRoll } from './ArrangementRoll.js'
 import { automationLanes, masterLanes } from './ArrangementAutomation.js'
 import { importAudioClip } from './AudioImport.js'
+import { CLIP_LABEL_MAX } from '../../src/model/ProjectRules.js'
 
 export function createArrangement (ctx) {
   const { document, $, log } = ctx
@@ -209,6 +210,7 @@ export function createArrangement (ctx) {
       edit([{ op: 'addEnvelope', target: { kind }, points: [{ atBeat: 0, value, curve: 'linear' }] }])
     },
     onReplace: nodeId => ctx.swap.begin(nodeId),
+    onLoadAgain: nodeId => ctx.sessions.loadAgain([nodeId]),
     // Double click on a track's name: the editor already shows the track, so the focus goes to its name field.
     onEditTrack: trackId => {
       ctx.selection.set('track', [trackId])
@@ -342,7 +344,7 @@ export function createArrangement (ctx) {
       chainFor: track => describeChain(project, track.id, {
         profileOf: id => ctx.dispatcher.engineNode(id)?.profile,
         labelOf: id => { const n = project.node(id); return n?.label ?? ctx.dispatcher.engineNode(id)?.profile?.label ?? id },
-        failedOf: id => ctx.dispatcher.engineNode(id)?.failed ?? null,
+        failedOf: id => ctx.dispatcher.loadFailure(id) ?? ctx.dispatcher.engineNode(id)?.failed ?? null,
         trackLabelOf: id => ctx.rack.trackLabel(project.track(id), project.tracks.indexOf(project.track(id)))
       }),
       routingFor: track => describeRouting(project, track.id, id => ctx.rack.trackLabel(project.track(id), project.tracks.indexOf(project.track(id)))),
@@ -397,7 +399,7 @@ export function createArrangement (ctx) {
     if (!file.type.startsWith('audio/')) { log(`${file.name} is not an audio file`, 'error'); return }
     const bytes = new Uint8Array(await file.arrayBuffer())
     const extension = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? 'audio').toLowerCase()
-    const { duration } = await importAudioClip(ctx, { bytes, type: file.type, extension, trackId, startBeat })
+    const { duration } = await importAudioClip(ctx, { bytes, type: file.type, extension, trackId, startBeat, label: file.name.replace(/\.[a-z0-9]+$/i, '').slice(0, CLIP_LABEL_MAX) })
     log(`added ${file.name}, ${duration.toFixed(2)} seconds`, 'ok')
   }
 

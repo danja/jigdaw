@@ -1,14 +1,14 @@
 # Jig profiles
 
-A Jig is a plugin conforming to the JigDAW specification.
+A Jig is a plugin conforming to the Jig specification.
 
 A plugin profile is a machine-readable description of a plugin: what it is, what it does
 musically, and what a browser needs in order to run it.
 
-JigDAW does not invent this format. It extends one that is already published and already in
+Jig does not invent this format. It extends one that is already published and already in
 use, at [plugin-universe.com/about/profiles](https://plugin-universe.com/about/profiles),
 over a catalogue of hundreds of plugins. A profile written for that catalogue stays valid here. A
-profile written for a Jig is also a valid catalogue entry. There is one format, and JigDAW
+profile written for a Jig is also a valid catalogue entry. There is one format, and Jig
 adds the part about running in a browser.
 
 The vocabulary is `vocabs/jigdaw.ttl`. The rules are `vocabs/shapes.ttl`. The behaviour a
@@ -36,7 +36,7 @@ A profile is written in three vocabularies, and it matters which statement belon
 `~/github/transmission/vocabs/profile.ttl` and published at
 [plugin-universe.com/ns](https://plugin-universe.com/ns).
 
-**What it takes to run it in a browser.** The JigDAW vocabulary, `jig:`: the WebAssembly
+**What it takes to run it in a browser.** The Jig vocabulary, `jig:`: the WebAssembly
 module, the AudioWorklet processor, the user interface, integrity digests, host
 capabilities, and the audio and parameter port shape.
 
@@ -58,7 +58,7 @@ The subject of a profile is normally the plugin's homepage:
     foaf:homepage <https://example.org/plugins/cascade/> .
 ```
 
-This is the convention the published spec already uses, and it is precisely what JigDAW
+This is the convention the published spec already uses, and it is precisely what Jig
 needs: an IRI the author controls, that resolves, and that can be fetched. If you prefer
 your own namespace, use it, and keep the `foaf:homepage` statement so the two can be joined
 up.
@@ -98,7 +98,7 @@ packages the plugin for a format that demands one, such as `bin/wam.js`.
 A Jig declares itself both `trn:PluginProfile` and `jig:WebPlugin`.
 
 The subclass matters. `vocabs/shapes.ttl` targets `jig:WebPlugin` and never
-`trn:PluginProfile`, so the profiles already published there are untouched by JigDAW's rules.
+`trn:PluginProfile`, so the profiles already published there are untouched by Jig's rules.
 An existing profile becomes loadable by adding statements, never by being rewritten, and a
 profile that describes a native-only plugin stays valid and stays findable. It is simply
 not installable here.
@@ -109,7 +109,7 @@ That claim is checked rather than asserted: a live profile fetched from
 ## Content negotiation
 
 A plugin IRI serves Turtle to `Accept: text/turtle`, JSON-LD to
-`Accept: application/ld+json`, and a human-readable page by default. JigDAW hosts send
+`Accept: application/ld+json`, and a human-readable page by default. Jig hosts send
 `Accept: text/turtle, application/ld+json;q=0.9`.
 
 A `.ttl` file served as `text/plain`, which is what most static hosts and GitHub's raw view
@@ -125,7 +125,7 @@ what it means when it is published. A browser host cannot do this, and does not 
 **CORS is not optional.** The profile and every resource it names must be served with
 `Access-Control-Allow-Origin`. `AudioWorklet.addModule()` fetches cross-origin in CORS
 mode, so a response without the header is not merely untrusted, it is unreadable. This is
-the one hosting requirement JigDAW cannot relax, and section 1.3 of the contract explains
+the one hosting requirement Jig cannot relax, and section 1.3 of the contract explains
 why.
 
 ## Resources are named, never blank
@@ -317,7 +317,7 @@ No term of ours is involved.
 
 ## Discovered and curated
 
-JigDAW keeps two kinds of knowledge about a plugin, and inherits the distinction from
+Jig keeps two kinds of knowledge about a plugin, and inherits the distinction from
 transmission:
 
 - **Curated**, the profile: what the plugin is for, what its signals mean, what it pairs
@@ -361,7 +361,7 @@ npm run validate -- yourplugin/profile.ttl        # shapes
 ```
 
 Validation is a gate, not a diagnostic. A profile that does not validate is not written to
-the store, because JigDAW ingests profiles from origins it does not control.
+the store, because a host ingests profiles from origins it does not control.
 
 ## Sending one to somebody
 

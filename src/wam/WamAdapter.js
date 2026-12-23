@@ -2,8 +2,8 @@
 //
 // A Web Audio Module as something the engine can drive. Contract section 12.
 //
-// The exact mirror of src/wam/WamModule.js, which puts a WAM face on a JigDAW
-// plugin. This puts a JigDAW face on a WAM, so that everything above
+// The exact mirror of src/wam/WamModule.js, which puts a WAM face on a Jig
+// plugin. This puts a Jig face on a WAM, so that everything above
 // src/engine/Engine.js keeps working on one shape and the foreign plugin is
 // foreign only where it has to be.
 //
@@ -17,7 +17,7 @@
 //   node.port.onmessage = ...           and events, not messages
 //
 // So the adapter supplies a parameter map and a port that are shaped like Web
-// Audio's and JigDAW's, and translates. Nothing above it knows.
+// Audio's and Jig's, and translates. Nothing above it knows.
 //
 // What cannot be translated is stated rather than papered over: see the notes
 // on automation and on latency below.
@@ -32,7 +32,7 @@ import { encodeOutgoing } from '../engine/OutgoingEvents.js'
  * schedule is discarded and the value is applied as soon as it can be: a WAM
  * has no way to accept "this value at that moment".
  *
- * That is the a-rate loss from the other direction. A JigDAW automation curve
+ * That is the a-rate loss from the other direction. A Jig automation curve
  * becomes a series of immediate writes, which is audible on a fast sweep and is
  * why contract section 12.6 says the real-time rules still apply to the
  * adapter, not that they are met by magic.
@@ -73,7 +73,7 @@ class ForeignParam {
 }
 
 /**
- * A MessagePort-shaped translator between JigDAW's protocol and WAM's methods.
+ * A MessagePort-shaped translator between Jig's protocol and WAM's methods.
  *
  * Only the messages the engine and the dispatcher actually send are handled.
  * An unrecognised one is reported rather than dropped, because a message that
@@ -92,7 +92,7 @@ class ForeignPort {
   set onmessage (handler) {
     this.#onmessage = handler
     if (!handler) return
-    // MIDI the plugin emits, as a JigDAW events message.
+    // MIDI the plugin emits, as a Jig events message.
     this.#node.addEventListener?.('wam-midi', event => {
       const bytes = event?.detail?.data?.bytes ?? event?.data?.bytes
       if (!bytes) return

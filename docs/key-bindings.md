@@ -40,7 +40,8 @@ hear the result expects the transport, not a second Mute.
 | Ctrl+S, Ctrl+O | Save, open | Reaper, Ableton |
 | Ctrl+Z, Ctrl+Shift+Z | Undo, redo (Ctrl+Y too) | Reaper (Ctrl+Y is Ableton's) |
 | F3 | Panic: every note off (Ctrl+. too) | Reaper |
-| F1, ? | The list of keys | Jiggy (F1), Reaper (? is its action list) |
+| ? | Find an action by name and run it | Reaper ("Show action list") |
+| F1 | The list of keys | Jiggy |
 
 ## A focused clip (Reaper's items)
 

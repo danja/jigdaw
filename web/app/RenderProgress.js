@@ -1,13 +1,19 @@
 // web/app/RenderProgress.js
 
-/** A preview of the samples rendered so far, with a text equivalent for progress. */
-export function openRenderProgress (document, label, action = 'Render to audio', { cancel = null } = {}) {
+/**
+ * A preview of the samples rendered so far, with a text equivalent for progress.
+ *
+ * With `by`, an agent asked for it and the person is in the middle of something else: it sits beside the page, takes neither the
+ * focus nor the pointer, says whose it is and goes when it ends. The agent is told how it ended, and the log says so to the person.
+ */
+export function openRenderProgress (document, label, action = 'Render to audio', { cancel = null, by = null } = {}) {
   const dialog = document.createElement('dialog')
-  dialog.className = 'chooser render-progress'
+  dialog.className = by === null ? 'chooser render-progress' : 'chooser render-progress beside'
   dialog.setAttribute('aria-labelledby', 'render-heading')
   const heading = document.createElement('h2')
   heading.id = 'render-heading'
   heading.textContent = action === 'Render to audio' ? `Render ${label} to audio` : `${action} · ${label}`
+  if (by !== null) heading.textContent = `${by}: ${heading.textContent}`
   heading.tabIndex = -1
   const canvas = document.createElement('canvas')
   canvas.width = 800
@@ -43,8 +49,8 @@ export function openRenderProgress (document, label, action = 'Render to audio',
   dialog.addEventListener('close', () => dialog.remove(), { once: true })
   dialog.append(heading, canvas, status, stop, done)
   document.body.append(dialog)
-  dialog.showModal()
-  heading.focus()
+  // show() would move the focus into it, so an agent's is opened by its attribute.
+  if (by === null) { dialog.showModal(); heading.focus() } else dialog.open = true
 
   const drawing = canvas.getContext('2d')
   const accent = document.defaultView.getComputedStyle(canvas).color
@@ -73,6 +79,7 @@ export function openRenderProgress (document, label, action = 'Render to audio',
       }
     },
     finish (message, buffer = null) {
+      if (by !== null) { dialog.remove(); return }
       if (buffer) {
         const peaks = new Float32Array(400)
         for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
@@ -154,5 +161,60 @@ export function chooseRenderRange (document, { canLoop, regions }) {
     }, { once: true })
     dialog.showModal()
     whole.focus()
+  })
+}
+
+/**
+ * Which tracks to export as stems. `tracks` are `{ id, label, muted, whole, chosen }`. Resolves to the ids, or null when dismissed.
+ * A track that plays into a bus says so, since choosing it and its bus puts it in the zip twice.
+ */
+export function chooseStems (document, tracks) {
+  const dialog = document.createElement('dialog')
+  dialog.className = 'chooser render-options'
+  dialog.setAttribute('aria-labelledby', 'export-stems-heading')
+  const heading = document.createElement('h2')
+  heading.id = 'export-stems-heading'
+  heading.textContent = 'Export stems'
+  const note = document.createElement('p')
+  note.id = 'export-stems-note'
+  note.textContent = 'One WAV for each track, before the master. The ones chosen to start with add up to the mix.'
+  const form = document.createElement('form')
+  form.method = 'dialog'
+  const submit = document.createElement('button')
+  submit.type = 'submit'
+  submit.textContent = 'Export stems'
+  const boxes = tracks.map(track => {
+    const box = document.createElement('input')
+    box.type = 'checkbox'
+    box.name = 'stem'
+    box.value = track.id
+    box.checked = track.chosen
+    const row = document.createElement('label')
+    const more = [track.whole ? null : 'already in its bus', track.muted ? 'muted' : null].filter(Boolean)
+    row.append(box, more.length ? `${track.label} (${more.join(', ')})` : track.label)
+    form.append(row)
+    return box
+  })
+  const cancel = document.createElement('button')
+  cancel.type = 'button'
+  cancel.textContent = 'Cancel'
+  cancel.onclick = () => dialog.close()
+  const status = document.createElement('p')
+  status.setAttribute('role', 'status')
+  form.append(submit, cancel, status)
+  let choice = null
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    const ids = boxes.filter(box => box.checked).map(box => box.value)
+    if (ids.length === 0) { status.textContent = 'Choose at least one track.'; return }
+    choice = ids
+    dialog.close()
+  })
+  dialog.append(heading, note, form)
+  document.body.append(dialog)
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(choice) }, { once: true })
+    dialog.showModal()
+    boxes[0].focus()
   })
 }

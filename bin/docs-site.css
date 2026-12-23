@@ -37,7 +37,7 @@ a:hover { text-decoration:underline; }
 .sidebar .brand {
   display:block; margin:0 0 4px -6px;
 }
-.sidebar .brand img { display:block; width:190px; max-width:100%; height:auto; }
+.sidebar .brand img { display:block; width:154px; max-width:100%; height:auto; }
 .sidebar .brand:hover { text-decoration:none; }
 .sidebar .tagline { margin:2px 0 22px; font-size:12.5px; color:var(--faint); }
 
@@ -157,7 +157,7 @@ footer p { max-width:46rem; margin:0 auto; padding:20px 40px 44px; color:var(--f
 .landing { display:block; }
 .landing .sidebar { height:auto; position:static; width:auto; flex:none; background:none; border:none; padding:48px 20px 0; align-items:center; }
 .landing .sidebar .brand { margin:0; }
-.landing .sidebar .brand img { width:260px; }
+.landing .sidebar .brand img { width:210px; }
 .landing .sidebar .tagline, .landing .sidebar nav, .landing .sidebar .github { display:none; }
 .landing main { max-width:640px; margin:0 auto; padding:24px 20px 48px; }
 .landing article { padding:0; }

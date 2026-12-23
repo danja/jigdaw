@@ -1,11 +1,11 @@
 // bin/wam.js
 //
-// Package a JigDAW plugin as a Web Audio Module, so a WAM 2.0 host can load it.
+// Package a Jig as a Web Audio Module, so a WAM 2.0 host can load it.
 //
 // Same shape as bin/bundle.js: read the profile, refuse a plugin that cannot be
 // packaged, write a directory. It changes nothing about the plugin. The same
 // wasm, the same processor and the same profile come out the other side; what
-// is generated is the packaging a WAM host expects, which JigDAW does not have
+// is generated is the packaging a WAM host expects, which Jig does not have
 // because it answers the same questions in RDF instead.
 //
 // The profile is resolved here and baked into the output, rather than fetched
@@ -15,7 +15,7 @@
 //
 // That last part is the point worth stating. **The WAM API has no concept of
 // integrity**: no digest, no hash, nothing, measured across the whole of
-// @webaudiomodules/api. A JigDAW plugin packaged this way verifies its own
+// @webaudiomodules/api. A Jig packaged this way verifies its own
 // module and processor before instantiating them, inside a host that never
 // asked for that and cannot express it.
 import { readFile, writeFile, mkdir, rm } from 'node:fs/promises'
@@ -66,7 +66,7 @@ function wamParameters (ports) {
       minValue: port.minimum,
       maxValue: port.maximum,
       discreteStep: type === 'float' ? 0 : 1,
-      // No JigDAW equivalent. 1 is linear, which is what every port declares by
+      // No Jig equivalent. 1 is linear, which is what every port declares by
       // saying nothing about it.
       exponent: 1,
       choices: port.scalePoints.map(point => point.label ?? String(point.value)),
@@ -98,7 +98,7 @@ function wamDescriptor (profile, facts) {
     hasMidiOutput: midiOut,
     hasAutomationInput: profile.ports.length > 0,
     hasAutomationOutput: false,
-    // JigDAW has none of these, so they are false rather than absent. A WAM
+    // Jig has none of these, so they are false rather than absent. A WAM
     // host reads the booleans to decide what to wire up.
     hasSysexInput: false,
     hasSysexOutput: false,

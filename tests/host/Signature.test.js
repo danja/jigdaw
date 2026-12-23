@@ -190,7 +190,7 @@ describe('signing a profile', () => {
 describe('the signing input', () => {
   it('is two digests, the proof configuration then the document', async () => {
     // Pinned because it is the interoperability surface. Anything that verifies
-    // a JigDAW proof in another language has to build these bytes the same way,
+    // a Jig proof in another language has to build these bytes the same way,
     // and a change here is a change to the format rather than a refactor.
     const key = await generateKeyPair()
     const profile = await parseText(

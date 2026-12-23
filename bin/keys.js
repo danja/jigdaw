@@ -72,7 +72,7 @@ export async function createKeyFile (path, verificationMethod) {
 export async function loadSigner (path) {
   const file = JSON.parse(await readFile(resolve(path), 'utf8'))
   for (const field of ['verificationMethod', 'publicKeyMultibase', 'privateKeyMultibase']) {
-    if (!file[field]) throw new Error(`${path} is not a JigDAW key file: no ${field}`)
+    if (!file[field]) throw new Error(`${path} is not a Jig key file: no ${field}`)
   }
   return {
     verificationMethod: file.verificationMethod,
@@ -92,7 +92,7 @@ export function publicKeyDocument ({ verificationMethod, publicKeyMultibase }) {
   return [
     `# ${verificationMethod}`,
     '#',
-    '# The public half of a JigDAW signing key. Serve this at the IRI above,',
+    '# The public half of a Jig signing key. Serve this at the IRI above,',
     '# as text/turtle, with Access-Control-Allow-Origin: * so a browser can',
     '# read it. Nothing here is secret.',
     '',

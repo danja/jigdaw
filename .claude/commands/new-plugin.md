@@ -22,7 +22,7 @@ List `plugins/` and confirm the directory name this would create does not alread
 directory name is `PluginName` lowercased with spaces turned to hyphens (`Bit Crusher` becomes
 `bit-crusher`).
 
-There is no registry file to edit. Unlike valis, JigDAW discovers plugins by walking
+There is no registry file to edit. Unlike valis, Jiggy discovers plugins by walking
 `plugins/`: `src/catalogue/PluginDirectories.js` finds any directory holding a `profile.ttl`,
 and `npm run build:index` regenerates `plugins/index.json` from whatever it finds. A plugin
 that validates and sits in `plugins/` is registered by existing there.

@@ -108,7 +108,7 @@ function renderCollection (members) {
     '<>',
     '    a jig:PluginCollection ;',
     '    rdfs:label "Jigs" ;',
-    '    rdfs:comment "Every plugin in the JigDAW repository: instruments, effects and the converted JSFX." ;',
+    '    rdfs:comment "Every plugin in the Jiggy repository: instruments, effects and the converted JSFX." ;',
     '    dcterms:hasPart',
     '        ' + members.map(m => `<${m.relativeIri}>`).join(' ,\n        ') + ' .',
     '',

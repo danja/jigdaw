@@ -123,7 +123,7 @@ Where several paths meet, delay the fast ones so everything arrives aligned with
 longest. Compensation adds delay; it cannot remove it, so report the latency your graph
 really has.
 
-**A cycle must carry at least one render quantum of delay.** This is not a JigDAW rule you
+**A cycle must carry at least one render quantum of delay.** This is not a Jig rule you
 could relax: the Web Audio API permits a cycle only if a `DelayNode` lies within it, and a
 cycle without one outputs silence. Refusing the graph and naming the cycle is strictly
 better than the platform's own failure, which is to go quiet. And never compensate an edge

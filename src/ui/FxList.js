@@ -20,7 +20,7 @@ import { attachMenu } from './ContextMenu.js'
  * `id` is the stem of the control ids, so two channels do not share them.
  */
 export function createFxList (document, { id, onAdd, onRemove, actions = {}, menu = null, embedded = false, openEditor = false }) {
-  const { onBypass = null, onMove = null, onReplace = null, onShow = null } = actions
+  const { onBypass = null, onMove = null, onReplace = null, onLoadAgain = null, onShow = null } = actions
   if (typeof onAdd !== 'function') throw new Error('createFxList needs onAdd')
   if (typeof onRemove !== 'function') throw new Error('createFxList needs onRemove')
   const element = document.createElement('div')
@@ -100,6 +100,7 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
         name.textContent = plugin.label
         const buttons = []
         const usable = plugin.loaded !== false && !plugin.failed
+        const missing = plugin.loaded === false && Boolean(plugin.failed)
         const button = (kind, text, run) => {
           const b = document.createElement('button')
           b.type = 'button'
@@ -129,7 +130,8 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
             setIcon(document, b, icon, `Move ${plugin.label} ${text} on ${label}`)
           }
         }
-        if (onReplace && usable) {
+        if (onLoadAgain && missing) button('again', 'Load again', () => onLoadAgain(plugin.id)).setAttribute('aria-label', `Load again: ${plugin.label} on ${label}`)
+        if (onReplace && (usable || missing)) {
           const b = button('replace', 'Replace', () => onReplace(plugin.id))
           setIcon(document, b, 'replace', `Replace ${plugin.label} on ${label}`)
         }
@@ -164,7 +166,8 @@ export function createFxList (document, { id, onAdd, onRemove, actions = {}, men
         if (menu) {
           attachMenu(item, menu, () => [
             ...(onBypass && usable ? [{ label: 'Bypass', checked: plugin.bypassed === true, run: () => onBypass(plugin.id, !plugin.bypassed) }] : []),
-            ...(onReplace && usable ? [{ label: 'Replace with another plugin', run: () => onReplace(plugin.id) }] : []),
+            ...(onLoadAgain && missing ? [{ label: 'Load again', run: () => onLoadAgain(plugin.id) }] : []),
+            ...(onReplace && (usable || missing) ? [{ label: 'Replace with another plugin', run: () => onReplace(plugin.id) }] : []),
             ...(onMove && usable && plugin.canEarlier ? [{ label: 'Move earlier', run: () => onMove(plugin.id, -1) }] : []),
             ...(onMove && usable && plugin.canLater ? [{ label: 'Move later', run: () => onMove(plugin.id, 1) }] : []),
             ...(onShow && usable ? [{ label: 'Show controls', run: () => onShow(plugin.id) }] : []),

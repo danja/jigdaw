@@ -8,7 +8,7 @@
 // here.
 //
 // A cycle must carry at least one render quantum of delay. This is not a
-// JigDAW invention and cannot be worked around: the Web Audio API permits a
+// Jig invention and cannot be worked around: the Web Audio API permits a
 // cycle only if a DelayNode lies within it, and a cycle without one outputs
 // silence. Refusing the graph and naming the cycle is strictly better than the
 // platform's own failure mode, which is to go quiet.

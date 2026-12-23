@@ -34,7 +34,7 @@ profile.ttl ──jig:skin──▶ skin.ttl ──jig:artwork──▶ panel.sv
 |---|---|---|
 | `profile.ttl` | That a skin exists, and the two files it ships, with their digests | What the artwork is for, the bindings, any element id |
 | `skin.ttl` | Port symbols, element ids, the behaviour of each control | The processor, the module, the profile's other terms |
-| `panel.svg` | Nothing outside itself | JigDAW |
+| `panel.svg` | Nothing outside itself | Jig |
 
 So a designer can redraw `panel.svg` without touching a binding that still names the same
 ids. A port can gain a unit in the profile without the skin changing. The processor and the
@@ -214,7 +214,7 @@ feeds the builder hostile artwork through the browser's own XML parser.
 
 ## Why not RDFa in the SVG
 
-An SVG could carry its own bindings as attributes. That would tie the picture to JigDAW, put
+An SVG could carry its own bindings as attributes. That would tie the picture to Jig, put
 the binding in a file a drawing program rewrites, and make the SVG the thing a digest on the
 profile has to track. A separate Turtle file keeps the artwork ordinary, and keeps the
 anchoring in RDF where the rest of the plugin is.

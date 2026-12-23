@@ -19,7 +19,7 @@
 
 <>
     a jig:WebPlugin , trn:PluginProfile ;
-    rdfs:label "JigDAW Soft Clipper" ;
+    rdfs:label "Jig Soft Clipper" ;
     rdfs:comment "Converted by bin/jsfx-import.js from examples/jsfx/soft-clipper.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/." ;
     trn:vendor "danja" ;
     doap:revision "1.0.0" ;

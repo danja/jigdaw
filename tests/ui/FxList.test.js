@@ -22,6 +22,7 @@ function build (plugins, actions = {}) {
       onBypass: (id, on) => calls.push(['bypass', id, on]),
       onMove: (id, delta) => calls.push(['move', id, delta]),
       onReplace: id => calls.push(['replace', id]),
+      onLoadAgain: id => calls.push(['again', id]),
       onShow: id => calls.push(['show', id]),
       ...actions
     }
@@ -72,6 +73,14 @@ describe('the controls of a plugin in the FX list', () => {
     expect(all('.fx-list li button').map(b => b.className)).toEqual(['fx-remove', 'fx-remove'])
     expect(all('.fx-name').map(n => n.textContent)).toEqual(['SLOW', 'BROKEN (failed to load)'])
     expect(q('#strip-a-fx-bypass-slow')).toBeNull()
+  })
+
+  it('offers a plugin that could not be loaded to be loaded again or replaced', () => {
+    const { q, all, calls } = build([plugin('gone', { loaded: false, failed: 'no host' })])
+    expect(all('.fx-list li button').map(b => b.className)).toEqual(['fx-again', 'fx-replace', 'fx-remove'])
+    expect(q('.fx-again').getAttribute('aria-label')).toBe('Load again: GONE on Lead')
+    click(q('.fx-again'))
+    expect(calls).toEqual([['again', 'gone']])
   })
 
   it('draws no control for an action the page gave no handler for, so a plain list is as it was', () => {

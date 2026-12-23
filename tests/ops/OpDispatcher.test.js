@@ -82,15 +82,15 @@ function fakeEngine ({ latency = 0, failWith = null, outputs = 1 } = {}) {
     // Where audio arriving from another track goes, refusing what the real engine refuses: a strip that is
     // not there, and a node with no audio input.
     arrivals: new Map(),
-    masterArrival: null,
-    setTrackArrival (id, nodeId) {
+    masterArrival: [],
+    setTrackArrival (id, nodeIds) {
       if (!this.tracks.has(id)) throw new Error(`no such track strip: ${id}`)
-      if (nodeId !== null && !(this.get(nodeId).node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
-      this.arrivals.set(id, nodeId)
+      for (const nodeId of nodeIds) if (!(this.get(nodeId).node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
+      this.arrivals.set(id, nodeIds)
     },
-    setMasterArrival (nodeId) {
-      if (nodeId !== null && !(this.get(nodeId).node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
-      this.masterArrival = nodeId
+    setMasterArrival (nodeIds) {
+      for (const nodeId of nodeIds) if (!(this.get(nodeId).node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
+      this.masterArrival = nodeIds
     },
     // Track delays, refusing what the real engine refuses: a strip that is not there.
     delays: new Map(),
@@ -510,11 +510,11 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     const d = new OpDispatcher({ engine })
     d.apply([{ op: 'addTrack', id: 'a' }, { op: 'addTrack', id: 'bus' }])
     const { nodeId } = await d.addPlugin(IRI, { track: 'bus' })
-    expect(engine.arrivals.get('bus')).toBeNull()
+    expect(engine.arrivals.get('bus')).toEqual([])
     d.apply([{ op: 'setTrack', id: 'a', output: 'bus' }, { op: 'setTrack', id: 'bus', audioInput: nodeId }])
-    expect(engine.arrivals.get('bus')).toBe('engine-1')
+    expect(engine.arrivals.get('bus')).toEqual(['engine-1'])
     d.apply([{ op: 'setTrack', id: 'bus', audioInput: null }])
-    expect(engine.arrivals.get('bus')).toBeNull()
+    expect(engine.arrivals.get('bus')).toEqual([])
   })
 
   it('follows the audio input when the plugin is removed, so nothing is left wired to a plugin that is gone', async () => {
@@ -524,7 +524,28 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     const { nodeId } = await d.addPlugin(IRI, { track: 'bus' })
     d.apply([{ op: 'setTrack', id: 'bus', audioInput: nodeId }])
     d.apply([{ op: 'removeNode', id: nodeId }])
-    expect(engine.arrivals.get('bus')).toBeNull()
+    expect(engine.arrivals.get('bus')).toEqual([])
+  })
+
+  it('goes past a bypassed audio input to all that it feeds, and to the fader when it feeds nothing', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    d.apply([{ op: 'addTrack', id: 'bus' }])
+    const [first, wet, dry] = [await d.addPlugin(IRI, { track: 'bus' }), await d.addPlugin(IRI, { track: 'bus' }), await d.addPlugin(IRI, { track: 'bus' })].map(r => r.nodeId)
+    const join = to => ({ op: 'addConnection', from: { node: first, portIndex: 0 }, to: { node: to, portIndex: 0 }, signalKind: 'http://purl.org/stuff/transmissions/Audio' })
+    expect(d.apply([{ op: 'setTrack', id: 'bus', audioInput: first }, { op: 'setNode', id: first, bypassed: true }]).ok).toBe(true)
+    expect(engine.arrivals.get('bus')).toEqual([])
+    expect(d.apply([join(wet), join(dry)]).ok).toBe(true)
+    expect(engine.arrivals.get('bus')).toEqual(['engine-2', 'engine-3'])
+    // What the bypassed plugin sent into a parameter is not the sound passing through it.
+    const [modulated] = d.project.connections.filter(c => c.to.node === wet)
+    d.apply([{ op: 'removeConnection', id: modulated.id }, { ...join(wet), to: { node: wet, portSymbol: 'mix' } }])
+    expect(engine.arrivals.get('bus')).toEqual(['engine-3'])
+    d.apply([join(wet)])
+    d.apply([{ op: 'setNode', id: wet, bypassed: true }])
+    expect(engine.arrivals.get('bus')).toEqual(['engine-3'])
+    d.apply([{ op: 'setNode', id: first, bypassed: false }])
+    expect(engine.arrivals.get('bus')).toEqual(['engine-1'])
   })
 
   it('refuses an audio input that has no audio input of its own', async () => {
@@ -551,9 +572,9 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     // A sink on the master reaches the master's fader, as a sink on a track reaches the track's.
     expect(engine.links.filter(l => l.to === 'track' && l.track === 'master').map(l => l.from)).toEqual(['engine-1'])
     d.apply([{ op: 'setMaster', audioInput: nodeId }])
-    expect(engine.masterArrival).toBe('engine-1')
+    expect(engine.masterArrival).toEqual(['engine-1'])
     d.apply([{ op: 'setMaster', audioInput: null }])
-    expect(engine.masterArrival).toBeNull()
+    expect(engine.masterArrival).toEqual([])
   })
 
   it('inserts requested master effects in series and preserves the master input', async () => {
@@ -564,7 +585,7 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     expect(first.ok).toBe(true)
     expect(second.ok).toBe(true)
     expect(d.project.master.audioInput).toBe(first.nodeId)
-    expect(engine.masterArrival).toBe('engine-1')
+    expect(engine.masterArrival).toEqual(['engine-1'])
     expect(d.project.connections).toHaveLength(1)
     expect(d.project.connections[0]).toMatchObject({ from: { node: first.nodeId }, to: { node: second.nodeId } })
     expect(engine.links.filter(link => link.track === 'master').map(link => link.from)).toEqual(['engine-2'])
@@ -577,7 +598,7 @@ describe('audio arriving at a track or the master reaches the engine', () => {
     d.apply([{ op: 'setMaster', audioInput: nodeId }])
     await d.undo()
     expect(d.project.master.audioInput).toBeNull()
-    expect(engine.masterArrival).toBeNull()
+    expect(engine.masterArrival).toEqual([])
     await d.undo()
     expect(d.project.nodes).toEqual([])
     await d.redo()

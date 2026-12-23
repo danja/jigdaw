@@ -1,6 +1,6 @@
 // bin/jsfx-import.js
 //
-// Convert a REAPER JSFX effect into a JigDAW plugin: parse its header and
+// Convert a REAPER JSFX effect into a Jig: parse its header and
 // sections (src/jsfx/HeaderParser.js), compile its EEL2 to the bytecode
 // plugins/_jsfx-runtime's VM runs (src/jsfx/Compiler.js), and write a plugin
 // directory around a copy of that shared runtime.

@@ -3,6 +3,7 @@ import { createFxList } from '../../src/ui/FxList.js'
 import { preserveFocus } from '../../src/ui/Focus.js'
 import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
 import { MAX_RESULTS } from '../../src/catalogue/limits.js'
+import { createChainShelf } from './Chains.js'
 
 /** One track stays the target while the user auditions and edits its chain. */
 export function openFxEditor (ctx, trackId) {
@@ -63,6 +64,7 @@ export function openFxEditor (ctx, trackId) {
       onMove: (id, delta) => report(rack.fxActions.onMove(id, delta), delta < 0 ? 'Moved up' : 'Moved down'),
       onBypass: (id, value) => report(rack.fxActions.onBypass(id, value), value ? 'Bypassed' : 'Enabled'),
       onReplace: id => choose(id),
+      onLoadAgain: id => rack.fxActions.onLoadAgain(id),
       onShow: id => {
         selected = id
         replacing = null
@@ -72,7 +74,24 @@ export function openFxEditor (ctx, trackId) {
     }
   })
   heading.tabIndex = -1
-  chain.append(make('h3', '', 'Signal order'), empty, list.element)
+  const shelf = createChainShelf(ctx, {
+    trackId,
+    // `focus` is where the focus goes after, since holding the window still takes it: an element, or what gives one then.
+    async run (words, work, focus) {
+      if (busy) return
+      busy = true
+      body.inert = true
+      const say = text => { status.textContent = text }
+      say(words)
+      try { say(await work(say)) } catch (error) { say(error.message) } finally {
+        busy = false
+        body.inert = false
+        const to = typeof focus === 'function' ? focus() : focus
+        if (dialog.open) (to?.getClientRects().length ? to : heading).focus()
+      }
+    }
+  })
+  chain.append(make('h3', '', 'Signal order'), empty, list.element, shelf.element)
   picker.append(input, kind, results)
   const cancel = make('button', 'fx-cancel', 'Cancel replacement')
   cancel.onclick = () => choose(null)
@@ -96,6 +115,7 @@ export function openFxEditor (ctx, trackId) {
       const restore = preserveFocus(list.element)
       list.update({ label, plugins })
       empty.hidden = plugins.length > 0
+      shelf.draw(plugins)
       previous = signature
       restore()
     }
@@ -186,6 +206,7 @@ export function openFxEditor (ctx, trackId) {
   })
   dialog.addEventListener('close', () => {
     unsubscribe()
+    shelf.close()
     clearTimeout(timer)
     if (menu.element.parentNode === dialog) { menu.close({ restore: false }); document.body.append(menu.element) }
     dialog.remove()

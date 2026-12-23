@@ -89,7 +89,7 @@ describe('the staged app', () => {
 
     it('reuses the running instance and leaves the bridge opt-in', async () => {
       const readiness = await fetch(base + '/_jiggy/desktop').then(r => r.json())
-      expect(readiness).toEqual({ app: 'jiggy-desktop', ready: true, bridge: false, freesound: false, video: false })
+      expect(readiness).toEqual({ app: 'jiggy-desktop', ready: true, bridge: false, freesound: false, video: false, makesVideo: expect.any(Boolean) })
       const second = spawnSync(process.execPath, ['bin/desktop.js', '--no-open'], {
         cwd: out, env: { ...process.env, PORT: new URL(base).port }, encoding: 'utf8', timeout: 5000
       })

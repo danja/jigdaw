@@ -345,3 +345,32 @@ describe('cutting an audio clip that loops', () => {
     expect(p.clips.map(c => c.loopBeats)).toEqual([4, 4, 4])
   })
 })
+
+describe('the file an audio clip plays', () => {
+  const made = () => {
+    const p = new Project()
+    p.apply([
+      { op: 'addTrack', id: 't' },
+      { op: 'addClip', id: 'song', track: 't', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://x.test/a.wav', offsetSeconds: 0.5 },
+      { op: 'addClip', id: 'part', track: 't', kind: 'midi', startBeat: 0, lengthBeats: 4, notes: [] }
+    ])
+    return p
+  }
+
+  it('can be another one, and nothing else about the clip changes', () => {
+    const p = made()
+    const before = { ...p.clip('song') }
+    p.apply([{ op: 'setClip', id: 'song', source: 'https://x.test/b.wav' }])
+    expect(p.clip('song')).toEqual({ ...before, source: 'https://x.test/b.wav' })
+  })
+
+  it('is refused on a MIDI clip, on a locked clip unless forced, and when it is not an absolute IRI', () => {
+    const p = made()
+    expect(() => p.apply([{ op: 'setClip', id: 'part', source: 'https://x.test/b.wav' }])).toThrow(/only an audio clip has a source/)
+    expect(() => p.apply([{ op: 'setClip', id: 'song', source: 'b.wav' }])).toThrow(/absolute IRI/)
+    p.apply([{ op: 'setClip', id: 'song', locked: true }])
+    expect(() => p.apply([{ op: 'setClip', id: 'song', source: 'https://x.test/b.wav' }])).toThrow(/locked, so it cannot be given another file/)
+    p.apply([{ op: 'setClip', id: 'song', source: 'https://x.test/b.wav', force: true }])
+    expect(p.clip('song').source).toBe('https://x.test/b.wav')
+  })
+})

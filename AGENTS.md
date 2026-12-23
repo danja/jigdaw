@@ -308,7 +308,7 @@ lists match is worth more than either list being carefully reviewed.
 
 That instance is now closed, and it is worth reading as a worked example. `trn:WebAudio` did
 not exist upstream and plugin-universe's `pu:PluginShape` had an `sh:in` list of permitted
-formats, so every JigDAW profile harvested there was a violation. Fixing it turned out to
+formats, so every Jig profile harvested there was a violation. Fixing it turned out to
 need **three** files in step, not two: the format individual in
 `plugin-universe/vocabs/trn-extensions.ttl`, the `sh:in` list in its `vocabs/shapes.ttl`, and
 `PLUGIN_FORMATS` in `src/contrib/Submissions.js`, which is the list its submission form

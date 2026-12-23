@@ -24,7 +24,7 @@
 //
 // This is the blank node free subset of RDFC-1.0 (https://www.w3.org/TR/rdf-canon/),
 // where canonicalisation reduces to serialising N-Triples and sorting them in
-// code point order. JigDAW profiles have no blank nodes, by the convention in
+// code point order. Jig profiles have no blank nodes, by the convention in
 // AGENTS.md and by sh:nodeKind sh:IRI in the shapes, and a blank node here is
 // refused rather than labelled: implementing a third of an algorithm and
 // claiming the whole of it is how a signature comes to mean less than it says.

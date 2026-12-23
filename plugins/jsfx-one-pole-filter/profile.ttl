@@ -19,7 +19,7 @@
 
 <>
     a jig:WebPlugin , trn:PluginProfile ;
-    rdfs:label "JigDAW One-Pole Filter" ;
+    rdfs:label "Jig One-Pole Filter" ;
     rdfs:comment "Converted by bin/jsfx-import.js from examples/jsfx/one-pole-filter.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/." ;
     trn:vendor "danja" ;
     doap:revision "1.0.0" ;

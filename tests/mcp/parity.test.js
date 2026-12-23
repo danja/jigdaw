@@ -30,10 +30,17 @@ const CLASSIFIED = {
   setParameters: { kind: 'op', tool: 'parameters_set_batch' },
   unpackComposite: { kind: 'op', tool: 'node_unpack' },
   swapPlugin: { kind: 'op', tool: 'node_swap' },
+  loadAgain: { kind: 'op', tool: 'node_load_again' },
+  missing: { kind: 'read' },
+  loadFailure: { kind: 'read' },
+  guardEdits: { kind: 'plumbing', why: 'the shared session refusing an agent an edit to a track another has claimed' },
+  claimRefusal: { kind: 'plumbing', why: 'work that takes a while asking first; the tools are track_claim and track_release' },
+  holdPlace: { kind: 'plumbing', why: 'opening a session and undo, for a plugin that would not load' },
   packSelection: { kind: 'read' },
   resetParameter: { kind: 'op', tool: 'parameter_reset' },
   triggerParameter: { kind: 'op', tool: 'parameter_trigger' },
   setTrackChannel: { kind: 'op', tool: 'track_set_channel' },
+  versions: { kind: 'read', why: 'version_keep, version_list, version_open and version_forget, each handed who asks' },
   undo: { kind: 'op', tool: 'history_undo' },
   redo: { kind: 'op', tool: 'history_redo' },
   canUndo: { kind: 'read' },
@@ -112,9 +119,9 @@ describe('the dispatcher and the agent surface', () => {
   })
 
   it('signs every op, so no agent\'s edit is taken for the person\'s', () => {
-    // A press of a trigger is the one op that records nothing (docs/webmcp.md), so there is nothing to sign.
+    // A press of a trigger and loading a missing plugin again record nothing (docs/webmcp.md), so there is nothing to sign.
     const ops = Object.entries(CLASSIFIED).filter(([, c]) => c.kind === 'op' || c.kind === 'injected').map(([n]) => n)
-    expect(ops.filter(name => name !== 'triggerParameter' && !(name in SIGNED))).toEqual([])
+    expect(ops.filter(name => !['triggerParameter', 'loadAgain'].includes(name) && !(name in SIGNED))).toEqual([])
   })
 
   it('lists the known gaps, so closing one is a deliberate edit', () => {

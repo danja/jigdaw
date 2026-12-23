@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JigDAW vocabulary</title>
+<title>Jig vocabulary</title>
 <link rel="alternate" type="text/turtle" href="jigdaw.ttl">
 <style>
   :root { color-scheme: light dark; }
@@ -20,7 +20,7 @@
 </style>
 </head>
 <body>
-<h1>JigDAW vocabulary</h1>
+<h1>Jig vocabulary</h1>
 <p class="sub">
   Namespace <code>http://purl.org/stuff/jigdaw/</code>, prefix <code>jig:</code>.
   Also available as <a href="jigdaw.ttl">Turtle</a>, which is what you get if you ask for
@@ -41,7 +41,7 @@
 <h2>Classes</h2>
 <dl>
   <dt id="Artwork"><code>jig:Artwork</code></dt>
-  <dd>The SVG a skin is drawn with. It knows nothing about JigDAW: it is a
+  <dd>The SVG a skin is drawn with. It knows nothing about Jig: it is a
         picture whose elements have ids, which is all a binding needs.</dd>
   <dt id="AudioClip"><code>jig:AudioClip</code> <span class="label">Audio Clip</span></dt>
   <dd>A clip of recorded audio, played into the track's jig:audioInput or
@@ -107,7 +107,7 @@
   <dt id="ForeignFormat"><code>jig:ForeignFormat</code> <span class="label">Foreign Format</span></dt>
   <dd>A plugin format an adapter can start. One per adapter, not one per plugin.</dd>
   <dt id="ForeignPlugin"><code>jig:ForeignPlugin</code> <span class="label">Foreign Plugin</span></dt>
-  <dd>A plugin in a format JigDAW does not define, carried in one verified
+  <dd>A plugin in a format Jig does not define, carried in one verified
         container and started through an adapter. It is outside the guarantees of contract
         sections 9.1 and 11, which is why it has a class of its own rather than a flag on
         the native one: a reader who does not know what this class means must not be able
@@ -115,7 +115,7 @@
   <dt id="Inspection"><code>jig:Inspection</code></dt>
   <dd>A record of what a host observed when it actually loaded a module:
         the exports it found, the port counts it read back, the features it needed. This
-        is the discovered half of the two-layer split JigDAW inherits from transmission.
+        is the discovered half of the two-layer split Jig inherits from transmission.
         Inspection is authoritative for technical facts and the curated profile is
         authoritative for what the signals mean, because the two answer different
         questions and the second cannot be derived from the first.</dd>
@@ -678,9 +678,9 @@
 
 <h2>Individuals</h2>
 <dl>
-  <dt id="Abi1"><code>jig:Abi1</code> <span class="label">JigDAW ABI 1</span></dt>
+  <dt id="Abi1"><code>jig:Abi1</code> <span class="label">Jig ABI 1</span></dt>
   <dd>The first published ABI. Exports jig_init, jig_max_frames, jig_output_ptr, jig_process and jig_set_param, plus jig_input_ptr when the plugin takes audio and jig_note_on, jig_note_off and jig_all_notes_off when it takes MIDI. One pointer per channel; nothing is interleaved.</dd>
-  <dt id="Abi2"><code>jig:Abi2</code> <span class="label">JigDAW ABI 2</span></dt>
+  <dt id="Abi2"><code>jig:Abi2</code> <span class="label">Jig ABI 2</span></dt>
   <dd>Everything ABI 1 requires, plus three optional facilities it deliberately
 left out: MIDI arriving as whole frame stamped messages rather than note on and note off
 alone, MIDI leaving the module the same way, and a host transport carrying tempo, meter and

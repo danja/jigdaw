@@ -7,8 +7,8 @@
 // per keystroke, so a half-typed number is never a clip.
 import { barBeat } from './Timeline.js'
 
-export function createAudioClipPanel (document, { onSet, onRemove }) {
-  for (const [name, fn] of Object.entries({ onSet, onRemove })) {
+export function createAudioClipPanel (document, { onSet, onRemove, onReplace }) {
+  for (const [name, fn] of Object.entries({ onSet, onRemove, onReplace })) {
     if (typeof fn !== 'function') throw new Error(`createAudioClipPanel needs ${name}`)
   }
   const element = document.createElement('div')
@@ -20,6 +20,8 @@ export function createAudioClipPanel (document, { onSet, onRemove }) {
   const problem = document.createElement('p')
   problem.className = 'audio-problem'
   problem.setAttribute('role', 'status')
+  // Whether what `problem` says is that the file cannot be played, which goes when the file does play.
+  let saysUnplayable = false
   let clipId = null
 
   const field = (key, text, { min, step }) => {
@@ -38,6 +40,7 @@ export function createAudioClipPanel (document, { onSet, onRemove }) {
       const value = Number(input.value.trim().replace(',', '.'))
       if (!Number.isFinite(value) || value < min) { problem.textContent = `${text} must be a number, ${min} or more`; return }
       problem.textContent = ''
+      saysUnplayable = false
       onSet(clipId, { [key]: value })
     }
     input.addEventListener('change', commit)
@@ -54,7 +57,11 @@ export function createAudioClipPanel (document, { onSet, onRemove }) {
   remove.type = 'button'
   remove.textContent = 'Remove clip'
   remove.addEventListener('click', () => onRemove(clipId))
-  element.append(summary, source, start.label, length.label, offset.label, fadeIn.label, fadeOut.label, problem, remove)
+  const replace = document.createElement('button')
+  replace.type = 'button'
+  replace.id = 'audio-replace'
+  replace.addEventListener('click', () => onReplace(clipId))
+  element.append(summary, source, replace, start.label, length.label, offset.label, fadeIn.label, fadeOut.label, problem, remove)
 
   return {
     element,
@@ -68,7 +75,9 @@ export function createAudioClipPanel (document, { onSet, onRemove }) {
       for (const [f, key] of [[start, 'startBeat'], [length, 'lengthBeats'], [offset, 'offsetSeconds'], [fadeIn, 'fadeInBeats'], [fadeOut, 'fadeOutBeats']]) {
         if (active !== f.input) f.input.value = String(clip[key] ?? 0)
       }
-      if (!problem.textContent || unplayable) problem.textContent = unplayable ? `Cannot play: ${unplayable}` : ''
+      replace.textContent = unplayable ? 'Find file' : 'Replace file'
+      if (unplayable || saysUnplayable) problem.textContent = unplayable ? `Cannot play: ${unplayable}` : ''
+      saysUnplayable = Boolean(unplayable)
     }
   }
 }

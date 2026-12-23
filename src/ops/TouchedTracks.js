@@ -4,6 +4,35 @@
 // only what kind it was. Two agents on one song mostly need to know one thing about each other's edits: was that my track.
 import { MASTER_TRACK } from '../model/Project.js'
 
+const COLLECTIONS = Object.freeze(['tracks', 'nodes', 'connections', 'clips', 'sends', 'envelopes'])
+
+/**
+ * The ids of the tracks that differ between two snapshots of a project (Project.snapshot), and of those the plugins in `reload` are on. Where a
+ * node is drawn and what a plugin holds for itself are not differences here: the first is no edit, and `reload` says the second.
+ */
+export function tracksChanged (from, to, reload = []) {
+  const found = new Set()
+  const same = (a, b) => JSON.stringify({ ...a, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null })
+  const nodes = [from, to].map(snapshot => new Map(snapshot.nodes.map(node => [node.id, node.track])))
+  const add = (id, side) => { if (id !== undefined && id !== null) found.add(nodes[side].get(id) ?? id) }
+  if (JSON.stringify(from.master) !== JSON.stringify(to.master)) found.add(MASTER_TRACK)
+  for (const key of COLLECTIONS) {
+    const [was, is] = [from, to].map(snapshot => new Map(snapshot[key].map(entity => [entity.id, entity])))
+    for (const id of new Set([...was.keys(), ...is.keys()])) {
+      const pair = [was.get(id), is.get(id)]
+      if (pair[0] && pair[1] && same(...pair)) continue
+      pair.forEach((entity, side) => {
+        if (!entity) return
+        if (key === 'tracks') add(id, side)
+        else if (key === 'nodes' || key === 'clips') add(entity.track, side)
+        else if (key === 'envelopes') { add(entity.target.node, side); add(entity.target.track, side) } else for (const end of [entity.from, entity.to]) add(end?.node ?? end, side)
+      })
+    }
+  }
+  for (const id of reload) for (const side of [0, 1]) if (nodes[side].has(id)) found.add(nodes[side].get(id))
+  return [...found]
+}
+
 /** The track ids one id belongs to, in one state of the project. An id that is not there names none. */
 function tracksOf (project, id) {
   if (id === MASTER_TRACK) return [MASTER_TRACK]

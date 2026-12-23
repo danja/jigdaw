@@ -4,18 +4,23 @@
 // committed, or the data and the patterns it says it comes from have drifted. A command that exits 0 having produced nothing is a failure too.
 import { describe, it, expect } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '../..')
 const file = resolve(root, 'web/loops/index.json')
 
 describe('bin/write-loops.js', () => {
   it('writes exactly the library that is in the repository, and says how many loops it wrote', () => {
-    const before = readFileSync(file, 'utf8')
-    const output = execFileSync('node', ['bin/write-loops.js'], { cwd: root, encoding: 'utf8' })
-    expect(output).toMatch(/web\/loops\/index\.json: \d+ loops/)
-    expect(readFileSync(file, 'utf8')).toBe(before)
+    const out = mkdtempSync(join(tmpdir(), 'jiggy-loops-'))
+    try {
+      const output = execFileSync('node', ['bin/write-loops.js'], { cwd: root, encoding: 'utf8', env: { ...process.env, LOOPS_OUT: out } })
+      expect(output).toMatch(/web\/loops\/index\.json: \d+ loops/)
+      expect(readFileSync(join(out, 'index.json'), 'utf8')).toBe(readFileSync(file, 'utf8'))
+    } finally {
+      rmSync(out, { recursive: true, force: true })
+    }
   })
 
   it('names itself and the command that regenerates the file, so a person who finds it knows not to edit it', () => {

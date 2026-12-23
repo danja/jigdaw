@@ -313,6 +313,21 @@ Use a new output filename and upload the finished file yourself.
 node bin/render-video.js "My mix.wav" "Cover image.png" "My mix.mp4"
 ```
 
+In place of the still image it can draw pictures that move with the music. Choose a look: `tunnel`, `liquid`, `petals`,
+`roofs`, `tubes`, `mountain`, `tides`, `coral`, `avalanche`, `lava`, `crystal`, the calm `drift`, or `medley`, which melts from one to
+another on a beat, every quarter of a minute or so. A seed, any whole number, gives a different pattern, and the same one each time.
+
+```sh
+node bin/render-video.js "My mix.wav" --look liquid --seed 7 "My mix.mp4"
+```
+
+Either kind is 1920 by 1080 unless `--shape square` (1080 by 1080) or `--shape upright` (1080 by 1920) is given, for sites that show
+those. A look is drawn for the shape and not cropped to it.
+
+It takes about half as long as the piece lasts, and up to 60 MB a minute. In the studio opened by the desktop launcher (`./jiggy` or
+`npm run desktop`) the same is one button: open Visuals from the toolbar, choose a shape and press Make video. It renders the mix, draws it and downloads the MP4. The button is
+there when FFmpeg is, and never on the public site.
+
 To let a local MCP client run the same utility, choose an existing folder for the
 WAV, still image and finished MP4. Set `JIGGY_VIDEO_DIR` to that folder and opt in
 when starting the bridge.
@@ -324,7 +339,7 @@ JIGGY_VIDEO_DIR="$PWD/exports" ./jiggy --no-freesound --video
 Use `npm run mcp-bridge -- --video` for the standalone bridge with the same
 environment setting. A paired studio tab is optional for video encoding.
 
-- `video_export` takes the filenames `wav`, `image` and `output` and returns a job ID.
+- `video_export` takes the filenames `wav` and `output`, and either `image` or a `look` with an optional `seed`, and an optional `shape`, and returns a job ID.
 - `video_status` takes `jobId` and returns the job state and seconds encoded.
 - `video_cancel` takes `jobId` and requests cancellation. Poll status for the final state.
 

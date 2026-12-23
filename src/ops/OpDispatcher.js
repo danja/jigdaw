@@ -20,12 +20,14 @@ import { EngineWiring } from './EngineWiring.js'
 import { ParameterOps } from './ParameterOps.js'
 import { PluginEdits } from './PluginEdits.js'
 import { PluginLoading } from './PluginLoading.js'
+import { MissingPlugins } from './MissingPlugins.js'
 import { EventDelivery } from './EventDelivery.js'
 import { LatencyOps } from './LatencyOps.js'
 import { expandComposites } from './CompositeExpansion.js'
 import { Transport } from '../engine/Transport.js'
 import { Inspections } from '../host/Inspections.js'
 import { UndoHistory } from './UndoHistory.js'
+import { Versions } from './Versions.js'
 import { stepLabel } from './StepLabel.js'
 import { touchedTracks } from './TouchedTracks.js'
 import { stampedDispatcher } from './Attribution.js'
@@ -54,8 +56,11 @@ export class OpDispatcher {
   // UndoHistory. Which step an edit belongs to travels with the call, as `group`: a group with `spans` collects them for one
   // step, and one without records nothing, which is how undo and redo do their work without recording it.
   #history = new UndoHistory()
-  // This dispatcher as withoutRecording hands it out. One for all, so what is built over it can be kept (Script.js).
-  #unrecorded = stampedDispatcher(this, { group: { spans: null, touched: null } })
+  // This dispatcher as withoutRecording hands it out. One for each hand (null for the person), so what is built over it can be
+  // kept (Script.js). It carries the name because what an agent's script does later is still that agent's.
+  #unrecorded = new Map()
+  // What may refuse an agent's edit, or null (guardEdits).
+  #guard = null
   // The last snapshot taken, which is still the project while the revision is the same.
   #lastSnapshot = null
   // The undo or redo in progress. A second waits for it.
@@ -66,7 +71,11 @@ export class OpDispatcher {
   #parameters
   #edits
   #loading
+  // node id -> why its plugin is not there, for the nodes only keeping a place (MissingPlugins.js).
+  #failures = new Map()
+  #missing
   #delivery
+  #versions
 
   constructor ({ project = new Project(), engine = null, foreign = null, inspections = new Inspections(), alignTracks = false } = {}) {
     this.#project = project
@@ -103,6 +112,7 @@ export class OpDispatcher {
       expand: (nodes, connections, options) => self.#expand(nodes, connections, options),
       applyTrackDelays: compiled => self.#latency.applyTrackDelays(compiled),
       audibility: () => self.audibility(),
+      isMissing: id => self.#failures.has(id),
       setCompensation: map => self.#latency.setCompensation(map)
     })
     this.#parameters = new ParameterOps({
@@ -146,8 +156,31 @@ export class OpDispatcher {
       composites: this.#composites,
       apply: (changes, options) => self.apply(changes, options),
       emit: event => self.#emit(event),
+      isMissing: id => self.#failures.has(id),
+      claimRefusal: (trackIds, options) => self.claimRefusal(trackIds, options),
       rebuildLinks: () => self.#rebuildLinks(self.compile()),
       onLatency: (nodeId, engineId, message, outerNodeId) => self.#latency.onLatency(nodeId, engineId, message, outerNodeId)
+    })
+    this.#missing = new MissingPlugins({
+      get project () { return self.#project },
+      failures: this.#failures,
+      engineNode: id => self.engineNode(id),
+      apply: (changes, options) => self.apply(changes, options),
+      load: (iri, options) => self.#loading.load(iri, options),
+      take: (nodeId, entry) => self.#loading.take(nodeId, entry),
+      release: entry => self.#loading.release(entry),
+      prepareParameter: (id, symbol, value) => self.#parameters.prepareParameter(id, symbol, value),
+      // The project is as it was, and what can be heard and shown of it is not.
+      changed: () => self.#emit({ type: 'changed', revision: self.#project.revision, results: [], compiled: self.compile() })
+    })
+    this.#versions = new Versions({
+      get project () { return self.#project },
+      getNodeState: id => self.getNodeState(id),
+      claimRefusal: (trackIds, options) => self.claimRefusal(trackIds, options),
+      withoutRecording: fn => self.withoutRecording(fn),
+      restore: (snapshot, options) => self.#restore(snapshot, options),
+      emit: event => self.#emit(event),
+      subscribe: listener => self.subscribe(listener)
     })
     if (engine) {
       this.#router = new EventRouter({
@@ -250,6 +283,12 @@ export class OpDispatcher {
    * to, which only grouped() and undo hand out.
    */
   apply (changes, { expectedRevision, dryRun = false, by = null, group = null } = {}) {
+    // The person's edits have no name and are never asked about.
+    if (by !== null && this.#guard) {
+      const refused = this.#guard(by, touchedTracks(this.#project, changes).map(t => t.id))
+      if (refused) return { ok: false, kind: 'claimed', revision: this.#project.revision, message: refused }
+    }
+
     // Does every end of every new edge name a port that is there.
     //
     // The model checks the shape of an endpoint and cannot check more: it has
@@ -306,7 +345,7 @@ export class OpDispatcher {
 
     const label = stepLabel(changes)
     const after = before ? this.#snapshot() : null
-    if (alone) this.#history.record([{ before, after }], label, by)
+    if (alone) this.#history.record([{ before, after }], label, by, [...touched.keys()])
     // One span while nobody else's edit has come between, so an undisturbed step is one difference and not many.
     else if (before && group.spans.at(-1)?.after === before) group.spans.at(-1).after = after
     else if (before) group.spans.push({ before, after })
@@ -344,7 +383,7 @@ export class OpDispatcher {
   canRedo () { return this.#history.canRedo() }
 
   /**
-   * Drop all undo and redo history.
+   * Drop all undo and redo history, and the versions kept, which are of the session that has gone.
    *
    * For a caller opening a different session into this dispatcher, such as
    * web/app.js's openSession, which loads a project by clearing every node
@@ -354,6 +393,7 @@ export class OpDispatcher {
    */
   clearHistory () {
     this.#history.clear()
+    this.#versions.clear()
   }
 
   /**
@@ -379,11 +419,24 @@ export class OpDispatcher {
     return this.#stepped('redo', by, own)
   }
 
+  /** Versions of the open session: keep, list, open and forget (Versions.js). Each takes who asks, since this is not signed by Attribution.js. */
+  get versions () { return this.#versions }
+
+  /** Bring the project to a snapshot, as one step. Undo and redo wait for it as they do for each other. */
+  async #restore (snapshot, { label, by, reload }) {
+    while (this.#stepping) await this.#stepping
+    const step = this.grouped(d => this.#history.bring(d, () => snapshot, { reload }), { label, by, reload })
+    this.#stepping = step.then(() => {}, () => {})
+    try { return await step } finally { this.#stepping = null }
+  }
+
   async #stepped (action, by, own) {
     while (this.#stepping) await this.#stepping
     // No spans: the work of an undo is not itself recorded, while an edit somebody makes during it is.
     const group = { spans: null, touched: new Map() }
-    const step = this.#history[action](stampedDispatcher(this, { group }), own ? { owner: by } : {})
+    const step = this.#history[action](stampedDispatcher(this, { group }), {
+      ...(own ? { owner: by } : {}), refusal: trackIds => this.claimRefusal(trackIds, { by })
+    })
     this.#stepping = step.then(() => {}, () => {})
     try {
       const result = await step
@@ -405,8 +458,9 @@ export class OpDispatcher {
    *
    * The step is the edits fn makes through the dispatcher it is handed, and nothing else: loading a plugin takes seconds, and
    * what anybody else does meanwhile is a step of its own. So fn must not use the dispatcher it was called on.
+   * `reload` is the plugins the step loads again to give them another state (UndoHistory.record).
    */
-  async grouped (fn, { label = 'Several changes', by = null, group: outer = null } = {}) {
+  async grouped (fn, { label = 'Several changes', by = null, group: outer = null, reload = [] } = {}) {
     if (isOpen(outer)) return fn(stampedDispatcher(this, { by, group: outer }))
     const group = { spans: [], touched: new Map() }
     try {
@@ -415,7 +469,7 @@ export class OpDispatcher {
       const { spans } = group
       group.closed = true
       if (!changesNothing(spans, this.#snapshot())) {
-        this.#history.record(spans, label, by)
+        this.#history.record(spans, label, by, [...group.touched.keys()], reload)
         this.#emitEdited('edit', label, by, group.touched)
       }
     }
@@ -427,7 +481,23 @@ export class OpDispatcher {
    * Inside a group it is part of the group.
    */
   async withoutRecording (fn, { by = null, group = null } = {}) {
-    return fn(isOpen(group) ? stampedDispatcher(this, { by, group }) : this.#unrecorded)
+    return fn(isOpen(group) ? stampedDispatcher(this, { by, group }) : this.#unrecordedBy(by))
+  }
+
+  #unrecordedBy (by) {
+    if (!this.#unrecorded.has(by)) this.#unrecorded.set(by, stampedDispatcher(this, { by, group: { spans: null, touched: null } }))
+    return this.#unrecorded.get(by)
+  }
+
+  /**
+   * Have `refusal(by, trackIds)` asked before an agent's edit: it returns why that agent may not edit those tracks, or null.
+   * src/mcp/TrackClaims.js is what answers. Never asked about an edit nobody signed, which is one the person made.
+   */
+  guardEdits (refusal) { this.#guard = refusal }
+
+  /** Why `by` may not edit these tracks, or null: for work that takes a while and would only be refused at its end. */
+  claimRefusal (trackIds, { by = null } = {}) {
+    return by !== null && this.#guard ? this.#guard(by, trackIds) : null
   }
 
   /** A copy of the project, for trying a changeset without committing it. */
@@ -439,6 +509,12 @@ export class OpDispatcher {
 
   /** Load a plugin and add it as a node, on a track of its own unless `track` is given; PluginLoading.js has the detail. */
   addPlugin (iri, options) { return this.#loading.addPlugin(iri, options) }
+
+  // Nodes whose plugin could not be loaded are in MissingPlugins.js; the dispatcher keeps the names callers use.
+  holdPlace (iri, options) { return this.#missing.holdPlace(iri, options) }
+  loadFailure (nodeId) { return this.#missing.loadFailure(nodeId) }
+  missing () { return this.#missing.missing() }
+  loadAgain (options) { return this.#missing.loadAgain(options) }
 
   // Unpacking, swapping and packing are in PluginEdits.js; the dispatcher keeps the names callers use.
   unpackComposite (nodeId, options) { return this.#edits.unpackComposite(nodeId, options) }
@@ -458,6 +534,7 @@ export class OpDispatcher {
    * effect of removing something else.
    */
   #releaseRemoved () {
+    for (const nodeId of [...this.#failures.keys()]) if (!this.#project.node(nodeId)) this.#failures.delete(nodeId)
     if (!this.#engine) return
     for (const [nodeId, engineId] of [...this.#nodeIds]) {
       if (this.#project.node(nodeId)) continue

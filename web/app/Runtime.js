@@ -107,6 +107,8 @@ export function createRuntime (ctx) {
       // itself, the panel, undo, a session opening or an agent. messaging.md 2.3.
       if (event.type === 'warning') ctx.log(event.message, 'error')
       if (event.type === 'parameter') ctx.editors.parameter(event.nodeId, event.symbol, event.value)
+      // Kept, gone to or forgotten by anybody, or an edit, after which the piece is no longer as one has it.
+      if (event.type === 'versions' || event.type === 'edited') ctx.versions?.draw()
       if (event.type === 'changed') {
         const state = $('state')
         if (state) state.textContent = `rev ${event.revision}, ${dispatcher.project.nodes.length} nodes, ` +
@@ -125,7 +127,8 @@ export function createRuntime (ctx) {
       const registration = registerTools({
         dispatcher,
         comparison: createAudioComparison(ctx, dispatcher),
-        renderTrack: ({ trackId, mode, expectedRevision }, through) => ctx.bounce.renderTrackAs(trackId, mode, { through, expectedRevision }),
+        renderTrack: ({ trackId, mode, ...options }) => ctx.bounce.renderTrackAs(trackId, mode, options),
+        missingAudio: () => ctx.sessions.missingAudio.list(),
         exportStems: options => ctx.bounce.exportStems(options),
         exportMix: options => ctx.bounce.exportWav(options),
         projectFiles: {
@@ -135,6 +138,7 @@ export function createRuntime (ctx) {
         catalogue: ctx.browser.catalogue(),
         loadPlugin: (iri, options, d) => d.addPlugin(iri, options),
         openCollection: iri => ctx.browser.loadCollection(iri),
+        chains: ctx.chains,
         onPlay: options => ctx.transport.play(options),
         onStop: async () => { ctx.transport.stop() },
         onPanic: async () => { ctx.transport.panic() },

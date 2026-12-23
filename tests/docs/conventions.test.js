@@ -261,7 +261,7 @@ describe('the published documentation', () => {
     // one's old name) rather than flagging every github.com link
     // that is not danja/jiggy, which would also catch a legitimate
     // reference to an unrelated repository such as one of WAM's examples.
-    const ours = ['jiggy', 'jig-spec', 'jig-essentials', 'freesound-mcp-server']
+    const ours = ['jiggy', 'jig-spec', 'jig-essentials', 'freesound-mcp-server', 'hillside']
     for (const page of pages) {
       const wrong = [...siteRead(page).matchAll(/github\.com\/([\w.-]+)(?:\/([\w.-]+))?/g)]
         .filter(m => m[1] === 'jigdaw' || (m[1] === 'danja' && m[2] && !ours.includes(m[2].replace(/\.git$/, ''))))

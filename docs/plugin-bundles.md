@@ -269,7 +269,7 @@ own work, which is the strongest thing a bundle can say without anybody else bei
 Where it is not, a third party is vouching, and who that party is matters and is not something
 this format can decide.
 
-JigDAW does not ship a list of trusted keys and will not. Whose signature means something is a
+This specification names no list of trusted keys and will not. Whose signature means something is a
 question about people.
 
 ## 7. Making one

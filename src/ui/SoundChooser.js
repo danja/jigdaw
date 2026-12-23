@@ -61,9 +61,9 @@ export function drumGeneratorsFrom (results) {
 
 /**
  * The chooser's groups. Instruments are every sound that is not a drum kit. Drums are each drum kit played by each beat generator, which
- * is the beat made for the person, then each kit alone, for playing it by hand. A group with nothing in it is left out.
+ * is the beat made for the person, then each kit alone, for playing it by hand. `chains` are kept chains that notes go into (src/host/Chains.js). A group with nothing in it is left out.
  */
-export function groupsFrom ({ instruments, generators, microphone = false }) {
+export function groupsFrom ({ instruments, generators, microphone = false, chains = [] }) {
   const sounds = soundsFrom(instruments)
   const kits = sounds.filter(s => s.drums)
   const beats = drumGeneratorsFrom(generators)
@@ -87,7 +87,10 @@ export function groupsFrom ({ instruments, generators, microphone = false }) {
   const voice = microphone
     ? [{ iri: 'microphone', kind: 'microphone', noHear: true, label: 'A microphone', about: 'A track fed live from your microphone. Mute the track to record without hearing yourself.', drums: false, parts: [] }]
     : []
+  // A person's own, so before what everybody has.
+  const kept = chains.map(({ name, plugins, drums }) => ({ iri: `chain:${name}`, kind: 'chain', label: name, about: plugins.join(', '), drums, parts: [] }))
   return [
+    { heading: 'Your chains', sounds: kept },
     { heading: 'Instruments', sounds: sounds.filter(s => !s.drums) },
     { heading: 'Make notes for me', sounds: makers },
     { heading: 'Drums', sounds: drums },

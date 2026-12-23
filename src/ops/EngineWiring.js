@@ -8,12 +8,13 @@
 //   engine, project, router    what is wired, and from what (read each time: they may not exist yet)
 //   engineIdOf(nodeId)         a model node's engine id, a member's included
 //   engineNode(nodeId)         the loaded plugin's entry, or undefined
+//   isMissing(nodeId)          whether its plugin could not be loaded and it is only keeping its place
 //   isComposite(nodeId), compositeMidiEnds(nodeId, 'in'|'out')
 //   expand(nodes, connections, { bypassed })   composites replaced by their members
 //   applyTrackDelays(compiled), audibility()
 //   setCompensation(map)       the delays the links were given, by connection id, kept for latency messages
 import { isMidi } from '../engine/EventRouter.js'
-import { effectiveConnections } from './Bypass.js'
+import { effectiveConnections, intoMain } from './Bypass.js'
 
 /** The note range of a MIDI connection or send, as the router takes it: only the ends that are set. */
 const rangeOf = ({ lowNote, highNote }) => ({
@@ -59,15 +60,28 @@ export class EngineWiring {
     }
     for (const track of this.#host.project.tracks) {
       this.#host.engine.setTrackOutput(track.id, track.output ?? null)
-      this.#host.engine.setTrackArrival(track.id, this.#arrivalEngineId(track.audioInput), { muted: track.routedAudioMuted })
+      this.#host.engine.setTrackArrival(track.id, this.#arrivalsAt(track.audioInput), { muted: track.routedAudioMuted })
     }
-    this.#host.engine.setMasterArrival(this.#arrivalEngineId(this.#host.project.master.audioInput))
+    this.#host.engine.setMasterArrival(this.#arrivalsAt(this.#host.project.master.audioInput))
     this.#host.engine.setMaster(this.#host.project.master)
   }
 
-  /** The engine node audio arriving at a track or the master goes to, or null for the fader. */
-  #arrivalEngineId (nodeId) {
-    return (nodeId && this.#host.engineIdOf(nodeId)) || null
+  /** Whether a node is out of the signal: bypassed, or its plugin could not be loaded. */
+  #isOut (nodeId) {
+    return this.#host.project.node(nodeId)?.bypassed === true || this.#host.isMissing(nodeId)
+  }
+
+  /**
+   * The engine nodes audio arriving at a track or the master goes to, none for the fader. An input that is out of the signal
+   * passes it on to what it feeds, as it would pass on a connection: sent into the plugin itself it would go no further, and
+   * bypassing the first plugin on the master would silence the piece.
+   */
+  #arrivalsAt (nodeId, seen = new Set()) {
+    if (!nodeId || seen.has(nodeId)) return []
+    seen.add(nodeId)
+    if (!this.#isOut(nodeId)) return [this.#host.engineIdOf(nodeId)].filter(Boolean)
+    const onward = this.#host.project.connections.filter(c => c.from.node === nodeId && !isMidi(c.signalKind) && intoMain(c))
+    return [...new Set(onward.flatMap(c => this.#arrivalsAt(c.to.node, seen)))]
   }
 
   #applyChannels () {
@@ -116,17 +130,20 @@ export class EngineWiring {
 
   /**
    * The project's connections with bypassed nodes stepped over, which is what the engine is given. The
-   * model keeps every connection; bypass changes only what is wired.
+   * model keeps every connection; bypass changes only what is wired. A node whose plugin could not be loaded is stepped over
+   * the same way, or whatever feeds it would be silent. What it takes and gives is not known without its profile, so it is
+   * taken to pass on whatever kind is joined on both sides of it.
    */
   #stepOverBypassed () {
     const passes = (nodeId, kind) => {
+      if (this.#host.isMissing(nodeId)) return true
       const profile = this.#host.engineNode(nodeId)?.profile
       if (!profile) return false
       if (kind === 'audio') return (profile.audioInputs ?? 0) > 0 && (profile.audioOutputs ?? 0) > 0
       return (profile.accepts ?? []).some(isMidi) && (profile.produces ?? []).some(isMidi)
     }
     return effectiveConnections(this.#host.project.connections, {
-      bypassed: nodeId => this.#host.project.node(nodeId)?.bypassed === true,
+      bypassed: nodeId => this.#isOut(nodeId),
       passes
     })
   }
@@ -198,7 +215,7 @@ export class EngineWiring {
     for (const send of this.#host.project.sends) {
       if (send.kind !== 'midi') continue
       const input = this.#host.project.track(send.to)?.midiInput
-      const targets = !input ? [] : this.#host.isComposite(input) ? this.#host.compositeMidiEnds(input, 'in') : [this.#arrivalEngineId(input)].filter(Boolean)
+      const targets = !input ? [] : this.#host.isComposite(input) ? this.#host.compositeMidiEnds(input, 'in') : [this.#host.engineIdOf(input)].filter(Boolean)
       if (targets.length === 0) continue
       for (const node of this.#host.project.nodes) {
         if (node.track !== send.from || node.bypassed) continue

@@ -5,7 +5,7 @@ document for a Jig is [host-plugin-contract.md](host-plugin-contract.md), and
 nothing here changes it.
 
 [Web Audio Modules](https://www.webaudiomodules.com/) is the existing standard for web-native
-audio plugins. JigDAW was specified without reference to it, which was an omission rather than
+audio plugins. Jig was specified without reference to it, which was an omission rather than
 a decision. This is the bridge, and it runs in one direction.
 
 ## What it does
@@ -26,7 +26,7 @@ plugins/pulse/wam/
 ```
 
 **The plugin does not change.** Same profile, same WebAssembly, same processor. What is
-generated is the packaging, which JigDAW does not have because it answers the same questions
+generated is the packaging, which Jig does not have because it answers the same questions
 in RDF instead.
 
 The profile is resolved at build time and baked into `index.js`, rather than fetched and
@@ -48,7 +48,7 @@ same object. A plugin with no `jig:ui` returns null and the host draws its own c
 
 ## The mapping
 
-| WAM | JigDAW |
+| WAM | Jig |
 |---|---|
 | `identifier` | the plugin IRI, which is already globally unique and dereferenceable |
 | `name`, `vendor`, `description`, `website` | `rdfs:label`, `trn:vendor`, `rdfs:comment`, `foaf:homepage` |
@@ -72,7 +72,7 @@ would quantise it to 1 Hz steps in every WAM host. That was the first version an
 
 **A-rate automation.** WAM has no a-rate concept: parameters arrive as `wam-automation`
 events, and a `WamProcessor`'s `process()` is specified to ignore its `parameters` argument.
-JigDAW parameters are `AudioParam`s and [messaging.md](messaging.md) section 1.5 forbids
+Jig parameters are `AudioParam`s and [messaging.md](messaging.md) section 1.5 forbids
 sending them as messages. The bridge converts, and a port declared `jig:ARate` degrades to
 k-rate steps when driven from a WAM host.
 
@@ -86,7 +86,7 @@ this means a second packaging route in which the WAM shell drives the module thr
 
 ## The other direction
 
-A JigDAW host can load a WAM, under contract section 12, and what that costs is stated there
+A Jig host can load a WAM, under contract section 12, and what that costs is stated there
 rather than worked around.
 
 ### Why it needed a contract change
@@ -176,7 +176,7 @@ originally said a host MUST refuse any request resolving outside the container, 
 can do; it now says what is actually enforceable and states the limit.
 
 **The adapter is written.** `src/wam/WamAdapter.js` is the exact mirror of
-`src/wam/WamModule.js`: that one puts a WAM face on a Jig, this one puts a JigDAW
+`src/wam/WamModule.js`: that one puts a WAM face on a Jig, this one puts a Jig
 face on a WAM, so everything above the engine works on one shape.
 
 The engine asks a node for four things and a `WamNode` answers none of them the same way.
@@ -198,7 +198,7 @@ the engine's own path and read back from the plugin, and audio still passing thr
 adopted node.
 
 **What it cannot translate, said rather than hidden.** WAM's `setParameterValues` takes no time
-argument, so a JigDAW automation curve becomes a series of immediate writes:
+argument, so a Jig automation curve becomes a series of immediate writes:
 `linearRampToValueAtTime` lands now. That is the a-rate loss from the other direction, and it
 is asserted as a test rather than left as a comment.
 

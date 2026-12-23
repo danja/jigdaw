@@ -18,7 +18,7 @@ const generators = [
   { iri: 'https://example.test/plugins/bassgen/', homepage: 'https://example.test/bassgen/', label: 'BassGen', comment: 'Writes bass.', roles: ['MidiGenerator'], produces: ['Midi', 'BassMidi'], web: true }
 ]
 
-function setup ({ search, loadPlugin, micAvailable = true, micFails = false } = {}) {
+function setup ({ search, loadPlugin, micAvailable = true, micFails = false, chains = { list: async () => [] } } = {}) {
   const { document } = parseHTML('<!doctype html><body></body>')
   const create = document.createElement.bind(document)
   document.createElement = tag => {
@@ -100,6 +100,7 @@ function setup ({ search, loadPlugin, micAvailable = true, micFails = false } = 
       })
     },
     arrangement: { addTrack: async () => { emptied.push(true); counter += 1; tracks.set(`t${counter}`, true); return `t${counter}` } },
+    chains,
     micIn: { available: micAvailable, listen: async track => { mic.push(track); if (micFails) throw new Error('the microphone was refused') } },
     show: { allowsTab: () => allowed },
     tabs: { select: id => tabs.push(id) }
@@ -450,5 +451,60 @@ describe('a microphone', () => {
     await settle()
     expect(tracks.size).toBe(1)
     expect(logs.at(-1)).toEqual({ message: 'the microphone was refused', kind: 'error' })
+  })
+})
+
+describe('kept chains as sounds', () => {
+  const kept = [{ name: 'Dusty keys', plugins: ['Pulse', 'Mop'], plays: true, drums: false }, { name: 'Wash', plugins: ['Mop'], plays: false, drums: false }]
+  function withChains (used = {}) {
+    const made = setup({
+      chains: {
+        list: async () => kept,
+        use: async (d, name) => {
+          if (used.fails) return { ok: false, message: 'Mop: answered 404' }
+          made.tracks.set('tc', true)
+          for (const id of ['c1', 'c2']) made.nodes.set(id, 'tc')
+          used.depth = d.depth
+          return { ok: true, trackId: 'tc', nodeIds: ['c1', 'c2'] }
+        }
+      }
+    })
+    return made
+  }
+  const project = { track: () => ({ midiInput: 'c1' }) }
+
+  it('lists first the ones that notes go into, and not a chain of effects', async () => {
+    const { chooser, document } = withChains()
+    await chooser.open()
+    expect(document.querySelector('h3').textContent).toBe('Your chains')
+    expect(document.querySelector('.sound-list').textContent).toContain('Pulse, Mop')
+    expect(buttonNamed(document, 'Hear Wash')).toBeUndefined()
+  })
+
+  it('hears one unrecorded through the plugin its notes go into, takes it away, and adds it as one step', async () => {
+    const used = {}
+    const { chooser, ctx, document, tracks, nodes, sent, groups, selected } = withChains(used)
+    ;(await ctx.runtime.ensureRunning()).project = project
+    await chooser.open()
+    click(document, 'Hear Dusty keys')
+    await settle()
+    expect([used.depth, sent[0].id]).toEqual([1, 'c1'])
+    click(document, 'Cancel')
+    await settle()
+    expect([tracks.size, nodes.size]).toEqual([0, 0])
+    await chooser.open()
+    click(document, 'Add Dusty keys')
+    await settle()
+    expect([used.depth, groups, selected]).toEqual([0, ['Add a track'], [['track', ['tc']]]])
+  })
+
+  it('says so when one will not load', async () => {
+    const { chooser, document, logs, tracks } = withChains({ fails: true })
+    await chooser.open()
+    click(document, 'Add Dusty keys')
+    await settle()
+    expect(document.querySelector('[role="status"]').textContent).toBe('Dusty keys did not load. The log says why.')
+    expect(logs.at(-1).message).toBe('Mop: answered 404')
+    expect(tracks.size).toBe(0)
   })
 })

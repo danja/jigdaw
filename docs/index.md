@@ -1,6 +1,6 @@
 # Jiggy
 
-Jiggy is a browser DAW that loads Jigs by URL.
+Jiggy is a browser DAW and the testbed for the Jig plugin format. It loads Jigs by URL.
 
 - [Try the demo](https://strandz.it/jiggy/simple.html)
 - [Jiggy features](jiggy-features.md)

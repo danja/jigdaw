@@ -2,7 +2,7 @@
 #
 # A foreign plugin, worked through once. Contract section 12.
 #
-# This describes a Web Audio Module so that a JigDAW host can find it, mark it,
+# This describes a Web Audio Module so that a Jig host can find it, mark it,
 # ask the person about it, and start it from bytes it has verified. It is NOT a
 # jig:WebPlugin and must never be declared as one: a native plugin's code cannot
 # reach the host document and this plugin's can, and that is the whole reason

@@ -31,6 +31,15 @@ export async function duplicateTrack (dispatcher, trackId) {
     const idMap = new Map()
     for (const node of plan.nodes) {
       const { from, pluginIri, ...rest } = node
+      // The original is only keeping a place, so its copy keeps one: asking again could be a long wait for the same answer.
+      const why = dispatcher.loadFailure(from)
+      if (why !== null) {
+        const id = dispatcher.project.nextId('node')
+        const held = d.holdPlace(pluginIri, { ...rest, id, track: newTrack, reason: why })
+        if (!held.ok) { takeBack([...idMap.values()]); return held }
+        idMap.set(from, id)
+        continue
+      }
       // addPlugin returns a failed load but throws for a dispatcher that cannot load at all.
       const result = await d.addPlugin(pluginIri, { ...rest, track: newTrack }).catch(error => ({ ok: false, kind: 'load', message: error.message }))
       if (!result.ok) {

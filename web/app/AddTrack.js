@@ -45,6 +45,11 @@ export function createAddTrack (ctx) {
    * by itself. Every edit goes through `d`, which is the dispatcher of the group or the unrecorded run this is part of. Returns `{ trackId, nodeIds, playsId }`, or null when a part did not load, with whatever did load taken away again.
    */
   async function loadSound (sound, d) {
+    if (sound.kind === 'chain') {
+      const made = await ctx.chains.use(d, sound.label)
+      if (!made.ok) { log(made.message, 'error'); return null }
+      return { trackId: made.trackId, nodeIds: made.nodeIds, playsId: d.project.track(made.trackId).midiInput }
+    }
     const loaded = []
     let trackId = null
     for (const part of sound.parts) {
@@ -155,13 +160,15 @@ export function createAddTrack (ctx) {
     if (isOpen()) return
     let groups = []
     let problem = null
+    // Kept by a person or an agent (src/host/Chains.js). Those a note can be played into are sounds; the rest are in the FX window.
+    const chains = await ctx.chains.list().catch(error => { log(`kept chains: ${error.message}`, 'error'); return [] })
     try {
       const catalogue = ctx.browser.catalogue()
       const [instruments, generators] = await Promise.all([
         catalogue.search({ role: 'Instrument', limit: MAX_RESULTS }),
         catalogue.search({ role: 'MidiGenerator', limit: MAX_RESULTS })
       ])
-      groups = groupsFrom({ instruments: instruments.results, generators: generators.results, microphone: ctx.micIn?.available === true })
+      groups = groupsFrom({ instruments: instruments.results, generators: generators.results, microphone: ctx.micIn?.available === true, chains: chains.filter(chain => chain.plays) })
     } catch (error) {
       problem = error.message
       log(`sounds: ${error.message}`, 'error')

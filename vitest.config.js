@@ -15,6 +15,7 @@ export default defineConfig({
     include: [
       'tests/bin/**/*.test.js',
       'tests/validate/**/*.test.js',
+      'tests/visual/**/*.test.js',
       'tests/wam/**/*.test.js',
       'tests/rdf/**/*.test.js',
       'tests/docs/**/*.test.js',

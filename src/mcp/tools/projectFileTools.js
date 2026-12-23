@@ -53,7 +53,10 @@ export function projectFileTools (dispatcher, files, by) {
             : Uint8Array.from(atob(source), character => character.charCodeAt(0))
           if (format === 'zip-base64' && (bytes[0] !== 0x50 || bytes[1] !== 0x4b)) return failed('Expected a Jiggy ZIP')
           const opened = await files.open(bytes, { expectedRevision, storedOnly: true, ...(by ? { by } : {}) })
-          const result = { revision: dispatcher.project.revision, loaded: opened.loaded.size, total: opened.total }
+          const result = { revision: dispatcher.project.revision, loaded: opened.loaded.size, total: opened.total, ...(opened.missing.length ? { missing: dispatcher.missing() } : {}) }
+          if (opened.ok && opened.missing.length) {
+            return failed(`The project is open without ${opened.missing.length} of its plugins, which keep their places: node_load_again tries them again. ${opened.errors.join('. ')}`, result)
+          }
           if (!opened.ok || opened.errors.length) return failed(opened.errors.join('. ') || 'The project could not be opened', result)
           return ok(result)
         })

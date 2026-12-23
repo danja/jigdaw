@@ -1,6 +1,6 @@
 {
   "iri": "https://strandz.it/jigdaw/plugins/jsfx-soft-clipper/",
-  "label": "JigDAW Soft Clipper",
+  "label": "Jig Soft Clipper",
   "comment": "Converted by bin/jsfx-import.js from examples/jsfx/soft-clipper.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/.",
   "vendor": "danja",
   "developer": "http://danny.ayers.name",

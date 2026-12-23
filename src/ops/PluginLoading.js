@@ -42,38 +42,12 @@ export class PluginLoading {
    * track nothing is guessed: which node takes the notes is a person's call.
    */
   async addPlugin (iri, { position, foreign = false, appendMaster = false, by, group, ...node } = {}) {
-    if (!this.#host.engine) throw new Error('no engine: this dispatcher can edit a project but not play it')
-
-    let entry
-    try {
-      // One dispatcher, two load paths, and the branch is here rather than in
-      // two callers. A foreign plugin is instantiated by its own adapter and
-      // handed to the engine already built; everything after that, including
-      // the model edit and the links below, is identical.
-      // node.state, if this node came from a reopened session, is the
-      // string jig:nodeState holds; the engine wants the real
-      // structured-cloneable value a stateful plugin's own processor reads,
-      // which is what it was before saveSession stringified it for RDF.
-      // The model, just below, keeps the string form: writing it back out
-      // unchanged is what makes a session that is never touched again save
-      // byte for byte the same.
-      entry = foreign
-        ? await this.addForeign(iri)
-        : await this.#host.engine.addPlugin(iri, { state: decodeState(node.state ?? null) })
-    } catch (error) {
-      // A ConsentRequired carries what a person has to be asked, so it travels
-      // out intact rather than being flattened into a message. Contract section
-      // 12.4: the asking happens where a person is, not in here.
-      if (error.name === 'ConsentRequired') {
-        return { ok: false, kind: 'consent', request: error.request, message: error.message }
-      }
-      // Contract section 10.3: a failed load is a recorded result, not only a
-      // rejected promise. Not for ConsentRequired above: nothing was actually
-      // attempted yet, so there is nothing to have observed.
-      this.#host.inspections.record({ iri, outcome: `failed: ${error.message}` })
-      return { ok: false, kind: 'load', step: error.step ?? null, message: error.message }
-    }
-    this.#host.inspections.record({ iri, outcome: 'loaded' })
+    // Asked before the fetch, which can take many seconds, and again by the edit after it.
+    const refused = node.track ? this.#host.claimRefusal([node.track], { by }) : null
+    if (refused) return { ok: false, kind: 'claimed', message: refused }
+    const found = await this.load(iri, { state: node.state, foreign })
+    if (!found.ok) return found
+    const { entry } = found
 
     const label = node.label ?? entry.profile.label
     const changes = []
@@ -100,8 +74,13 @@ export class PluginLoading {
           for (const edge of connections) if (edge.from.node === id) active.add(edge.to.node)
         }
         const previous = inSignalOrder(nodes.filter(existing => active.has(existing.id)), connections).at(-1)
-        const from = outputsOf(this.#host.engineNode(previous?.id)?.profile).find(port => !isMidiSignal(port.kind))
-        const to = inputsOf(entry.profile).find(port => port.portSymbol === undefined && from && compatible(from, port))
+        const into = inputsOf(entry.profile).filter(port => port.portSymbol === undefined)
+        // Nobody can say what ports a missing plugin has. It is on the master's path, so it is joined at its main output, and
+        // loading it again says so if that does not fit (MissingPlugins.js).
+        const from = previous && this.#host.isMissing(previous.id)
+          ? { portIndex: 0, kind: into.find(port => !isMidiSignal(port.kind))?.kind }
+          : outputsOf(this.#host.engineNode(previous?.id)?.profile).find(port => !isMidiSignal(port.kind))
+        const to = into.find(port => from?.kind && compatible(from, port))
         if (to) changes.push({
           op: 'addConnection',
           from: { node: previous.id, portIndex: from.portIndex },
@@ -114,11 +93,66 @@ export class PluginLoading {
     const result = this.#host.apply(changes, { by, group })
     if (!result.ok) {
       // The model refused it, so the engine must not keep it either.
-      for (const id of entry.composite ? entry.members.map(m => m.entry.id) : [entry.id]) this.#host.engine.remove(id)
+      this.release(entry)
       return result
     }
 
-    if (entry.composite) return this.adoptComposite(nodeId, entry, { result, track: node.track ?? newTrack, position })
+    this.take(nodeId, entry, { foreign })
+    if (position) this.#host.project.moveNode(nodeId, position.x, position.y)
+    const trackId = node.track ?? newTrack
+    this.#host.emit({ type: 'plugin-added', nodeId, trackId, entry })
+    return { ...result, nodeId, trackId, entry }
+  }
+
+  /**
+   * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
+   * was given up because its host stopped answering.
+   */
+  async load (iri, { state = null, foreign = false } = {}) {
+    if (!this.#host.engine) throw new Error('no engine: this dispatcher can edit a project but not play it')
+    try {
+      // One dispatcher, two load paths, and the branch is here rather than in
+      // two callers. A foreign plugin is instantiated by its own adapter and
+      // handed to the engine already built; everything after that, including
+      // the model edit and the links below, is identical.
+      // The state, if this node came from a reopened session, is the
+      // string jig:nodeState holds; the engine wants the real
+      // structured-cloneable value a stateful plugin's own processor reads,
+      // which is what it was before saveSession stringified it for RDF.
+      // The model, just below, keeps the string form: writing it back out
+      // unchanged is what makes a session that is never touched again save
+      // byte for byte the same.
+      const entry = foreign
+        ? await this.addForeign(iri)
+        : await this.#host.engine.addPlugin(iri, { state: decodeState(state) })
+      this.#host.inspections.record({ iri, outcome: 'loaded' })
+      return { ok: true, entry }
+    } catch (error) {
+      // A ConsentRequired carries what a person has to be asked, so it travels
+      // out intact rather than being flattened into a message. Contract section
+      // 12.4: the asking happens where a person is, not in here.
+      if (error.name === 'ConsentRequired') {
+        return { ok: false, kind: 'consent', request: error.request, message: error.message }
+      }
+      // Contract section 10.3: a failed load is a recorded result, not only a
+      // rejected promise. Not for ConsentRequired above: nothing was actually
+      // attempted yet, so there is nothing to have observed.
+      this.#host.inspections.record({ iri, outcome: `failed: ${error.message}` })
+      return {
+        ok: false, kind: 'load', step: error.step ?? null, message: error.message,
+        ...(error.cause?.name === 'TimeoutError' && error.cause.url ? { quietUrl: error.cause.url } : {})
+      }
+    }
+  }
+
+  /** Let go of a plugin that was loaded and is not going to be used. */
+  release (entry) {
+    for (const id of entry.composite ? entry.members.map(m => m.entry.id) : [entry.id]) this.#host.engine.remove(id)
+  }
+
+  /** Put a loaded plugin behind the model node it is for, and wire it in. */
+  take (nodeId, entry, { foreign = false } = {}) {
+    if (entry.composite) { this.adoptComposite(nodeId, entry); return }
     this.#host.nodeIds.set(nodeId, entry.id)
     // The links were rebuilt inside that apply, when this node was in the model
     // and not yet in #nodeIds, so nothing could be wired to it. For a connection
@@ -136,10 +170,6 @@ export class PluginLoading {
         if (message?.type === 'latency') this.#host.onLatency(nodeId, entry.id, message)
       })
     }
-    if (position) this.#host.project.moveNode(nodeId, position.x, position.y)
-
-    this.#host.emit({ type: 'plugin-added', nodeId, trackId: node.track ?? newTrack, entry })
-    return { ...result, nodeId, trackId: node.track ?? newTrack, entry }
   }
 
   /**
@@ -147,7 +177,7 @@ export class PluginLoading {
    * and everything the model says about the node (settings, bypass, track) is read through the composite's
    * exposed ports and boundary, never by reaching a member directly.
    */
-  adoptComposite (nodeId, entry, { result, track, position }) {
+  adoptComposite (nodeId, entry) {
     const flatIds = []
     for (const { path, entry: member } of entry.members) {
       const flat = flatIdOf(nodeId, path)
@@ -162,9 +192,6 @@ export class PluginLoading {
         if (message?.type === 'latency') this.#host.onLatency(flatIds[i], member.id, message, nodeId)
       })
     }
-    if (position) this.#host.project.moveNode(nodeId, position.x, position.y)
-    this.#host.emit({ type: 'plugin-added', nodeId, trackId: track, entry })
-    return { ...result, nodeId, trackId: track, entry }
   }
 
   /**

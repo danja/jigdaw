@@ -1,6 +1,6 @@
 // tests/wam/WamModule.test.js
 //
-// The claim this whole package makes is that a JigDAW plugin loads in a host
+// The claim this whole package makes is that a Jig loads in a host
 // that speaks WAM rather than this contract. A test that checked the generated
 // files looked right would confirm nothing: the interesting failures are all at
 // load time, which is exactly where a shape assertion stops.
@@ -32,7 +32,7 @@ const built = existsSync(resolve(pluginDir, 'pulse.wasm'))
 const suite = built ? describe : describe.skip
 if (!built) console.warn('run plugins/pulse/build.sh first')
 
-suite('a JigDAW plugin packaged as a WAM', () => {
+suite('a Jig packaged as a WAM', () => {
   let made
   let out
   beforeAll(async () => {

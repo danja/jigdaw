@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JigDAW Soft Clipper panel</title>
+<title>Jig Soft Clipper panel</title>
 <style>
+  html[data-opening] main { visibility:hidden; }
+  #opening-song { margin:2rem; font-size:1rem; }
+  html:not([data-opening]) #opening-song { display:none; }
   :root {
     color-scheme: dark;
     --bg:#101216; --panel:#181b21; --fg:#e8eaed; --dim:#8b93a1;
@@ -64,6 +67,16 @@
              background:var(--raised); color:var(--fg,var(--fg)); padding:1.25rem; box-sizing:border-box; }
   .chooser::backdrop { background:rgba(0,0,0,.6); }
   .chooser h2 { font-size:1.1rem; margin:0 0 .5rem; }
+  .render-progress canvas { display:block; width:100%; height:auto; background:var(--bg); color:var(--accent); }
+  .render-progress button { min-height:44px; min-width:44px; }
+  /* An agent's render: above the transport, in the corner, and in nobody's way. */
+  .render-progress.beside { position:fixed; inset:auto 1rem 7rem auto; margin:0; max-width:min(20rem, calc(100vw - 2rem)); z-index:40; }
+  .render-options label { display:flex; align-items:center; gap:.5rem; min-height:44px; }
+  .render-options .render-region { flex-wrap:wrap; margin-inline-start:1.5rem; }
+  .render-region select { min-width:0; max-width:100%; min-height:44px; }
+  .render-options button { min-height:44px; margin:4px; }
+
+
   .sound-scroll { max-height:50vh; overflow:auto; margin:.5rem 0 1rem; }
   .sound-scroll h3 { margin:12px 0 0; font-size:13px; font-weight:600; letter-spacing:.4px; color:var(--dim); }
   .sound-list { list-style:none; margin:0; padding:0; }
@@ -176,6 +189,13 @@
   /* A group of related controls, named for a screen reader and kept together when the bar wraps. */
   .tgroup { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .transport-row { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; }
+  .selected-track-title { min-width:0; max-width:18rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:600; }
+  /* The bar at the foot of the page, as Reaper has it: it stays on screen at the bottom while the page scrolls, with
+     where the piece is in large figures beside Play, and its tempo and signature at the right. */
+  .transport-dock { top:auto; bottom:0; border-bottom:0; border-top:1px solid var(--line); }
+  .transport-dock #group-time { flex:1 1 auto; gap:6px 16px; }
+  .transport-dock .position { font-size:22px; color:var(--fg); }
+  .transport-dock #clock { margin-right:auto; }
   /* The two icons a person looks for first: Play in green and Record in red, the shape saying which and the colour helping. While it is on, the
      button is filled and its icon turns white, so it is never a green icon on a blue fill. */
   .transport #play .icon { color:var(--play-ink); }
@@ -229,7 +249,7 @@
   /* minmax(0, 1fr), not 1fr: a 1fr track grows to the widest thing in it,
      and a timeline or a piano roll is as wide as the music. They scroll in
      their own boxes, so the column must be allowed to be narrower than they are. */
-  main { display:grid; grid-template-columns: 240px minmax(0, 1fr); gap:0; min-height:calc(100vh - 62px); }
+  main { display:grid; grid-template-columns: 240px minmax(0, 1fr); gap:0; min-height:calc(100vh - 130px); }
   /* The browser closed: it is hidden, and the stage has the whole width. */
   main.no-browser { grid-template-columns: minmax(0, 1fr); }
   .browser[hidden] { display:none; }
@@ -243,6 +263,15 @@
   #close-browser:hover { color:var(--fg); border-color:var(--accent); }
   .transport button[aria-expanded=true] { background:var(--accent); border-color:var(--accent); color:#fff; }
   .stage { padding:14px; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .stage-main { display:flex; flex-direction:column; gap:12px; min-width:0; }
+  /* An open editor goes beside the arrangement, held in view while the page
+     scrolls, rather than above it pushing the lanes off the screen. */
+  @media (min-width:1200px) {
+    .stage { flex-direction:row; align-items:flex-start; }
+    .stage-main { flex:1 1 0; }
+    .stage > .editors { flex:0 1 40%; min-width:360px; position:sticky; top:14px;
+      max-height:calc(100vh - 28px); overflow:auto; }
+  }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--dim); margin:0 0 10px; }
 
   /* Tabs. src/ui/Tabs.js builds the buttons; this only draws them. The
@@ -259,15 +288,15 @@
   .searchbar { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
   .searchbar input, .searchbar select { padding:9px 10px; font-size:16px; background:var(--field);
     color:var(--fg); border:1px solid var(--line); border-radius:4px; }
-  .searchbar input { flex:1 1 8rem; min-width:0; }
-  .searchbar select { flex:1 1 100%; min-height:40px; }
+  .searchbar input { flex:1 1 8rem; min-width:0; min-height:44px; }
+  .searchbar select { flex:1 1 100%; min-height:44px; }
   .searchbar button { flex:1 1 100%; min-height:44px; background:var(--accent); color:#fff;
     border:0; border-radius:4px; font-size:15px; cursor:pointer; }
   .result { padding:6px 10px; border:1px solid var(--line); border-radius:5px; margin-bottom:4px; background:var(--panel); }
   .result .head { display:flex; align-items:center; gap:8px; }
   .result .name { flex:1 1 auto; min-width:0; font-weight:600; font-size:13px; overflow-wrap:anywhere; }
   .result .meta { color:var(--dim); font-size:11px; margin-top:1px; }
-  .result button { flex:none; min-height:28px; padding:1px 8px; font-size:11px;
+  .result button { flex:none; min-width:44px; min-height:44px; padding:1px 8px; font-size:11px;
     background:var(--accent); color:#fff; border:0; border-radius:4px; cursor:pointer; }
   .result .native { color:var(--dim); font-size:11px; font-style:italic; }
   .note { color:var(--dim); font-size:11px; margin:6px 0; }
@@ -313,6 +342,8 @@
   .slot .remove { min-height:32px; padding:4px 10px; font-size:12px; background:var(--control);
     color:var(--dim); border:1px solid var(--line); border-radius:4px; cursor:pointer; }
   .slot .remove:hover { color:var(--err-ink); border-color:var(--err); }
+  .missing-plugin p { margin:0 0 10px; overflow-wrap:anywhere; }
+  .missing-plugin button { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; cursor:pointer; }
   .slot .reorder { min-height:32px; min-width:32px; padding:4px 8px; font-size:12px;
     background:var(--control); color:var(--dim); border:1px solid var(--line); border-radius:4px;
     cursor:pointer; }
@@ -374,6 +405,10 @@
   .playhead { position:absolute; top:0; width:2px; height:100%; background:var(--hilite); z-index:3; pointer-events:none; }
   .piano-roll .playhead { left:calc(var(--key) + var(--cell) * var(--at)); }
   .timeline-scroll:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+  /* Empty space under the tracks: a drag here draws a box that chooses clips (src/ui/Marquee.js). */
+  .timeline-space { min-height:4rem; cursor:crosshair; }
+  .clip-ghost { position:absolute; top:2px; bottom:2px; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
+  .marquee { position:absolute; z-index:3; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
   .timeline-ruler { position:sticky; top:0; z-index:2; height:22px; margin-left:var(--head); color:var(--dim); font-size:11px; background:var(--lane); }
   .clip-colors { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
   .clip-colors button { min-width:44px; min-height:44px; padding:0; border:1px solid var(--line, var(--rule)); border-radius:6px; background:var(--control); color:var(--fg); font:inherit; }
@@ -387,6 +422,8 @@
   #carry[hidden] { display:none; }
   #carry-text { flex:1 1 14rem; }
   #carry button { min-height:44px; padding:0 14px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; }
+  /* As tall as the row of clip buttons, which is a button and its 6px margin (tests/web/ClipActionsSlot.test.js). */
+  .clip-actions-slot { min-height:calc(44px + 6px); }
   .clip-actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
   .clip-actions button { min-height:44px; min-width:44px; padding:0 12px; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; font:inherit; }
   .timeline-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:6px; }
@@ -437,6 +474,13 @@
   .replacing { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 12px; border:2px solid var(--solo); border-radius:4px; margin:0 0 8px; }
   .replacing button { min-height:44px; }
   .chain-bypass { flex:none; min-width:44px; min-height:44px; padding:0; display:inline-flex; align-items:center; justify-content:center; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; }
+  #together-claims, #versions-list { list-style:none; margin:0 0 8px; padding:0; }
+  #versions-list li + li { margin-top:8px; }
+  #versions-list li[aria-current] { box-shadow:inset 4px 0 0 var(--accent); padding-left:12px; }
+  #together-claims li, #versions-list li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
+  #together-claims span, #versions-list span { flex:1 1 14rem; overflow-wrap:anywhere; }
+  #together-claims button, #versions-list button { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .chain-again { flex:none; min-height:44px; padding:0 10px; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; font:inherit; }
   .chain-bypass[aria-pressed="true"] { border-color:var(--hilite); box-shadow:0 0 0 1px var(--hilite); }
   .chain-item.bypassed { border-style:dotted; opacity:.75; }
   .chain-node { min-height:44px; text-align:left; padding:0 8px; background:var(--control); color:var(--fg);
@@ -475,9 +519,28 @@
   .align { margin:0 0 10px; }
   .align label { display:inline-flex; align-items:center; gap:8px; min-height:44px; font-size:14px; }
   .align input { width:24px; height:24px; }
+  /* Markers and regions above the ruler, a lane of each (src/ui/MarkerRow.js LANE_PX high), with the ruler and the loop
+     stuck under them at --marks, which the timeline sets to their height. */
+  .timeline-marks { position:sticky; top:0; z-index:3; width:max-content; margin-left:var(--head); background:var(--lane); }
+  .tempo-lane { position:relative; height:22px; margin:0; padding:0; list-style:none; color:var(--dim); font-size:11px;
+    border-bottom:1px solid var(--line); box-sizing:border-box; }
+  .tempo-lane li { position:absolute; top:4px; padding-left:3px; border-left:2px solid var(--dim); white-space:nowrap; }
+  .marker-lane, .region-lane { position:relative; height:28px; border-bottom:1px solid var(--line); box-sizing:border-box; }
+  .timeline-markers .region, .timeline-markers .marker { position:absolute; top:2px; height:24px; min-width:24px; padding:0 6px;
+    font-size:12px; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; color:var(--fg); }
+  .timeline-markers .region { background:var(--control); border:1px solid var(--accent); border-radius:3px; box-sizing:border-box; }
+  .timeline-markers .marker { max-width:12rem; background:var(--lane); border:0; border-left:2px solid var(--accent); }
+  .timeline-markers button:focus-visible { outline:2px solid var(--focus); outline-offset:-2px; z-index:1; }
+  button.position { background:none; border:1px solid transparent; border-radius:4px; padding:0 4px; cursor:text; text-align:left; }
+  button.position:hover { border-color:var(--line); }
+  .goto-field { font-family:ui-monospace,monospace; font-size:16px; width:12ch; min-height:30px; box-sizing:border-box; }
+  .goto-field[aria-invalid="true"] { outline:2px solid var(--err-ink); }
+  .rename-field { position:absolute; height:28px; font-size:16px; box-sizing:border-box; z-index:4; }
+  .timeline-scroll .timeline-ruler { top:var(--marks, 0px); }
+  .timeline-scroll .timeline-loop { top:calc(var(--marks, 0px) + 22px); }
   .timeline-loop { position:sticky; top:22px; z-index:2; background:var(--lane); height:44px; margin-left:var(--head); cursor:crosshair; touch-action:none; }
   .loop-brace { position:absolute; top:6px; height:32px; box-sizing:border-box; border:1px dashed var(--dim);
-    border-radius:4px; background:rgba(127,179,255,.08); pointer-events:none; }
+    border-radius:4px; background:rgba(127,179,255,.08); cursor:grab; }
   .loop-brace.on { border:2px solid var(--accent); background:rgba(127,179,255,.18); }
   .loop-brace span { display:block; padding:0 6px; font-size:11px; color:var(--dim); overflow:hidden; white-space:nowrap; }
   .loop-brace.on span { color:var(--fg); }
@@ -537,9 +600,11 @@
   .clip-colored { border-color:var(--clip-color); border-top-width:5px; }
   .clip-muted { opacity:.5; border-style:dotted; }
   .clip-locked { cursor:not-allowed; }
-  .clip-wave { position:absolute; inset:0 12px 0 0; width:calc(100% - 12px); height:100%; pointer-events:none; }
+  /* The clip's whole width, under the resize handle, so what is drawn at a beat is at that beat (tests/web/ClipDrawing.test.js). */
+  .clip-wave { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   .clip-wave path { stroke:var(--ok); stroke-width:0.6; vector-effect:non-scaling-stroke; opacity:.7; }
-  .clip-notes { position:absolute; inset:0 12px 0 0; width:calc(100% - 12px); height:100%; pointer-events:none; }
+  .clip-text { position:relative; z-index:1; padding:0 3px; border-radius:2px; background:var(--lane); white-space:nowrap; }
+  .clip-notes { position:absolute; inset:0; width:100%; height:100%; box-sizing:border-box; padding-block:var(--notes-inset, 0); pointer-events:none; }
   .clip-notes path { stroke:var(--fg); stroke-width:2; vector-effect:non-scaling-stroke; opacity:.75; fill:none; }
   .clip:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
   /* The corner that repeats a MIDI clip: a loop mark at the top right, above the resize edge, which still runs the whole height. */
@@ -548,6 +613,8 @@
   .clip-loop:hover { background:var(--veil-strong); }
   .clip-resize { position:absolute; right:0; top:0; bottom:0; width:12px; cursor:ew-resize;
     border-left:1px solid var(--accent); }
+  .clip-trim { position:absolute; left:0; top:0; bottom:0; width:8px; cursor:ew-resize;
+    border-right:1px solid var(--accent); }
 
   .dock { margin-top:14px; border:1px solid var(--accent); border-radius:7px; background:var(--panel); }
   .dock h2 { margin:0; padding:6px 12px 0; font-size:14px; }
@@ -588,7 +655,10 @@
   .track-panel button:not(.swatch), .bulk-panel button:not(.swatch) { min-height:44px; padding:0 14px; background:var(--control); color:var(--fg);
     border:1px solid var(--line); border-radius:6px; cursor:pointer; }
   .track-panel .danger { border-color:var(--err); }
-  .timeline-row { border-left:4px solid var(--track-color, transparent); }
+  /* The track's colour as a stripe inside its sticky header: drawn as a shadow, it takes no width, so the lanes start where the
+     ruler, the loop row and the playhead do (--head), and it stays in view when the lanes scroll. A border on the row once
+     put every lane 4px right of the ruler (tests/web/TrackStripe.test.js). */
+  .timeline-row > .timeline-body > .timeline-head { box-shadow:inset 4px 0 0 var(--track-color, transparent); }
   /* The grip along a lane's bottom edge, dragged to make the lane taller or shorter (src/ui/LaneResize.js). Quiet until the pointer is over it. */
   .lane-resize { position:absolute; left:0; right:0; bottom:0; height:8px; cursor:row-resize; z-index:3; touch-action:none; }
   .lane-resize::after { content:''; position:absolute; left:50%; bottom:2px; width:36px; height:3px; margin-left:-18px; border-radius:2px; background:var(--rule); opacity:.6; }
@@ -614,8 +684,12 @@
   .timeline-head[data-size="small"] .head-mix { flex-wrap:nowrap; }
   /* A small track is one row: the name takes what the Mute and Solo buttons leave. */
   .timeline-head[data-size="small"] { align-items:center; align-content:center; flex-wrap:nowrap; }
-  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; }
-  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:0; }
+  /* One row: the name keeps room for a few letters and ends in an ellipsis,
+     rather than being the one thing that shrinks and wrapping a letter a line. */
+  .timeline-head[data-size="small"] .show-track { flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .timeline-head[data-size="small"] .head-title { flex:1 1 0; min-width:6rem; }
+  /* What Arm records, without the Arm button, which a small lane leaves out. */
+  .timeline-head[data-size="small"] .head-arm-source-row { display:none; }
   .timeline-head[data-size="small"] > .head-title > .head-grip { min-width:28px; min-height:28px; padding:0 4px; }
   .timeline-head[data-size="small"] .head-mix { flex:0 0 auto; }
   .timeline-head[data-size="small"] .head-mix .strip-toggle { flex:0 0 auto; }
@@ -700,7 +774,9 @@
   .desk > #mixer { flex:1 1 280px; min-width:0; }
   .desk > #master-mount { flex:none; }
   .mixer-channel { width:96px; flex:none; text-align:center; background:var(--panel); border:1px solid var(--line); border-radius:7px; overflow:hidden; }
-  .mixer-channel h3 { margin:0; padding:10px 8px 0; font-size:14px; overflow-wrap:anywhere; }
+  /* One line, so every strip's controls start at the same height and the faders line up across the mixer; a long
+     name ends in an ellipsis, is whole in the hover text, and is read whole by a screen reader. */
+  .mixer-channel h3 { margin:0; padding:10px 8px 0; font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .mixer-channel .strip { border-bottom:0; }
   .fx { padding:0 8px 10px; }
   .fx-toggle, .fx-add { width:100%; min-height:44px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; font-size:13px; }
@@ -746,6 +822,9 @@
 
   /* Log */
   details.log { border-top:1px solid var(--line); padding:8px 14px; background:var(--lane); }
+  #together-form button { flex:0 0 auto; }
+  #together-log { max-height:32vh; overflow:auto; font-size:12px; overflow-wrap:anywhere; }
+  #together-log li { padding:3px 0; border-bottom:1px solid var(--raised); }
   .history-list ol { list-style:none; margin:8px 0 0; padding:0; }
   .history-step { min-height:44px; width:100%; text-align:left; padding:6px 12px; background:var(--raised); color:var(--fg); border:1px solid var(--line); border-radius:4px; cursor:pointer; }
   .history-step[aria-current="step"] { border-color:var(--accent); font-weight:600; }
@@ -766,6 +845,7 @@
   details.agent .note { margin-top:8px; }
   #agent-log { font-family:ui-monospace,monospace; font-size:11px; max-height:32vh; overflow:auto; margin-top:8px; }
   .agent-step { padding:4px 0; border-bottom:1px solid var(--raised); overflow-wrap:anywhere; }
+  .agent-step.assistant { white-space:pre-wrap; }
   .agent-step .role { color:var(--dim); font-size:10px; margin-right:6px; }
   .agent-step.tool_call .role, .agent-step.tool_result .role { color:var(--accent); }
 
@@ -778,9 +858,9 @@
        need the room, and they take the full width rather than two cells. */
     .control-selector { grid-column:1 / -1; }
     .control-asset { grid-column:1 / -1; }
-    /* Wrapped onto several rows the bar is a third of a phone's height, so it scrolls away
-       with the page rather than staying put. */
-    .transport { position:static; }
+    /* Wrapped onto several rows the top bar is a third of a phone's height, so it scrolls away
+       with the page rather than staying put. The playing bar stays at the foot, or Play would be at the end of a long page. */
+    #transport-head { position:static; }
     /* Four tabs must fit a phone's width without the page scrolling sideways. */
     .tab { padding:10px 10px; }
     /* The lanes get the width: a narrower header, and the empty state uses all of it. */
@@ -793,6 +873,22 @@
     .timeline-head[data-size="small"] .head-mix .head-dial { display:none; }
   }
   @media (prefers-reduced-motion: reduce) { * { transition-duration:0.01ms !important; } }
+  .palette { width:min(38rem, calc(100% - 24px)); max-height:min(36rem, 84vh); margin:8vh auto auto; padding:12px; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:8px; }
+  .palette[open] { display:flex; flex-direction:column; gap:8px; }
+  .palette label { font-weight:600; }
+  .palette-head { display:flex; gap:8px; }
+  .palette-head input { flex:1 1 0; min-width:0; min-height:44px; font-size:16px; }
+  .palette-head button { min-height:44px; }
+  .palette ul { margin:0; padding:0; list-style:none; overflow-y:auto; min-height:0; }
+  .palette li { display:flex; align-items:center; gap:12px; min-height:44px; padding:4px 10px; box-sizing:border-box; cursor:pointer; border-left:4px solid transparent; }
+  .palette li:hover { background:var(--control); }
+  .palette li[aria-selected=true] { background:var(--control); border-left-color:var(--accent); }
+  .palette-words { flex:1 1 0; min-width:0; }
+  .palette-detail, .palette-on, .palette kbd { color:var(--dim); font-size:13px; }
+  .palette-detail::before { content:'· '; }
+  .palette-about { display:block; color:var(--dim); font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .palette kbd { font-family:inherit; white-space:nowrap; }
+  .palette .note { margin:0; }
   .context-menu { position:fixed; z-index:50; min-width:12rem; max-width:min(20rem, 92vw); margin:0; padding:4px; list-style:none; background:var(--panel); color:var(--fg);
     border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 24px rgba(0,0,0,.5); }
   .context-menu li { margin:0; }
@@ -823,6 +919,80 @@
     .fx-toggle:not(#compact), .fx-add:not(#compact), .fx-actions button:not(#compact) { min-height:28px; min-width:30px; }
     .mono-button:not(#compact) { min-height:28px; }
     .swatch:not(#compact) { width:30px; height:30px; }
+    .clip-actions-slot { min-height:calc(30px + 6px); }
+  }
+  /* The first view keeps the song and transport together. Standard exposes the full toolbar. */
+  #arrangement-heading { font-size:1.55rem; text-transform:none; letter-spacing:-.03em; color:var(--fg); margin:0; overflow-wrap:anywhere; }
+  .dock:has(.dock-body.idle) { display:none; }
+  .timeline-row[style*="--track-color"] .clip:not(.clip-colored,.clip-audio) {
+    background:color-mix(in srgb,var(--track-color) 25%,var(--panel));
+    border-color:var(--track-color); }
+  .timeline-head .show-track { font-weight:600; }
+  .timeline-row[style*="--track-color"] .clip { --notes-inset:1.35rem 0.3rem; }
+  .timeline-row[style*="--track-color"] .clip:has(.clip-notes) .clip-text { position:absolute; top:4px; left:8px; background:transparent; }
+  html[data-step="simple"] :is(.master-head,.timeline-zoom,.timeline-tools label,#count-in-group),
+  html[data-step="simple"] .timeline-tools button:is([data-icon="marker"],[data-icon="region"],[data-icon="routing"],[data-icon="follow"]) { display:none; }
+  html[data-step="simple"] .timeline-tools { margin-bottom:12px; }
+  html[data-step="simple"] #play { background:var(--play-fill); min-width:4rem; }
+  html[data-step="simple"] #play .icon { color:white; }
+  html[data-step="simple"] #play[aria-pressed=true] { outline:2px solid var(--fg); outline-offset:2px; }
+  @media (max-width:760px) {
+    .timeline-head[data-size="small"] { flex-wrap:wrap; }
+    .timeline-head[data-size="small"] .head-title { flex-basis:100%; min-width:0; }
+    .timeline-head[data-size="small"] > .head-title > .head-grip { min-width:44px; min-height:44px; }
+    .timeline-head[data-size="small"] .head-mix { gap:4px; }
+    .timeline-head[data-size="small"] .head-mix button { padding:0; width:44px; }
+    html[data-step="simple"] .transport-row { gap:6px; }
+    html[data-step="simple"] .clip-actions-slot:has(.clip-actions[hidden]) { min-height:12px; }
+    html[data-step="simple"] .timeline-tools { gap:5px; }
+    html[data-step="simple"] .timeline-tools button { padding:0 6px; }
+  }
+  .fx-editor { width:min(66rem,96vw); max-width:96vw; padding:0; color:var(--fg); background:var(--panel);
+    border:1px solid var(--rule); border-radius:12px; box-shadow:0 12px 60px #0005; overflow:hidden; }
+  .fx-editor::backdrop { background:rgba(0,0,0,.6); }
+  .fx-heading, .fx-body, .fx-status { padding:1rem; }
+  .fx-heading { display:flex; align-items:center; justify-content:space-between; gap:1rem; border-bottom:1px solid var(--line); }
+  .fx-editor h2, .fx-editor h3 { margin:0; text-transform:none; letter-spacing:normal; overflow-wrap:anywhere; }
+  .fx-editor h2 { font-size:1.2rem; color:var(--fg); }
+  .fx-editor h3 { margin-bottom:.75rem; font-size:1rem; }
+  .fx-body { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.25rem; background:var(--bg); }
+  .fx-chain, .fx-side { overflow:auto; max-height:60dvh; min-width:0; }
+  .fx-editor ol { padding:0; margin:0; list-style:decimal inside; }
+  .fx-editor ol li { background:var(--panel); padding:.75rem; border-radius:8px; }
+  .fx-editor li.current { border-color:var(--accent); }
+  .fx-editor .fx-name { display:inline; font-size:1rem; font-weight:600; }
+  .fx-editor .fx-actions { margin-top:.65rem; gap:.4rem; }
+  .fx-editor .fx-actions button { gap:3px; flex:none; }
+  .fx-editor .fx-actions .icon { width:1.1rem; }
+  .fx-editor .fx-actions :is(.fx-move-earlier,.fx-move-later) .icon { transform:rotate(90deg); }
+  .fx-editor .fx-remove { color:var(--err-ink); }
+  .fx-editor :is(.fx-done,.fx-choice,.fx-search,.fx-kind) { background:var(--panel); border:1px solid var(--line);
+    padding:.5rem .75rem; color:var(--fg); border-radius:6px; font:inherit; min-width:0; min-height:44px; }
+  .fx-editor :is(.fx-done,.fx-add,.fx-bypass[aria-pressed=true]) { background:var(--accent); color:var(--on-accent); font-weight:600; }
+  .fx-editor .fx-add { min-height:44px; }
+  .fx-editor .fx-picker { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem; }
+  .fx-editor :is(.fx-search,.fx-kind) { font-size:1rem; }
+  .fx-kept { margin-top:1.25rem; padding-top:1rem; border-top:1px solid var(--line); }
+  .fx-kept h3 { margin-bottom:.25rem; }
+  .fx-kept .note { margin:0 0 .6rem; }
+  .fx-keep, .fx-use { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-bottom:.6rem; }
+  .fx-kept :is(input[type=text], select) { flex:1 1 11rem; min-width:0; min-height:44px; padding:.5rem .75rem; font:inherit; font-size:1rem; background:var(--field); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .fx-kept select { flex-basis:100%; }
+  .fx-kept button { min-height:44px; padding:.5rem .75rem; font:inherit; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  .fx-only { display:inline-flex; align-items:center; gap:.4rem; min-height:44px; }
+  .fx-only input { width:1.2rem; height:1.2rem; }
+  .fx-results { grid-column:1/-1; display:grid; gap:.35rem; }
+  .fx-choice { display:flex; justify-content:space-between; text-align:left; align-items:center; gap:1rem; overflow-wrap:anywhere; }
+  .fx-choice .fx-verb { font-weight:600; }
+  .fx-editor button:hover { border-color:var(--focus); cursor:pointer; }
+  .fx-editor :focus-visible { outline:2px solid var(--focus); outline-offset:-3px; }
+  .fx-editor .fx-status { padding-block:.6rem; color:var(--fg); overflow-wrap:anywhere; max-height:12dvh; overflow:auto; }
+  .fx-editor .fx-status:empty { display:none; }
+  @media (max-width:720px) {
+    .fx-body { grid-template-columns:minmax(0,1fr); max-height:65dvh; overflow:auto; padding:.75rem; gap:.75rem; }
+    .fx-chain, .fx-side { max-height:none; overflow:visible; }
+    .fx-editor .fx-picker { grid-template-columns:minmax(0,1fr); }
+    .fx-editor .fx-actions button { min-height:44px; }
   }
 
 
@@ -942,9 +1112,9 @@ input[type=checkbox]:not(.skin-input) { width:22px; height:22px; }
 </head>
 <body>
 <p><a href="../../">Jiggy</a> / <a href="../../gallery.html">plugin gallery</a></p>
-<h1>JigDAW Soft Clipper</h1>
+<h1>Jig Soft Clipper</h1>
 <p>Converted by bin/jsfx-import.js from examples/jsfx/soft-clipper.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/.</p>
 <p>https://strandz.it/jigdaw/plugins/jsfx-soft-clipper/ . 2 controls.</p>
-<section aria-labelledby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper_-heading" role="group" class="panel"><h3 id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper_-heading">JigDAW Soft Clipper</h3><div class="controls"><div class="control control-dial"><label for="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1">Drive</label><div class="dial"><svg focusable="false" aria-hidden="true" class="dial-face" viewBox="0 0 100 100"><circle stroke-dashoffset="0" stroke-dasharray="179.07 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-track" /><circle stroke-dashoffset="0" stroke-dasharray="0 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-value" /><line y2="76.87" x2="23.13" y1="50" x1="50" class="dial-pointer" /></svg><input aria-valuetext="1.00" title="Drive" aria-describedby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1-value" value="1" class="dial-input" id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1" type="range"></div><span id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1-value" class="value">1.00</span></div><div class="control control-dial"><label for="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2">Hard Mix</label><div class="dial"><svg focusable="false" aria-hidden="true" class="dial-face" viewBox="0 0 100 100"><circle stroke-dashoffset="0" stroke-dasharray="179.07 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-track" /><circle stroke-dashoffset="0" stroke-dasharray="0 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-value" /><line y2="76.87" x2="23.13" y1="50" x1="50" class="dial-pointer" /></svg><input aria-valuetext="0.00" title="Hard Mix" aria-describedby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2-value" value="0" class="dial-input" id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2" type="range"></div><span id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2-value" class="value">0.00</span></div></div></section>
+<section aria-labelledby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper_-heading" role="group" class="panel"><h3 id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper_-heading">Jig Soft Clipper</h3><div class="controls"><div class="control control-dial"><label for="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1">Drive</label><div class="dial"><svg focusable="false" aria-hidden="true" class="dial-face" viewBox="0 0 100 100"><circle stroke-dashoffset="0" stroke-dasharray="179.07 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-track" /><circle stroke-dashoffset="0" stroke-dasharray="0 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-value" /><line y2="76.87" x2="23.13" y1="50" x1="50" class="dial-pointer" /></svg><input aria-valuetext="1.00" title="Drive" aria-describedby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1-value" value="1" class="dial-input" id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1" type="range"></div><span id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider1-value" class="value">1.00</span></div><div class="control control-dial"><label for="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2">Hard Mix</label><div class="dial"><svg focusable="false" aria-hidden="true" class="dial-face" viewBox="0 0 100 100"><circle stroke-dashoffset="0" stroke-dasharray="179.07 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-track" /><circle stroke-dashoffset="0" stroke-dasharray="0 238.76" transform="rotate(135 50 50)" fill="none" r="38" cy="50" cx="50" class="dial-value" /><line y2="76.87" x2="23.13" y1="50" x1="50" class="dial-pointer" /></svg><input aria-valuetext="0.00" title="Hard Mix" aria-describedby="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2-value" value="0" class="dial-input" id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2" type="range"></div><span id="https___strandz_it_jigdaw_plugins_jsfx-soft-clipper__slider2-value" class="value">0.00</span></div></div></section>
 </body>
 </html>

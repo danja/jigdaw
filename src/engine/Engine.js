@@ -340,6 +340,7 @@ export class Engine {
   masterParam (...args) { return this.#mixing.masterParam(...args) }
   holdMaster (...args) { return this.#mixing.holdMaster(...args) }
   trackIds (...args) { return this.#mixing.trackIds(...args) }
+  clipInput (...args) { return this.#mixing.clipInput(...args) }
   trackInput (...args) { return this.#mixing.trackInput(...args) }
   trackTap (...args) { return this.#mixing.trackTap(...args) }
   trackMeter (...args) { return this.#mixing.trackMeter(...args) }

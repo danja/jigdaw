@@ -6,6 +6,8 @@
 // engine holds no policy about what a track is: a strip is a named place for audio to arrive.
 import { MASTER_TRACK } from '../model/ArrangementOps.js'
 
+const sameNodes = (a, b) => a.length === b.length && a.every((node, i) => node === b[i])
+
 export class Mixing {
   #context
   #host
@@ -13,10 +15,10 @@ export class Mixing {
   #masterPanner = null
   // The master's chain, as a track's strip has one: the mix of every track lands on #masterArrive, which
   // feeds the master's audio input node if it has one and #masterPre if not, and a plugin on the master
-  // sounds through #masterPre, then the pan and the level. #masterArrival is that node, or null.
+  // sounds through #masterPre, then the pan and the level. #masterArrivals is what it goes to, empty for the fader.
   #masterArrive = null
   #masterPre = null
-  #masterArrival = null
+  #masterArrivals = []
   // A listening aid after the master: sums the mix to one channel so a person can hear what a mono speaker would. Not part of
   // the project, and not in a render (a render builds its own engine and never sets it).
   #mono = null
@@ -84,6 +86,10 @@ export class Mixing {
     // node when it has one, so a plugin on a bus is in the path, and to `pre` when it has not.
     const arrive = this.#context.createGain()
     arrive.connect(pre)
+    // Where the track's own audio clips land. It goes wherever arriving audio goes, and is its own node because a track can
+    // refuse what other tracks send it and still play its clips.
+    const clips = this.#context.createGain()
+    clips.connect(pre)
     const gain = this.#context.createGain()
     const panner = typeof this.#context.createStereoPanner === 'function'
       ? this.#context.createStereoPanner()
@@ -100,14 +106,14 @@ export class Mixing {
     if (delay) last.connect(delay)
     out.connect(this.#mixInput)
     // `to` is where the strip's output goes: null is the master.
-    this.#tracks.set(trackId, { pre, arrive, arrival: null, gain, panner, delay, out, to: null, input: pre })
+    this.#tracks.set(trackId, { pre, arrive, clips, arrivals: [], gain, panner, delay, out, to: null, input: pre })
   }
 
   removeTrack (trackId) {
     const strip = this.#tracks.get(trackId)
     if (!strip) throw new Error(`no such track strip: ${trackId}`)
     this.closeInput(trackId)
-    try { strip.arrive.disconnect(); strip.pre.disconnect(); strip.gain.disconnect(); strip.panner?.disconnect(); strip.delay?.disconnect() } catch { /* already torn down */ }
+    try { strip.arrive.disconnect(); strip.clips.disconnect(); strip.pre.disconnect(); strip.gain.disconnect(); strip.panner?.disconnect(); strip.delay?.disconnect() } catch { /* already torn down */ }
     this.#tracks.delete(trackId)
   }
 
@@ -147,37 +153,49 @@ export class Mixing {
   }
 
   /**
-   * Where audio that arrives from another track goes: into `nodeId`, the track's audio input node, so that
-   * the plugins on a bus process what is sent to it, or to the track's fader when it is null. Only touches
-   * the graph when the destination changed, since the dispatcher says it for every track on every rebuild.
-   * A node with no audio input cannot take it, and is refused here rather than failing inside Web Audio.
+   * Where audio that arrives at a track goes, from another track or from its own clips: into `nodeIds`, so that the plugins on
+   * a bus process what is sent to it, or to the track's fader when there are none. One node, except where a bypassed one fed
+   * several. `muted` stops what other tracks send and not the clips. Only touches the graph when the destination changed, since
+   * the dispatcher says it for every track on every rebuild. A node with no audio input cannot take it, and is refused here
+   * rather than failing inside Web Audio.
    */
-  setTrackArrival (trackId, nodeId, { muted = false } = {}) {
+  setTrackArrival (trackId, nodeIds, { muted = false } = {}) {
     const strip = this.#tracks.get(trackId)
     if (!strip) throw new Error(`no such track strip: ${trackId}`)
-    const node = this.#arrivalNode(nodeId)
-    if (node === strip.arrival && muted === Boolean(strip.arrivalMuted)) return
-    try { strip.arrive.disconnect() } catch { /* nothing was connected */ }
-    if (!muted) strip.arrive.connect(node ?? strip.pre)
-    strip.arrival = node
+    const nodes = this.#arrivalNodes(nodeIds)
+    if (sameNodes(nodes, strip.arrivals) && muted === Boolean(strip.arrivalMuted)) return
+    for (const from of [strip.arrive, strip.clips]) {
+      try { from.disconnect() } catch { /* nothing was connected */ }
+      if (muted && from === strip.arrive) continue
+      for (const to of nodes.length > 0 ? nodes : [strip.pre]) from.connect(to)
+    }
+    strip.arrivals = nodes
     strip.arrivalMuted = muted
   }
 
   /** The same for the master: where the mix of every track goes before the master's fader. */
-  setMasterArrival (nodeId) {
+  setMasterArrival (nodeIds) {
     if (!this.#masterArrive) return
-    const node = this.#arrivalNode(nodeId)
-    if (node === this.#masterArrival) return
+    const nodes = this.#arrivalNodes(nodeIds)
+    if (sameNodes(nodes, this.#masterArrivals)) return
     try { this.#masterArrive.disconnect() } catch { /* nothing was connected */ }
-    this.#masterArrive.connect(node ?? this.#masterPre)
-    this.#masterArrival = node
+    for (const to of nodes.length > 0 ? nodes : [this.#masterPre]) this.#masterArrive.connect(to)
+    this.#masterArrivals = nodes
   }
 
-  #arrivalNode (nodeId) {
-    if (nodeId === null || nodeId === undefined) return null
-    const node = this.#host.get(nodeId).node
-    if (!(node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
-    return node
+  #arrivalNodes (nodeIds) {
+    return nodeIds.map(nodeId => {
+      const { node } = this.#host.get(nodeId)
+      if (!(node.numberOfInputs > 0)) throw new Error(`node ${nodeId} has no audio input, so nothing can arrive at it`)
+      return node
+    })
+  }
+
+  /** Where to play a track's audio clips into, wherever that goes from there. */
+  clipInput (trackId) {
+    const strip = this.#tracks.get(trackId)
+    if (!strip) throw new Error(`no such track strip: ${trackId}`)
+    return strip.clips
   }
 
   /**

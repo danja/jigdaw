@@ -14,7 +14,8 @@ import { createTransport } from './app/Transport.js'
 import { createSessions } from './app/Sessions.js'
 import { createPwa } from './app/Pwa.js'
 import { createVoice } from './app/Voice.js'
-import { createBounce } from './app/Bounce.js'
+import { createBounce, defaultDownload } from './app/Bounce.js'
+import { createVisuals } from './app/Visuals.js'
 import { createCarry } from './app/Carry.js'
 import { createScript } from './app/Script.js'
 import { createSkins } from './app/Skins.js'
@@ -52,9 +53,9 @@ const ctx = {
   hostCapabilities: null,
   clipPlayer: null,
   // Only what the shared modules call. The studio's parts are not here.
-  rack: { draw: () => redraw(), reset () {}, trackLabel: (track, index) => track.label ?? `Track ${index + 1}` },
+  rack: { draw: () => redraw(), reset () {}, releaseKeys () {}, trackLabel: (track, index) => track.label ?? `Track ${index + 1}` },
   arrangement: { playhead () {}, reset () {} },
-  editors: { parameter () {}, closeAll () {}, keepOnly () {} },
+  editors: { parameter () {}, closeAll () {}, keepOnly () {}, beginOpening () {}, endOpening () {} },
   history: { updateButtons () {} },
   // No alignment setting on this page: the starting value in web/host.json applies.
   align: {
@@ -79,6 +80,8 @@ ctx.transport = createTransport(ctx)
 ctx.sessions = createSessions(ctx)
 ctx.pwa = createPwa(ctx)
 ctx.bounce = createBounce(ctx)
+ctx.visuals = createVisuals(ctx, { download: defaultDownload })
+ctx.visuals.mount()
 ctx.script = createScript(ctx)
 ctx.carry = createCarry(ctx, { self: 'simple', offerText: 'You have a piece open in the studio. Open it here?' })
 

@@ -107,12 +107,32 @@ export function createContextMenu (document) {
   return { element, open, close, get isOpen () { return !element.hidden } }
 }
 
+// What each thing's menu offers, for whoever lists the actions by name (web/app/Palette.js).
+const menus = new WeakMap()
+
+/**
+ * The menu of `element` or of the nearest thing holding it, as it stands now: `{ target, name, items }` without its dividers, or null where
+ * there is none. It is asked as the Menu key asks, with the focus on `element` and no pointer.
+ */
+export function menuAround (element) {
+  for (let target = element; target; target = target.parentElement) {
+    const items = menus.get(target)
+    if (!items) continue
+    const list = (items({ target: element, button: 0, clientX: 0, clientY: 0 }) ?? []).filter(item => item !== '-')
+    if (list.length === 0) return null
+    const name = (target.getAttribute('aria-label') ?? target.textContent).replace(/\s+/g, ' ').trim()
+    return { target, name: name.length > 48 ? `${name.slice(0, 47).trimEnd()}…` : name, items: list }
+  }
+  return null
+}
+
 /**
  * Make `target` open a menu. `items()` is asked each time and returns the list for now, since what can be done changes (a clip
  * is muted or not); it is given the event, so a lane can read where the pointer was. An empty list opens nothing and leaves the
  * browser's own menu alone. The keyboard's Menu key arrives as a `contextmenu` event with button 0 and no pointer: it is anchored to the item's own box.
  */
 export function attachMenu (target, menu, items) {
+  menus.set(target, items)
   target.addEventListener('contextmenu', event => {
     const list = items(event)
     if (!list || list.length === 0) return

@@ -1,7 +1,7 @@
 // tests/wam/WamAdapter.test.js
 //
 // The engine asks a node for a parameter map, a port, and the AudioNode
-// methods. A WamNode answers none of those the way a JigDAW processor does, and
+// methods. A WamNode answers none of those the way a Jig processor does, and
 // this is the translation. What it can translate is asserted here; what it
 // cannot is asserted too, because a lossy conversion that nobody wrote down
 // becomes a bug report about timing three months later.
@@ -71,7 +71,7 @@ describe('a WAM adopted as an engine node', () => {
 
   it('applies a ramp immediately, because WAM cannot accept a time', () => {
     // Stated as a test rather than a comment. WAM's setParameterValues takes no
-    // time, so a JigDAW automation curve becomes a series of immediate writes.
+    // time, so a Jig automation curve becomes a series of immediate writes.
     // Audible on a fast sweep, and the reason contract section 12.6 says the
     // real-time rules still apply to the adapter rather than being met by it.
     node.parameters.get('time').linearRampToValueAtTime(900, 99)
@@ -130,7 +130,7 @@ describe('the port the engine posts to', () => {
     expect(seen[0]).toMatchObject({ type: 'error', phase: 'instantiate', fatal: true })
   })
 
-  it('reports MIDI the plugin emits as a JigDAW events message', () => {
+  it('reports MIDI the plugin emits as a Jig events message', () => {
     const seen = []
     node.port.onmessage = event => seen.push(event.data)
     stub.emit('wam-midi', { type: 'wam-midi', data: { bytes: [0x90, 64, 90] } })

@@ -3,7 +3,7 @@
 // The plugins this host serves itself.
 //
 // A catalogue of hundreds of native plugins that none of them can run is not a
-// plugin browser, it is a list. Until JigDAW's own plugins are harvested
+// plugin browser, it is a list. Until Jiggy's own plugins are harvested
 // upstream, the host is the only thing that knows about them.
 //
 // It reads plugins/index.json, generated from the profiles by

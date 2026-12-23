@@ -1,8 +1,8 @@
 -- reaper/jigdaw-render.lua
 --
--- Render a JigDAW plugin chain, by IRI, to audio and drop it into the
+-- Render a Jig chain, by IRI, to audio and drop it into the
 -- project as a new track, using REAPER's own scripting (ReaScript) rather
--- than a native adapter. See TODO.md, "A way to load a JigDAW plugin into
+-- than a native adapter. See TODO.md, "A way to load a Jig into
 -- REAPER without the native adapter": native/jigdaw-adapter/ is a compiled
 -- VST3/CLAP/LV2; this is the alternative that needs no build at all.
 --
@@ -12,7 +12,7 @@
 -- binding (docs/for-hosts.md). src/host/ReferenceHost.js is a chain, not a
 -- graph, and has no audio input, so this reaches an instrument, or an
 -- instrument feeding effects placed after it, but never a bare effect
--- applied to REAPER's own audio. A live, playable JigDAW plugin in REAPER
+-- applied to REAPER's own audio. A live, playable Jig in REAPER
 -- needs something on REAPER's actual audio thread (a JSFX or a persistent
 -- external process piped in real time) and is a different, larger piece of
 -- work; this script does not attempt it.
@@ -52,14 +52,14 @@ local HOST_JS = ROOT .. '/bin/host.js'
 local function trim (s) return s:match('^%s*(.-)%s*$') end
 
 local function fail (message)
-  reaper.ShowMessageBox(message, 'JigDAW render', 0)
+  reaper.ShowMessageBox(message, 'Jig render', 0)
 end
 
-local ok, iri = reaper.GetUserInputs('JigDAW: render a plugin chain', 1,
+local ok, iri = reaper.GetUserInputs('Jig: render a plugin chain', 1,
   'Plugin IRI(s), comma separated:', '')
 if not ok or trim(iri) == '' then return end
 
-local ok2, rest = reaper.GetUserInputs('JigDAW: render a plugin chain', 2,
+local ok2, rest = reaper.GetUserInputs('Jig: render a plugin chain', 2,
   'Seconds:,Notes (NOTE@ON[:OFF], comma separated):', '2,69@0:1.5')
 if not ok2 then return end
 

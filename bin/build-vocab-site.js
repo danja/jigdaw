@@ -60,7 +60,7 @@ const page = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>JigDAW vocabulary</title>
+<title>Jig vocabulary</title>
 <link rel="alternate" type="text/turtle" href="jigdaw.ttl">
 <style>
   :root { color-scheme: light dark; }
@@ -77,7 +77,7 @@ const page = `<!doctype html>
 </style>
 </head>
 <body>
-<h1>JigDAW vocabulary</h1>
+<h1>Jig vocabulary</h1>
 <p class="sub">
   Namespace <code>${JIG}</code>, prefix <code>jig:</code>.
   Also available as <a href="jigdaw.ttl">Turtle</a>, which is what you get if you ask for

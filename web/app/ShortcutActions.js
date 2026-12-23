@@ -65,6 +65,6 @@ export function shortcutActions (ctx) {
     save: press('save'),
     open: press('open'),
     panic: () => ctx.transport.panic(),
-    showKeys: press('toggle-keys')
+    findAction: () => ctx.palette.open()
   }
 }

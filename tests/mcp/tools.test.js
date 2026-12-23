@@ -1270,3 +1270,53 @@ describe('clip_euclidean', () => {
     expect(dispatcher.project.clip('c').notes).toEqual([])
   })
 })
+
+describe('audio files that could not be had', () => {
+  it('are in status with the clips they silence, and nothing is there when none are', async () => {
+    const dispatcher = new OpDispatcher()
+    let lost = []
+    const status = createTools({ dispatcher, missingAudio: () => lost }).find(t => t.name === 'status')
+    expect(await status.handler()).not.toHaveProperty('missingAudio')
+    lost = [{ source: 'https://x.test/a.wav', name: 'a.wav', tracks: ['t'], clips: ['c1'], why: 'answered 404' }]
+    expect((await status.handler()).missingAudio).toEqual([{ source: 'https://x.test/a.wav', clips: ['c1'], why: 'answered 404' }])
+  })
+
+  it('are replaced by giving the clip another source', async () => {
+    const dispatcher = new OpDispatcher()
+    dispatcher.apply([{ op: 'addTrack', id: 't' }, { op: 'addClip', id: 'c1', track: 't', kind: 'audio', startBeat: 0, lengthBeats: 4, source: 'https://x.test/a.wav', offsetSeconds: 0 }])
+    const set = createTools({ dispatcher }).find(t => t.name === 'clip_set')
+    expect(await set.handler({ clipId: 'c1', source: 'https://x.test/b.wav' })).toMatchObject({ ok: true, clip: { source: 'https://x.test/b.wav' } })
+  })
+})
+
+describe('kept chains', () => {
+  const made = chains => {
+    const dispatcher = new OpDispatcher()
+    const tools = createTools({ dispatcher, chains, by: 'bass' })
+    return { dispatcher, call: (name, args) => tools.find(t => t.name === name).handler(args) }
+  }
+  it('are listed, kept in the name of the agent, and used on the track it names or a new one', async () => {
+    const asked = []
+    const { dispatcher, call } = made({
+      list: async () => [{ name: 'Dusty keys', plugins: ['Pulse'] }],
+      keep: async (d, trackId, options) => { asked.push(['keep', d === dispatcher, trackId, options]); return { ok: true, name: options.name } },
+      use: async (d, name, options) => { asked.push(['use', d === dispatcher, name, options]); return { ok: true, trackId: 't2', nodeIds: ['n1'], removed: [], notes: [] } }
+    })
+    expect(await call('chain_list')).toMatchObject({ ok: true, chains: [{ name: 'Dusty keys' }] })
+    expect(await call('chain_keep', { trackId: 't1', name: 'Mine', effectsOnly: true })).toMatchObject({ ok: true, name: 'Mine' })
+    expect(await call('chain_use', { name: 'Dusty keys' })).toMatchObject({ ok: true, trackId: 't2', revision: dispatcher.project.revision })
+    await call('chain_use', { name: 'Dusty keys', trackId: 't1', replace: true })
+    expect(asked).toEqual([
+      ['keep', true, 't1', { name: 'Mine', effectsOnly: true, by: 'bass' }],
+      ['use', true, 'Dusty keys', { trackId: null, replace: false }],
+      ['use', true, 'Dusty keys', { trackId: 't1', replace: true }]
+    ])
+  })
+  it('pass on why not, and say so on a host that keeps none', async () => {
+    const { call } = made({ use: async () => ({ ok: false, kind: 'claimed', message: 'Keys is claimed by keys' }) })
+    expect(await call('chain_use', { name: 'X' })).toMatchObject({ ok: false, kind: 'claimed', error: 'Keys is claimed by keys' })
+    expect((await call('chain_keep', { trackId: 't' })).error).toBe('a chain needs a name')
+    const without = made(null)
+    for (const name of ['chain_list', 'chain_keep', 'chain_use']) expect((await without.call(name, {})).error).toBe('this host keeps no plugin chains')
+  })
+})

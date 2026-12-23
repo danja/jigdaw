@@ -17,7 +17,7 @@ const MIDI = 'midi'
 const kindOf = connection => (isMidi(connection.signalKind) ? MIDI : AUDIO)
 
 /** Whether a connection ends at the node's main input (port 0), not at a parameter or another input. */
-const intoMain = connection => connection.to.portSymbol === undefined && (connection.to.portIndex ?? 0) === 0
+export const intoMain = connection => connection.to.portSymbol === undefined && (connection.to.portIndex ?? 0) === 0
 
 /**
  * `connections` is the project's list; `bypassed(nodeId)` says which nodes are out;

@@ -43,6 +43,14 @@
     "check:desktop-upgrade": "node bin/check-audio-comparison.js --upgrade",
     "check:freesound-preview": "npm run build:web && node bin/check-freesound-preview.js",
     "check:chat": "npm run build:web && node bin/check-chat.js",
+    "check:stems": "npm run build:web && node bin/check-stems.js",
+    "check:versions": "npm run build:web && node bin/check-versions.js",
+    "check:chains": "npm run build:web && node bin/check-chains.js",
+    "check:palette": "npm run build:web && node bin/check-palette.js",
+    "check:pages": "npm run build:web && node bin/check-pages.js",
+    "check:visuals": "node bin/check-visuals.js",
+    "check:missing-audio": "node bin/check-missing-audio.js",
+    "check:missing-plugin": "npm run build:web && node bin/check-missing-plugin.js",
     "check:together": "npm run build:web && node bin/check-together.js"
   },
   "dependencies": {

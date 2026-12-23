@@ -33,6 +33,7 @@ export function createDockPanel (ctx) {
   dock.slot('idle').append(idle)
 
   const audio = createAudioClipPanel(document, {
+    onReplace: id => ctx.sessions.missingAudio.choose(id),
     onSet: (id, change) => {
       const result = ctx.dispatcher.apply([{ op: 'setClip', id, ...change }])
       if (!result.ok) log(result.message, 'error')

@@ -4,7 +4,7 @@ import { ok, failed } from './Result.js'
 /** What track_render's modes are, in the order an agent should consider them. web/app/Bounce.js names the same ones. */
 export const RENDER_MODES = Object.freeze(['freeze', 'unfreeze', 'replace', 'adjacent', 'consolidate'])
 
-export function audioTools ({ dispatcher, comparison, exportStems, exportMix, renderTrack }) {
+export function audioTools ({ dispatcher, comparison, exportStems, exportMix, renderTrack, by }) {
   return [
     {
       name: 'audio_measure',
@@ -93,7 +93,7 @@ export function audioTools ({ dispatcher, comparison, exportStems, exportMix, re
         if (!renderTrack) return failed('Rendering a track requires the Jiggy studio')
         if (!RENDER_MODES.includes(mode)) return failed(`mode is one of ${RENDER_MODES.join(', ')}: ${mode}`)
         try {
-          const result = await renderTrack({ trackId, mode, expectedRevision }, dispatcher)
+          const result = await renderTrack({ trackId, mode, expectedRevision, through: dispatcher, by })
           if (!result) return failed('The person at the page cancelled the render')
           const { clipId, seconds } = result
           return ok({ mode, trackId: result.trackId, ...(clipId ? { clipId, seconds } : {}), revision: dispatcher.revision })
@@ -114,7 +114,7 @@ export function audioTools ({ dispatcher, comparison, exportStems, exportMix, re
       async handler (options = {}) {
         if (!exportMix) return failed('Mix export requires the Jiggy studio')
         try {
-          const result = await exportMix(options)
+          const result = await exportMix({ ...options, by })
           if (!result) return failed('Mix export cancelled')
           const { name, bytes, revision, frames, sampleRate, levels } = result
           return ok({ name, byteLength: bytes.byteLength, revision, frames, sampleRate, levels })
@@ -123,12 +123,16 @@ export function audioTools ({ dispatcher, comparison, exportStems, exportMix, re
     },
     {
       name: 'audio_export_stems',
-      description: 'Render the studio tracks to a ZIP of WAV stems and request a download in the paired browser. Returns the filename, entry names and rendered revision.',
-      inputSchema: { type: 'object', properties: { expectedRevision: { type: 'integer' } } },
-      async handler ({ expectedRevision } = {}) {
+      description: 'Render tracks to a ZIP of WAV stems, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks ' +
+        'that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, and the revision.',
+      inputSchema: {
+        type: 'object',
+        properties: { trackIds: { type: 'array', minItems: 1, items: { type: 'string' } }, expectedRevision: { type: 'integer' } }
+      },
+      async handler ({ trackIds, expectedRevision } = {}) {
         if (!exportStems) return failed('Stem export requires the Jiggy studio')
         try {
-          return ok(await exportStems({ expectedRevision }))
+          return ok(await exportStems({ trackIds, expectedRevision }))
         } catch (error) { return failed(error.message) }
       }
     }

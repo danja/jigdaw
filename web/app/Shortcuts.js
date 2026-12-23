@@ -48,7 +48,7 @@ export function shortcutFor (event) {
     case '+': case '=': return ['zoomIn']
     case '-': return ['zoomOut']
     case 'F3': return ['panic']
-    case '?': return ['showKeys']
+    case '?': return ['findAction']
   }
   if (/^[0-9]$/.test(key) && !shiftKey) return ['goToMarker', key === '0' ? 10 : Number(key)]
   return null
@@ -57,7 +57,7 @@ export function shortcutFor (event) {
 /** Listen on `document` and call `actions[name](argument)` for each shortcut. Every action named above is required. */
 export function createShortcuts (document, actions) {
   const names = ['playStop', 'goStart', 'goEnd', 'toggleLoop', 'record', 'addMarker', 'addRegion', 'previousMarker', 'nextMarker',
-    'loopStartHere', 'loopEndHere', 'goToMarker', 'zoomIn', 'zoomOut', 'toggleSnap', 'showMixer', 'save', 'open', 'panic', 'showKeys']
+    'loopStartHere', 'loopEndHere', 'goToMarker', 'zoomIn', 'zoomOut', 'toggleSnap', 'showMixer', 'save', 'open', 'panic', 'findAction']
   for (const name of names) if (typeof actions[name] !== 'function') throw new Error(`createShortcuts needs ${name}`)
   // A Space taken here must not also press the button it was typed on, which the browser does on the key's release.
   let spaceTaken = false

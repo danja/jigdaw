@@ -18,6 +18,7 @@ export const KEY_SCOPES = Object.freeze({
   script: 'In the script box',
   text: 'In a plugin\'s text box',
   browser: 'In the Browser',
+  palette: 'In Find an action',
   menu: 'In a context menu',
   grid: 'With a clip launcher cell focused'
 })
@@ -28,7 +29,8 @@ export const KEY_ROWS = Object.freeze([
   { scope: 'everywhere', keys: 'Ctrl or Cmd + Z', does: 'Undo, except while typing in a field', press: [{ key: 'z', ctrlKey: true }] },
   { scope: 'everywhere', keys: 'Ctrl or Cmd + Shift + Z, or Ctrl or Cmd + Y', does: 'Redo, except while typing in a field', press: [{ key: 'z', ctrlKey: true, shiftKey: true }, { key: 'y', ctrlKey: true }] },
   { scope: 'everywhere', keys: 'F3, or Ctrl or Cmd + full stop', does: 'Panic: silence every stuck note', press: [plain('F3'), { key: '.', ctrlKey: true }] },
-  { scope: 'everywhere', keys: 'F1 or ?', does: 'Show or hide this list', press: [plain('F1'), plain('?')] },
+  { scope: 'everywhere', keys: 'F1', does: 'Show or hide this list', press: [plain('F1')] },
+  { scope: 'everywhere', keys: '?', does: 'Find any action by name and run it', press: [plain('?')] },
   { scope: 'everywhere', keys: 'Space', does: 'Play or stop, even with a button focused (Enter presses the button); not while typing', press: [plain(' ')] },
   { scope: 'everywhere', keys: 'Home or W, and End', does: 'Go to the start, or to the end of the last clip', press: [plain('Home'), plain('w'), plain('End')] },
   { scope: 'everywhere', keys: 'R', does: 'Loop on or off', press: [plain('r')] },
@@ -93,6 +95,9 @@ export const KEY_ROWS = Object.freeze([
 
   { scope: 'browser', keys: 'Escape', does: 'Close the Browser and return to its button', press: [plain('Escape')] },
 
+  { scope: 'palette', keys: 'Down or Up', does: 'Mark the next or the previous action', press: [plain('ArrowDown'), plain('ArrowUp')] },
+  { scope: 'palette', keys: 'Enter', does: 'Run the marked action; Escape closes without running one', press: [plain('Enter')] },
+
   { scope: 'menu', keys: 'Down or Up', does: 'Move to the next or previous action', press: [plain('ArrowDown'), plain('ArrowUp')] },
   { scope: 'menu', keys: 'Home or End', does: 'Move to the first or last action', press: [plain('Home'), plain('End')] },
   { scope: 'grid', keys: 'Arrow keys', does: 'Move to the cell above, below, left or right', press: [plain('ArrowUp'), plain('ArrowDown'), plain('ArrowLeft'), plain('ArrowRight')] },
@@ -123,6 +128,7 @@ export const UNLISTED_KEY_FILES = Object.freeze({
   'src/plugin-ui/JigUi.js': 'Escape puts the help line away on a plugin editor control; no other key is read',
   'src/ui/HtmlSkinPanel.js': 'Escape puts the help line away on a skin control; no other key is read',
   'web/app/Browser.js': 'Enter searches and the arrows move through the results list, said by the dialog itself',
+  'web/app/Visuals.js': 'Escape closes the Visuals window, and any key brings its controls back in full screen',
   'web/app/Runtime.js': 'the first key press starts audio, which the browser allows only after a gesture; it reads no key and has no shortcut',
   'src/ui/TimelineReorder.js': 'Escape drops a track or a folder being dragged where it started, said in docs/jiggy-features.md; the grip is a second way to what Alt with Up or Down, listed above, already does'
 })

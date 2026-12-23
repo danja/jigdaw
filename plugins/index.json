@@ -807,7 +807,7 @@
     },
     {
       "iri": "https://strandz.it/jigdaw/plugins/jsfx-gain-trim/",
-      "label": "JigDAW Gain Trim",
+      "label": "Jig Gain Trim",
       "comment": "Converted by bin/jsfx-import.js from examples/jsfx/gain-trim.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/.",
       "vendor": "danja",
       "homepage": "https://strandz.it/jigdaw/plugins/jsfx-gain-trim/",
@@ -835,7 +835,7 @@
     },
     {
       "iri": "https://strandz.it/jigdaw/plugins/jsfx-one-pole-filter/",
-      "label": "JigDAW One-Pole Filter",
+      "label": "Jig One-Pole Filter",
       "comment": "Converted by bin/jsfx-import.js from examples/jsfx/one-pole-filter.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/.",
       "vendor": "danja",
       "homepage": "https://strandz.it/jigdaw/plugins/jsfx-one-pole-filter/",
@@ -863,7 +863,7 @@
     },
     {
       "iri": "https://strandz.it/jigdaw/plugins/jsfx-soft-clipper/",
-      "label": "JigDAW Soft Clipper",
+      "label": "Jig Soft Clipper",
       "comment": "Converted by bin/jsfx-import.js from examples/jsfx/soft-clipper.jsfx, a REAPER JSFX effect, and run under the shared interpreter in plugins/_jsfx-runtime/.",
       "vendor": "danja",
       "homepage": "https://strandz.it/jigdaw/plugins/jsfx-soft-clipper/",

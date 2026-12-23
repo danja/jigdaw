@@ -1,6 +1,6 @@
 # examples/session-project.ttl
 #
-# A worked JigDAW project. Two tracks: one holding two plugins wired in series,
+# A worked Jig project. Two tracks: one holding two plugins wired in series,
 # with parameters set and a MIDI clip playing into the first, and one holding
 # only an audio clip. And a tempo map.
 #

@@ -147,7 +147,7 @@ describe('the signing key route', () => {
   // docs/plugin-bundles.md section 6.3: a verification method is an IRI a
   // verifier dereferences, and the key inside a bundle is only a copy. Until
   // this route existed there was nowhere for the other copy to live, so every
-  // JigDAW signature could only ever be checked against itself.
+  // Jig signature could only ever be checked against itself.
   //
   // Served without a file extension, because the IRI is the identity and .ttl
   // is a fact about a file.

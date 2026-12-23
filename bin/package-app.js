@@ -75,7 +75,7 @@ export function stage (out, { repository = root } = {}) {
   writeFileSync(join(out, 'package.json'), JSON.stringify({
     name: 'jiggy',
     version: pkg.version,
-    description: 'Jiggy, the JigDAW browser host, with the plugins it ships',
+    description: 'Jiggy, the testbed DAW for the Jig plugin format, with the plugins it ships',
     type: 'module',
     license: pkg.license,
     engines: pkg.engines,
@@ -94,7 +94,7 @@ export function stage (out, { repository = root } = {}) {
     'Run npm start -- --bridge to enable the paired HTTP MCP bridge.',
     'Run npm start -- --no-open to print the URL. Stop the launcher with Ctrl+C.',
     'The page is in web/ and is served from the root; plugins are under plugins/. Plugin sources',
-    'and the specification are in the JigDAW repository.',
+    'and the specification are in the Jiggy repository.',
     ''
   ].join('\n'))
 }

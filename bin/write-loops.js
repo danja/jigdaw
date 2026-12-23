@@ -205,8 +205,10 @@ for (const loop of loops) {
   }
 }
 
-mkdirSync(resolve(root, 'web/loops'), { recursive: true })
-writeFileSync(resolve(root, 'web/loops/index.json'), `${JSON.stringify({
+// LOOPS_OUT lets the test write somewhere of its own, so no other suite reads the library while it is half written.
+const outDir = process.env.LOOPS_OUT ? resolve(process.env.LOOPS_OUT) : resolve(root, 'web/loops')
+mkdirSync(outDir, { recursive: true })
+writeFileSync(resolve(outDir, 'index.json'), `${JSON.stringify({
   generated: 'bin/write-loops.js',
   note: 'Generated from the patterns in bin/write-loops.js. Do not edit; run npm run build:loops. Every loop is original and offered under CC0-1.0.',
   licence: LICENCE,

@@ -1,6 +1,7 @@
 # Jiggy
 
-Jiggy is a digital audio workstation that runs in the browser. It loads Jigs by URL, saves sessions
+Jiggy is a testbed for the Jig plugin format: a digital audio workstation that runs in the
+browser. It loads Jigs by URL, saves sessions
 as RDF, and exposes the same editing operations through the interface and WebMCP.
 
 - [Open Jiggy](https://strandz.it/jiggy/)

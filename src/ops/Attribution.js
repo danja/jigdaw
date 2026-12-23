@@ -13,12 +13,14 @@ export const SIGNED = Object.freeze({
   grouped: 1,
   withoutRecording: 1,
   addPlugin: 1,
+  holdPlace: 1,
   setParameter: 3,
   setParameters: 1,
   resetParameter: 2,
   setTrackChannel: 2,
   unpackComposite: 1,
   swapPlugin: 2,
+  claimRefusal: 1,
   undo: 0,
   redo: 0
 })
