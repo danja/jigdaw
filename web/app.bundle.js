@@ -26079,6 +26079,56 @@ var OpDispatcher = class {
   }
 };
 
+// src/engine/RenderPace.js
+var QUANTUM = 128;
+var BRAKED_LOOKAHEAD_SECONDS = 1;
+var SLACK_SECONDS = 0.25;
+var canSuspend = (context) => typeof context.suspend === "function";
+function paceBySuspending(context, { times, onTick, onError }) {
+  const arm = (index) => {
+    if (index >= times.length) return;
+    context.suspend(times[index]).then(() => {
+      try {
+        onTick(times[index]);
+        arm(index + 1);
+      } catch (error2) {
+        onError(error2);
+      } finally {
+        context.resume();
+      }
+    }, onError);
+  };
+  arm(0);
+}
+async function paceByBraking(context, { tickSeconds, lookaheadSeconds, tempoMoves, moduleUrl, AudioWorkletNode, onTick, onError }) {
+  if (!moduleUrl) throw new Error("this browser cannot pause a render, and was not given the module that slows one down");
+  await context.audioWorklet.addModule(moduleUrl);
+  const frames = (seconds) => Math.max(QUANTUM, Math.round(seconds * context.sampleRate));
+  const every = frames(tickSeconds);
+  const brake = new AudioWorkletNode(context, "jigdaw-render-brake", {
+    numberOfInputs: 0,
+    outputChannelCount: [1],
+    processorOptions: { every, slack: tempoMoves ? every : frames(SLACK_SECONDS), limit: frames(lookaheadSeconds) }
+  });
+  let ended = false;
+  const end = (error2) => {
+    ended = true;
+    brake.port.postMessage("release");
+    onError(error2);
+  };
+  brake.port.onmessage = ({ data }) => {
+    if (ended) return;
+    if (data === "lost") return end(new Error("the page was too busy to keep up with the render, so notes would be missing. Try again"));
+    try {
+      onTick(data / context.sampleRate);
+      brake.port.postMessage(data);
+    } catch (error2) {
+      end(error2);
+    }
+  };
+  brake.connect(context.destination);
+}
+
 // src/engine/TrackCapture.js
 async function connectTrackCapture(context, tap, moduleUrl, WorkletNode) {
   await context.audioWorklet.addModule(moduleUrl);
@@ -26215,12 +26265,12 @@ function stopEffectAudition(source) {
 }
 
 // src/engine/Bounce.js
-var QUANTUM = 128;
-var quantised = (seconds, sampleRate) => Math.round(seconds * sampleRate / QUANTUM) * QUANTUM / sampleRate;
+var QUANTUM2 = 128;
+var quantised = (seconds, sampleRate) => Math.round(seconds * sampleRate / QUANTUM2) * QUANTUM2 / sampleRate;
 function suspendTimes(seconds, tickSeconds, sampleRate) {
-  const step = Math.max(QUANTUM / sampleRate, quantised(tickSeconds, sampleRate));
+  const step = Math.max(QUANTUM2 / sampleRate, quantised(tickSeconds, sampleRate));
   const times = [];
-  for (let t = step; t < seconds - QUANTUM / sampleRate; t += step) times.push(quantised(t, sampleRate));
+  for (let t = step; t < seconds - QUANTUM2 / sampleRate; t += step) times.push(quantised(t, sampleRate));
   return [...new Set(times)];
 }
 async function bounce({
@@ -26235,6 +26285,7 @@ async function bounce({
   directTrack = false,
   preFader = false,
   captureModuleUrl,
+  brakeModuleUrl,
   captureRange = null,
   onWaveform = null,
   signal,
@@ -26255,7 +26306,7 @@ async function bounce({
   }
   if (onlyTrack !== null && !snapshot.tracks.some((t) => t.id === onlyTrack)) throw new Error(`no such track: ${onlyTrack}`);
   if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error("pre-fader rendering needs a track and a capture module");
-  const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM;
+  const frames = Math.ceil(seconds * sampleRate / QUANTUM2) * QUANTUM2;
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error("Compare levels on the full mix");
   const rangedComparison = comparison && captureRange && captureModuleUrl;
   const numberOfChannels = rangedComparison ? 1 : comparison ? 4 : preFader ? 3 : 2;
@@ -26345,10 +26396,13 @@ async function bounce({
       clipPlayer.start({ iri: clip.source, when, offset, duration: duration2, destination, fadeIn, fadeOut, part });
     };
     const automation = createAutomationHost({ dispatcher, engine, log: (message) => errors.push(message) });
+    const braked = !canSuspend(context);
+    const lookaheadSeconds = Math.max(hostConfig.schedulerLookaheadMs / 1e3, braked ? BRAKED_LOOKAHEAD_SECONDS : 0);
+    let now = 0;
     const scheduler = new Scheduler({
-      now: () => context.currentTime,
+      now: () => now,
       sampleRate,
-      lookahead: hostConfig.schedulerLookaheadMs / 1e3,
+      lookahead: lookaheadSeconds,
       notes: () => clipNotes(dispatcher.project),
       controllers: () => clipControllers(dispatcher.project),
       transport: () => dispatcher.transport(),
@@ -26359,12 +26413,12 @@ async function bounce({
       automation
     });
     const tick = (time) => {
+      now = time;
       dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true });
       scheduler.tick();
     };
     scheduler.start(0);
     tick(0);
-    const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1e3, sampleRate);
     const preview = onWaveform && waveformPreview(
       context,
       directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master,
@@ -26380,25 +26434,26 @@ async function bounce({
       clipPlayer.stopAll();
       discard();
     }
-    function schedulePause(index) {
-      if (index >= times.length) return;
-      const time = times[index];
-      context.suspend(time).then(() => {
-        try {
-          signal?.throwIfAborted();
-          tick(time);
-          if (preview) preview(Math.round(time * sampleRate));
-          onProgress(time / (frames / sampleRate));
-          signal?.throwIfAborted();
-          schedulePause(index + 1);
-        } catch (error2) {
-          fail2(error2);
-        } finally {
-          context.resume();
-        }
-      }, fail2);
-    }
-    schedulePause(0);
+    const onTick = (time) => {
+      signal?.throwIfAborted();
+      tick(time);
+      if (preview) preview(Math.round(time * sampleRate));
+      onProgress(time / (frames / sampleRate));
+      signal?.throwIfAborted();
+    };
+    const tickSeconds = hostConfig.schedulerTickMs / 1e3;
+    if (braked) {
+      await paceByBraking(context, {
+        tickSeconds,
+        lookaheadSeconds,
+        moduleUrl: brakeModuleUrl,
+        AudioWorkletNode,
+        onTick,
+        onError: fail2,
+        tempoMoves: snapshot.transport.tempoPoints.length > 1 || (snapshot.envelopes ?? []).some((e) => e.target.kind === "tempo")
+      });
+      checkCancellation();
+    } else paceBySuspending(context, { times: suspendTimes(frames / sampleRate, tickSeconds, sampleRate), onTick, onError: fail2 });
     const rendered = await context.startRendering();
     if (progressError) throw progressError;
     checkCancellation();
@@ -27587,6 +27642,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         besideMix,
         preFader,
         captureModuleUrl: preFader || comparison ? new URL("src/engine/capture-processor.js", ctx2.document.baseURI).href : void 0,
+        brakeModuleUrl: new URL("src/engine/render-brake-processor.js", ctx2.document.baseURI).href,
         captureRange,
         onWaveform,
         audition: !comparison && ctx2.engine.inputTrackIds().length === 0,

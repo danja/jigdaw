@@ -101,6 +101,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         besideMix,
         preFader,
         captureModuleUrl: preFader || comparison ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
+        brakeModuleUrl: new URL('src/engine/render-brake-processor.js', ctx.document.baseURI).href,
         captureRange,
         onWaveform,
         audition: !comparison && ctx.engine.inputTrackIds().length === 0,

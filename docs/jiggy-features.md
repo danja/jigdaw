@@ -97,6 +97,8 @@ starts on the simple page.
 
 - **Finding and loading.** A browser panel searches a catalogue of Jigs by role, signal and other facets,
   loads one by IRI, and opens a collection or a preset. The page checks every file's digest before it runs.
+- **Rendering in Firefox.** Firefox cannot pause an offline render, so there it is slowed to the pace the notes are scheduled at. The
+  185 second Drummer Boy took 40 seconds in Firefox 162, with every bar within 1 dB of Chrome's, and its video was made from it (2026-12-24).
 - **A link to a song.** `?song=<name>` opens a piece from `web/songs` on arrival; see [pwa.md](pwa.md). Opened and played in Chrome
   on 2026-12-24 with `?song=drummer-boy`, a fifteen plugin piece built over MCP
   ([how](../examples/mcp/README.md#drummer-boy)).

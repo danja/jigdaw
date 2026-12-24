@@ -4,8 +4,9 @@
 // A second, offline engine is built from a snapshot of the project: the same plugins loaded into an
 // OfflineAudioContext, the same dispatcher, the same Scheduler driving the same notes, audio clips,
 // envelopes and transport messages. The only difference is the clock: instead of a timer, the context is
-// suspended every tick, the scheduler is told what time it is, and rendering resumes. Events are located by
-// stream position exactly as they are live, so what comes out is what the page plays.
+// suspended every tick, the scheduler is told what time it is, and rendering resumes. A browser that cannot suspend a
+// render is held back instead (RenderPace.js). Events are located by stream position exactly as they are live, so what comes
+// out is what the page plays.
 //
 // `onlyTrack` renders one track alone (every other track silenced, the master neutral) for a freeze or a stem;
 // without it every track plays through the master and the result is the mix. A plugin that cannot load is left out and reported, as opening a
@@ -19,6 +20,7 @@ import { createAutomationHost } from './AutomationHost.js'
 import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
+import { BRAKED_LOOKAHEAD_SECONDS, canSuspend, paceByBraking, paceBySuspending } from './RenderPace.js'
 import { captureComparisonRange, connectComparison, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
 import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
@@ -50,12 +52,13 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  * - `seconds`: how long to render. `onlyTrack`: a track id, or nothing for the mix.
  * - `preFader`: preserve the track's channel layout before the fader. Requires `captureModuleUrl`.
  *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
- * - `signal`: cancellation checked while loading and at each render suspension.
+ * - `brakeModuleUrl`: where render-brake-processor.js is, needed only by a browser that cannot suspend a render.
+ * - `signal`: cancellation checked while loading and at each tick of the render.
  * - `OfflineContext` and `AudioWorkletNode`: the classes to render with, the page's own by default.
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
-  comparison = null, directTrack = false, preFader = false, captureModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
+  comparison = null, directTrack = false, preFader = false, captureModuleUrl, brakeModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
   alignTracks = true, besideMix = false, missing = new Map(), OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
@@ -172,10 +175,14 @@ export async function bounce ({
     }
 
     const automation = createAutomationHost({ dispatcher, engine, log: message => errors.push(message) })
+    const braked = !canSuspend(context)
+    const lookaheadSeconds = Math.max(hostConfig.schedulerLookaheadMs / 1000, braked ? BRAKED_LOOKAHEAD_SECONDS : 0)
+    // The tick's own time and not the context's, which goes on moving where the render is not stopped for the tick.
+    let now = 0
     const scheduler = new Scheduler({
-      now: () => context.currentTime,
+      now: () => now,
       sampleRate,
-      lookahead: hostConfig.schedulerLookaheadMs / 1000,
+      lookahead: lookaheadSeconds,
       notes: () => clipNotes(dispatcher.project),
       controllers: () => clipControllers(dispatcher.project),
       transport: () => dispatcher.transport(),
@@ -187,12 +194,12 @@ export async function bounce ({
     })
 
     const tick = time => {
+      now = time
       dispatcher.sendTransport(Math.round(time * sampleRate), { frame: Math.round(time * sampleRate), playing: true })
       scheduler.tick()
     }
     scheduler.start(0)
     tick(0)
-    const times = suspendTimes(frames / sampleRate, hostConfig.schedulerTickMs / 1000, sampleRate)
     const preview = onWaveform && waveformPreview(
       context, directTrack ? engine.trackTap(onlyTrack, { pre: preFader }) : engine.master, frames, onWaveform, captureRange
     )
@@ -205,27 +212,21 @@ export async function bounce ({
       discard()
     }
 
-    // Arm only the next suspension. Once cancelled there are no queued suspensions
-    // to wake the message thread while the now silent offline context drains.
-    function schedulePause (index) {
-      if (index >= times.length) return
-      const time = times[index]
-      context.suspend(time).then(() => {
-        try {
-          signal?.throwIfAborted()
-          tick(time)
-          if (preview) preview(Math.round(time * sampleRate))
-          onProgress(time / (frames / sampleRate))
-          signal?.throwIfAborted()
-          schedulePause(index + 1)
-        } catch (error) {
-          fail(error)
-        } finally {
-          context.resume()
-        }
-      }, fail)
+    const onTick = time => {
+      signal?.throwIfAborted()
+      tick(time)
+      if (preview) preview(Math.round(time * sampleRate))
+      onProgress(time / (frames / sampleRate))
+      signal?.throwIfAborted()
     }
-    schedulePause(0)
+    const tickSeconds = hostConfig.schedulerTickMs / 1000
+    if (braked) {
+      await paceByBraking(context, {
+        tickSeconds, lookaheadSeconds, moduleUrl: brakeModuleUrl, AudioWorkletNode, onTick, onError: fail,
+        tempoMoves: snapshot.transport.tempoPoints.length > 1 || (snapshot.envelopes ?? []).some(e => e.target.kind === 'tempo')
+      })
+      checkCancellation()
+    } else paceBySuspending(context, { times: suspendTimes(frames / sampleRate, tickSeconds, sampleRate), onTick, onError: fail })
     const rendered = await context.startRendering()
     if (progressError) throw progressError
     checkCancellation()

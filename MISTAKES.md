@@ -5,6 +5,12 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Nothing could be rendered in Firefox (found 2026-12-24)
+
+Every render stops at each tick with `OfflineAudioContext.suspend()`, which Firefox 162 does not have, so the mix, stems, freezing, measuring and the video all failed there
+with "context.suspend is not a function". Every browser check here drives Chrome. Now such a browser holds the render back with a processor (`src/engine/RenderPace.js`).
+Prevention: check that a Web Audio call is in Firefox and Safari before building on it, and try a change to rendering in Firefox as well as Chrome.
+
 ## `npm audit fix --force` broke 1,547 tests (found 2026-12-24)
 
 To clear an advisory about `domutils`, npm's suggested fix goes back to linkedom 0.0.2, from before it had `parseHTML`. The lockfile kept that, so each `npm ci`, which
