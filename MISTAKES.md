@@ -5,6 +5,12 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## `npm audit fix --force` broke 1,547 tests (found 2026-12-24)
+
+To clear an advisory about `domutils`, npm's suggested fix goes back to linkedom 0.0.2, from before it had `parseHTML`. The lockfile kept that, so each `npm ci`, which
+`deploy.sh` begins with, put it back. Restored to 0.18.15. The advisory is about `getFeed()`, which nothing here calls, and linkedom is a development dependency. Prevention:
+do not use `--force` here while the fix it offers is linkedom 0.0.2, and run `npm test` after any change to the lockfile.
+
 ## One press of a trigger button in fifteen did nothing (found 2026-12-23, from 2026-12-19)
 
 `pulseParameter` began a press at `currentTime`, which is always on a quantum's start, and ended it on the next. Whether a quantum sees a value set
