@@ -1,0 +1,7 @@
+<df6f7a472c580c13eb03b8164fd3a99a38017f24c679465971bdb3271ca2d05c.ogg>
+  <http://purl.org/dc/terms/title> "26-07-12 - Ethereal Choir Drone - ambient pad" ;
+  <http://purl.org/dc/terms/creator> "Valerie-Vivegnis" ;
+  <http://purl.org/dc/terms/license> <https://creativecommons.org/licenses/by/4.0/> ;
+  <http://www.w3.org/ns/prov#wasDerivedFrom> <https://freesound.org/s/862321/>, <https://cdn.freesound.org/previews/862/862321_15375955-hq.ogg> ;
+  <http://purl.org/dc/terms/identifier> "sha256:df6f7a472c580c13eb03b8164fd3a99a38017f24c679465971bdb3271ca2d05c" ;
+  <http://purl.org/dc/terms/description> "\"26-07-12 - Ethereal Choir Drone - ambient pad\" by Valerie-Vivegnis (https://freesound.org/s/862321/), CC BY (https://creativecommons.org/licenses/by/4.0/)" .

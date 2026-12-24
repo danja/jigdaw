@@ -7,11 +7,12 @@ import { parseText } from '../../src/rdf/parse.js'
 import { readProject } from '../../src/rdf/ProjectReader.js'
 
 const page = name => readFileSync(resolve(import.meta.dirname, `../../web/${name}`), 'utf8')
-function opening (search) {
+function view (search) {
   const document = { documentElement: { dataset: {} } }
   vm.runInNewContext(page('view.js'), { document, location: { search }, URLSearchParams })
-  return document.documentElement.dataset.opening
+  return document.documentElement.dataset
 }
+const opening = search => view(search).opening
 
 describe('the studio opening song', () => {
   it('opens the same studio at any width and leaves shared collections and blank projects alone', () => {
@@ -20,6 +21,12 @@ describe('the studio opening song', () => {
     expect(opening('?blank')).toBeUndefined()
     expect(opening('?collection=example')).toBeUndefined()
     expect(opening('?studio')).toBe(opening(''))
+  })
+
+  it('opens a song by its name from web/songs, and an empty project still wins', () => {
+    expect(view('?song=drummer-boy')).toMatchObject({ opening: 'drummer-boy', openingFrom: 'songs' })
+    expect(view('')).toMatchObject({ opening: 'night-shift', openingFrom: 'presets' })
+    expect(opening('?song=drummer-boy&blank')).toBeUndefined()
   })
 
   it('opens a looping techno arrangement with three editable MIDI parts', async () => {

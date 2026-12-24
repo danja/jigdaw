@@ -56491,27 +56491,52 @@ ctx.rack.draw();
 log("ready.");
 window.__jigdawLoad = loading.loadPlugin;
 async function startStudio() {
-  const opening = document.documentElement.dataset.opening;
   const d2 = await ctx.runtime.ensureRunning();
+  const { opening, openingFrom } = document.documentElement.dataset;
   if (!opening) return;
+  const song = openingFrom === "songs";
   await Promise.all([carryOffer, recoveryOffer]);
-  if (!$2("recover").hidden || !$2("carry").hidden || d2.project.revision !== 0) return;
-  const url = new URL(`presets/${opening}.ttl`, document.baseURI).href;
-  const text = await fetchPreset({ fetch: (url2) => fetch(url2), url });
-  if (d2.project.revision !== 0) return;
-  $2("transport-head").inert = true;
-  const opened = await ctx.sessions.openSession(text, url);
-  if (!opened?.ok) return;
-  const colors = ["#d87345", "#248e85", "#8971cf"];
-  const laneHeight = Math.max(80, Math.min(160, Math.round(window.innerHeight * 0.14)));
-  d2.project.tracks.forEach((track2, i2) => d2.project.setTrackLayout(track2.id, { color: colors[i2], laneHeight }));
-  ctx.rack.draw();
-  if (window.matchMedia("(min-width: 761px)").matches) ctx.arrangement.fit();
-  else ctx.arrangement.zoom(0.5);
-  ctx.recovery.markUnedited();
+  if (!$2("recover").hidden || !$2("carry").hidden) {
+    if (song) for (const id of ["recover-dismiss", "carry-dismiss"]) $2(id).addEventListener("click", () => {
+      openNamed().catch(songFailed);
+    }, { once: true });
+    return;
+  }
+  try {
+    await openNamed();
+  } catch (error2) {
+    if (song) songFailed(error2);
+    else throw error2;
+  }
+  async function openNamed() {
+    if (d2.project.revision !== 0) return;
+    if (song && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(opening)) throw new Error("a song is named in small letters, figures and hyphens");
+    const url = new URL(`${openingFrom}/${opening}.ttl`, document.baseURI).href;
+    const text = await fetchPreset({ fetch: (url2) => fetch(url2), url });
+    if (d2.project.revision !== 0) return;
+    $2("transport-head").inert = true;
+    let opened;
+    try {
+      opened = await ctx.sessions.openSession(text, url);
+    } finally {
+      $2("transport-head").inert = false;
+    }
+    if (!opened?.ok) return;
+    const laneHeight = Math.max(80, Math.min(160, Math.round(window.innerHeight * 0.14)));
+    const colors = ["#d87345", "#248e85", "#8971cf"];
+    if (!song) d2.project.tracks.forEach((track2, i2) => d2.project.setTrackLayout(track2.id, { color: colors[i2], laneHeight }));
+    ctx.rack.draw();
+    if (window.matchMedia("(min-width: 761px)").matches) ctx.arrangement.fit();
+    else ctx.arrangement.zoom(0.5);
+    ctx.recovery.markUnedited();
+  }
+  function songFailed(error2) {
+    $2("opening-song").textContent = `The song "${opening}" could not be opened. Here is an empty project instead.`;
+    document.documentElement.dataset.openingFailed = "";
+    log(`could not open the song ${opening}: ${error2.message}`, "error");
+  }
 }
 ctx.opening = startStudio().catch((error2) => log(`could not open the studio: ${error2.message}`, "error")).finally(() => {
-  $2("transport-head").inert = false;
   delete document.documentElement.dataset.opening;
 });
 /*! Bundled license information:

@@ -1,0 +1,7 @@
+# One word is a sixteenth note. k kick, s snare, g ghost note, h hat: any slice of that kind.
+# 7 is slice 7, k2 the second kick. A dot lets the last slice run on, x stops it.
+# After a word: *3 plays it three times, - quieter, -- much quieter, r backwards.
+k . k . | s . g g | g- g k k | s . g g
+k . k . | s . g g | g- g k . | . g s .
+. g k . | s . g g | k . k g | s . . s
+k k- . s | . g k s | g g- g s | s*2 s*2 s*3 s*4

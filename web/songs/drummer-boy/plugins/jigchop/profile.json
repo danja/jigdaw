@@ -1,0 +1,408 @@
+{
+  "iri": "profile.ttl",
+  "label": "JigChop",
+  "comment": "Cuts a drum break into slices, hears which are kicks, snares, ghost notes and hats, and plays them in a new order, in time with the song. Set the style of the chopping with controls such as Backbeat, Density, Shuffle and Stutter, or write a pattern as text. A change of style or pattern is heard from the next bar. Every choice comes from the seed and the place in the song, so it is the same each time. Slices can also be played from C3 upwards by MIDI.",
+  "vendor": "danja",
+  "developer": "http://danny.ayers.name",
+  "version": "0.1.0",
+  "registeredName": "jigchop",
+  "roles": [
+    "trn:Instrument",
+    "trn:AudioInstrument"
+  ],
+  "accepts": [
+    "trn:Midi"
+  ],
+  "produces": [
+    "trn:Audio"
+  ],
+  "cautions": [
+    "A break is up to 30 seconds at 48 kHz (15 at 96 kHz), mono or stereo, and a file up to 12 MB. A file that does not fit is refused."
+  ],
+  "format": "trn:Jig",
+  "licenceId": "MIT",
+  "requires": [
+    "jig:MidiEvents"
+  ],
+  "prefers": [
+    "trn:HostTransport"
+  ],
+  "shape": {
+    "audioInputs": 0,
+    "audioOutputs": 1,
+    "outputChannels": 2,
+    "renderQuantum": 128,
+    "latencyFrames": 0,
+    "tailFrames": 48000
+  },
+  "resources": {
+    "module": "jigchop.wasm",
+    "processor": "jigchop-processor.js",
+    "ui": "ui/index.html"
+  },
+  "abi": "jig:Abi1",
+  "assets": [
+    {
+      "key": "break",
+      "file": "default.wav",
+      "mediaType": "audio/wav",
+      "maxBytes": 12000000,
+      "userReplaceable": true
+    },
+    {
+      "key": "pattern",
+      "file": "default.txt",
+      "mediaType": "text/plain",
+      "maxBytes": 4000,
+      "userReplaceable": true
+    }
+  ],
+  "ports": [
+    {
+      "symbol": "source",
+      "name": "Plays",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 2,
+      "displayPriority": 100,
+      "scalePoints": [
+        {
+          "label": "Style",
+          "value": 0
+        },
+        {
+          "label": "Written",
+          "value": 1
+        },
+        {
+          "label": "Keys only",
+          "value": 2
+        }
+      ],
+      "comment": "What orders the slices while the song plays. Style makes patterns from the controls below; Written plays the pattern text; Keys only waits for MIDI, from C3 for the first slice.",
+      "paramIndex": 0
+    },
+    {
+      "symbol": "backbeat",
+      "name": "Backbeat",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 99,
+      "scalePoints": [
+        {
+          "label": "As played",
+          "value": 0
+        },
+        {
+          "label": "On 2 and 4",
+          "value": 1
+        },
+        {
+          "label": "Half-time",
+          "value": 2
+        },
+        {
+          "label": "Jungle",
+          "value": 3
+        },
+        {
+          "label": "Free",
+          "value": 4
+        }
+      ],
+      "comment": "Style: where the main snares go. They, and the first beat of the bar, are then safe from Shuffle, Gaps and Reverse. Half-time has one, on beat 3; Jungle pushes them off the beat over four bars; Free protects nothing.",
+      "paramIndex": 1
+    },
+    {
+      "symbol": "density",
+      "name": "Density",
+      "default": 50,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 98,
+      "comment": "Style: how busy. 50% has the hits of the break itself. Below that the least important go first, down to the backbeat; above it ghost notes, hats and kicks fill the empty steps.",
+      "paramIndex": 2
+    },
+    {
+      "symbol": "shuffle",
+      "name": "Shuffle",
+      "default": 20,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 97,
+      "comment": "Style: how often a hit is swapped for another slice.",
+      "paramIndex": 3
+    },
+    {
+      "symbol": "stutter",
+      "name": "Stutter",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 96,
+      "comment": "Style: how often a slice is repeated fast within its step. It happens more towards the end of each bar.",
+      "paramIndex": 4
+    },
+    {
+      "symbol": "gaps",
+      "name": "Gaps",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 95,
+      "comment": "Style: how often a step is cut to silence.",
+      "paramIndex": 5
+    },
+    {
+      "symbol": "reverse",
+      "name": "Reverse",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 94,
+      "comment": "Style: how often a slice is played backwards.",
+      "paramIndex": 6
+    },
+    {
+      "symbol": "fill",
+      "name": "Fill every",
+      "default": 3,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 93,
+      "scalePoints": [
+        {
+          "label": "Off",
+          "value": 0
+        },
+        {
+          "label": "1 bar",
+          "value": 1
+        },
+        {
+          "label": "2 bars",
+          "value": 2
+        },
+        {
+          "label": "4 bars",
+          "value": 3
+        },
+        {
+          "label": "8 bars",
+          "value": 4
+        }
+      ],
+      "comment": "Style: a snare roll on the last beat of every so many bars.",
+      "paramIndex": 7
+    },
+    {
+      "symbol": "repeat",
+      "name": "Repeats after",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 4,
+      "displayPriority": 92,
+      "scalePoints": [
+        {
+          "label": "1 bar",
+          "value": 0
+        },
+        {
+          "label": "2 bars",
+          "value": 1
+        },
+        {
+          "label": "4 bars",
+          "value": 2
+        },
+        {
+          "label": "8 bars",
+          "value": 3
+        },
+        {
+          "label": "Never",
+          "value": 4
+        }
+      ],
+      "comment": "Style: the length of the phrase, after which the same choices come round again.",
+      "paramIndex": 8
+    },
+    {
+      "symbol": "seed",
+      "name": "Seed",
+      "default": 1,
+      "minimum": 0,
+      "maximum": 9999,
+      "displayPriority": 91,
+      "comment": "Another number gives another pattern in the same style. The same number always gives the same one.",
+      "paramIndex": 9
+    },
+    {
+      "symbol": "groove",
+      "name": "Groove",
+      "default": 60,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 85,
+      "comment": "How much of the drummer's own timing is kept. At 0 every hit is on the grid.",
+      "paramIndex": 10
+    },
+    {
+      "symbol": "swing",
+      "name": "Swing",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 60,
+      "unit": "pc",
+      "displayPriority": 84,
+      "comment": "Delays every second sixteenth, by up to this much of one. It adds to Groove.",
+      "paramIndex": 11
+    },
+    {
+      "symbol": "dynamics",
+      "name": "Dynamics",
+      "default": 100,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 83,
+      "comment": "How much quieter the quiet hits are. At 0 every slice plays at the level it was recorded.",
+      "paramIndex": 12
+    },
+    {
+      "symbol": "gate",
+      "name": "Slice length",
+      "default": 100,
+      "minimum": 5,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 82,
+      "comment": "How much of each slice is played. Shorter is tighter and drier.",
+      "paramIndex": 13
+    },
+    {
+      "symbol": "pitch",
+      "name": "Pitch",
+      "default": 0,
+      "minimum": -12,
+      "maximum": 12,
+      "unit": "semitone12TET",
+      "displayPriority": 81,
+      "comment": "Speeds slices up or down like a record. A few semitones up is classic jungle.",
+      "paramIndex": 14
+    },
+    {
+      "symbol": "slice_mode",
+      "name": "Slices by",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 1,
+      "displayPriority": 70,
+      "scalePoints": [
+        {
+          "label": "Transients",
+          "value": 0
+        },
+        {
+          "label": "Grid",
+          "value": 1
+        }
+      ],
+      "comment": "Cut at the break's hits, or into equal parts. Slices changed by hand stay as they are until they are set back to automatic.",
+      "paramIndex": 15
+    },
+    {
+      "symbol": "sensitivity",
+      "name": "Sensitivity",
+      "default": 65,
+      "minimum": 0,
+      "maximum": 100,
+      "unit": "pc",
+      "displayPriority": 69,
+      "comment": "Transients: more finds quieter hits.",
+      "paramIndex": 16
+    },
+    {
+      "symbol": "grid",
+      "name": "Grid",
+      "default": 2,
+      "minimum": 0,
+      "maximum": 3,
+      "displayPriority": 68,
+      "scalePoints": [
+        {
+          "label": "4",
+          "value": 0
+        },
+        {
+          "label": "8",
+          "value": 1
+        },
+        {
+          "label": "16",
+          "value": 2
+        },
+        {
+          "label": "32",
+          "value": 3
+        }
+      ],
+      "comment": "Grid: how many equal slices.",
+      "paramIndex": 17
+    },
+    {
+      "symbol": "length",
+      "name": "Break length",
+      "default": 0,
+      "minimum": 0,
+      "maximum": 5,
+      "displayPriority": 67,
+      "scalePoints": [
+        {
+          "label": "Auto",
+          "value": 0
+        },
+        {
+          "label": "2 beats",
+          "value": 1
+        },
+        {
+          "label": "1 bar",
+          "value": 2
+        },
+        {
+          "label": "2 bars",
+          "value": 3
+        },
+        {
+          "label": "4 bars",
+          "value": 4
+        },
+        {
+          "label": "8 bars",
+          "value": 5
+        }
+      ],
+      "comment": "How long the recording is in music, which says where its hits fall. Auto takes the length that makes it 80 to 160 BPM.",
+      "paramIndex": 18
+    },
+    {
+      "symbol": "output",
+      "name": "Output",
+      "default": -6,
+      "minimum": -24,
+      "maximum": 24,
+      "unit": "db",
+      "comment": "Gain after everything else.",
+      "displayPriority": 30,
+      "paramIndex": 19
+    }
+  ]
+}

@@ -26,6 +26,11 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
    spec tools before removing the migration copies from Jiggy.
+5. **Rendering many times in one page runs out of WebAssembly memory.** Found building Drummer Boy (2026-12-24): with 15 plugins, the
+   seventh offline render of a page failed with "Cannot allocate Wasm memory for new instance", even with a garbage collection asked
+   for between renders. Each render makes every plugin again and Chrome keeps the old ones. It limits stems of a large project most.
+6. **A recovery copy refuses an agent's measurement.** The copy asks each plugin for its state, which moves the project's revision,
+   so an `audio_measure` it lands in is refused as "changed during comparison". Nothing the agent can hear has changed.
 
 ## Decisions for the maintainer
 

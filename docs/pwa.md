@@ -91,6 +91,10 @@ A piece is carried between the two pages: the link to the other page keeps the o
 
 The studio opens **Night Shift** on phones and desktops. Press Play for a 16-bar techno loop at 132 BPM.
 The drums, bass and keys are MIDI clips. Choose **Start empty** (`?blank`) for the project menu.
+A link with `?song=<name>` opens `web/songs/<name>.ttl` instead, so a finished piece can be shared as an address: `?song=drummer-boy`
+is one. It takes a name and never an address, and says on the page when there is no such song. If there is earlier work to recover,
+that offer comes first and the song opens after Not now. A song brings its audio, the credits for it and any plugin that is not
+published, in a folder of its own name beside it.
 A collection link or an offer to recover or carry a piece takes priority. The separate player is still at `simple.html`.
 On the simple page, "Change the sound" on a track takes you to a rack screen for it (its plugins as generated panels, with Back to the instruments).
 

@@ -13,7 +13,7 @@
 <style>
   html[data-opening] main { visibility:hidden; }
   #opening-song { margin:2rem; font-size:1rem; }
-  html:not([data-opening]) #opening-song { display:none; }
+  html:not([data-opening]):not([data-opening-failed]) #opening-song { display:none; }
   :root {
     color-scheme: dark;
     --bg:#101216; --panel:#181b21; --fg:#e8eaed; --dim:#8b93a1;
@@ -1155,7 +1155,7 @@
   <button id="carry-dismiss" type="button">Not now</button>
 </div>
 
-<p id="opening-song" role="status">Opening Night Shift…</p>
+<p id="opening-song" role="status">Opening the song…</p>
 <main>
   <section class="browser" id="browser" aria-label="Plugin browser">
     <div class="browser-head">

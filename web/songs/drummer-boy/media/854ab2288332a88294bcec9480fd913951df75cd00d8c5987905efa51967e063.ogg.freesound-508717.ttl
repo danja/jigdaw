@@ -1,0 +1,7 @@
+<854ab2288332a88294bcec9480fd913951df75cd00d8c5987905efa51967e063.ogg>
+  <http://purl.org/dc/terms/title> "Choral Chord with Breaths.wav" ;
+  <http://purl.org/dc/terms/creator> "blackbar" ;
+  <http://purl.org/dc/terms/license> <https://creativecommons.org/publicdomain/zero/1.0/> ;
+  <http://www.w3.org/ns/prov#wasDerivedFrom> <https://freesound.org/s/508717/>, <https://cdn.freesound.org/previews/508/508717_2419961-hq.ogg> ;
+  <http://purl.org/dc/terms/identifier> "sha256:854ab2288332a88294bcec9480fd913951df75cd00d8c5987905efa51967e063" ;
+  <http://purl.org/dc/terms/description> "\"Choral Chord with Breaths.wav\" by blackbar (https://freesound.org/s/508717/), CC0 1.0 (http://creativecommons.org/publicdomain/zero/1.0/)" .

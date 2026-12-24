@@ -97,6 +97,9 @@ starts on the simple page.
 
 - **Finding and loading.** A browser panel searches a catalogue of Jigs by role, signal and other facets,
   loads one by IRI, and opens a collection or a preset. The page checks every file's digest before it runs.
+- **A link to a song.** `?song=<name>` opens a piece from `web/songs` on arrival; see [pwa.md](pwa.md). Opened and played in Chrome
+  on 2026-12-24 with `?song=drummer-boy`, a fifteen plugin piece built over MCP
+  ([how](../examples/mcp/README.md#drummer-boy)).
 - **Generated panels.** Every plugin's controls are drawn from its declared ports, so there is no
   per-plugin interface code: knobs, selectors and switches with units spoken out, named and reachable by
   keyboard.
