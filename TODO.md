@@ -26,11 +26,11 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
    spec tools before removing the migration copies from Jiggy.
-5. **Rendering many times in one page runs out of WebAssembly memory.** Found building Drummer Boy (2026-12-24): with 15 plugins, the
-   seventh offline render of a page failed with "Cannot allocate Wasm memory for new instance", even with a garbage collection asked
-   for between renders. Each render makes every plugin again and Chrome keeps the old ones. It limits stems of a large project most.
-6. **A recovery copy refuses an agent's measurement.** The copy asks each plugin for its state, which moves the project's revision,
-   so an `audio_measure` it lands in is refused as "changed during comparison". Nothing the agent can hear has changed.
+5. **A plugin taken out of a session keeps its WebAssembly memory.** The processors looked at answer `dispose` by going quiet and keep their module,
+   and Chrome lets a page hold about 125 memories of any size. Renders no longer count towards that for long, since each has a frame that is thrown away
+   (`src/engine/RenderFrame.js`), but a long session of adding and swapping plugins may, which has not been measured. In a bare page, dropping the instance
+   on `dispose` was enough. It needs a line in the contract and a change in every WebAssembly plugin here and in Jig Essentials. A piece of more than
+   about 60 such plugins cannot be rendered at all, since a render holds a second copy of each: freezing tracks is the way round it.
 
 ## Decisions for the maintainer
 
@@ -488,8 +488,13 @@ the page, it is research, not committed.
       about the project format; saying what differs between two; the simple page; the script, the track colours and the lane sizes, which are not in a version.
 - [ ] **Mixer snapshots.** Save and recall every strip and send as one named, undoable object, reusing the snapshot path
       `UndoHistory` takes.
-- [ ] **Metering and gain staging.** Phase invert, stereo width, pan law, RMS. LUFS, phase correlation and spectrum stay
-      meter-only displays if built, never claims about loudness compliance.
+- [ ] **Metering and gain staging.** Phase invert, stereo width, pan law. LUFS, phase correlation and spectrum stay
+      meter-only displays if built, never claims about loudness compliance. Built 2026-12-25: stereo meters in the audio thread
+      (`src/engine/Metering.js`) for tracks, buses and the master, and `levels_read` for agents (`npm run check:levels`). `audio_measure` measures every
+      track in one render, with each side, correlation and level by band. Loudness and true peak
+      (`src/engine/Loudness.js`) are on the master strip, in `levels_read` for the master and in `audio_measure` and `audio_compare` for every
+      track. A comparison's previews can be matched in loudness, in
+      Chat too. Not tried: Firefox, Safari, or the cost on a large project.
 - [ ] **Render plugin outputs and MIDI routes separately.** Freeze and Render in place can capture bus inputs, preserve
       audio sends, and restore supported incoming plugin connections. Handling outgoing plugin connections and MIDI sends
       requires keeping those signals live or rendering them separately. An incoming plugin connection also needs care

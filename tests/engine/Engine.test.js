@@ -81,11 +81,6 @@ function fakeContext () {
       gain.gain = { ...fakeParam(), value: 1 }
       return gain
     },
-    createAnalyser () {
-      const analyser = fakeNode()
-      analyser.fftSize = 2048
-      return analyser
-    },
     createStereoPanner () {
       const panner = fakeNode()
       panner.pan = fakeParam()
@@ -579,35 +574,25 @@ describe('a track meter tap', () => {
     return { context, engine }
   }
 
-  it('listens after the fader and the pan, and is the same analyser each time it is asked for', () => {
+  it('is told when a strip is made or taken down, once it is so', () => {
     const { engine } = make()
-    const meter = engine.trackMeter('a')
-    expect(meter.fftSize).toBe(1024)
-    expect(engine.trackTap('a').outgoing.map(o => o.destination)).toContain(meter)
-    expect(engine.trackMeter('a')).toBe(meter)
-    // Not stacked: one tap however often it is asked for.
-    expect(engine.trackTap('a').outgoing.filter(o => o.destination === meter)).toHaveLength(1)
+    const told = []
+    engine.watchTracks(() => told.push(engine.trackIds()))
+    engine.addTrack('c')
+    engine.removeTrack('a')
+    expect(told).toEqual([['a', 'b', 'c'], ['b', 'c']])
   })
 
   it('stays connected when the track is sent to a bus and back, which only moves where its sound goes', () => {
     const { engine } = make()
-    const meter = engine.trackMeter('a')
+    const meter = fakeNode()
+    engine.trackTap('a').connect(meter)
     engine.setTrackOutput('a', 'b')
     expect(engine.trackTap('a').outgoing.map(o => o.destination)).toContain(meter)
     expect(reaches(engine.trackTap('a'), engine.trackInput('b'))).toBe(true)
     engine.setTrackOutput('a', null)
     expect(engine.trackTap('a').outgoing.map(o => o.destination)).toContain(meter)
     expect(reaches(engine.trackTap('a'), engine.master)).toBe(true)
-  })
-
-  it('refuses a track that is not there, and a context that cannot make an analyser', () => {
-    const { engine } = make()
-    expect(() => engine.trackMeter('ghost')).toThrow(/no such track strip/)
-    const context = fakeContext()
-    delete context.createAnalyser
-    const bare = new Engine({ context, loader: noLoader, AudioWorkletNode: noWorkletNode })
-    bare.addTrack('a')
-    expect(() => bare.trackMeter('a')).toThrow(/cannot make an analyser/)
   })
 })
 

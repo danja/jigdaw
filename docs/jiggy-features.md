@@ -208,12 +208,14 @@ starts on the simple page.
 - **Chat.** In Advanced, the Chat tab is a conversation with a model on the local Basalt or llama.cpp server. Your messages are at the
   right and replies at the left, drawn as Markdown as they arrive: headings, lists, tables, code and links. HTML in a reply shows as text and an image
   is a link, never fetched. Each tool call is one line that says whether it is done, and opens to show what was sent and what came back. An
-  edit waits for Apply or Skip above the message box. Enter sends and Shift+Enter starts a new line; Stop chat takes the place of Send while a reply is coming,
+  edit waits for Apply or Skip above the message box. A mix comparison can be heard before and after there, at the same loudness unless Same loudness is off. Enter sends and Shift+Enter starts a new line; Stop chat takes the place of Send while a reply is coming,
   cancels the model request and prevents further tool calls. The model is given the conversation so far, so a follow-up works. New chat
   starts another, and opening another session does too, since the ids in it are not the same things. A conversation is not kept when the page is reloaded.
 - **Output meter with a clip hold.** The meter beside the transport shows the level of the mix, and a Clip button appears when it
-  reached full scale and stays until pressed. Every strip on the Mixer tab has a level meter of its own with the held peak in decibels
-  beside it, and the Master channel lists the plugins on the master.
+  reached full scale and stays until pressed. Every strip on the Mixer tab, buses included, has a meter of its own, left and right, with the held
+  peak of the louder side in decibels beside it. Every sample is measured, each side by itself, in a background tab too, and an agent
+  reads the same figures with `levels_read`. The Master channel has the same meter, its
+  short-term and integrated loudness in LUFS, true peak and left to right correlation, with a Reset, and lists the plugins on the master.
 - **Sends, buses and the master.** Sends before or after the fader, a track's output to another track, and
   a master with level, pan and mute, all acting on the sound. A cycle of them is refused. Audio sent or bused to
   a track arrives at the plugin the track names as its audio input, so a reverb on a bus is in the path, and the
@@ -326,7 +328,7 @@ starts on the simple page.
   hold two settings of one plugin to go between while it plays, and going to and fro leaves at most one undo step. Both are above a plugin's controls
   wherever those are in the studio, and in the agents' `preset_` tools and `plugin_compare`, so an agent can put its idea on B and leave the choice to a
   person. Presets stay in the browser; A and B last while the session is open (`src/host/PluginPresets.js`, `src/ops/PluginSettings.js`).
-- **93 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **94 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

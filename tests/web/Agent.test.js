@@ -20,6 +20,7 @@ const until = async (what, test) => {
 afterEach(() => vi.unstubAllGlobals())
 
 function chat (...replies) {
+  const results = {}
   const { document, window } = parseHTML(markup)
   const $ = id => document.getElementById(id)
   let focused = null
@@ -46,16 +47,17 @@ function chat (...replies) {
   const ctx = {
     document, window: view, $, log () {}, dispatcher,
     selection: { kind: null, ids: [], subscribe () {} },
+    engine: { context: { resume: async () => {} } },
     runtime: { ensureRunning: async () => dispatcher },
     mcpSurface: {
-      tools: ['status', 'track_add'].map(name => ({ name, description: name, inputSchema: { type: 'object', properties: {} } })),
-      call: async (...call) => { ran.push(call); return { ok: true, trackId: 't1' } }
+      tools: ['status', 'track_add', 'audio_compare'].map(name => ({ name, description: name, inputSchema: { type: 'object', properties: {} } })),
+      call: async (...call) => { ran.push(call); return { ok: true, trackId: 't1', ...results[call[0]] } }
     }
   }
   const agent = createAgent(ctx)
   agent.mount()
   const send = async text => { $('agent-prompt').value = text; await agent.askAgent() }
-  return { $, agent, asked, ran, send, focused: () => focused, log: () => $('agent-log').textContent }
+  return { $, agent, asked, results, ran, send, focused: () => focused, log: () => $('agent-log').textContent }
 }
 
 describe('the Chat tab', () => {
@@ -148,5 +150,36 @@ describe('the Chat tab', () => {
     expect(log()).toContain('Another session was opened')
     await send('three')
     expect(asked[2].map(m => m.content)).toEqual(['three'])
+  })
+})
+
+describe('hearing a comparison', () => {
+  const compared = async matchGainDb => {
+    const page = chat(calls('audio_compare'), says('Compared.'))
+    page.results.audio_compare = { previewId: 'p1', matchGainDb }
+    await page.send('Compare them')
+    return page
+  }
+
+  it('plays both as loud as the quieter unless told not to, and says which it turned down', async () => {
+    const { $, agent, ran } = await compared({ before: 0, after: -3.14 })
+    expect($('agent-preview').hidden).toBe(false)
+    expect($('agent-match-row').hidden).toBe(false)
+    expect($('agent-match-said').textContent).toBe('(after turned down 3.1 dB)')
+    $('agent-match').checked = true
+    await agent.audition('after')
+    expect(ran.at(-1)).toEqual(['audio_preview', { action: 'after', previewId: 'p1', matchLoudness: true }])
+    $('agent-match').checked = false
+    await agent.audition('before')
+    expect(ran.at(-1)[1]).toEqual({ action: 'before', previewId: 'p1', matchLoudness: false })
+  })
+
+  it('leaves the choice out, and plays them as they are, where they cannot be matched', async () => {
+    const { $, agent, ran } = await compared(null)
+    expect($('agent-preview').hidden).toBe(false)
+    expect($('agent-match-row').hidden).toBe(true)
+    $('agent-match').checked = true
+    await agent.audition('after')
+    expect(ran.at(-1)[1].matchLoudness).toBe(false)
   })
 })

@@ -299,13 +299,16 @@ describe('a range, and stems', () => {
   })
 
   it('reports the exported stereo levels and refuses a stale revision', async () => {
-    const { bounce, downloads, project } = setup()
+    const { bounce, downloads, project, logs } = setup()
     await expect(bounce.exportWav({ expectedRevision: project.revision + 1 })).rejects.toThrow(/stale project revision/i)
     expect(downloads).toHaveLength(0)
     const mix = await bounce.exportWav({ expectedRevision: project.revision })
     expect(mix.revision).toBe(project.revision)
     expect(mix.levels.fullScale).toBe(0)
     expect(mix.levels.peakDbFS).toBeLessThan(0)
+    expect(mix.levels.loudness.integratedLufs).toBeLessThan(0)
+    expect(mix.levels.loudness.truePeakDbTP).toBeGreaterThanOrEqual(mix.levels.peakDbFS)
+    expect(logs.at(-1).message).toContain(`${mix.levels.loudness.integratedLufs.toFixed(1)} LUFS, true peak ${mix.levels.loudness.truePeakDbTP.toFixed(1)} dBTP`)
     expect(downloads).toHaveLength(1)
   })
 

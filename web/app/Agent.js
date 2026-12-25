@@ -118,9 +118,20 @@ export function createAgent (ctx) {
     }
   }
 
-  function showPreview (id) {
-    previewId = id
-    chatLog.follow(() => { $('agent-preview').hidden = !id })
+  /** Offer the two versions of `comparison`, an audio_compare result, or nothing for null. */
+  function showPreview (comparison) {
+    previewId = comparison?.previewId ?? null
+    const match = comparison?.matchGainDb ?? null
+    chatLog.follow(() => {
+      $('agent-preview').hidden = !previewId
+      // Left out where the two cannot be matched. What it does to the sound is said beside it, since it is on to begin with.
+      $('agent-match-row').hidden = !match
+      if (!match) return
+      const [version, gain] = match.before < match.after ? ['before', match.before] : ['after', match.after]
+      const said = gain < -0.05 ? `(${version} turned down ${(-gain).toFixed(1)} dB)` : '(they are already)'
+      $('agent-match-said').textContent = said
+      $('agent-match-row').title = `Hear both as loud as the quieter one ${said}`
+    })
   }
 
   async function audition (action) {
@@ -129,7 +140,8 @@ export function createAgent (ctx) {
     try {
       if (action !== 'stop') await ctx.engine.context.resume()
       if (previewId !== id) return
-      const result = await ctx.mcpSurface.call('audio_preview', { action, previewId: id })
+      const matchLoudness = !$('agent-match-row').hidden && $('agent-match').checked
+      const result = await ctx.mcpSurface.call('audio_preview', { action, previewId: id, matchLoudness })
       if (!result.ok) {
         showPreview(null)
         chatLog.notice(result.error, 'error')
@@ -178,7 +190,7 @@ export function createAgent (ctx) {
         onStep (step) {
           chatLog.step(step)
           if (step.role === 'user') showStart()
-          if (step.role === 'tool_result' && step.name === 'audio_compare') showPreview(step.result.previewId ?? null)
+          if (step.role === 'tool_result' && step.name === 'audio_compare') showPreview(step.result)
           if (!signal.aborted) {
             status(step.role === 'tool_call' ? `Running ${step.name}.`
               : step.role === 'assistant_delta' ? 'Receiving reply.' : 'Waiting for the model.', { busy: true })

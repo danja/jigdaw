@@ -24,10 +24,13 @@ export function litBars (peak, bars, { floorDb = FLOOR_DB } = {}) {
   return Math.min(bars, Math.max(1, Math.round(((db - floorDb) / -floorDb) * bars)))
 }
 
+/** Below this a readout says silence: far under anything heard, and what a decaying reverb passes on its way to nothing. */
+const SILENT_DB = -99.9
+
 /** The number beside the bars, in the words a person reads: "-12.3 dB", "-inf dB", "+1.6 dB". */
 export function readout (peak) {
   const db = peakDb(peak)
-  if (db === -Infinity) return '-inf dB'
+  if (db < SILENT_DB) return '-inf dB'
   return `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`
 }
 

@@ -198,7 +198,12 @@ export class OfflineWorkletNode {
       this.parameters.set(descriptor.name, new OfflineParam(descriptor.defaultValue, context))
     }
 
-    this.processor = new registered.ctor({ ...options, port: processorSide })
+    // The scope a processor runs in always has its rate, so a constructor may read it as well as the module may.
+    const outside = globalThis.sampleRate
+    globalThis.sampleRate = context.sampleRate
+    try {
+      this.processor = new registered.ctor({ ...options, port: processorSide })
+    } finally { globalThis.sampleRate = outside }
     this.connections = []
     // On the context's clock, which every node in a real context shares: a node made after others have rendered starts
     // where they are, not at frame 0, or a value scheduled for now would lie in its future.
@@ -209,7 +214,10 @@ export class OfflineWorkletNode {
     this.outputs = this.numberOfOutputs === 0
       ? []
       : [Array.from({ length: this.channels }, () => new Float32Array(QUANTUM))]
-    this.inputs = [Array.from({ length: this.channels }, () => new Float32Array(QUANTUM))]
+    // How many channels a processor is given is the input's own affair: a real node mixes what arrives to `channelCount`
+    // when that is explicit, whatever the output has. Otherwise the signal's, taken here as the output's.
+    this.inputChannels = options.channelCountMode === 'explicit' ? options.channelCount : this.channels
+    this.inputs = [Array.from({ length: this.inputChannels }, () => new Float32Array(QUANTUM))]
   }
 
   connect (destination, output = 0, input = 0) {
@@ -227,7 +235,7 @@ export class OfflineWorkletNode {
     // cannot observe another context mid-quantum.
     activeRegistry = this.context.registry
     this.context.registry.currentFrame = this.frame
-    for (let c = 0; c < this.channels; c++) {
+    for (let c = 0; c < this.inputChannels; c++) {
       if (inputChannels) this.inputs[0][c].set(inputChannels[Math.min(c, inputChannels.length - 1)])
       else this.inputs[0][c].fill(0)
     }
@@ -320,7 +328,7 @@ export class OfflineContext {
         globalThis.registerProcessor = (name, ctor) => {
           registry.set(name, { ctor, parameterDescriptors: ctor.parameterDescriptors ?? [] })
         }
-        globalThis.sampleRate = 48000
+        globalThis.sampleRate = sampleRate
         // A real AudioWorkletGlobalScope exposes the frame at the start of the
         // current quantum. Events are located against it, so without it every
         // event in the queue looks due at once. Read off whichever registry

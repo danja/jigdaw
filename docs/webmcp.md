@@ -131,6 +131,32 @@ again with a new `sessionId`. `npm run check:together` drives all of this in a r
 `src/mcp/SharedSession.js` is the log, `src/mcp/TrackClaims.js` holds the claims, `src/ops/Attribution.js` does the signing, and
 `src/ops/SnapshotMerge.js` works out what an undo puts back.
 
+## Read the levels while it plays
+
+Call `levels_read` to see the whole mix at once: the master, and every track and bus, as they sound now. Call
+`transport_play` first. A person must have clicked in the page once, or there is no audio and the tool says so.
+
+`seconds` is how long to measure over, up to 20, and 3 when left out. A piece that has just started is listened to until
+that much has been heard, so `transport_play` followed at once by `levels_read` answers for the music and not for its
+first instant. `trackIds` limits the tracks; the master is always there.
+
+The result has `playing`, `beat`, `revision`, `master` and `tracks`. Each reading has `peakDbFS` and `rmsDbFS` for both sides
+together and again under `left` and `right`, `correlation` (1 for the same signal on both sides, 0 for unrelated ones and -1 for
+one side inverted, which cancels in mono), `fullScale` and `nonFinite`, counted as `audio_measure` counts them, and `seconds`,
+how much was measured. Peak is sample peak. A level is null for silence, so read it with `playing`, with `seconds` and with a
+track's `silenced`, which is true when mute or another track's solo keeps it from being heard.
+
+Tracks are taken after the fader and pan, and the master after its own level. These are the figures the Mixer's meters show.
+Listening in mono changes the master's.
+
+The master has `loudness` as well, measured as [ITU-R BS.1770-4](https://www.itu.int/rec/R-REC-BS.1770) has it: `momentaryLufs` (the last
+400 ms), `shortTermLufs` (the last 3 seconds), `integratedLufs` (everything, with the quiet parts left out) and `truePeakDbTP`, which counts
+peaks that fall between samples. The last two and their `seconds` run from when Play was pressed or a person pressed Reset, not over the
+`seconds` asked for. A figure is null until there is enough sound for it. For a track's loudness use `audio_measure`.
+
+It measures what was heard, so two readings of a piece that varies differ. For an exact passage by beats use `audio_measure`, and to
+judge an edit use `audio_compare`.
+
 ## Compare a fader edit before applying it
 
 In the Jiggy studio, call `audio_compare` with `trackId`, absolute linear `gain`, `fromBeat`,
@@ -180,15 +206,45 @@ Silence or invalid samples give null levels and undefined differences are null. 
 render returns an error. Invalid samples suppress audition.
 
 Call `audio_preview` with the returned `previewId` and action `before` or `after` to hear
-the master in the browser. Activate audio in the studio first. Action `stop` stops the
+the master in the browser. Louder usually sounds better, so pass `matchLoudness: true` to judge anything but the level itself:
+the louder of the two is turned down to the integrated loudness of the other, never the other way, so matching cannot make one clip.
+Without it each plays at the level the mix would have. The comparison gives the amounts as `matchGainDb`, and the preview answers with
+the `gainDb` it used. `matchGainDb` is null, and matching is refused, where either is silent or shorter than 400 ms.
+Activate audio in the studio first. Action `stop` stops the
 preview. Action `cancel` also aborts pending comparison work and discards previews.
 Only the latest pair is kept. A project change invalidates it. After acceptance, pass the
 returned `changes` to `graph_apply_changes` with the returned revision as `expectedRevision`.
 Use `history_undo` to undo the whole group.
 
-Use `audio_measure` when you only need levels. It takes `trackId`, `fromBeat`,
-`toBeat` and an optional `expectedRevision`. It returns track and master measurements
-from one render. Use comparison when you also need baseline variation or audition.
+## Measure a passage
+
+Use `audio_measure` when you only need levels. It takes `fromBeat`, `toBeat` and an optional `expectedRevision`, renders the
+passage once and measures every track and bus and the master from that one render. `trackIds` limits it to some tracks. With
+either, the result has `tracks`, each with its `trackId`, `label` and `silenced` (muted, or kept out by another track's solo). `trackId` measures one track and
+returns it as `track`. Ask for all you need in one call: a page that renders a large project many times runs out of memory.
+
+The range is the same as for a comparison, and the master and the tracks together may come to 480 seconds of sound: a master and
+15 tracks over 30 seconds, or a master and 3 tracks over 120.
+
+Each reading, here and in `audio_compare`, also has the peak and RMS of the `left` and `right` sides, `correlation` as `levels_read` gives it, and
+`bands`, which shares the RMS level out by frequency:
+
+| Band | From | To |
+|---|---|---|
+| `sub` | 0 Hz | 60 Hz |
+| `bass` | 60 Hz | 250 Hz |
+| `lowMid` | 250 Hz | 500 Hz |
+| `mid` | 500 Hz | 2000 Hz |
+| `highMid` | 2000 Hz | 6000 Hz |
+| `high` | 6000 Hz | half the sample rate |
+
+Each has `loudness` too: `integratedLufs` over the passage, `momentaryMaxLufs` and `shortTermMaxLufs` for its loudest 400 ms and 3 seconds,
+and `truePeakDbTP`. A passage shorter than either has null for it. `audio_compare` gives the change in integrated loudness as
+`integratedLu` under `delta`; a louder version usually sounds better for that alone, so allow for it before preferring one.
+These are measurements to mix by. Nothing here says that a file meets a broadcaster's or a service's rules.
+
+The powers of the bands add up to that of `rmsDbFS`. Two tracks that are both strong in one band and play together may be
+masking one another there. That is a reason to listen, not a finding. A band is null where there is nothing at all.
 
 ## Export audio from the paired browser
 
@@ -196,7 +252,8 @@ Call `audio_export_mix` to download a stereo WAV. The default scope is the whole
 project. Use `scope: "loop"` for the time selection or `scope: "region"` with a
 `regionId` for one region. Supply `expectedRevision` to guard the export. The
 response includes the filename, frame count, sample rate, byte count and revision,
-plus sample peak, RMS, silence and full-scale counts from the mix before PCM encoding.
+plus `levels`: sample peak, RMS, silence and full-scale counts, and `loudness` as `audio_measure` gives it, all
+from the mix before PCM encoding. A 16-bit file holds nothing above full scale, so a mix whose peak is above 0 dBFS is clipped in it.
 
 Call `audio_export_stems` with an optional `trackIds` and `expectedRevision`. Without `trackIds` it
 exports the tracks that play straight to the master and are not muted. A bus carries what feeds it and
@@ -410,7 +467,7 @@ outputs arrive at, and refuses one that is not on that track.
 | `history_undo` | `whose?` (`mine` or `anyone`) | The caller's own last edit, or with `anyone` the last there is. Refused where that would lose somebody's later work, with `kind`. `revision`, `canUndo`, `canRedo`, `history` (`done` oldest first and `undone` next redo first, each edit in words) |
 | `history_redo` | `whose?` | `revision`, `canUndo`, `canRedo`, `history` |
 | `script_run` | `source`, `dryRun?`, `now?` | `swapped`, or the `plan` for a dry run, or the `errors` with their lines |
-| `transport_play` | `fromBeat?` | Starts there; without it, at the loop's start when a loop is on, else at the beginning |
+| `transport_play` | `fromBeat?` | Starts there; without it, at the loop's start when a loop is on, else at the beginning. While playing, moves there, and without it plays on. Refused while a take is being recorded |
 | `transport_stop` | | |
 | `transport_panic` | | All notes off and all sound off to every plugin; the transport keeps running |
 | `launcher_launch` | `clipId` or `scene` | Launch a clip launcher slot, or every slot in a scene, at the next launch boundary; starts the transport if it is stopped. Changes no revision |

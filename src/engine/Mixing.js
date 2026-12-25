@@ -1,7 +1,7 @@
 // src/engine/Mixing.js
 //
 // The mix: one strip per track (fader, pan, a delay to line tracks up, a place for audio from other tracks to arrive), the sends between
-// them, the master chain every track ends in, and the inputs and meters tapped off a strip. The Engine keeps the plugin nodes and the links
+// them, the master chain every track ends in, and the inputs and taps on a strip. The Engine keeps the plugin nodes and the links
 // between them and hands the mix what it needs to find a node (`host.get(id)`); the Engine's own methods of the same names call these. The
 // engine holds no policy about what a track is: a strip is a named place for audio to arrive.
 import { MASTER_TRACK } from '../model/ArrangementOps.js'
@@ -28,6 +28,7 @@ export class Mixing {
   // One strip per track, keyed by the model's track id.
   #tracks = new Map()
   #maxTrackDelay = null
+  #watchers = new Set()
 
   /**
    * `output` is where the mix goes, defaulting to the speakers. `maxTrackDelaySeconds` null means tracks cannot be delayed, and
@@ -107,6 +108,7 @@ export class Mixing {
     out.connect(this.#mixInput)
     // `to` is where the strip's output goes: null is the master.
     this.#tracks.set(trackId, { pre, arrive, clips, arrivals: [], gain, panner, delay, out, to: null, input: pre })
+    for (const watcher of this.#watchers) watcher()
   }
 
   removeTrack (trackId) {
@@ -115,6 +117,7 @@ export class Mixing {
     this.closeInput(trackId)
     try { strip.arrive.disconnect(); strip.clips.disconnect(); strip.pre.disconnect(); strip.gain.disconnect(); strip.panner?.disconnect(); strip.delay?.disconnect() } catch { /* already torn down */ }
     this.#tracks.delete(trackId)
+    for (const watcher of this.#watchers) watcher()
   }
 
   /**
@@ -268,6 +271,12 @@ export class Mixing {
     else this.#masterHeld.delete(which)
   }
 
+  /**
+   * Call `watcher` whenever a strip has been made or taken down. From here and not from the project's own events: opening a
+   * session makes its strips once every plugin has loaded, which is after the last of those.
+   */
+  watchTracks (watcher) { this.#watchers.add(watcher) }
+
   /** The track ids that have a strip. */
   trackIds () { return [...this.#tracks.keys()] }
 
@@ -299,24 +308,6 @@ export class Mixing {
     // mute or solo say, which is what a recording of a microphone needs so that
     // silencing the track (to keep it out of the speakers) does not silence the take.
     return pre ? strip.pre : (strip.panner ?? strip.gain)
-  }
-
-  /**
-   * An analyser on what a track sounds like, after its fader and pan, for a level meter. Made the first time
-   * it is asked for and kept, so a meter that is redrawn does not stack up taps on the track.
-   */
-  trackMeter (trackId) {
-    const strip = this.#tracks.get(trackId)
-    if (!strip) throw new Error(`no such track strip: ${trackId}`)
-    if (!strip.meter) {
-      if (typeof this.#context.createAnalyser !== 'function') throw new Error('this context cannot make an analyser')
-      const analyser = this.#context.createAnalyser()
-      // 1024 samples is about 21 ms, longer than a frame, so a short peak between two reads is not missed.
-      analyser.fftSize = 1024
-      ;(strip.panner ?? strip.gain).connect(analyser)
-      strip.meter = analyser
-    }
-    return strip.meter
   }
 
   /**

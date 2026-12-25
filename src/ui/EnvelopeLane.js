@@ -215,6 +215,8 @@ export function createEnvelopeLane (document, { onChange, onRemove, view }) {
       add.setAttribute('aria-label', `Add a point to ${lane.label}`)
       body.style.width = `${width}px`
       body.style.height = `${LANE_HEIGHT}px`
+      // A line a bar, at the zoom and signature the clips are drawn at.
+      body.style.backgroundSize = `${beatsPerBar * ppb()}px 100%`
       svg.setAttribute('width', String(width))
       svg.setAttribute('height', String(LANE_HEIGHT))
       path.setAttribute('d', envelopePath(lane.points, { ppb: ppb(), height: LANE_HEIGHT, min: lane.min, max: lane.max, width }))

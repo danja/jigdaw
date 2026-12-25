@@ -102,8 +102,10 @@ function endpoint (lines, base, id, e) {
  * `iri` is the project's own IRI and becomes the `@base`. Every fragment is
  * relative to it, so the same project written under a different IRI differs only
  * in that one line.
+ *
+ * `states` is node id -> encoded state, written in place of what the project holds for that node.
  */
-export function writeProject (project, { iri, created = null } = {}) {
+export function writeProject (project, { iri, created = null, states = new Map() } = {}) {
   if (!iri) throw new Error('writeProject needs the project IRI, which becomes the @base')
 
   const tracks = [...project.tracks].sort(byId)
@@ -227,7 +229,8 @@ export function writeProject (project, { iri, created = null } = {}) {
     // values are settings and are deliberately not in here, because storing them
     // in both places means the two disagree on restore.
     if (node.bypassed) lines.push(`    ${term(jig.bypassed)} true ;`)
-    if (node.state) lines.push(`    ${term(jig.nodeState)} ${string(node.state)} ;`)
+    const state = states.get(node.id) ?? node.state
+    if (state) lines.push(`    ${term(jig.nodeState)} ${string(state)} ;`)
     lines.push(`    ${term(jig.plugin)} <${node.pluginIri}> .`)
 
     for (const symbol of settings) {

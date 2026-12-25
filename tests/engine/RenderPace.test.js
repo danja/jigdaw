@@ -55,6 +55,10 @@ function setUp ({ answers = true, tempoMoves = false } = {}) {
   }
 }
 
+/** The place a render runs in, saying when it is closed. */
+const frameWith = OfflineContext => async () => ({ OfflineContext, AudioWorkletNode: OfflineWorkletNode, close () { frameWith.closed++ } })
+frameWith.closed = 0
+
 describe('a render held back rather than stopped', () => {
   it('ticks the page as it goes and does not wait for a page that keeps up', async () => {
     const pace = setUp()
@@ -87,7 +91,7 @@ describe('a render held back rather than stopped', () => {
     await expect(bounce({
       snapshot: project.snapshot(), makeLoader: () => ({}), fetchBytes: async () => new ArrayBuffer(0), seconds: 1,
       hostConfig: { schedulerLookaheadMs: 120, schedulerTickMs: 25, maxTrackDelayMs: 100 },
-      OfflineContext: NoSuspend, AudioWorkletNode: OfflineWorkletNode
+      openFrame: frameWith(NoSuspend)
     })).rejects.toThrow(/cannot pause a render/)
   })
 })

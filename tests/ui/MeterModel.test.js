@@ -44,6 +44,11 @@ describe('the readout', () => {
     expect(readout(1.2)).toBe('+1.6 dB')
     expect(readout(0)).toBe('-inf dB')
   })
+
+  it('takes what is far below hearing for silence, so no reading is longer than a strip has room for', () => {
+    expect(readout(10 ** (-99.8 / 20))).toBe('-99.8 dB')
+    expect(readout(10 ** (-147.5 / 20))).toBe('-inf dB')
+  })
 })
 
 describe('the peak hold', () => {

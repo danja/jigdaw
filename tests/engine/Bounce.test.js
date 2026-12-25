@@ -47,6 +47,10 @@ class StrictOffline extends OfflineContext {
   }
 }
 
+/** The place a render runs in, saying when it is closed. */
+const frameWith = OfflineContext => async () => ({ OfflineContext, AudioWorkletNode: OfflineWorkletNode, close () { frameWith.closed++ } })
+frameWith.closed = 0
+
 const loaderFactory = () => ({})
 function project () {
   const p = new Project()
@@ -79,7 +83,7 @@ describe('the suspend schedule', () => {
 describe('bounce', () => {
   it('suspends the context at each tick, resumes it each time, and reports progress', async () => {
     const progress = []
-    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode, onProgress: p => progress.push(p) })
+    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline), onProgress: p => progress.push(p) })
     const context = StrictOffline.last
     expect(context.suspends).toEqual(suspendTimes(1, 0.05, 48000))
     expect(context.resumed).toBe(context.suspends.length)
@@ -95,7 +99,7 @@ describe('bounce', () => {
     const controller = new AbortController()
     await expect(bounce({
       snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0),
-      hostConfig: HOST, seconds: 1, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode,
+      hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline),
       signal: controller.signal, onProgress: () => controller.abort()
     })).rejects.toMatchObject({ name: 'AbortError' })
     expect(StrictOffline.last.suspends).toHaveLength(1)
@@ -103,21 +107,21 @@ describe('bounce', () => {
   })
 
   it('rounds the length up to whole render quanta', async () => {
-    await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5001, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode })
+    await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5001, openFrame: frameWith(StrictOffline) })
     expect(StrictOffline.last.length % 128).toBe(0)
     expect(StrictOffline.last.length).toBeGreaterThanOrEqual(Math.ceil(0.5001 * 48000))
   })
 
   it('refuses a length of nothing, a track that is not there, a host with no timing, and no context to render with', async () => {
-    const base = { snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode }
+    const base = { snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline) }
     await expect(bounce({ ...base, seconds: 0 })).rejects.toThrow(/length above zero/)
     await expect(bounce({ ...base, onlyTrack: 'ghost' })).rejects.toThrow(/no such track/)
     await expect(bounce({ ...base, hostConfig: { ...HOST, schedulerTickMs: undefined } })).rejects.toThrow(/schedulerTickMs/)
-    await expect(bounce({ ...base, OfflineContext: undefined })).rejects.toThrow(/OfflineAudioContext/)
+    await expect(bounce({ ...base, openFrame: frameWith(undefined) })).rejects.toThrow(/OfflineAudioContext/)
   })
 
   it('renders one track alone when asked, without error', async () => {
-    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, onlyTrack: 'a', OfflineContext: StrictOffline, AudioWorkletNode: OfflineWorkletNode })
+    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, onlyTrack: 'a', openFrame: frameWith(StrictOffline) })
     expect(result.errors).toEqual([])
   })
 })
@@ -139,5 +143,24 @@ describe('how long a render is', () => {
   })
   it('takes the tail and the minimum as given', () => {
     expect(bounceSeconds(project([]), timing, { tailSeconds: 0, minimumBars: 1 })).toBe(2)
+  })
+})
+
+describe('the frame a render runs in', () => {
+  const base = () => ({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, openFrame: frameWith(StrictOffline) })
+
+  it('is closed once after the render, and after one that fails or is cancelled', async () => {
+    const closed = async options => { const before = frameWith.closed; await bounce({ ...base(), ...options }).catch(() => {}); return frameWith.closed - before }
+    expect(await closed({})).toBe(1)
+    expect(await closed({ openFrame: frameWith(undefined) })).toBe(1)
+    expect(await closed({ openFrame: frameWith(class { constructor () { throw new Error('no context') } }) })).toBe(1)
+    const controller = new AbortController()
+    expect(await closed({ signal: controller.signal, onProgress: () => controller.abort() })).toBe(1)
+  })
+
+  it('is not opened for a render that is refused', async () => {
+    let opened = 0
+    await expect(bounce({ ...base(), seconds: 0, openFrame: async () => { opened++ } })).rejects.toThrow(/length above zero/)
+    expect(opened).toBe(0)
   })
 })

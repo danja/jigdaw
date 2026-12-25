@@ -10,6 +10,7 @@ import { launcherPlays } from '../../src/engine/LauncherPlays.js'
 import { Metronome, countIn } from '../../src/engine/Metronome.js'
 import { createClickVoice } from './Click.js'
 import { createClipHold } from '../../src/ui/ClipHold.js'
+import { MASTER_TRACK } from '../../src/model/ArrangementOps.js'
 import { litBars } from '../../src/ui/MeterModel.js'
 import { startEffectAudition, stopEffectAudition } from '../../src/host/EffectAudition.js'
 
@@ -27,6 +28,8 @@ export function createTransport (ctx) {
   const automation = createAutomationHost(ctx)
   let playing = false
   let startedAt = 0
+  // When, on the context's clock, what is playing now was first heard: the start, or the last seek.
+  let heardFrom = 0
   let source = null
   // Plays the tracks' clips while the transport runs, and its timer.
   let scheduler = null
@@ -61,7 +64,7 @@ export function createTransport (ctx) {
   }
 
   /**
-   * Start the transport. `fromBeat` is where in the piece playing begins; without it, playing begins at the start of the loop
+   * Start the transport, or move to `fromBeat` when it is already going. `fromBeat` is where in the piece playing begins; without it, playing begins at the start of the loop
    * when a loop is on, and at the beginning otherwise, so a section can be heard by looping it. Beat zero is then heard in
    * the past, by as long as it is to `fromBeat`, which is all the rest of the page (the position, the clicks, the plugins'
    * transport) needs to follow.
@@ -73,9 +76,17 @@ export function createTransport (ctx) {
     // Not awaited: with no user activation (an agent's call) it stays pending, and the stream position only starts to
     // advance once it settles, so what is scheduled from here is still where it was meant to be.
     if (ctx.audioContext.state !== 'running') ctx.audioContext.resume().catch(error => ctx.log(`audio could not start: ${error.message}`, 'error'))
-    if (playing) return
     if (fromBeat !== null && !(Number.isFinite(fromBeat) && fromBeat >= 0)) throw new Error(`fromBeat is a beat at or after zero: ${fromBeat}`)
+    if (playing) {
+      if (fromBeat === null) return
+      if (ctx.record?.isRecording() || ctx.midiRecord?.isRecording()) throw new Error('a take is being recorded, and moving would spoil it. Stop first')
+      seek(fromBeat)
+      ctx.metering.resetLoudness()
+      return
+    }
     playing = true
+    // What is integrated is this playing of the piece, and it stands after Stop until the next.
+    ctx.metering.resetLoudness()
     const timing = d.transport()
     const startBeat = fromBeat ?? cue ?? (timing.loop.enabled ? timing.loop.start : 0)
     const from = timing.secondsAtBeat(startBeat)
@@ -84,6 +95,7 @@ export function createTransport (ctx) {
     const pre = countInBars > 0 ? countIn(timing, countInBars) : { clicks: [], duration: 0 }
     const heardAt = engine.context.currentTime + (pre.duration > 0 ? CLICK_LEAD + pre.duration : 0)
     startedAt = heardAt - from
+    heardFrom = heardAt
     if (pre.duration > 0) {
       const click = createClickVoice(engine.context)
       for (const { at, accent } of pre.clicks) click(heardAt + at, accent)
@@ -118,7 +130,8 @@ export function createTransport (ctx) {
     for (const iri of failed) log(`audio clip source ${iri}: ${clipPlayer.failure(iri).message}`, 'error')
     // So each clip that cannot play says so where it is drawn, too.
     if (failed.length > 0) ctx.rack.draw()
-    scheduler.start(startedAt, { from })
+    // Where it is now and not `from`: it may have been moved while the files were read.
+    scheduler.start(startedAt, { from: playedFrom })
     scheduler.tick()
     metronome ??= new Metronome({
       now: () => engine.context.currentTime,
@@ -127,10 +140,10 @@ export function createTransport (ctx) {
       click: createClickVoice(engine.context),
       enabled: () => clickOn
     })
-    metronome.start(startedAt, { from })
+    metronome.start(startedAt, { from: playedFrom })
     metronome.tick()
     // A script's timed statements are fired from the same tick, against the same beat zero.
-    ctx.script?.clockStart(startedAt, { from })
+    ctx.script?.clockStart(startedAt, { from: playedFrom })
     ctx.script?.clockTick()
     schedulerTimer = setInterval(() => { scheduler.tick(); metronome.tick(); ctx.script?.clockTick() }, hostConfig.schedulerTickMs)
     followPlayhead()
@@ -156,6 +169,7 @@ export function createTransport (ctx) {
     playedFrom = from
     const now = engine.context.currentTime
     startedAt = now - from
+    heardFrom = now
     stopEffectAudition(source)
     source = startEffectAudition(ctx.dispatcher, engine.context, { when: now, offset: from, enabled: engine.inputTrackIds().length === 0 })
     scheduler.start(startedAt, { from })
@@ -249,8 +263,7 @@ export function createTransport (ctx) {
     const meter = $('meter')
     meter.textContent = ''
     for (let i = 0; i < bars; i++) meter.append(document.createElement('i'))
-    const { analyser } = ctx
-    const data = new Float32Array(analyser.fftSize)
+    const read = ctx.metering.reader(MASTER_TRACK)
     // A clip is over in a few samples, so it is held and said until the person clears it. The button is there
     // only while there is something to clear, and says what happened in words rather than by colour.
     const hold = createClipHold()
@@ -258,15 +271,15 @@ export function createTransport (ctx) {
     clip.addEventListener('click', () => { hold.clear(); clip.hidden = true })
 
     const frame = () => {
-      analyser.getFloatTimeDomainData(data)
-      let peak = 0
-      for (const v of data) peak = Math.max(peak, Math.abs(v))
+      requestAnimationFrame(frame)
+      const peaks = read()
+      if (!peaks) return
+      const peak = Math.max(peaks.left, peaks.right)
       if (hold.update(peak) && clip.hidden) clip.hidden = false
       const lit = litBars(peak, bars)
       meter.querySelectorAll('i').forEach((bar, i) => {
         bar.className = i < lit ? (i >= bars - 2 ? 'hot' : 'on') : ''
       })
-      requestAnimationFrame(frame)
     }
     requestAnimationFrame(frame)
   }
@@ -344,5 +357,5 @@ export function createTransport (ctx) {
     while (playing && engine && engine.context.currentTime < startedAt) await new Promise(resolve => setTimeout(resolve, 20))
   }
 
-  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, position: here }
+  return { play, stop, panic, seek, setClick, setCountIn, untilStart, positionLoop, meterLoop, showTransport, toggleLoop, setSignature, setLoopRange, playing: () => playing, playingSince: () => heardFrom, position: here }
 }

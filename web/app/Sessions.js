@@ -42,20 +42,17 @@ export function createSessions (ctx) {
     // asset a session started with rather than whatever a person loaded since.
     // All at once: a plugin with no state never answers, and each such plugin cost its two second timeout
     // in turn, so a piece of seven plugins took fourteen seconds to save instead of two.
-    const states = await Promise.all(dispatcher.project.nodes.map(async node => [node.id, await dispatcher.getNodeState(node.id)]))
+    const answers = await Promise.all(dispatcher.project.nodes.map(async node => [node.id, await dispatcher.getNodeState(node.id)]))
     checkRevision(dispatcher, expectedRevision)
-    const keepStates = d => {
-      for (const [id, state] of states) {
-        if (state !== null) d.apply([{ op: 'setNodeState', node: id, state: encodeState(state) }])
-      }
-    }
-    // A recovery copy (web/app/Recovery.js) asks without adding an undo step: it is not an edit.
-    if (recorded) keepStates(dispatcher); else await dispatcher.withoutRecording(keepStates)
+    const states = new Map(answers.filter(([, state]) => state !== null).map(([id, state]) => [id, encodeState(state)]))
+    // A recovery copy (web/app/Recovery.js) and an agent's save are not edits: what the plugins hold goes into the file alone. Put in the
+    // project it moved the revision, and whatever an agent was measuring or exporting at the time was refused.
+    if (recorded) for (const [node, state] of states) dispatcher.apply([{ op: 'setNodeState', node, state }])
     const savedAt = new Date().toISOString().replace(/\.\d+Z$/, 'Z')
     // What is in the Script tab goes into the session, as text. Not on the simple page, which has no tab and
     // so leaves whatever the session already holds, carried through unchanged.
     ctx.script?.captureInto(dispatcher.project, savedAt)
-    const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt })
+    const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt, states })
     const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter(c => c.kind === 'audio').map(c => c.source))])
     const packed = packSession({
       turtle,

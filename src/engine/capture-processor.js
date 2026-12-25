@@ -84,12 +84,13 @@ class CaptureLayoutProcessor extends AudioWorkletProcessor {
 
 registerProcessor('jigdaw-capture-layout', CaptureLayoutProcessor)
 
-class ComparisonCapture extends AudioWorkletProcessor {
-  constructor ({ processorOptions: { start, end } }) {
+// A stretch of several stereo signals in one pass, one input for each.
+class RangeCapture extends AudioWorkletProcessor {
+  constructor ({ numberOfInputs, processorOptions: { start, end } }) {
     super()
     this.start = start
     this.end = end
-    this.channels = Array.from({ length: 4 }, () => new Float32Array(end - start))
+    this.channels = Array.from({ length: 2 * numberOfInputs }, () => new Float32Array(end - start))
     this.transfer = this.channels.map(channel => channel.buffer)
   }
 
@@ -98,7 +99,7 @@ class ComparisonCapture extends AudioWorkletProcessor {
     const first = Math.max(this.start, currentFrame)
     const last = Math.min(this.end, currentFrame + outputs[0][0].length)
     if (first >= last) return true
-    for (let channel = 0; channel < 4; channel++) {
+    for (let channel = 0; channel < this.channels.length; channel++) {
       const source = inputs[channel >> 1][channel & 1]
       if (!source) continue
       const target = this.channels[channel]
@@ -113,4 +114,4 @@ class ComparisonCapture extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor('jigdaw-comparison-capture', ComparisonCapture)
+registerProcessor('jigdaw-range-capture', RangeCapture)

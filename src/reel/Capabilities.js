@@ -100,6 +100,7 @@ export const NOT_SCRIPTABLE = Object.freeze({
   session_say: 'an agent speaking for itself; what a script did is in the log as one edit',
   project_save: 'a file, which is the person\'s to keep',
   project_open: 'replaces the session, which is a person\'s decision and not a gesture in a set',
+  levels_read: 'a query; a script cannot branch on a result',
   audio_measure: 'a query; a script cannot branch on a result',
   audio_compare: 'a query; a script cannot branch on a result',
   audio_preview: 'plays a comparison, which a script does not make',

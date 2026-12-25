@@ -49,6 +49,7 @@ const ctx = {
   dispatcher: null,
   engine: null,
   analyser: null,
+  metering: null,
   hostConfig: null,
   hostCapabilities: null,
   clipPlayer: null,

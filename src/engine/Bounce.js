@@ -21,7 +21,7 @@ import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
 import { BRAKED_LOOKAHEAD_SECONDS, canSuspend, paceByBraking, paceBySuspending } from './RenderPace.js'
-import { captureComparisonRange, connectComparison, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
+import { captureRanges, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
 import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
 const QUANTUM = 128
@@ -54,16 +54,15 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
  * - `brakeModuleUrl`: where render-brake-processor.js is, needed only by a browser that cannot suspend a render.
  * - `signal`: cancellation checked while loading and at each tick of the render.
- * - `OfflineContext` and `AudioWorkletNode`: the classes to render with, the page's own by default.
+ * - `openFrame()`: opens the place this render runs in, and is closed after it (RenderFrame.js). It gives the two classes to render with.
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
   comparison = null, directTrack = false, preFader = false, captureModuleUrl, brakeModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
-  alignTracks = true, besideMix = false, missing = new Map(), OfflineContext = globalThis.OfflineAudioContext, AudioWorkletNode = globalThis.AudioWorkletNode, onProgress = () => {}
+  alignTracks = true, besideMix = false, missing = new Map(), openFrame, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
   if (!(seconds > 0)) throw new Error('a bounce needs a length above zero')
-  if (typeof OfflineContext !== 'function') throw new Error('this browser has no OfflineAudioContext to render with')
   for (const key of ['schedulerLookaheadMs', 'schedulerTickMs', 'maxTrackDelayMs']) {
     if (!(hostConfig?.[key] > 0)) throw new Error(`a bounce needs ${key} from the host configuration`)
   }
@@ -72,9 +71,24 @@ export async function bounce ({
   if (preFader && (!directTrack || onlyTrack === null || !captureModuleUrl)) throw new Error('pre-fader rendering needs a track and a capture module')
   const frames = Math.ceil(seconds * sampleRate / QUANTUM) * QUANTUM
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error('Compare levels on the full mix')
-  const rangedComparison = comparison && captureRange && captureModuleUrl
-  const numberOfChannels = rangedComparison ? 1 : comparison ? 4 : preFader ? 3 : 2
-  const context = new OfflineContext({ numberOfChannels, length: frames, sampleRate })
+  if (comparison && !(captureRange && captureModuleUrl)) throw new Error('Comparing levels needs a range and a capture module')
+  const numberOfChannels = comparison ? 1 : preFader ? 3 : 2
+  const { OfflineContext, AudioWorkletNode, close } = await openFrame()
+  try {
+    signal?.throwIfAborted()
+    if (typeof OfflineContext !== 'function') throw new Error('this browser has no OfflineAudioContext to render with')
+    return await renderIn(new OfflineContext({ numberOfChannels, length: frames, sampleRate }), AudioWorkletNode, {
+      snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl,
+      captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
+    })
+  } finally { close() }
+}
+
+/** The render itself, in a context made for it. The options are bounce's, checked. */
+async function renderIn (context, AudioWorkletNode, {
+  snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl,
+  captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
+}) {
   const output = directTrack || comparison ? context.createGain() : null
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
   const dispatcher = new OpDispatcher({ engine, alignTracks })
@@ -126,9 +140,9 @@ export async function bounce ({
         const edit = dispatcher.apply(comparison.changes)
         if (!edit.ok) throw new Error(edit.message)
       }
-      const tap = engine.trackTap(comparison.trackId)
-      if (rangedComparison) readComparison = await captureComparisonRange(context, output, tap, captureRange, captureModuleUrl, AudioWorkletNode)
-      else connectComparison(context, output, tap)
+      // The master first, then each track.
+      const taps = [output, ...comparison.trackIds.map(id => engine.trackTap(id))]
+      readComparison = await captureRanges(context, taps, captureRange, captureModuleUrl, AudioWorkletNode)
     } else if (directTrack) {
       // Listen directly to the fader, before output routing and latency alignment.
       // Other strips can still feed its inputs and sidechains.

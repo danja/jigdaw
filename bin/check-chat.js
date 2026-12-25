@@ -135,6 +135,8 @@ try {
     await waitFor('mix proposal', () => evaluate('!document.querySelector("#agent-review").hidden'))
     assert.equal(await gain(), 1)
     await evaluate('document.querySelector("#agent-after").click()', { gesture: true })
+    assert.equal(await evaluate('document.querySelector("#agent-match-row").getClientRects().length > 0 && document.querySelector("#agent-match").checked'), true)
+    assert.match(await evaluate('document.querySelector("#agent-match-said").textContent'), /before turned down 6\.0 dB/)
     assert.equal(await evaluate('document.querySelector("#agent-preview").hidden'), false,
       await evaluate('document.querySelector("#agent-status").textContent'))
     await evaluate('document.querySelector("#agent-preview-stop").click()', { gesture: true })

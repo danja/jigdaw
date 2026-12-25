@@ -18,6 +18,7 @@ To work on a session a person has open, perhaps with other agents, run `npm run 
 first: call `status`, claim the tracks you need with `track_claim` when another agent is there, and call `session_activity` whenever a
 result carries `unread`. `npm run check:together` runs three agents and a person at once in a real Chrome.
 
+To hear how a mix stands, use [levels_read](docs/webmcp.md#read-the-levels-while-it-plays) while it plays.
 For a mix change, use [audio_compare and audio_preview](docs/webmcp.md#compare-a-fader-edit-before-applying-it)
 in the studio. Compare a gain or grouped track channel edits over up to 120 seconds of audio
 ending within the first 600 seconds. Check repeated baseline variation on the selected track and master before

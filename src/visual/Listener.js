@@ -5,6 +5,7 @@
 //
 // Each band is measured against its own recent average, as MilkDrop does: 1 is ordinary for this piece, 2 is twice that. So a
 // quiet piece moves the picture as much as a loud one.
+import { fft } from '../engine/Fft.js'
 
 /** Samples needed for each look at the sound. */
 export const WINDOW = 1024
@@ -15,29 +16,6 @@ const BANDS = { bass: [20, 250], mid: [250, 2000], treble: [2000, 10000] }
 // Below this a band is silence, and is not blown up to the size of music.
 const FLOOR = 0.002
 const LONGEST = 3
-
-/** An in-place FFT of `re` and `im`, whose length is a power of two. */
-function fft (re, im) {
-  const n = re.length
-  for (let i = 1, j = 0; i < n; i++) {
-    let bit = n >> 1
-    for (; j & bit; bit >>= 1) j ^= bit
-    j ^= bit
-    if (i < j) { [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]] }
-  }
-  for (let size = 2; size <= n; size <<= 1) {
-    const step = -2 * Math.PI / size
-    for (let k = 0; k < size / 2; k++) {
-      const c = Math.cos(step * k); const s = Math.sin(step * k)
-      for (let i = k; i < n; i += size) {
-        const j = i + size / 2
-        const x = re[j] * c - im[j] * s; const y = re[j] * s + im[j] * c
-        re[j] = re[i] - x; im[j] = im[i] - y
-        re[i] += x; im[i] += y
-      }
-    }
-  }
-}
 
 export function createListener ({ sampleRate }) {
   const re = new Float64Array(WINDOW)

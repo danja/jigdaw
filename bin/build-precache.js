@@ -38,6 +38,9 @@ export function shellFiles () {
     web('manifest.webmanifest'),
     ['vocabs/shapes.ttl', 'vocabs/shapes.ttl'],
     ['src/engine/capture-processor.js', 'src/engine/capture-processor.js'],
+    // What the meter's processor imports, which a page offline needs as much as the processor.
+    ['src/engine/Loudness.js', 'src/engine/Loudness.js'],
+    ['src/engine/meter-processor.js', 'src/engine/meter-processor.js'],
     ['src/engine/render-brake-processor.js', 'src/engine/render-brake-processor.js'],
     ...inDir('icons', f => f.endsWith('.png')),
     ...inDir('presets', f => f.endsWith('.ttl') || f === 'index.json'),

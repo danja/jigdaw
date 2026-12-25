@@ -61,6 +61,16 @@ describe('keeping copies', () => {
     expect(api.put).toHaveBeenCalledTimes(2)
   })
 
+  it('keeps another when the session was edited while the last was being stored', async () => {
+    const { createRecoveryCopy, api } = await load()
+    const { ctx, project } = context()
+    const recovery = createRecoveryCopy(ctx)
+    api.put.mockImplementationOnce(async () => { project.revision = 2 })
+    await recovery.snapshot()
+    await recovery.snapshot()
+    expect(api.put).toHaveBeenCalledTimes(2)
+  })
+
   it('keeps nothing for an empty session, or before there is one', async () => {
     const { createRecoveryCopy, api } = await load()
     const empty = context()

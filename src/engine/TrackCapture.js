@@ -53,34 +53,21 @@ export function readTrackCapture (buffer, { start = 0, end = buffer.length } = {
   }
 }
 
-/** One pass keeps the master and the post-fader tap on the same performance. */
-export function connectComparison (context, master, track) {
-  const merged = context.createChannelMerger(4)
-  for (const [offset, tap] of [[0, master], [2, track]]) {
-    const stereo = context.createGain()
-    stereo.channelCount = 2
-    stereo.channelCountMode = 'explicit'
-    const split = context.createChannelSplitter(2)
-    tap.connect(stereo)
-    stereo.connect(split)
-    split.connect(merged, 0, offset)
-    split.connect(merged, 1, offset + 1)
-  }
-  merged.connect(context.destination)
-}
-
-export async function captureComparisonRange (context, master, track, range, moduleUrl, WorkletNode) {
+/**
+ * Keep a stretch of several signals from one pass, so that all of them are the same performance. Resolves with a function that
+ * gives the capture once the render is done: a buffer of two channels for each of `taps`, in their order.
+ */
+export async function captureRanges (context, taps, range, moduleUrl, WorkletNode) {
   await context.audioWorklet.addModule(moduleUrl)
-  const capture = new WorkletNode(context, 'jigdaw-comparison-capture', {
-    numberOfInputs: 2,
+  const capture = new WorkletNode(context, 'jigdaw-range-capture', {
+    numberOfInputs: taps.length,
     numberOfOutputs: 1,
     outputChannelCount: [1],
     channelCount: 2,
     channelCountMode: 'explicit',
     processorOptions: range
   })
-  master.connect(capture, 0, 0)
-  track.connect(capture, 0, 1)
+  taps.forEach((tap, input) => tap.connect(capture, 0, input))
   capture.connect(context.destination)
   const result = new Promise(resolve => {
     capture.port.onmessage = ({ data }) => resolve(data)
@@ -90,9 +77,9 @@ export async function captureComparisonRange (context, master, track, range, mod
     let timer
     try {
       const channels = await Promise.race([result, new Promise(resolve => { timer = setTimeout(resolve, 3000, null) })])
-      if (!channels) throw new Error('The offline comparison did not deliver the requested audio')
+      if (!channels) throw new Error('The render did not deliver the requested audio')
       return {
-        numberOfChannels: 4,
+        numberOfChannels: 2 * taps.length,
         sampleRate: context.sampleRate,
         length: range.end - range.start,
         getChannelData: channel => channels[channel]

@@ -5,6 +5,8 @@
 // loads every bundled preset exercises the same code a person's click does.
 
 import { QuietHosts } from './MissingPlugins.js'
+import { Project } from '../model/Project.js'
+import { arrangementReconcile } from '../model/ArrangementOps.js'
 
 /**
  * The nodes in the order signal flows through them: every node after the ones
@@ -72,11 +74,25 @@ export async function openProject (dispatcher, read, { by, ...options } = {}) {
   return opened
 }
 
-async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared = () => {}, missing = () => null }) {
-  const existing = [
-    ...[...dispatcher.project.nodes].map(n => ({ op: 'removeNode', id: n.id })),
-    ...[...dispatcher.project.tracks].map(t => ({ op: 'removeTrack', id: t.id }))
+/**
+ * The changes that empty a project. Everything a new one does not have: the markers, regions, master, tempo and loop belong to the
+ * piece as much as its tracks do, and what was left of them clashed with the next piece's or played on under it.
+ */
+function clearing (project) {
+  const current = project.snapshot()
+  const empty = new Project().snapshot()
+  const { playing } = current.transport
+  const transport = { ...empty.transport, playing }
+  return [
+    ...arrangementReconcile(current, empty),
+    ...(JSON.stringify(current.transport) === JSON.stringify(transport) ? [] : [{ op: 'setTransport', ...transport }]),
+    ...current.nodes.map(n => ({ op: 'removeNode', id: n.id })),
+    ...current.tracks.map(t => ({ op: 'removeTrack', id: t.id }))
   ]
+}
+
+async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared = () => {}, missing = () => null }) {
+  const existing = clearing(dispatcher.project)
   if (existing.length > 0) {
     const cleared = dispatcher.apply(existing)
     if (!cleared.ok) return { ok: false, loaded: new Set(), missing: [], total: 0, errors: [cleared.message] }

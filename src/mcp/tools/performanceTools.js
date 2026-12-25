@@ -88,7 +88,8 @@ export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launche
       description:
         'Start the transport, so clips play and plugins receive transport position. It starts at fromBeat when given, ' +
         'and otherwise at the start of the loop when a loop is on, and at the beginning when not: so a section is ' +
-        'heard by looping it, and a piece can be joined part way. ' +
+        'heard by looping it, and a piece can be joined part way. While it is playing, fromBeat moves it there, for everyone listening, ' +
+        'unless a take is being recorded; without fromBeat it plays on. ' +
         'Needs audio already started by a person: a browser starts no AudioContext without a click.',
       inputSchema: { type: 'object', properties: { fromBeat: { type: 'number', description: 'The beat to start at, zero or more' } } },
       async handler ({ fromBeat } = {}) {

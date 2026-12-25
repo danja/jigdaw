@@ -13,6 +13,8 @@ import { Engine } from '../../src/engine/Engine.js'
 import { OpDispatcher } from '../../src/ops/OpDispatcher.js'
 import { ClipPlayer } from '../../src/engine/ClipPlayer.js'
 import { readHostConfig } from '../../src/host/HostConfig.js'
+import { Metering } from '../../src/engine/Metering.js'
+import { createLevels } from './Levels.js'
 import { createAudioComparison } from './AudioComparison.js'
 import { registerTools } from '../../src/mcp/adapter.js'
 import { createTools } from '../../src/mcp/tools.js'
@@ -58,10 +60,9 @@ export function createRuntime (ctx) {
 
     const validator = await shapeValidator()
 
-    // The meter taps the mix, so it is built before the engine and handed to it.
-    // The engine connects its master through this on the way to the speakers,
-    // which means one meter measures what you actually hear rather than one voice
-    // of several.
+    // What the moving pictures are drawn from (Visuals.js), so it is built before the engine and handed to it: the engine
+    // connects its master through this on the way to the speakers. It reads the mix summed to mono, which is why the
+    // meters do not use it (src/engine/Metering.js).
     const analyser = context.createAnalyser()
     analyser.fftSize = 1024
     analyser.connect(context.destination)
@@ -83,6 +84,12 @@ export function createRuntime (ctx) {
       output: analyser,
       maxTrackDelaySeconds: ctx.hostConfig.maxTrackDelayMs / 1000
     })
+    // Every track is measured where there is a mixer to show it and an agent to ask; the other pages show the master's level alone.
+    // Not waited for, and not fatal: a piece plays without its meters.
+    ctx.metering = new Metering({
+      context, engine: ctx.engine, mixer: Boolean(ctx.browser), processorUrl: new URL('src/engine/meter-processor.js', document.baseURI).href
+    })
+    ctx.metering.start().catch(error => log(`the level meters could not start: ${error.message}`, 'error'))
     // Decodes and plays audio clips, from the session's own files first.
     ctx.clipPlayer = new ClipPlayer({ context, fetchBytes: iri => ctx.media.fetchBytes(iri) })
 
@@ -128,6 +135,7 @@ export function createRuntime (ctx) {
       const registration = registerTools({
         dispatcher,
         comparison: createAudioComparison(ctx, dispatcher),
+        readLevels: createLevels(ctx, dispatcher),
         renderTrack: ({ trackId, mode, ...options }) => ctx.bounce.renderTrackAs(trackId, mode, options),
         missingAudio: () => ctx.sessions.missingAudio.list(),
         exportStems: options => ctx.bounce.exportStems(options),

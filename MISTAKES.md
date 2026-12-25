@@ -5,6 +5,56 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Opening a piece kept the last one's regions, tempo and master (found 2026-12-25)
+
+Opening Harbour Lights over a piece with a region said "region already exists: region-1" and brought in no notes and no connections: only nodes and tracks
+were cleared, and everything after the plugins is one change, refused whole. Without a clash it was quieter, and the last piece's markers, loop, tempo and
+master automation played on under the new one. The check that reopened the song had opened it on a blank page. Prevention: what is cleared is worked out from
+an empty project and not from a list, and `tests/ops/OpenProject.test.js` opens a piece over one that holds everything. Test opening over something.
+
+## A page could render only a few times (found 2026-12-24, fixed 2026-12-25)
+
+A piece of 25 plugins failed at its fourth render with "Cannot allocate Wasm memory", and memory was not what had run out. Chrome allows about 125
+WebAssembly memories in a page, of 64 KB or of 6 MB alike, and keeps those of a finished `OfflineAudioContext`; waiting and collecting garbage were both
+tried first and freed none. Prevention: a render runs in a frame that is removed after it, and `npm run check:renders` makes more renders than the limit
+allows. When a limit is met, vary the size and the count apart before believing the error message.
+
+## A recovery copy refused an agent's work (found 2026-12-24, fixed 2026-12-25)
+
+It wrote what each plugin holds into the project, which moved the revision, so a measurement or export under way was refused as changed. Nothing had been
+edited. Prevention: a copy goes from the plugins to the file (`tests/web/SessionPack.test.js`), and a read never moves the revision.
+
+## Automation was drawn 18rem left of its clips (found 2026-12-25)
+
+A point at bar 57 was under bar 54, and a click on the lane added one three bars late. The ruler, regions and clips start after the track headings
+(`--head`) and `.envelope-body` did not; its grid was also fixed at 96px a bar whatever the zoom. The unit tests give the lane a rectangle at the page's
+origin, so they could not see where it stood. Found in a screenshot of a whole song. Prevention: `npm run check:layout` measures a point against a clip at
+the same beat, at two zooms and five widths, and clicks the lane there.
+
+## `transport_play` answered ok and did not move (found 2026-12-25)
+
+With `fromBeat` while already playing it returned early, so six sections of Harbour Lights were asked for and the first was measured six times. Now it moves,
+or refuses while a take is recorded. Prevention: a tool that is given something to do and does not do it says so.
+
+## The new track meters stayed dark in an opened session (found 2026-12-25)
+
+They looked for tracks on the project's `changed` event. Opening a session holds the wiring until its last plugin has loaded and makes the strips then,
+with no event after, so no track was measured until the next edit. The unit tests and `check:levels` added tracks one at a time and passed; a screenshot of
+a preset playing showed it. Now the mix says when a strip is made or taken down (`Mixing.watchTracks`). Prevention: something that follows the audio
+graph listens to the engine and not to the model, and a check of anything per track opens a whole piece as well as building one.
+
+## Every level meter mixed to mono before it measured (found 2026-12-25)
+
+**What happened.** The Mixer and transport meters read an `AnalyserNode`. A tone at 0.8 on the left alone read 0.4, one at 1.5 on
+one side read 0.75 and lit no Clip button, and one with a side inverted read as silence. Measured in Chrome.
+
+**Root cause.** `getFloatTimeDomainData` returns the input mixed down to one channel, as Web Audio specifies. The tests checked
+that the analyser was connected, against a fake that had no samples to get wrong. Centred signals read correctly, so it looked right.
+
+**Prevention.** Levels are measured on each side in a worklet (`src/engine/Metering.js`), whose tests run the real processor on
+signals with unlike sides, and `npm run check:levels` holds the live figures to tones of known level and to an offline render.
+`src/testing/OfflineHost.js` now honours an explicit input `channelCount`, which it had ignored.
+
 ## Nothing could be rendered in Firefox (found 2026-12-24)
 
 Every render stops at each tick with `OfflineAudioContext.suspend()`, which Firefox 162 does not have, so the mix, stems, freezing, measuring and the video all failed there

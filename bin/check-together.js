@@ -113,8 +113,10 @@ try {
         const dialog = document.querySelector('.render-progress')
         if (!dialog) return
         const { x, y, width, height } = field.getBoundingClientRect()
-        window.__seen.push({ words: dialog.querySelector('h2').textContent, modal: dialog.matches(':modal'), typing: document.activeElement === field,
-          reached: document.elementFromPoint(x + width / 4, y + height / 2) === field })
+        const now = { words: dialog.querySelector('h2').textContent, modal: dialog.matches(':modal'), typing: document.activeElement === field,
+          reached: document.elementFromPoint(x + width / 4, y + height / 2) === field }
+        // The render's own frame comes and goes under one dialog, and is looked at again then: only what differs is kept.
+        if (JSON.stringify(now) !== JSON.stringify(window.__seen.at(-1))) window.__seen.push(now)
       }).observe(document.body, { childList: true })
     })()`)
     const [frozen] = await Promise.all([

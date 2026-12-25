@@ -7,7 +7,8 @@ import { PluginLoader } from '../../src/host/PluginLoader.js'
 import { patientFetch } from '../../src/host/PatientFetch.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
-import { measureStereo } from '../../src/engine/AudioAnalysis.js'
+import { openRenderFrame } from '../../src/engine/RenderFrame.js'
+import { measureLoudness, measureStereo } from '../../src/engine/AudioAnalysis.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { barsOf } from '../../src/model/Bars.js'
 import { barBeat } from '../../src/ui/ClipText.js'
@@ -101,6 +102,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         besideMix,
         preFader,
         captureModuleUrl: preFader || comparison ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
+        openFrame: () => openRenderFrame(ctx.document),
         brakeModuleUrl: new URL('src/engine/render-brake-processor.js', ctx.document.baseURI).href,
         captureRange,
         onWaveform,
@@ -116,7 +118,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       if (!range) return result
       const start = timing.secondsAtBeat(range.fromBeat)
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds
-      if (comparison && captureRange) return { ...result, seconds: end - start }
+      if (comparison) return { ...result, seconds: end - start }
       return { ...result, buffer: from(result.buffer, start, end), seconds: end - start }
     } finally {
       busy = false
@@ -184,11 +186,17 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       })
       if (ctx.dispatcher.project !== project || project.revision !== revision) throw new Error('The project changed during mix export')
       if (errors.length) throw new Error(errors.join('. '))
-      const levels = measureStereo(buffer, 0)
+      const levels = { ...measureStereo(buffer, 0), loudness: measureLoudness(buffer, 0) }
       if (levels.nonFinite) throw new Error('The stereo mix contains non-finite samples')
       const bytes = wavOf(buffer)
       download(bytes, name, 'audio/wav')
-      const message = `Exported ${name}, ${(buffer.length / buffer.sampleRate).toFixed(1)} seconds, ${(bytes.byteLength / 1048576).toFixed(1)} MB`
+      const { integratedLufs, truePeakDbTP } = levels.loudness
+      const message = [
+        `Exported ${name}`, `${(buffer.length / buffer.sampleRate).toFixed(1)} seconds`, `${(bytes.byteLength / 1048576).toFixed(1)} MB`,
+        // Left out for what has none: silence, and a mix shorter than 400 ms.
+        ...(integratedLufs === null ? [] : [`${integratedLufs.toFixed(1)} LUFS`]),
+        ...(truePeakDbTP === null ? [] : [`true peak ${truePeakDbTP.toFixed(1)} dBTP`])
+      ].join(', ')
       progress.finish(message, buffer)
       log(message, 'ok')
       return { bytes, name, revision, frames: buffer.length, sampleRate: buffer.sampleRate, levels }

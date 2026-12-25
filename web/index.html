@@ -109,7 +109,8 @@
   .strip-faderbox { display:flex; align-items:flex-start; gap:6px; }
   .strip-desk .strip-buttons { flex-direction:column; gap:6px; }
   .mixer-channel .meter-group { flex-direction:column; justify-content:flex-start; align-items:center; gap:4px; margin:0; padding:0; }
-  .mixer-channel .meter { flex-direction:column-reverse; align-items:center; height:170px; width:14px; gap:2px; }
+  .meter-pair { display:flex; gap:2px; }
+  .mixer-channel .meter { flex-direction:column-reverse; align-items:center; height:170px; width:8px; gap:2px; }
   .mixer-channel .meter i { width:100%; height:auto; flex:1 1 0; }
   .mixer-channel .meter-readout { min-width:0; font-size:11px; white-space:nowrap; }
   .mixer-channel .meter-clip { min-width:44px; }
@@ -466,7 +467,8 @@
   .envelope-title { flex:1 1 auto; }
   .envelope-fold, .envelope-add, .envelope-remove { min-height:28px; min-width:28px; padding:0 10px; background:var(--control); color:var(--fg);
     border:1px solid var(--line); border-radius:6px; font:inherit; display:inline-flex; align-items:center; justify-content:center; }
-  .envelope-body { position:relative; background-image:linear-gradient(to right, var(--grid-line) 1px, transparent 1px); background-size:96px 100%; cursor:crosshair; }
+  /* Starts where the clips do, so a point is under its beat. The pixel is the lane's own border. */
+  .envelope-body { position:relative; margin-left:calc(var(--head) - 1px); background-image:linear-gradient(to right, var(--grid-line) 1px, transparent 1px); cursor:crosshair; }
   .envelope-line { position:absolute; left:0; top:0; pointer-events:none; }
   .envelope-line path { fill:none; stroke:var(--accent); stroke-width:2; }
   .envelope-point { position:absolute; width:44px; height:44px; padding:0; border:0; background:transparent; cursor:grab; touch-action:none;
@@ -793,8 +795,12 @@
   /* A channel is narrow, so a plugin's buttons stacked one to a row make a long list. With its list open the channel is wider, and
      the buttons wrap four to a row. Where :has is not supported the channel stays as it was and the list is only taller. */
   .mixer-channel:has(.fx-toggle[aria-expanded="true"]) { min-width:min(220px, 100%); }
+  .loudness { padding:0 8px 8px; display:flex; flex-direction:column; gap:6px; font-size:12px; }
+  .loudness dl { margin:0; }
+  .loudness dt { color:var(--dim); font-size:11px; }
+  .loudness dd { margin:0 0 4px; font-variant-numeric:tabular-nums; }
   .mono-switch { padding:0 8px 8px; display:flex; flex-direction:column; gap:4px; }
-  .mono-button { width:100%; min-height:44px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; font-size:13px; }
+  .loudness-reset, .mono-button { width:100%; min-height:44px; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; font:inherit; font-size:13px; }
   .mono-button[aria-pressed="true"] { border-color:var(--hilite); box-shadow:0 0 0 1px var(--hilite); }
   .mono-said { font-size:12px; color:var(--dim); min-height:1em; overflow-wrap:anywhere; }
   .fx-list ul { list-style:none; margin:8px 0 0; padding:0; }
@@ -890,6 +896,9 @@
   .chat-card { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:8px; padding:10px 12px; background:var(--panel);
     border:1px solid var(--rule); border-radius:12px; font-size:14px; }
   .chat-card > p, .chat-card > pre { flex:1 1 100%; margin:0; }
+  #agent-match-row { display:inline-flex; align-items:center; gap:6px; min-height:32px; }
+  #agent-match-row input { width:20px; height:20px; margin:0; }
+  @media (pointer: coarse), (max-width: 760px) { #agent-match-row { min-height:44px; } }
   #chat-panel .chat-apply, #chat-panel .chat-tools button { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
   #agent-context-details { margin-bottom:8px; font-size:13px; color:var(--dim); }
   #agent-context-details summary { cursor:pointer; min-height:24px; }
@@ -1282,7 +1291,7 @@
       <div class="chat-foot">
         <p class="chat-status idle" id="agent-status" role="status"></p>
         <div class="chat-card" id="agent-preview" role="group" aria-label="Latest mix comparison" hidden>
-          <span>Latest mix comparison</span>
+          <label id="agent-match-row"><input type="checkbox" id="agent-match" checked> Same loudness <span class="visually-hidden" id="agent-match-said"></span></label>
           <button type="button" id="agent-before">Hear before</button>
           <button type="button" id="agent-after">Hear after</button>
           <button type="button" id="agent-preview-stop">Stop preview</button>

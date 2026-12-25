@@ -48,6 +48,16 @@ describe('the path of an envelope', () => {
 })
 
 describe('the lane', () => {
+  it('has a line a bar, at the signature and the zoom', () => {
+    const { l, view } = build([point(0, 0)])
+    const size = () => document.querySelector('.envelope-body').style.backgroundSize
+    l.update(lane([point(0, 0)]), { beatsPerBar: 3, width: 480 })
+    expect(size()).toBe(`${3 * PPB}px 100%`)
+    view.zoomBy(2)
+    l.update(lane([point(0, 0)]), { beatsPerBar: 3, width: 960 })
+    expect(size()).toBe(`${6 * PPB}px 100%`)
+  })
+
   it('draws one button per point, each saying what it is in words, placed by beat and value', () => {
     const { buttons } = build([point(0, 0), point(4, 50, 'smooth')])
     expect(buttons().map(b => b.getAttribute('aria-label'))).toEqual([

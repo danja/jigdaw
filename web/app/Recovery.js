@@ -5,8 +5,8 @@
 // writes, but it goes only to the browser's own storage and never over a file the person saved. Saving removes it. At the next
 // visit a bar offers it, with the time it was kept, and while that offer is waiting no new copy replaces it.
 //
-// Taking a copy asks every plugin for its state and applies it to the model without a history step, so a copy is not an edit to step
-// back over. The revision it moves is noted afterwards, so only a real edit makes the next copy.
+// Taking a copy asks every plugin for its state and writes it in the copy alone, so the session and its revision stay as they are and
+// only a real edit makes the next copy.
 import { createRecovery } from '../../src/host/Recovery.js'
 
 export function createRecoveryCopy (ctx) {
@@ -42,10 +42,12 @@ export function createRecoveryCopy (ctx) {
     const { nodes, tracks } = d.project
     if (!nodes.length && !tracks.length) return
     busy = true
+    // Noted first: an edit made while the copy is being kept may not be in it, and makes the next one.
+    const { revision } = d.project
     try {
       const packed = await ctx.sessions.pack({ recorded: false })
       await (await ready()).put({ kind: packed.kind, bytes: packed.bytes, nodes: packed.nodes, title: d.project.info?.title ?? null })
-      lastRevision = d.project.revision
+      lastRevision = revision
       say(`A recovery copy was kept at ${when(Date.now())}. It is not your saved file.`)
     } catch (error) {
       say(`A recovery copy could not be kept: ${error.message}`)

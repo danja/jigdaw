@@ -34,6 +34,33 @@ const MIXER_WITH_LISTS = `(async () => {
   return document.querySelectorAll('.fx-list:not([hidden]) li').length
 })()`
 
+// Automation under the clips it belongs to: a point and a clip at the same beat, on a track and at two zooms, and a click on the lane there.
+// Returns how far apart they are drawn, in pixels, and the beat the click made a point at.
+const AUTOMATION = `(async () => {
+  const d = window.__jigdaw.dispatcher
+  const wait = ms => new Promise(done => setTimeout(done, ms))
+  document.getElementById('tab-arrangement').click()
+  // The page opens on a piece of its own, so what is measured is found by name.
+  const boost = d.project.nodes.find(n => n.pluginIri.endsWith('/boost/'))
+  const made = d.apply([
+    { op: 'addClip', track: boost.track, kind: 'midi', startBeat: 8, lengthBeats: 4, label: 'Under', notes: [] },
+    { op: 'addEnvelope', id: 'lined-up', target: { node: boost.id, symbol: 'gain' }, points: [{ atBeat: 8, value: 1, curve: 'linear' }] }
+  ])
+  if (!made.ok) throw new Error('the clip and its automation: ' + made.message)
+  const apart = []
+  const clip = () => [...document.querySelectorAll('.timeline-lane .clip')].find(c => c.textContent.includes('Under')).getBoundingClientRect()
+  const lane = () => [...document.querySelectorAll('.envelope-lane')].find(l => l.getClientRects().length > 0)
+  for (const zoom of [false, true]) {
+    if (zoom) [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.title).startsWith('Zoom in')).click()
+    await wait(300)
+    const dot = lane().querySelector('.envelope-dot').getBoundingClientRect()
+    apart.push(dot.left + dot.width / 2 - clip().left)
+  }
+  const body = lane().querySelector('.envelope-body')
+  body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: clip().right, clientY: body.getBoundingClientRect().top + 20 }))
+  return { apart, beats: d.project.envelopes.find(e => e.id === 'lined-up').points.map(p => p.atBeat) }
+})()`
+
 // Run inside the page. Returns what overflows the viewport, and the touch targets that are too small.
 const MEASURE = `(() => {
   const width = innerWidth
@@ -74,6 +101,7 @@ async function measureAll ({ send, session, base, evaluate }) {
         const m = await evaluate(MEASURE)
         results.push({ page, width, view, ...m, fits: m.scrollWidth <= m.innerWidth })
       }
+      if (page === '/?studio') results.push({ page, width, view: 'automation under its clip', automation: await evaluate(AUTOMATION) })
     }
   }
   // A positive control: a deliberately wide element must be reported, or "everything fits" would mean the measure is blind.
@@ -93,7 +121,12 @@ export async function checkLayout () {
     let failed = false
     for (const r of results) {
       const where = `${r.page} at ${r.width}px, ${r.view}`
-      if (r.control) {
+      if (r.automation) {
+        const { apart, beats } = r.automation
+        const lined = apart.every(px => Math.abs(px) <= 1) && beats.join() === '8,12'
+        if (!lined) failed = true
+        lines.push(`${lined ? 'ok  ' : 'FAIL'} ${where}: ${apart.map(px => px.toFixed(1)).join(' and ')}px apart, points at beats ${beats.join(', ')}`)
+      } else if (r.control) {
         if (r.fits) lines.push(`ok   control: an added 2000px element is seen as overflow`)
         else { failed = true; lines.push('FAIL control: an added 2000px element was not seen, so the measure is blind') }
       } else if (r.fits) lines.push(`ok   ${where}`)

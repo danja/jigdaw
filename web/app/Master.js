@@ -10,6 +10,7 @@
 import { createStrip } from '../../src/ui/Strip.js'
 import { createChainSummary } from '../../src/ui/ChainSummary.js'
 import { createMeter } from '../../src/ui/Meter.js'
+import { createLoudnessReadout } from '../../src/ui/LoudnessReadout.js'
 import { createFxList } from '../../src/ui/FxList.js'
 import { createMonoSwitch } from '../../src/ui/MonoSwitch.js'
 import { attachMenu } from '../../src/ui/ContextMenu.js'
@@ -20,6 +21,8 @@ export function createMaster (ctx) {
   const { $, log } = ctx
   // The level of the whole mix, from the same analyser as the transport bar's (web/app/Meters.js feeds it). Beside the fader.
   const meter = createMeter(ctx.document, { label: 'the master' })
+  // Fed by web/app/Meters.js too.
+  const loudness = createLoudnessReadout(ctx.document, { onReset: () => ctx.metering.resetLoudness() })
   const strip = createStrip(ctx.document, { gain: 1, pan: 0, muted: false }, change => {
     const result = ctx.dispatcher?.apply([{ op: 'setMaster', ...change }])
     if (result && !result.ok) log(result.message, 'error')
@@ -51,13 +54,14 @@ export function createMaster (ctx) {
   })
   return {
     meter,
+    loudness,
     mono,
     mount () {
       const heading = ctx.document.createElement('h3')
       heading.textContent = 'Master'
       const wrapper = ctx.document.createElement('div')
       wrapper.className = 'mixer-channel master-channel'
-      wrapper.append(heading, strip.element, mono.element, fx.element, summary.element)
+      wrapper.append(heading, strip.element, loudness.element, mono.element, fx.element, summary.element)
       // The same kind of menu as a track's channel (src/ui/Mixer.js).
       attachMenu(wrapper, ctx.menu, event => {
         if (event.target.closest?.('input')) return null

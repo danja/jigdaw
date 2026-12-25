@@ -187,3 +187,40 @@ describe('openProject connects after loading, not while', () => {
     expect(events).toEqual(['links'])
   })
 })
+
+describe('opening over another piece', () => {
+  // Everything a piece can hold with no plugin, under the ids every piece begins at.
+  const piece = (name, bpm, more = []) => ({ changes: [
+    { op: 'addTrack', id: 'track-1', label: name },
+    { op: 'addTrack', id: 'track-2', label: 'Bus' },
+    { op: 'addClip', id: 'clip-1', track: 'track-1', kind: 'midi', startBeat: 0, lengthBeats: 4, notes: [{ startBeat: 0, lengthBeats: 1, pitch: 60, velocity: 90 }] },
+    { op: 'setTransport', tempoPoints: [{ atBeat: 0, bpm }] },
+    ...more
+  ] })
+  const full = piece('Old', 77, [
+    { op: 'setTransport', beatsPerBar: 3, loopStart: 0, loopEnd: 6, loopEnabled: true },
+    { op: 'setMaster', gain: 0.3, pan: 0.5, muted: true },
+    { op: 'setTrack', id: 'track-1', output: 'track-2' },
+    { op: 'addSend', id: 'send-1', from: 'track-1', to: 'track-2', level: 0.5, tap: 'post' },
+    { op: 'addMarker', id: 'marker-1', atBeat: 3, label: 'Old' },
+    { op: 'addRegion', id: 'region-1', startBeat: 0, lengthBeats: 3, label: 'Old' },
+    { op: 'addEnvelope', id: 'envelope-1', target: { kind: 'masterGain' }, points: [{ atBeat: 0, value: 0.5, curve: 'linear' }] },
+    { op: 'addEnvelope', id: 'envelope-2', target: { kind: 'tempo' }, points: [{ atBeat: 0, value: 90, curve: 'linear' }] }
+  ])
+  const opened = async (...pieces) => {
+    const d = new OpDispatcher()
+    for (const p of pieces) expect(await openProject(d, p)).toMatchObject({ ok: true, errors: [] })
+    const { revision, ...rest } = d.project.snapshot()
+    return rest
+  }
+
+  it('leaves nothing of it, whatever it held', async () => {
+    const plain = piece('New', 120)
+    expect(await opened(full, plain)).toEqual(await opened(plain))
+  })
+
+  it('takes a piece whose markers, regions and envelopes have the same ids', async () => {
+    expect(await opened(piece('New', 120), full)).toEqual(await opened(full))
+    expect(await opened(full, full)).toEqual(await opened(full))
+  })
+})

@@ -1,6 +1,6 @@
 # Songs built over MCP
 
-Two pieces, each from a brief written for an agent.
+Three pieces. The first two are each from a brief written for an agent, and the third is a test song.
 
 ## Last Train Home
 
@@ -63,3 +63,19 @@ Credits:
 - JigChop's break: "133BPM BREAKBEAT (Live Acoustic Kit) Loop 01" by djericmark, <https://freesound.org/s/724939/>, CC0 1.0.
 - The tune is after "The Little Drummer Boy" ("Carol of the Drum") by Katherine K. Davis, 1941. It may still be in copyright where
   you are, so look into that before putting the song on a public site.
+
+## Harbour Lights
+
+A test song for Jig Essentials: 64 bars in D minor at 112 BPM, 2 minutes 19 seconds. [The score](harbour-lights-score.mjs) is the piece as data and
+[the build](build-harbour-lights.mjs) puts it together in 199 calls: 9 instrument tracks, a synth bus, two returns, 25 plugins and 3 envelopes.
+Everything it loads is published, and it needs no Freesound.
+
+The kick alone, which is JigDrum's second output, is the sidechain of a JigDuck on the bass and another on the pad.
+
+```sh
+npm run build:web
+CHROME_BIN=<chrome> node examples/mcp/build-harbour-lights.mjs examples/mcp/output/harbour-lights
+```
+
+It takes about two minutes and prints the level of every track in every section, live with `levels_read` and offline with `audio_measure`.
+The output folder must not exist yet.
