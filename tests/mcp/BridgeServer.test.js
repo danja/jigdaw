@@ -7,6 +7,7 @@
 // same two requests the page makes.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest'
 import { request as httpRequest } from 'node:http'
+import { readFile } from 'node:fs/promises'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { createBridge, loopbackHost, loopbackOrigin } from '../../src/mcp/BridgeServer.js'
@@ -23,6 +24,19 @@ beforeEach(async () => {
   base = `http://127.0.0.1:${port}`
 })
 afterEach(async () => { await bridge.close() })
+
+it('lists and serves the song guide without a tab and refuses other paths', async () => {
+  const client = await mcpClient()
+  try {
+    const uri = 'jiggy://docs/song-rdf'
+    const mimeType = 'text/markdown'
+    expect(client.getServerCapabilities().resources).toBeDefined()
+    expect((await client.listResources()).resources).toContainEqual(expect.objectContaining({ uri, mimeType }))
+    const text = await readFile(new URL('../../docs/song-rdf.md', import.meta.url), 'utf8')
+    expect((await client.readResource({ uri })).contents).toEqual([{ uri, mimeType, text }])
+    await expect(client.readResource({ uri: 'jiggy://docs/../package.json' })).rejects.toMatchObject({ code: -32002 })
+  } finally { await client.close() }
+})
 
 async function mcpClient ({ name = 'test', query = '' } = {}) {
   const client = new Client({ name, version: '0' })

@@ -32,8 +32,12 @@ describe('the staged app', () => {
     }
   })
 
-  it('leaves out what is not the app: the gallery, source maps, tests, documentation, plugin sources and build output', () => {
-    for (const path of ['web/gallery.html', 'web/gallery', 'web/app.bundle.js.map', 'tests', 'docs', 'TODO.md', 'plugins/monochord/monochord.cpp', 'plugins/monochord/build', 'plugins/pulse/target', 'plugins/pulse/src', 'plugins/quartet/build.sh', '.git']) {
+  it('ships only the MCP song guide from docs', () => {
+    expect(readdirSync(join(out, 'docs'))).toEqual(['song-rdf.md'])
+  })
+
+  it('leaves out the gallery, source maps, tests, plugin sources and build output', () => {
+    for (const path of ['web/gallery.html', 'web/gallery', 'web/app.bundle.js.map', 'tests', 'TODO.md', 'plugins/monochord/monochord.cpp', 'plugins/monochord/build', 'plugins/pulse/target', 'plugins/pulse/src', 'plugins/quartet/build.sh', '.git']) {
       expect(has(out, path), path).toBe(false)
     }
   })

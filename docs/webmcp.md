@@ -33,6 +33,10 @@ HTTP endpoint at `http://127.0.0.1:8749/mcp` and the page connects out to it
 stream, runs through the same surface WebMCP and the console use, and its result comes back by
 POST. The bridge lists its tools from `src/mcp/tools.js` and implements none of them.
 
+MCP clients can discover the [song RDF guide](song-rdf.md) with `resources/list`
+and read `jiggy://docs/song-rdf` with `resources/read`. The bridge serves
+Markdown directly, even before a tab connects. Reading it leaves the session untouched.
+
 ```sh
 npm run mcp-bridge                     # prints a token
 claude mcp add --transport http jiggy http://127.0.0.1:8749/mcp
