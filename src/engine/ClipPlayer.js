@@ -43,18 +43,23 @@ export class ClipPlayer {
   load (iri) {
     if (this.#buffers.has(iri)) return Promise.resolve(this.#buffers.get(iri))
     if (this.#loading.has(iri)) return this.#loading.get(iri)
+    // Not when it was let go of while it was read.
+    const wanted = () => this.#loading.get(iri) === loading
     const loading = (async () => {
       try {
-        const bytes = await this.#fetchBytes(iri)
+        // Asked for a moment later, so that even one refused at once finds `loading` set.
+        const bytes = await Promise.resolve().then(() => this.#fetchBytes(iri))
         const buffer = await this.#context.decodeAudioData(bytes)
-        this.#buffers.set(iri, buffer)
-        this.#failures.delete(iri)
+        if (wanted()) {
+          this.#buffers.set(iri, buffer)
+          this.#failures.delete(iri)
+        }
         return buffer
       } catch (error) {
-        this.#failures.set(iri, error)
+        if (wanted()) this.#failures.set(iri, error)
         return null
       } finally {
-        this.#loading.delete(iri)
+        if (wanted()) this.#loading.delete(iri)
       }
     })()
     this.#loading.set(iri, loading)
@@ -84,6 +89,13 @@ export class ClipPlayer {
     }
     this.#peaks.set(key, out)
     return out
+  }
+
+  /** Let go of the decoded audio of every source but these. One that is asked for again is read again. */
+  keepOnly (iris) {
+    const kept = new Set(iris)
+    for (const held of [this.#buffers, this.#loading, this.#failures]) for (const iri of [...held.keys()]) if (!kept.has(iri)) held.delete(iri)
+    for (const key of [...this.#peaks.keys()]) if (!kept.has(key.slice(key.indexOf(' ') + 1))) this.#peaks.delete(key)
   }
 
   /**

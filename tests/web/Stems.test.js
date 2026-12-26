@@ -6,6 +6,7 @@ import { parseHTML } from 'linkedom'
 import { stemChanges } from '../../web/app/Stems.js'
 import { withoutSilentEnd } from '../../web/app/RenderedAudio.js'
 import { chooseStems } from '../../web/app/RenderProgress.js'
+import { EXPORT_CHOICES } from '../../src/model/ExportOptions.js'
 import { Project } from '../../src/model/Project.js'
 
 function made (edit, ids) {
@@ -58,13 +59,19 @@ describe('choosing stems', () => {
       return el
     }
     const choose = into => {
-      const answer = chooseStems(document, [{ id: 'a', label: 'A', whole: true, muted: false, chosen: true }])
+      const answer = chooseStems(document, [{ id: 'a', label: 'A', whole: true, muted: false, chosen: true }], { ...EXPORT_CHOICES, fileType: 'flac', normalize: 'peak', projectRate: 48000 })
       const dialog = document.querySelector('dialog')
-      if (into) for (const radio of dialog.querySelectorAll('input[name=stems-into]')) radio.checked = radio.value === into
+      const file = dialog.querySelector('[name=fileType]').closest('fieldset')
+      expect(['normalize', 'targetLufs', 'ceilingDbTP'].map(name => dialog.querySelector(`[name=${name}]`).closest('label').hidden)).toEqual([true, true, true])
+      if (into) {
+        for (const radio of dialog.querySelectorAll('input[name=stems-into]')) radio.checked = radio.value === into
+        dialog.querySelector('input[name=stems-into]').dispatchEvent(new window.Event('change', { bubbles: true }))
+      }
+      expect([file.hidden, file.disabled].map(Boolean)).toEqual([into === 'project', into === 'project'])
       dialog.querySelector('form').dispatchEvent(new window.Event('submit', { cancelable: true }))
       return answer
     }
-    expect(await choose()).toEqual({ trackIds: ['a'], into: 'zip' })
-    expect(await choose('project')).toEqual({ trackIds: ['a'], into: 'project' })
+    expect(await choose()).toEqual({ trackIds: ['a'], into: 'zip', format: { fileType: 'flac', bitDepth: 16, dither: false, sampleRate: null, channels: 2, tailSeconds: 2 } })
+    expect(await choose('project')).toEqual({ trackIds: ['a'], into: 'project', format: null })
   })
 })

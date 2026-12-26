@@ -876,6 +876,19 @@ jig:EditorExportShape a sh:NodeShape ;
     sh:property [ sh:path jig:exportNames ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 200 ; sh:pattern "\\S" ; sh:message "The pattern for names is one string of 1 to 200 characters that is not blank." ] ;
     sh:property [ sh:path jig:exportToFolder ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "Saving to a folder is one true or false." ] .
 
+jig:EditorExportFileShape a sh:NodeShape ;
+    sh:targetClass jig:ExportFile ;
+    sh:targetObjectsOf jig:exportFile ;
+    sh:targetSubjectsOf jig:exportRegion , jig:exportPart , jig:exportTrack ;
+    sh:class jig:ExportFile ;
+    sh:message "What jig:exportFile gives is a jig:ExportFile." ;
+    sh:property [ sh:path [ sh:inversePath jig:exportFile ] ; sh:minCount 1 ; sh:message "An exported file belongs to the project, which gives it with jig:exportFile." ] ;
+    sh:property [ sh:path [ sh:alternativePath ( jig:exportRegion jig:exportPart ) ] ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An exported file is of one region or one part, and not of both." ] ;
+    sh:property [ sh:path jig:exportRegion ; sh:nodeKind sh:IRI ; sh:message "The region of an exported file is an IRI." ] ;
+    sh:property [ sh:path jig:exportPart ; sh:in ( "project" "loop" "area" ) ; sh:message "The part an exported file is of is project, loop or area." ] ;
+    sh:property [ sh:path jig:exportTrack ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "An exported file is of one track, or of the mix." ] ;
+    sh:property [ sh:path [ sh:alternativePath ( jig:exportTail jig:exportNames jig:exportToFolder ) ] ; sh:maxCount 0 ; sh:message "The tail, the names and the folder are the same for every file, so they are on the project." ] .
+
 ## -- Bundles, provenance and signatures ---------------------------------------
 ##
 ## docs/plugin-bundles.md sections 5 and 6. These constrain the record a bundle

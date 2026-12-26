@@ -10,7 +10,7 @@
 /** Changes nothing that anybody else can see or hear, apart from audio_preview, which plays in the page and is asked for. */
 export const READ_ONLY = new Set([
   'status', 'project_get', 'plugins_search', 'plugin_describe', 'plugin_validate_chain',
-  'revision_wait', 'session_activity', 'version_list', 'chain_list', 'diagnostics', 'launcher_state', 'levels_read', 'audio_measure', 'audio_compare', 'audio_preview'
+  'revision_wait', 'session_activity', 'version_list', 'version_compare', 'audio_list', 'chain_list', 'diagnostics', 'launcher_state', 'levels_read', 'audio_measure', 'audio_compare', 'audio_preview'
 ])
 
 /**

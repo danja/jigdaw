@@ -9,6 +9,7 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { withChrome, waitFor } from './chrome-session.js'
 import { readZip } from '../src/host/Zip.js'
+import { readFlac } from '../src/testing/FlacReader.js'
 
 const build = `(async () => {
   const j = window.__jigdaw, d = j.dispatcher
@@ -45,8 +46,12 @@ const build = `(async () => {
   return { entries: said.entries, mix: [0, 1].map(c => clicks(buffer.getChannelData(c))), zip: btoa(text) }
 })()`
 
-/** The clicks in a 16-bit stereo WAV, as [frame, value] for each channel. */
+/** The clicks in a 16 bit stereo WAV or a 24 bit FLAC, as [frame, value] for each channel. */
 function clicksOf (wav) {
+  if (String.fromCharCode(...wav.subarray(0, 4)) === 'fLaC') {
+    const { channels, bits } = readFlac(wav)
+    return channels.map(samples => [...samples].map((v, i) => [i, v / 2 ** (bits - 1)]).filter(([, v]) => Math.abs(v) > 1e-4))
+  }
   const v = new DataView(wav.buffer, wav.byteOffset, wav.byteLength)
   const channels = v.getUint16(22, true)
   const out = Array.from({ length: channels }, () => [])
@@ -86,10 +91,10 @@ try {
   console.log(`Three stems add up to the mix, clicks at ${whole.mix[0].map(([frame]) => frame).join(', ')}`)
 
   // The two tracks inside the bus, which were left out in silence when a stem was made by muting everything else.
-  const inner = await exportWith({ trackIds: ['right', 'left'] })
-  assert.deepEqual(inner.entries, ['01-left.wav', '02-right.wav'])
+  const inner = await exportWith({ trackIds: ['right', 'left'], format: { fileType: 'flac', bitDepth: 24 } })
+  assert.deepEqual(inner.entries, ['01-left.flac', '02-right.flac'])
   for (const channel of [0, 1]) matches(await sumOf(inner, channel), inner.mix[channel].slice(1))
-  console.log('Two tracks chosen from inside a bus line up with the mix too')
+  console.log('Two tracks chosen from inside a bus line up with the mix too, as 24 bit FLACs')
   // Into the project instead: every choice of tracks leaves the mix as it was, and one undo takes them out.
   await Promise.all([undefined, ['plain'], ['left'], ['left', 'bus'], ['return']].map(async trackIds => {
     const { before, after, undone, tracks } = await withChrome(async ({ base, send, session, evaluate }) => {

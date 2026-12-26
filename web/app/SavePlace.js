@@ -42,10 +42,10 @@ function folderPlace (folder) {
       }
     },
     /**
-     * Write `files`, each `{ name, bytes }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
+     * Write `files`, each `{ name, bytes, type }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
      * given back. All of them or none: when one cannot be written the new folder goes again.
      */
-    async saveAll (base, files, type, signal) {
+    async saveAll (base, files, signal) {
       const name = await place.free(base, [''])
       const made = await folder.getDirectoryHandle(name, { create: true })
       try {
@@ -54,7 +54,7 @@ function folderPlace (folder) {
           const leaf = path.pop()
           let into = made
           for (const part of path) into = await into.getDirectoryHandle(part, { create: true })
-          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), type, signal)
+          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), file.type, signal)
         }
         return name
       } catch (error) {

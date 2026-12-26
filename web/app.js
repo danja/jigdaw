@@ -38,6 +38,8 @@ import { Selection } from '../src/model/Selection.js'
 import { createLoading } from './app/Loading.js'
 import { createAddTrack } from './app/AddTrack.js'
 import { createLoops } from './app/Loops.js'
+import { createCompare } from './app/Compare.js'
+import { createAudioFiles } from './app/AudioFiles.js'
 import { createBrowser } from './app/Browser.js'
 import { createSessions } from './app/Sessions.js'
 import { createHistory } from './app/History.js'
@@ -124,6 +126,7 @@ ctx.browser = createBrowser(ctx)
 ctx.addTrack = createAddTrack(ctx)
 ctx.loops = createLoops(ctx)
 ctx.sessions = createSessions(ctx)
+ctx.audioFiles = createAudioFiles(ctx)
 ctx.history = createHistory(ctx)
 ctx.versions = createVersions(ctx)
 ctx.chains = createChains({ iri: new URL('chains/', document.baseURI).href })
@@ -205,6 +208,7 @@ $('signature').addEventListener('change', async () => {
 })
 applyIcons(document)
 $('export').addEventListener('click', () => ctx.bounce.chooseWavExport({ withFormat: true }).catch(error => log(error.message, 'error')))
+$('audio-files').addEventListener('click', () => ctx.audioFiles.open().catch(error => log(error.message, 'error')))
 $('export-batch').addEventListener('click', () => ctx.bounce.chooseBatchExport().catch(error => log(error.message, 'error')))
 $('export-stems').addEventListener('click', () => ctx.bounce.chooseStemsExport().catch(error => log(error.message, 'error')))
 ctx.midiExport = createMidiExport(ctx)
@@ -220,6 +224,8 @@ $('midifile').addEventListener('change', async event => {
 ctx.sessions.mount()
 ctx.history.mount()
 ctx.versions.mount()
+ctx.compare = createCompare(ctx)
+ctx.compare.mount()
 ctx.projectInfo.mount()
 ctx.templates.mount()
 ctx.arrangement.mount()

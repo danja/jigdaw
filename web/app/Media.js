@@ -9,12 +9,26 @@
 //
 // Imported and unzipped files are kept by IRI and looked in before the
 // network, because an imported file has nowhere else to come from.
+//
+// What a file is called stands in a Turtle document beside it, `<file>.about.ttl`, or `<file>.freesound-<id>.ttl` for a credited one, and goes
+// wherever the audio goes. A clip's name would not do: it goes when the clip does.
+import { vocabulary, XSD } from '../../src/rdf/Vocabulary.js'
 
 export function createMedia (document) {
   let base = new URL(`sessions/${Date.now()}/`, document.baseURI).href
   const files = new Map()
 
+  /** The documents about these files, credits among them. */
+  function creditsFor (iris) {
+    const audio = new Set(iris)
+    return [...files.keys()].filter(iri => {
+      const match = /^(.*)\.(?:about|freesound-\d+)\.ttl$/.exec(iri)
+      return match && audio.has(match[1])
+    })
+  }
+
   return {
+    creditsFor,
     get base () { return base },
 
     /**
@@ -30,20 +44,41 @@ export function createMedia (document) {
     /** Keep a file's bytes under its IRI. */
     put (iri, bytes, mediaType = null) { files.set(iri, { bytes, mediaType }) },
 
+    /** Say what a held file is. The first thing said stays: the same sound recorded or imported twice is one file. */
+    describe (iri, title, at = new Date()) {
+      const about = `${iri}.about.ttl`
+      if (files.has(about)) return
+      const { dcterms } = vocabulary
+      // Relative, so it still names the audio once unpacked somewhere else.
+      const turtle = `<${iri.slice(iri.lastIndexOf('/') + 1)}>\n  <${dcterms.title}> ${JSON.stringify(title)} ;\n  <${dcterms.created}> "${at.toISOString()}"^^<${XSD}dateTime> .\n`
+      files.set(about, { bytes: new TextEncoder().encode(turtle), mediaType: 'text/turtle' })
+    },
+
     /** Where an imported file lives, named by its content. */
     iriFor (hex, extension) { return new URL(`media/${hex}.${extension}`, base).href },
 
-    /** The files a saved session carries: held here, and under its base. */
-    heldUnderBase (iris) { return iris.filter(iri => files.has(iri) && iri.startsWith(base)) },
+    /** Every file of this session, whether or not a clip plays it: what a save carries. */
+    ofSession () { return [...files.keys()].filter(iri => iri.startsWith(base)) },
 
-    /** Credit documents travel with the referenced audio, including after a reopen. */
-    creditsFor (iris) {
-      const audio = new Set(iris)
-      return [...files.keys()].filter(iri => {
-        const match = /^(.*)\.freesound-\d+\.ttl$/.exec(iri)
-        return match && audio.has(match[1])
-      })
+    /**
+     * Take a file of another session into this one, with its credits, and give its new IRI. One that is this session's already, or that is
+     * not held and so comes from the network, keeps the IRI it has.
+     */
+    adopt (iri) {
+      if (!files.has(iri) || iri.startsWith(base)) return iri
+      const here = from => new URL(`media/${from.slice(from.lastIndexOf('/') + 1)}`, base).href
+      for (const from of [iri, ...creditsFor([iri])]) files.set(here(from), files.get(from))
+      return here(iri)
     },
+
+    /** Let go of every file but these and their credits. */
+    keepOnly (iris) {
+      const kept = new Set([...iris, ...creditsFor(iris)])
+      for (const iri of [...files.keys()]) if (!kept.has(iri)) files.delete(iri)
+    },
+
+    /** Let go of one file, that was put here and turned out to be of no use. */
+    remove (iri) { files.delete(iri) },
 
     /** A file's bytes, from what is held or else the network. */
     async fetchBytes (iri, { signal } = {}) {

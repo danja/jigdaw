@@ -60,7 +60,7 @@ describe('a folder the person chose', () => {
 
   it('saves a stream and says how large it was', async () => {
     const folder = folderOf()
-    expect(await (await chosen(folder)).save('a.wav', new Blob(['the ', 'mix']).stream(), 'audio/wav', live)).toBe(7)
+    expect(await (await chosen(folder)).save('a.wav', new Blob(['the ', 'mix']).stream(), live)).toBe(7)
     expect([...folder.files]).toEqual([['a.wav', 'the mix']])
   })
 
@@ -71,8 +71,8 @@ describe('a folder the person chose', () => {
     const folder = folderOf()
     const place = await chosen(folder)
     const files = [{ name: 'Mix/a.wav', bytes: bytes('one') }, { name: 'Mix/b.wav', bytes: bytes('two') }, { name: 'c.wav', bytes: bytes('three') }]
-    expect(await place.saveAll('tune', files, 'audio/wav', live)).toBe('tune')
-    expect(await place.saveAll('tune', files.slice(2), 'audio/wav', live)).toBe('tune 2')
+    expect(await place.saveAll('tune', files, live)).toBe('tune')
+    expect(await place.saveAll('tune', files.slice(2), live)).toBe('tune 2')
     expect(tree(folder)).toEqual({ tune: { Mix: { 'a.wav': 'one', 'b.wav': 'two' }, 'c.wav': 'three' }, 'tune 2': { 'c.wav': 'three' } })
   })
 
@@ -80,8 +80,8 @@ describe('a folder the person chose', () => {
     const folder = folderOf({ tune: 'mine' })
     const place = await chosen(folder)
     // The second needs a folder where the first is a file.
-    await expect(place.saveAll('tune', [{ name: 'a', bytes: bytes('1') }, { name: 'a/b.wav', bytes: bytes('2') }], '', live)).rejects.toThrow('TypeMismatchError')
-    await expect(place.saveAll('tune', [{ name: 'a.wav', bytes: bytes('1') }], '', AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
+    await expect(place.saveAll('tune', [{ name: 'a', bytes: bytes('1') }, { name: 'a/b.wav', bytes: bytes('2') }], live)).rejects.toThrow('TypeMismatchError')
+    await expect(place.saveAll('tune', [{ name: 'a.wav', bytes: bytes('1') }], AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
     expect(tree(folder)).toEqual({ tune: 'mine' })
   })
 

@@ -202,8 +202,8 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     }
   }
 
-  /** The file button's choice: what to export and, with `withFormat`, how to write it. No picker is shown when there is nothing to choose. */
-  async function chooseWavExport ({ withFormat = false } = {}) {
+  /** The file button's choice: what to export and, with `withFormat`, how to write it. `regionId` is what a region's own menu starts with. No picker is shown when there is nothing to choose. */
+  async function chooseWavExport ({ withFormat = false, regionId = null } = {}) {
     if (busy || stemming || editing) throw new Error('a render is already running')
     await ctx.runtime.ensureRunning()
     const project = ctx.dispatcher.project
@@ -215,7 +215,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       label: `${r.name} · ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
     }))
     const format = withFormat ? { ...lastChoices(), projectRate: ctx.engine.context.sampleRate } : null
-    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx.document, { canLoop, canArea, regions, format }) : { scope: 'project' }
+    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx.document, { canLoop, canArea, regions, regionId, format }) : { scope: 'project' }
     if (!choice) return
     if (choice.format) keepChoices(choice.format)
     return exportWav(choice)
@@ -227,7 +227,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     stemming = true
     try { return await work() } finally { stemming = false }
   }
-  const { stemTracks, ...stems } = createStems(ctx, { render, alone, loopRange, baseName, download, showProgress })
+  const { stemTracks, ...stems } = createStems(ctx, { render, alone, loopRange, baseName, download, showProgress, lastChoices, keepChoices })
   const batch = createBatch(ctx, {
     render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastChoices, keepChoices
   })
@@ -316,6 +316,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       }
 
       ctx.media.put(iri, bytes, 'audio/wav')
+      ctx.media.describe(iri, `${label}, ${action.toLowerCase()}`)
       const adjacent = mode === 'adjacent'
       const id = adjacent ? project.nextId('track') : trackId
       const renderedLabel = `${label} (audio)`

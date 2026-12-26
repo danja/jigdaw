@@ -1,13 +1,13 @@
 // src/mcp/tools/versionTools.js
 //
-// Versions of the piece: keeping one, seeing which there are, going to one and letting one go. One group of the agent tools
+// Versions of the piece: keeping one, seeing which there are and what is different in one, going to one and letting one go. One group of the agent tools
 // (docs/webmcp.md); src/ops/Versions.js does the work, for the page as well.
 import { ok, failed } from './Result.js'
 
 const VERSION = { type: 'string', description: 'A version id, from version_list or version_keep' }
 const answer = ({ ok: did, kind, message, ...rest }) => (did ? ok(rest) : failed(message, { kind }))
 
-export function versionTools ({ dispatcher, by }) {
+export function versionTools ({ dispatcher, compareVersion, by }) {
   return [
     {
       name: 'version_keep',
@@ -25,6 +25,24 @@ export function versionTools ({ dispatcher, by }) {
       description: 'The versions kept, oldest first: `id`, `name`, who kept it (`by`, null for the person), and `here` when nobody has edited since the piece was as it has it.',
       inputSchema: { type: 'object', properties: {} },
       async handler () { return ok({ versions: dispatcher.versions.list().map(({ at, ...rest }) => rest) }) }
+    },
+    {
+      name: 'version_compare',
+      description:
+        'What is different between a version and the piece as it is now, or between two versions, in words: levels, plugins and their settings, clips, notes, automation, ' +
+        'routing, tempo and markers, under a heading for each track. Each line says what there is now and, after "was", what the version has. Layout and the title are not compared. Changes nothing.',
+      inputSchema: {
+        type: 'object',
+        properties: { version: VERSION, to: { type: 'string', description: 'A later version to compare it with, in place of the piece as it is now' } },
+        required: ['version']
+      },
+      async handler ({ version, to = null } = {}) {
+        if (!compareVersion) return failed('Comparing versions requires the Jiggy studio')
+        try {
+          const { was, now, groups } = await compareVersion(version, { to })
+          return ok({ was, ...(now === null ? { revision: dispatcher.project.revision } : { now }), differences: groups })
+        } catch (error) { return failed(error.message) }
+      }
     },
     {
       name: 'version_open',

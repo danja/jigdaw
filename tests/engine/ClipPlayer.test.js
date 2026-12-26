@@ -200,3 +200,32 @@ describe('peaks', () => {
     expect(player.peaks('x', 4)).toBe(peaks)
   })
 })
+
+describe('letting go of audio', () => {
+  it('forgets every source but those wanted, and one that was still being read, and reads one again when asked', async () => {
+    const context = fakeContext()
+    const waiting = []
+    const player = new ClipPlayer({ context, fetchBytes: async iri => { if (iri === 'slow') await new Promise(resolve => waiting.push(resolve)); if (iri === 'bad') throw new Error('gone'); return bytesOf(8) } })
+    await Promise.all(['a', 'b', 'bad'].map(iri => player.load(iri)))
+    const drawn = player.peaks('b', 2)
+    const slow = player.load('slow')
+    await Promise.resolve()
+    player.keepOnly(['a'])
+    expect(waiting).toHaveLength(1)
+    waiting.forEach(resolve => resolve())
+    expect(await slow).not.toBeNull()
+    expect([player.buffer('a') !== null, player.buffer('b'), player.buffer('slow'), player.failure('bad'), player.peaks('b', 2)]).toEqual([true, null, null, null, null])
+    await player.load('b')
+    expect(context.decoded).toBe(4)
+    expect(player.buffer('b')).not.toBeNull()
+    // Worked out again, so the old one was not kept.
+    expect(player.peaks('b', 2)).toEqual(drawn)
+    expect(player.peaks('b', 2)).not.toBe(drawn)
+  })
+
+  it('says why when a file is refused at once', async () => {
+    const player = new ClipPlayer({ context: fakeContext(), fetchBytes: () => { throw new Error('no such place') } })
+    expect(await player.load('a')).toBeNull()
+    expect(player.failure('a').message).toBe('no such place')
+  })
+})

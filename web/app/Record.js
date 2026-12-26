@@ -14,6 +14,8 @@
 // rather than a second render, because a second render is not what was heard.
 import { setIcon } from '../../src/ui/Icons.js'
 import { TrackRecorder } from '../../src/engine/TrackRecorder.js'
+import { barBeat } from '../../src/ui/ClipText.js'
+import { barsOf } from '../../src/model/Bars.js'
 
 /** SHA-256 over bytes, as lowercase hex. The subtle API both sides have. */
 async function sha256hex (bytes) {
@@ -99,6 +101,8 @@ export function createRecord (ctx, { processorUrl = null, WorkletNode = globalTh
       const bytes = takes.encode(trackId, sampleRate)
       const iri = ctx.media.iriFor(await sha256hex(bytes), 'wav')
       ctx.media.put(iri, bytes, 'audio/wav')
+      const track = dispatcher.project.track(trackId)
+      ctx.media.describe(iri, `${track ? ctx.rack.trackLabel(track, dispatcher.project.tracks.indexOf(track)) : trackId}, ${barBeat(startBeat, barsOf(dispatcher.project.transport))}`)
       const buffer = await ctx.clipPlayer.load(iri)
       if (!buffer) {
         log(`take for track ${trackId}: ${ctx.clipPlayer.failure(iri)?.message ?? 'could not be decoded'}`, 'error')
@@ -113,7 +117,7 @@ export function createRecord (ctx, { processorUrl = null, WorkletNode = globalTh
     }
     const result = dispatcher.apply(changes)
     if (result.ok) log(`kept ${changes.length} take(s) from beat ${startBeat.toFixed(2)}`, 'ok')
-    else log(`takes could not be placed: ${result.message}`, 'error')
+    else log(`takes could not be placed: ${result.message}. They are in Audio files.`, 'error')
   }
 
   return { toggle, finishTake, isRecording }

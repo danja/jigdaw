@@ -46,6 +46,7 @@
     "check:export": "node bin/build-web.js && node bin/build-precache.js && node bin/check-export.js",
     "check:renders": "npm run build:web && node bin/check-renders.js",
     "check:chat": "npm run build:web && node bin/check-chat.js",
+    "check:between-projects": "node bin/check-between-projects.js",
     "check:razor": "npm run build:web && node bin/check-razor.js",
     "check:stems": "npm run build:web && node bin/check-stems.js",
     "check:versions": "npm run build:web && node bin/check-versions.js",

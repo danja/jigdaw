@@ -1,10 +1,11 @@
 // web/app/Stems.js
 //
-// Each track rendered alone, as it leaves its fader: into a zip of WAVs to mix elsewhere, or into this project as audio clips on
+// Each track rendered alone, as it leaves its fader: into a zip of files to mix elsewhere, or into this project as audio clips on
 // tracks of their own. Bounce.js does the rendering and keeps two renders from running at once.
 import { writeZip } from '../../src/host/Zip.js'
 import { captureRenderSnapshot, hasRoutedAudio } from './TrackRender.js'
-import { held, peakOf, sha256hex, wavOf, withoutSilentEnd } from './RenderedAudio.js'
+import { exportFormat } from '../../src/engine/ExportFormat.js'
+import { fileOf, held, peakOf, sha256hex, wavOf, withoutSilentEnd } from './RenderedAudio.js'
 import { chooseStems } from './RenderProgress.js'
 
 // 100 dB below full scale. A track that stays under it made no sound.
@@ -42,7 +43,7 @@ export function stemChanges (project, stems) {
  * `render` is Bounce.js's. `alone(work)` runs work while no other render may start, and refuses when one is running.
  * `loopRange(project)` is the part of the project the loop marks, when it is on.
  */
-export function createStems (ctx, { render, alone, loopRange, baseName, download, showProgress }) {
+export function createStems (ctx, { render, alone, loopRange, baseName, download, showProgress, lastChoices, keepChoices }) {
   const { log } = ctx
 
   /**
@@ -94,29 +95,32 @@ export function createStems (ctx, { render, alone, loopRange, baseName, download
   const megabytes = bytes => `${(bytes / 1048576).toFixed(1)} MB`
 
   /**
-   * Tracks as they leave their faders, one WAV each in a zip, with the master not applied, so they can be mixed again elsewhere.
+   * Tracks as they leave their faders, one file each in a zip, with the master not applied, so they can be mixed again elsewhere.
    * They start together and line up as they do in the mix. `trackIds` chooses them; without it they are the ones that add up to the
-   * mix. A track that is silent is left out, and named in `silent`.
+   * mix. A track that is silent is left out, and named in `silent`. `format` is as for the mix (src/engine/ExportFormat.js) but with no level to set: each
+   * brought to one of its own, they would not add up. `overFullScale` names those whose loudest peaks are cut off.
    */
-  const exportStems = ({ expectedRevision, trackIds } = {}) => alone(async () => {
+  const exportStems = ({ expectedRevision, trackIds, format: asked = {} } = {}) => alone(async () => {
+    const format = exportFormat(asked)
+    if (format.normalize !== 'none') throw new Error('Stems keep the levels they have in the mix, so that they add up to it. Leave normalize out.')
     const d = await ctx.runtime.ensureRunning()
     if (expectedRevision !== undefined && expectedRevision !== d.project.revision) throw new Error('Stale project revision')
     const range = loopRange(d.project)
     const chosen = chosenFrom(d, trackIds)
     const snapshot = await captureRenderSnapshot(d)
     const entries = []
-    const silent = await renderEach(chosen, { besideMix: true, range, snapshot }, ({ label, buffer, trackLatencySeconds, mixLatencySeconds }) => {
-      entries.push({
-        name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`,
-        // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
-        bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
-      })
+    const silent = await renderEach(chosen, { besideMix: true, range, snapshot, tailSeconds: format.tailSeconds }, async ({ label, buffer, trackLatencySeconds, mixLatencySeconds }) => {
+      const name = `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.${format.fileType}`
+      // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
+      const { bytes, levels } = await fileOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)), format)
+      entries.push({ name, bytes, over: format.bitDepth !== 32 && levels.peakDbFS > 0 })
     })
     const zip = writeZip(entries)
+    const over = entries.filter(e => e.over).map(e => e.name)
     const name = `${baseName()}-stems.zip`
     download(zip, name, 'application/zip')
-    log(`exported ${name}, ${entries.length} stem${entries.length === 1 ? '' : 's'}, ${megabytes(zip.byteLength)}`, 'ok')
-    return { name, entries: entries.map(e => e.name), ...(silent.length ? { silent } : {}), revision: snapshot.revision }
+    log(`exported ${name}, ${entries.length} stem${entries.length === 1 ? '' : 's'}, ${megabytes(zip.byteLength)}${over.length ? `. Over full scale, so the loudest peaks are cut off: ${over.join(', ')}. A 32 bit WAV holds them` : ''}`, 'ok')
+    return { name, entries: entries.map(e => e.name), ...(over.length ? { overFullScale: over } : {}), ...(silent.length ? { silent } : {}), revision: snapshot.revision }
   })
 
   /**
@@ -152,7 +156,10 @@ export function createStems (ctx, { render, alone, loopRange, baseName, download
       })
       signal.throwIfAborted()
       if (ctx.dispatcher.project !== project || project.revision !== revision) throw new Error('The project changed while the stems were made. Make them again to use the new version.')
-      for (const { iri, bytes } of files) ctx.media.put(iri, bytes, 'audio/wav')
+      for (const { iri, bytes, label } of files) {
+        ctx.media.put(iri, bytes, 'audio/wav')
+        ctx.media.describe(iri, `${label} (stem)`)
+      }
       const { changes, made } = stemChanges(project, files)
       const done = await through.grouped(d => d.apply(changes), { label: 'Stems to audio clips' })
       if (!done.ok) throw new Error(done.message)
@@ -183,8 +190,12 @@ export function createStems (ctx, { render, alone, loopRange, baseName, download
     const tracks = stemTracks(d)
     if (tracks.length === 0) throw new Error('no track makes sound, so there are no stems')
     const whole = wholeMix(tracks)
-    const choice = await chooseStems(ctx.document, tracks.map(t => ({ ...t, chosen: whole.includes(t) })))
-    if (choice) return choice.into === 'project' ? stemsToClips({ trackIds: choice.trackIds }) : exportStems({ trackIds: choice.trackIds })
+    const choice = await chooseStems(ctx.document, tracks.map(t => ({ ...t, chosen: whole.includes(t) })), { ...lastChoices(), projectRate: ctx.engine.context.sampleRate })
+    if (!choice) return
+    const { trackIds, into, format } = choice
+    if (into === 'project') return stemsToClips({ trackIds })
+    keepChoices(format)
+    return exportStems({ trackIds, format })
   }
 
   return { exportStems, stemsToClips, chooseStemsExport, stemTracks }

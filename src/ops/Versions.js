@@ -41,6 +41,12 @@ export class Versions {
     return this.#kept.map(({ id, name, by, at, since }) => ({ id, name, by, at, here: since.size === 0 }))
   }
 
+  /** One version with the piece as it has it, to read and not to change, or null. */
+  get (id) {
+    const version = this.#kept.find(v => v.id === id)
+    return version ? { name: version.name, snapshot: structuredClone(version.snapshot) } : null
+  }
+
   /** What each plugin holds for itself now, by node id: as saving asks it, and what the model has for one that does not answer. */
   async #states () {
     const { project } = this.#host

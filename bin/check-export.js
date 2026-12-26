@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { decodeWav } from '../src/host/Wav.js'
 import { readZip } from '../src/host/Zip.js'
 import { measureLoudness } from '../src/engine/AudioAnalysis.js'
+import { readFlac } from '../src/testing/FlacReader.js'
 import { withChrome, waitFor } from './chrome-session.js'
 
 const folder = mkdtempSync(join(tmpdir(), 'jiggy-export-'))
@@ -170,6 +171,21 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   for (const regionId of regionIds) { await call('audio_export_mix', { scope: 'region', regionId }); alone.push((await newest('.wav')).bytes) }
   await call('audio_export_mix', {})
   alone.push((await newest('.wav')).bytes)
+  // A region's own menu, with a real right click: Export with that region chosen, and Enter makes what exporting it gives.
+  const flag = `#region-${regionIds[1]}`
+  assert.ok(await evaluate(`!!document.querySelector('${flag}')`), 'the region is drawn')
+  // The panels of the exports above are still in front.
+  await evaluate("document.querySelectorAll('.render-progress button').forEach(b => { if (b.textContent === 'Done') b.click() })")
+  const { x, y } = await at(flag)
+  for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x, y, button: 'right', clickCount: 1 }, session)
+  await waitFor('its menu', () => evaluate("[...document.querySelectorAll('.context-menu button')].some(b => b.textContent === 'Export region')"))
+  await evaluate("[...document.querySelectorAll('.context-menu button')].find(b => b.textContent === 'Export region').click()", { gesture: true })
+  await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open]')"))
+  assert.deepEqual(await evaluate("[document.querySelector('[name=render-range]:checked').value, document.querySelector('.render-region select').value, document.activeElement.type]"), ['region', regionIds[1], 'submit'])
+  assert.ok(!(await shown()).includes('tailSeconds'), 'a region has no tail')
+  await choose('fileType', 'wav'); await choose('bitDepth', '16'); await choose('sampleRate', ''); await choose('channels', '2'); await choose('normalize', 'none')
+  assert.ok(Buffer.from((await finish()).bytes).equals(Buffer.from(alone[1])), 'the region that was right clicked')
+  for (const name of readdirSync(folder)) rmSync(join(folder, name))
   await evaluate("document.querySelector('#export-batch').click()", { gesture: true })
   await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open] [name=pattern]')"))
   for (const width of [320, 390, 1280]) {
@@ -209,6 +225,42 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   cuts.forEach((cut, i) => assert.ok(Buffer.from(cut).equals(Buffer.from(alone[i])), `region ${i + 1} is byte for byte what exporting it gives`))
   // Export ends on the block of 128 frames its render ended on.
   assert.ok(alone[2].length - whole.length < 128 * 4 && Buffer.from(whole.subarray(44)).equals(Buffer.from(alone[2].subarray(44, whole.length))), 'the whole project is what Export gives')
+  // The second region in a format of its own, chosen by pressing, on a phone. The others are what they were.
+  await evaluate("document.querySelectorAll('.render-progress button').forEach(b => { if (b.textContent === 'Done') b.click() })")
+  await evaluate("document.querySelector('#export-batch').click()", { gesture: true })
+  await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open] [name=ownFile]')"))
+  const inOwn = (name, value) => evaluate(`(() => { const e = document.querySelector('.render-own [name=${name}]'); e.focus(); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('change', { bubbles: true })); return document.activeElement === e })()`)
+  await inOwn('ownFile', '1')
+  assert.equal(await evaluate("document.querySelector('[name=ownFile]').selectedOptions[0].textContent"), 'Mix/Verse2.wav')
+  await press('.render-own [name=hasOwn]')
+  await inOwn('fileType', 'flac')
+  assert.equal(await inOwn('bitDepth', '24'), true, 'the field that was changed keeps the focus')
+  const ownShown = () => evaluate("[...document.querySelectorAll('.render-own [name]')].filter(e => e.closest('label').getClientRects().length).map(e => e.name)")
+  assert.deepEqual(await ownShown(), ['ownFile', 'hasOwn', 'fileType', 'bitDepth', 'sampleRate', 'channels', 'normalize'])
+  assert.deepEqual(await evaluate("[document.querySelector('[name=ownFile]').selectedOptions[0].textContent, document.querySelector('.render-own > p').textContent, document.querySelector('.render-options [name=fileType]').value]"),
+    ['Mix/Verse2.flac', 'In a format of its own: Mix/Verse2.flac.', 'wav'])
+  for (const width of [320, 390, 1280]) {
+    await send('Emulation.setDeviceMetricsOverride', { width, height: 640, deviceScaleFactor: 1, mobile: false }, session)
+    const fits = await evaluate(`(() => { const d = document.querySelector('.render-options'), own = d.querySelector('.render-own')
+      return { over: Math.max(d.scrollWidth - d.clientWidth, own.scrollWidth - own.clientWidth), small: [...own.querySelectorAll('label, select')].filter(e => e.getClientRects().length && e.getBoundingClientRect().height < 44).length } })()`)
+    assert.ok(fits.over <= 0 && (width > 760 || fits.small === 0), `a file by itself fits ${width} px: ${JSON.stringify(fits)}`)
+  }
+  if (process.env.OWN_SHOT) {
+    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 1800, deviceScaleFactor: 1, mobile: false }, session)
+    writeFileSync(process.env.OWN_SHOT, Buffer.from((await send('Page.captureScreenshot', {}, session)).data, 'base64'))
+  }
+  await send('Emulation.clearDeviceMetricsOverride', {}, session)
+  await press('.render-options button[type=submit]')
+  const mixed = await readZip((await newest('.zip')).bytes)
+  assert.deepEqual([...mixed.keys()], ['Mix/Verse1.wav', 'Mix/Verse2.flac'])
+  assert.ok(Buffer.from(mixed.get('Mix/Verse1.wav')).equals(Buffer.from(alone[0])), 'the other file is as before')
+  const flac = readFlac(mixed.get('Mix/Verse2.flac'))
+  assert.deepEqual([flac.bits, flac.frames], [24, decodeWav(alone[1]).frames], 'the second region is a FLAC of 24 bits, as long as before')
+  await waitFor('the end of the export', () => evaluate("[...document.querySelectorAll('.render-progress button')].some(b => b.textContent === 'Done' && !b.hidden)"))
+  // The next part is of files that are all alike.
+  const ownFormats = await evaluate("window.__jigdaw.dispatcher.project.editor.exports.files")
+  assert.deepEqual(ownFormats.map(f => [f.part, f.source, f.format.fileType, f.format.bitDepth]), [[regionIds[1], 'mix', 'flac', 24]])
+  await evaluate("window.__jigdaw.dispatcher.project.editor.setExports({ files: [] })")
   // To a folder, a real one of the browser's own, since its explorer cannot be pressed from here. The page must still be answering a press when it asks.
   await evaluate(`(() => {
     window.showDirectoryPicker = async options => {
@@ -255,7 +307,7 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
     await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open] [name=saveAs]')"))
   }
   const dismiss = () => evaluate("[...document.querySelectorAll('.render-options button')].find(b => b.textContent === 'Cancel').click()")
-  await evaluate("window.__jigdaw.dispatcher.project.editor.setExports({ fileType: 'flac', bitDepth: 24 })")
+  await evaluate(`window.__jigdaw.dispatcher.project.editor.setExports({ fileType: 'flac', bitDepth: 24, files: ${JSON.stringify(ownFormats)} })`)
   await evaluate("document.querySelector('#save').click()", { gesture: true })
   const kept = await newest('.zip')
   await send('Page.navigate', { url: `${base}/?blank&studio&again` }, session)
@@ -271,9 +323,10 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   await waitFor('its choices', () => evaluate("window.__jigdaw.dispatcher.project.editor.exports.fileType === 'flac'"))
   await openSeveral()
   assert.deepEqual(await offers(), { saveAs: 'folder', pattern: '$track/$region$regionnumber', fileType: 'flac', bitDepth: '24' }, 'a saved session offers what was chosen in it')
+  assert.equal(await evaluate("document.querySelector('.render-own > p').textContent"), 'In a format of its own: Mix/Verse2.flac.', 'and the file with a format of its own')
   await dismiss()
-  const tracks = await call('audio_export_several', { sources: ['mix', trackId], bitDepth: 24 })
-  assert.deepEqual(tracks.files.length, 4, 'an agent has the same')
+  const tracks = await call('audio_export_several', { sources: ['mix', trackId], bitDepth: 24, fileFormats: [{ part: regionIds[0], source: trackId, format: { bitDepth: 32, channels: 1 } }] })
+  assert.deepEqual(tracks.files.map(f => [f.bitDepth, f.channels]), [[24, 2], [32, 1], [24, 2], [24, 2]], 'an agent has the same')
   return { code: 0, lines: [`Export several: ${[...several.keys()].join(', ')}, each the same as exported alone`, `exported ${plain.bits} bit stereo at ${plain.wav.sampleRate} Hz, then 24 bit mono at ${wav.sampleRate} Hz and ${integratedLufs.toFixed(2)} LUFS`, chosen.said] }
 }, { flags: ['--autoplay-policy=no-user-gesture-required'] }).finally(() => rmSync(folder, { recursive: true, force: true }))
 console.log(result.lines.join('\n'))

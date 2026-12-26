@@ -26,6 +26,8 @@ const QUANTUM = 128
 // wrong clock. Found as two dice restores diverging: the original node's
 // second play read the resumed context's frame, so nothing was ever due.
 let activeRegistry = null
+// Counts the modules loaded, since two can be loaded within one millisecond.
+let loads = 0
 
 /** A fetch that serves a directory, so the real loader does real fetching. */
 export function directoryFetch (roots) {
@@ -342,8 +344,8 @@ export class OfflineContext {
           get: () => activeRegistry?.currentFrame ?? 0
         })
         try {
-          // Cache-busted so two loads in one process both evaluate.
-          await import(`${url}${url.includes('?') ? '&' : '?'}v=${registry.size}-${Date.now()}`)
+          // Cache-busted so two loads in one process both evaluate. The time tells apart two copies of this file in one process.
+          await import(`${url}${url.includes('?') ? '&' : '?'}v=${++loads}-${Date.now()}`)
         } finally {
           Object.assign(globalThis, previous)
         }

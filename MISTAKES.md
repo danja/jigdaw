@@ -5,6 +5,19 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## 2026-12-26: A button half as tall as a thumb needs, reported as finished
+
+Compare with a saved file was put in the Versions section 21 pixels high on a phone, where 44 is the rule, and `npm run check:versions`, which measures every button there, was
+not run. The checks that were run measured the new dialog and not the button that opens it. It was found a round later, when the section was changed again. Prevention: before a change to the page is
+called done, `grep -l '<id of the section>' bin/check-*.js` names the checks that look at that section, and all of them are run.
+
+## 2026-12-26: A test failed one time in six, and the fake was at fault
+
+`tests/testing/OfflineHost.test.js` now and then said `Unknown processor "probe"`. `OfflineHost.addModule` told two loads of one module apart by
+the time in milliseconds, so two within one millisecond had one address, the second came from the cache and registered nothing. Any test that makes
+several contexts could meet it. Now it counts the loads. Prevention: the test holds the clock still and loads three times. A failure that goes away on a second run
+is looked into and not run again.
+
 ## Two exports of one piece could differ: the notes at beat zero raced the render (found 2026-12-26)
 
 `tick(0)` posted the first notes to the plugins and `startRendering` was called at once. A render does not wait for messages, so the first blocks could be over before

@@ -123,6 +123,9 @@ else's later work unless it says `anyone`, or over a track another has claimed. 
 file or a drawn pattern, is loaded again when that differs, which leaves a short gap in its sound; nothing else stops. Versions last while the
 page has the session open. They are not saved with it (`src/ops/Versions.js`).
 
+`version_compare` says in words what is different between a version and the piece now, or a second version given as `to`: a heading for each track, and lines such as
+`Level -6.0 dB, was 0.0 dB`. It reads and changes nothing, so it is a way to see what another agent or the person did. Layout and the title are not compared.
+
 A track nobody has claimed is open to every agent, so pass `expectedRevision` with an edit that depends on what
 you read.
 
@@ -261,15 +264,20 @@ its levels are those of the file played from both speakers. `tailSeconds` is for
 `targetLufs`, and `normalize: "peak"` the true peak to `ceilingDbTP`, with one gain and no limiter, returned as `gainDb`. Where the loudness
 asked for would take the true peak over `ceilingDbTP`, the file is quieter than that by `shortByDb`: limit the mix with a plugin on the master, or accept it.
 
+Call `audio_list` for every audio file of the project, those no clip plays first. A recording stays in the project, and in every save, when its clip is deleted. To put one back, pass its
+`source` to `clip_add_audio`; at a steady tempo its `lengthBeats` is `seconds` times the tempo over 60.
+
 Call `audio_export_several` for many files in one ZIP (saving to a folder needs the person, in Export several). `parts` are region ids, `project` and `loop`, and every region when left out. `sources` are `mix` and track
 ids, and the mix when left out. `pattern` names the files with the wildcards `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`; a slash makes a folder, and two files
-with one name are refused before anything is rendered. It takes the file options above, and `normalize` sets each file of the mix by itself and never a track. `files` has the
-length and levels of each, and `silent` the names left out because a track had no sound there.
+with one name are refused before anything is rendered. It takes the file options above, and `normalize` sets each file of the mix by itself and never a track. `fileFormats` are the
+files written otherwise, each `{ part, source, format }` with only the options that are different: `[{ "part": "region-2", "source": "mix", "format": { "fileType": "flac" } }]`. `tailSeconds` is the
+same for all, and one for a file that is not made is refused. `files` has the format, length and levels of each, and `silent` the names left out because a track had no sound there.
 
-Call `audio_export_stems` with an optional `trackIds` and `expectedRevision`. Without `trackIds` it
+Call `audio_export_stems` with an optional `trackIds` and `expectedRevision`, and the file options above except those for the level, since stems brought to
+levels of their own would not add up. `overFullScale` names any whose loudest peaks are cut off; `bitDepth: 32` avoids that. Without `trackIds` it
 exports the tracks that play straight to the master and are not muted. A bus carries what feeds it and
 a return what is sent to it, so these add up to the mix as it reaches the master. It returns the ZIP filename,
-WAV entry names, the rendered revision, and in `silent` any track that made no sound and was left out. The ZIP is downloaded by the paired browser. The tool response carries the
+entry names, the rendered revision, and in `silent` any track that made no sound and was left out. The ZIP is downloaded by the paired browser. The tool response carries the
 metadata, and the browser controls where the ZIP lands. Stale revisions and render
 errors return a failure before a download is requested.
 

@@ -37,6 +37,7 @@ export function createVersions (ctx) {
       }
       item.append(text,
         button('open', 'Go to it', `Go to ${version.name}`, () => open(version)),
+        button('compare', 'Compare', `Compare with ${version.name}`, () => compare(version)),
         button('forget', 'Forget', `Forget ${version.name}`, () => forget(version)))
       return item
     }))
@@ -62,6 +63,11 @@ export function createVersions (ctx) {
   const open = ({ id, name }) => alone(`Going to ${name}…`, async () => {
     const result = await ctx.dispatcher.versions.open(id)
     return result.ok ? `The piece is ${name}. Undo goes back.` : `Could not go to ${name}: ${result.message}.`
+  })
+
+  const compare = ({ id, name }) => alone(`Comparing with ${name}…`, async () => {
+    await ctx.compare.showVersion(id, `${id}-compare`)
+    return ''
   })
 
   function forget ({ id, name }) {

@@ -22,7 +22,7 @@
 import { vocabulary as v, JIG, TRN } from './Vocabulary.js'
 import { MASTER_TRACK } from '../model/ArrangementOps.js'
 import { DEFAULT_LANE_SIZE } from '../model/EditorState.js'
-import { EXPORT_CHOICES } from '../model/ExportOptions.js'
+import { EXPORT_CHOICES, EXPORT_PARTS } from '../model/ExportOptions.js'
 import { EXPORT_TERMS } from './ExportTerms.js'
 
 const { jig, trn } = v
@@ -385,8 +385,21 @@ export function writeEditor (project, { iri } = {}) {
     if (color !== null) lines.push(`<#${clip.id}> ${term(jig.color)} ${string(color)} .`)
   }
   const write = { string, integer, decimal, boolean: String }
-  const chosen = EXPORT_TERMS.filter(({ option }) => editor.exports[option] !== EXPORT_CHOICES[option])
-  if (chosen.length > 0) lines.push(`<> ${chosen.map(({ option, term: iri, kind }) => `${term(iri)} ${write[kind](editor.exports[option])}`).join(' ; ')} .`)
+  // What is as in a new session is left out, on the project and on a file.
+  const options = from => EXPORT_TERMS.filter(({ option }) => Object.hasOwn(from, option) && from[option] !== EXPORT_CHOICES[option])
+    .map(({ option, term: iri, kind }) => `${term(iri)} ${write[kind](from[option])}`)
+  const files = editor.exportFilesOf(new Set(project.tracks.map(t => t.id)), new Set(project.regions.map(r => r.id)))
+    .sort((a, b) => (a.part === b.part ? (a.source < b.source ? -1 : 1) : a.part < b.part ? -1 : 1))
+  const ofProject = [...options(editor.exports), ...(files.length > 0 ? [`${term(jig.exportFile)} ${files.map((_, i) => `<#export-${i + 1}>`).join(' , ')}`] : [])]
+  if (ofProject.length > 0) lines.push(`<> ${ofProject.join(' ; ')} .`)
+  files.forEach(({ part, source, format }, i) => {
+    lines.push(`<#export-${i + 1}> ${[
+      `a ${term(jig.ExportFile)}`,
+      EXPORT_PARTS.includes(part) ? `${term(jig.exportPart)} ${string(part)}` : `${term(jig.exportRegion)} <#${part}>`,
+      ...(source === 'mix' ? [] : [`${term(jig.exportTrack)} <#${source}>`]),
+      ...options(format)
+    ].join(' ; ')} .`)
+  })
   return lines.join('\n') + '\n'
 }
 

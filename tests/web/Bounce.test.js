@@ -24,6 +24,7 @@ function setup ({ area = null, rendered = buffer(tone(480000)), errors = [], ren
   const logs = []
   const downloads = []
   const media = new Map()
+  const titles = []
   const calls = []
   const dispatcher = {
     project,
@@ -60,7 +61,7 @@ function setup ({ area = null, rendered = buffer(tone(480000)), errors = [], ren
     hostCapabilities: new Set(),
     arrangement: { razorArea: () => area },
     engine: { context: { sampleRate: 48000 }, inputTrackIds: () => [] },
-    media: { fetchBytes: async () => new ArrayBuffer(0), iriFor: (hex, ext) => `https://s.test/media/${hex}.${ext}`, put: (iri, bytes, type) => media.set(iri, { bytes, type }) },
+    media: { fetchBytes: async () => new ArrayBuffer(0), iriFor: (hex, ext) => `https://s.test/media/${hex}.${ext}`, put: (iri, bytes, type) => media.set(iri, { bytes, type }), describe: (iri, title) => titles.push(title) },
     rack: { trackLabel: (track, index) => track.label ?? `Track ${index + 1}` }
   }
   const bounce = createBounce(ctx, {
@@ -71,7 +72,7 @@ function setup ({ area = null, rendered = buffer(tone(480000)), errors = [], ren
     download: (bytes, name, type) => downloads.push({ bytes, name, type }),
     bounceFn: async options => { calls.push(options); options.onProgress?.(0.5); const buf = renderFor ? renderFor(options.onlyTrack) : rendered; return { buffer: buf, seconds: buf.length / 48000, errors, trackLatencySeconds: (arrivals[options.onlyTrack] ?? 0) / 48000, mixLatencySeconds: Math.max(0, ...Object.values(arrivals)) / 48000 } }
   })
-  return { bounce, ctx, project, logs, downloads, media, calls }
+  return { bounce, ctx, project, logs, downloads, media, titles, calls }
 }
 
 describe('export', () => {
@@ -400,6 +401,16 @@ describe('a range, and stems', () => {
     await expect(bounce.exportStems({ trackIds: [] })).rejects.toThrow(/choose at least one/)
   })
 
+  it('writes stems in the format asked for, says which are cut off, and will not set their level', async () => {
+    const loud = tone(48000).map(v => v * 100)
+    const { bounce, project, downloads } = setup({ renderFor: track => buffer(track === 't1' ? loud : tone(48000)) })
+    project.apply([clipOn('t1'), clipOn('t2')])
+    expect(await bounce.exportStems({ format: { fileType: 'flac', bitDepth: 24 } })).toMatchObject({ entries: ['01-Bass.flac', '02-Track-2.flac'], overFullScale: ['01-Bass.flac'] })
+    expect([...(await readZip(downloads[0].bytes)).values()].map(b => String.fromCharCode(...b.subarray(0, 4)))).toEqual(['fLaC', 'fLaC'])
+    expect(await bounce.exportStems({ format: { bitDepth: 32 } })).not.toHaveProperty('overFullScale')
+    await expect(bounce.exportStems({ format: { normalize: 'peak' } })).rejects.toThrow(/add up/)
+  })
+
   it('holds each stem back by as much as the mix does', async () => {
     const click = new Float32Array(48000)
     click[100] = 0.5
@@ -444,7 +455,7 @@ describe('a range, and stems', () => {
   })
 
   it('puts stems in the project below their originals as one edit, over the whole piece whatever the loop is', async () => {
-    const { bounce, project, media, calls, downloads } = setup({ arrivals: { t1: 480 } })
+    const { bounce, project, media, titles, calls, downloads } = setup({ arrivals: { t1: 480 } })
     project.apply([clipOn('t1'), clipOn('t2'), { op: 'setTransport', loopStart: 1, loopEnd: 2, loopEnabled: true }])
     const { revision } = project
     const { stems } = await bounce.stemsToClips()
@@ -452,6 +463,7 @@ describe('a range, and stems', () => {
     expect(project.orderedTracks.map(t => t.id)).toEqual(['t1', stems[0].trackId, 't2', stems[1].trackId])
     expect(project.track(stems[0].trackId)).toMatchObject({ label: 'Bass (stem)', renderLatencySeconds: 0.01 })
     expect(stems.every(s => media.has(project.clip(s.clipId).source))).toBe(true)
+    expect(titles).toEqual(stems.map(s => project.track(s.trackId).label))
     expect(calls.every(c => c.seconds > 2 && c.captureRange === null)).toBe(true)
     expect(downloads).toEqual([])
   })

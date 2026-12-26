@@ -89,7 +89,11 @@ export function createMissingAudio (ctx, { show }) {
       // The very file, under whatever extension the session gave it, goes back where the session looks for it, if a save would carry it.
       const iri = lost && stem(target) === hex && target.startsWith(base) ? target : media.iriFor(hex, extension)
       media.put(iri, bytes, file.type)
-      if (!await clipPlayer.load(iri)) throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri).message}`)
+      if (!await clipPlayer.load(iri)) {
+        media.remove(iri)
+        throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri).message}`)
+      }
+      media.describe(iri, file.name.replace(/\.[a-z0-9]+$/i, ''))
       if (iri !== target) {
         for (const clip of audioClips()) if (clip.id === clipId || (lost && clip.source === target)) moves.set(clip.id, iri)
       }

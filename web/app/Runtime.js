@@ -137,6 +137,8 @@ export function createRuntime (ctx) {
         comparison: createAudioComparison(ctx, dispatcher),
         readLevels: createLevels(ctx, dispatcher),
         renderTrack: ({ trackId, mode, ...options }) => ctx.bounce.renderTrackAs(trackId, mode, options),
+        listAudio: () => ctx.audioFiles.forAgent(),
+        compareVersion: (id, options) => ctx.compare.compareVersion(id, options),
         missingAudio: () => ctx.sessions.missingAudio.list(),
         exportStems: options => ctx.bounce.exportStems(options),
         stemsToClips: options => ctx.bounce.stemsToClips(options),

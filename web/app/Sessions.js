@@ -31,9 +31,10 @@ export function createSessions (ctx) {
 
   /**
    * The open session as a file's worth of bytes: Turtle, or a zip when it holds audio or a layout. What Save
-   * downloads and what carrying a piece to the other page keeps, so the two cannot differ.
+   * downloads and what carrying a piece to the other page keeps, so the two cannot differ. `usedOnly` leaves out the audio no clip plays,
+   * which is for an export and never for a save.
    */
-  async function pack ({ recorded = true, expectedRevision } = {}) {
+  async function pack ({ recorded = true, usedOnly = false, expectedRevision } = {}) {
     const { dispatcher, media } = ctx
     // The model's own node.state is whatever was last restored or never set;
     // a stateful plugin's actual current state only lives in its own running
@@ -53,18 +54,24 @@ export function createSessions (ctx) {
     // so leaves whatever the session already holds, carried through unchanged.
     ctx.script?.captureInto(dispatcher.project, savedAt)
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt, states })
-    const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter(c => c.kind === 'audio').map(c => c.source))])
+    // All of them, also a take whose clip was deleted: a save loses nothing. An export may leave out what is not used.
+    const all = media.ofSession()
+    const played = new Set(dispatcher.project.clips.filter(c => c.kind === 'audio').map(c => c.source))
+    const carried = usedOnly ? all.filter(iri => played.has(iri)) : all
+    const held = [...new Set([...carried, ...media.creditsFor(carried)])]
+    const audioIn = iris => iris.filter(iri => !iri.endsWith('.ttl')).length
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: [...held, ...media.creditsFor(held)].map(iri => ({ name: iri.slice(media.base.length), bytes: media.get(iri).bytes }))
+      media: held.map(iri => ({ name: iri.slice(media.base.length), bytes: media.get(iri).bytes }))
     })
     return {
       kind: packed.kind,
       bytes: packed.kind === 'turtle' ? new TextEncoder().encode(packed.text) : packed.bytes,
       nodes: dispatcher.project.nodes.length,
-      audioFiles: held.length
+      audioFiles: audioIn(held),
+      leftOut: audioIn(all) - audioIn(held)
     }
   }
 
@@ -133,9 +140,8 @@ export function createSessions (ctx) {
     // The session's own IRI is where its relative media resolve, so what came
     // in the zip beside it is filed under that.
     ctx.media.rebase(read.iri)
-    for (const [name, bytes] of files) {
-      ctx.media.put(new URL(name, ctx.media.base).href, bytes)
-    }
+    const supplied = [...files.keys()].map(name => new URL(name, ctx.media.base).href)
+    for (const [i, bytes] of [...files.values()].entries()) ctx.media.put(supplied[i], bytes)
 
     // What the last session could not find is not this one's.
     progress.audio(null)
@@ -156,6 +162,10 @@ export function createSessions (ctx) {
     for (const message of opened.errors) log(message, 'error')
     progress.finished({ ...opened, ...stillMissing(opened.missing) })
     if (!opened.ok) return opened
+    // The history went with the last session, so nothing can ask for its audio again but a paste of what was copied in it.
+    const played = d.project.clips.filter(c => c.kind === 'audio').map(c => c.source)
+    ctx.media.keepOnly([...supplied, ...played, ...ctx.arrangement.copiedSources()])
+    ctx.clipPlayer.keepOnly(played)
 
     // After the nodes exist: editor metadata naming nothing is dropped. Always
     // replaced, even when the session has none, because ids are reused and the

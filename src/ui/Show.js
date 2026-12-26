@@ -59,6 +59,7 @@ export const FROM = Object.freeze({
   '#visuals-open': 'standard',
   // Building: the controls whose job is to put right something that went wrong, or to publish.
   '#panic': 'advanced',
+  '#audio-files': 'standard',
   '#export-batch': 'advanced',
   '#export-stems': 'advanced',
   '#install': 'advanced',

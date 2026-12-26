@@ -4,7 +4,7 @@
 // every value at once whatever its time, with a clock that never moved, so a trigger's one-quantum press, a change
 // scheduled ahead and a read-back before any quantum rendered all looked right offline however they were timed. Each
 // test here is a way the old fake was more permissive than the browser.
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { pathToFileURL } from 'node:url'
 import { resolve } from 'node:path'
 import { OfflineContext, OfflineWorkletNode, QUANTUM } from '../../src/testing/OfflineHost.js'
@@ -32,6 +32,13 @@ describe('the offline clock', () => {
     const later = new OfflineWorkletNode(context, 'probe')
     later.render()
     expect(later.processor.seen[0][0]).toBe(3 * QUANTUM)
+  })
+
+  it('registers a processor in every context, also when two load it within one millisecond', async () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(1)
+    try {
+      for (let i = 0; i < 3; i++) await expect(probe()).resolves.toBeDefined()
+    } finally { clock.mockRestore() }
   })
 
   it('agrees with the engine about the length of a quantum', () => {

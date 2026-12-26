@@ -37,6 +37,7 @@ export const ICONS = Object.freeze({
   earlier: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
   replace: 'M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z',
   later: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  audioFiles: 'M3 10h2v4H3zM7 6h2v12H7zM11 3h2v18h-2zM15 7h2v10h-2zM19 10h2v4h-2z',
   several: 'M5 4h4v6h3l-5 5-5-5h3V4zm10 0h4v6h3l-5 5-5-5h3V4zM2 18h20v2H2v-2z',
   stems: 'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
   visuals: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',

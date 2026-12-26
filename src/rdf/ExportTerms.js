@@ -1,6 +1,7 @@
 // src/rdf/ExportTerms.js
 //
-// The term for each export option a session keeps (src/model/ExportOptions.js), on the project in the editor graph. The writer and the reader both go
+// The term for each export option a session keeps (src/model/ExportOptions.js), on the project in the editor graph, or on one file with a format of its
+// own. The writer and the reader both go
 // by this list.
 import { vocabulary as v } from './Vocabulary.js'
 

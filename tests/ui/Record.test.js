@@ -81,7 +81,10 @@ function build ({ tracks = ['t1', 't2'], playing = false, inputs = [] } = {}) {
     media: {
       iriFor: (hex, extension) => `${mediaBase}media/${hex}.${extension}`,
       put: (iri, bytes, mediaType) => mediaFiles.set(iri, { bytes, mediaType }),
-      get: iri => mediaFiles.get(iri) ?? null
+      get: iri => mediaFiles.get(iri) ?? null,
+      describe: (iri, title) => mediaFiles.set(`${iri}.about.ttl`, title)
+    },
+    rack: { trackLabel: track => track.label ?? track.id
     },
     clipPlayer: { load: async () => ({ duration: 1 }), failure: () => null },
     transport: {
@@ -176,6 +179,7 @@ describe('record', () => {
     // Stored where sessions keep media, as a WAV that starts RIFF.
     const held = setup.mediaFiles.get(clip.source)
     expect(held.mediaType).toBe('audio/wav')
+    expect(setup.mediaFiles.get(`${clip.source}.about.ttl`)).toBe('t1, bar 2 beat 1')
     expect(String.fromCharCode(...held.bytes.slice(0, 4))).toBe('RIFF')
   })
 

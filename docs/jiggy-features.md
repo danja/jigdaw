@@ -255,8 +255,8 @@ starts on the simple page.
   Choose **Time selection** to export the loop range, **Razor area** for the time it covers, or **Named region** to export a saved section of the arrangement.
   In the studio the dialog also says how the file is written: a WAV, or a FLAC, which holds the same samples in fewer bytes; 16 bit, with or without dither, 24 bit or, in a WAV, 32 bit float; 44.1, 48 or 96 kHz; stereo or mono; the
   level as mixed, or set to a loudness in LUFS or a true peak; and how long effects ring out at the end. It is one gain and no limiter, so
-  a loudness that would take the peak over the ceiling is not reached, and the result says by how much. The choices are kept until the page is closed.
-  The menu on a region also offers **Render region to WAV**. These exports end at the selected boundary.
+  a loudness that would take the peak over the ceiling is not reached, and the result says by how much. The choices are saved with the session.
+  The menu on a region also offers **Export region**, which opens the same dialog with that region chosen. These exports end at the selected boundary.
   The progress dialog draws the mix as it renders. Export runs offline and leaves the live transport alone.
   **Cancel render** or Escape cancels an export or a track render without saving a partial result.
   Jiggy asks plugins for their current state, so an asset replaced during the session can be rendered before saving.
@@ -267,10 +267,20 @@ starts on the simple page.
   makes a folder. In a folder of yours they go in a new folder, so nothing there is written over, and an export that is cancelled or fails leaves none of them. Firefox and Safari
   have no way to choose one, so there it is always a zip. The choices are saved with the session and offered again, those of Export too; the folder itself is asked for each time. The names are shown as the pattern is typed, and one name for two files is refused. The mix is rendered once and cut, so ten regions take one render,
   and each cut is the file that exporting the region alone gives (checked byte for byte in Chrome by `npm run check:export`). The choices for the file are those of Export; a level is set for each file of the mix by itself, and never
-  for a track, so the tracks still add up.
+  for a track, so the tracks still add up. Under **One file by itself** any file can have a format of its own, such as one region as a FLAC or one track in 32 bit float; only the time
+  to ring out is the same for all. It belongs to that part and track, so it stays when the pattern changes, and is saved with the session.
 - A session with no clips that starts with an effect gets the same repeating test burst in Play and in offline renders.
   Sessions with clips play their own material. Connecting a live audio input also suppresses the test burst.
-- **Stems** render tracks to a WAV each in one zip, taken at the fader and lined up as they are in the mix. The tracks that play straight to
+- **Save** keeps every audio file of the session, also a recording whose clip was deleted, and opening it keeps them too. A clip copied in one session and pasted in another brings
+  its audio along (checked in Chrome by `npm run check:between-projects`).
+- **Audio files** (File, from Standard up) lists every audio file of the project, those no clip plays first, with its name, length, size, when it was added and the tracks that use it.
+  A recording is named by its track and the bar it began at, an import by its file name, and keeps that name when its clip is deleted.
+  Play lets you hear one as it is; Add puts it at the playhead on the selected track, or on a new one. Where some are unused, **Export without unused audio** gives a copy
+  of the project that leaves them out; the project itself keeps them. An agent has the list as `audio_list`.
+- **Compare with a saved file** (Versions) lists what is different between the open project and a session on disk, track by track and in words: levels, plugins and
+  their settings, clips, notes, automation, routing, tempo and markers, each with what it was. The file is read and not opened. Layout is not compared.
+  **Compare** beside a version kept there does the same with that version, and an agent has it as `version_compare`, also between two versions.
+- **Stems** render tracks to a WAV or FLAC each in one zip, with the options of Export except the level, taken at the fader and lined up as they are in the mix. The tracks that play straight to
   the master are chosen to start with, which add up to the mix (checked sample by sample in Chrome by `npm run check:stems`); any others can be chosen.
   They can go into this project instead: each stem is an audio clip on a new track below its original, which is kept and muted, in one undo step. The new tracks play into the same bus and have
   the same sends, so the mix sounds the same (checked sample by sample by the same command). The originals keep running; Freeze is what saves processing.
@@ -348,7 +358,7 @@ starts on the simple page.
   hold two settings of one plugin to go between while it plays, and going to and fro leaves at most one undo step. Both are above a plugin's controls
   wherever those are in the studio, and in the agents' `preset_` tools and `plugin_compare`, so an agent can put its idea on B and leave the choice to a
   person. Presets stay in the browser; A and B last while the session is open (`src/host/PluginPresets.js`, `src/ops/PluginSettings.js`).
-- **97 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **99 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

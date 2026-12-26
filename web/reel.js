@@ -45,7 +45,7 @@ const ctx = {
   clipPlayer: null,
   // Only what the shared modules call. The studio's parts are not here.
   rack: { draw: () => redraw(), reset () {}, releaseKeys () {}, trackLabel: (track, index) => track.label ?? `Track ${index + 1}` },
-  arrangement: { playhead () {}, reset () {} },
+  arrangement: { playhead () {}, reset () {}, copiedSources: () => [] },
   editors: { parameter () {}, closeAll () {}, keepOnly () {}, beginOpening () {}, endOpening () {} },
   history: { updateButtons () {} },
   align: {

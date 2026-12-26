@@ -19,10 +19,15 @@ const FORMAT_PROPERTIES = {
   normalize: { type: 'string', enum: [...NORMALIZE], description: 'loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter' },
   targetLufs: { type: 'number', minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
   ceilingDbTP: { type: 'number', minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
-  tailSeconds: { type: 'number', minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+  tailSeconds: { type: 'number', minimum: 0, maximum: MOST_TAIL_SECONDS, description: `How long effects ring out after the end of the whole project, ${EXPORT_FORMAT.tailSeconds} when left out` }
 }
 
-export function audioTools ({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
+const { tailSeconds, ...FILE_FORMAT } = FORMAT_PROPERTIES
+
+/** Stems keep their levels, or they would not add up to the mix. */
+const { normalize, targetLufs, ceilingDbTP, ...STEM_FORMAT } = FORMAT_PROPERTIES
+
+export function audioTools ({ dispatcher, comparison, readLevels, listAudio, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: 'levels_read',
@@ -41,6 +46,16 @@ export function audioTools ({ dispatcher, comparison, readLevels, exportStems, s
         if (!(Number.isFinite(seconds) && seconds > 0 && seconds <= LEVELS_SECONDS.most)) return failed(`seconds is above 0 and at most ${LEVELS_SECONDS.most}: ${seconds}`)
         if (trackIds !== undefined && !(Array.isArray(trackIds) && trackIds.length > 0)) return failed('trackIds is a list of at least one track id')
         try { return ok(await readLevels({ seconds, trackIds })) } catch (error) { return failed(error.message) }
+      }
+    },
+    {
+      name: 'audio_list',
+      description: 'Every audio file of the project, those no clip plays first: a recording stays in the project when its clip is deleted, and is found here. Each has its source, which clip_add_audio takes to put it on a track, ' +
+        'its name, seconds and bytes (null when it is not in the project file), when it was added, and the ids of the clips that play it. problem says why one cannot be played. Reading many long files for the first time takes a while.',
+      inputSchema: { type: 'object', properties: {} },
+      async handler () {
+        if (!listAudio) return failed('The list of audio files requires the Jiggy studio')
+        try { return ok(await listAudio()) } catch (error) { return failed(error.message) }
       }
     },
     {
@@ -193,30 +208,38 @@ export function audioTools ({ dispatcher, comparison, readLevels, exportStems, s
           parts: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Region ids, project for the whole of it and loop for the time selection. Every region when left out' },
           sources: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'mix, and track ids. The mix when left out' },
           pattern: { type: 'string', description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(', ')}` },
+          fileFormats: {
+            type: 'array',
+            description: 'Files written otherwise than the rest, each named by its part and source, with only the options that are different',
+            items: {
+              type: 'object', additionalProperties: false, required: ['part', 'source', 'format'],
+              properties: { part: { type: 'string' }, source: { type: 'string' }, format: { type: 'object', additionalProperties: false, properties: FILE_FORMAT } }
+            }
+          },
           expectedRevision: { type: 'integer' },
           ...FORMAT_PROPERTIES
         }
       },
-      async handler ({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+      async handler ({ parts, sources, pattern, fileFormats, expectedRevision, ...format } = {}) {
         if (!exportBatch) return failed('Exporting files requires the Jiggy studio')
         try {
-          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by })
+          const result = await exportBatch({ parts, sources, pattern, fileFormats, expectedRevision, format, by })
           return result ? ok(result) : failed('The person at the page cancelled the export')
         } catch (error) { return failed(error.message) }
       }
     },
     {
       name: 'audio_export_stems',
-      description: 'Render tracks to a ZIP of WAV stems, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks ' +
-        'that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, and the revision.',
+      description: 'Render tracks to a ZIP of stems, a WAV or FLAC each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks ' +
+        'that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.',
       inputSchema: {
         type: 'object',
-        properties: { trackIds: { type: 'array', minItems: 1, items: { type: 'string' } }, expectedRevision: { type: 'integer' } }
+        properties: { trackIds: { type: 'array', minItems: 1, items: { type: 'string' } }, expectedRevision: { type: 'integer' }, ...STEM_FORMAT }
       },
-      async handler ({ trackIds, expectedRevision } = {}) {
+      async handler ({ trackIds, expectedRevision, ...format } = {}) {
         if (!exportStems) return failed('Stem export requires the Jiggy studio')
         try {
-          return ok(await exportStems({ trackIds, expectedRevision }))
+          return ok(await exportStems({ trackIds, expectedRevision, format }))
         } catch (error) { return failed(error.message) }
       }
     }

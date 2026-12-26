@@ -6,7 +6,7 @@
 // compiled. It is written to its own document (`editor.ttl`), see
 // docs/project-format.md, "Two graphs".
 
-import { EXPORT_CHOICES, patchExportChoices } from './ExportOptions.js'
+import { EXPORT_CHOICES, EXPORT_PARTS, patchExportChoices } from './ExportOptions.js'
 
 export const LANE_SIZES = Object.freeze(['collapsed', 'small', 'medium', 'large'])
 // The least and most a lane may be dragged to, in pixels. A lane under 24 is a bar nothing can be done on, and past 800 is more than any screen.
@@ -44,6 +44,11 @@ export class EditorState {
   setExports (patch) {
     this.#exports = patchExportChoices(this.#exports, patch)
     this.#changed()
+  }
+
+  /** The files with a format of their own whose region and track are among these. */
+  exportFilesOf (trackIds, regionIds) {
+    return this.#exports.files.filter(({ part, source }) => (EXPORT_PARTS.includes(part) || regionIds.has(part)) && (source === 'mix' || trackIds.has(source)))
   }
 
   /** Layout of one track. `order` is null until a person has placed it. */
@@ -150,16 +155,21 @@ export class EditorState {
       [...this.#positions.values()].every(p => p.x === 0 && p.y === 0)
   }
 
-  /** Like `isDefault`, but only for the nodes and tracks that still exist. */
-  isDefaultFor (nodeIds, trackIds, clipIds = new Set()) {
-    return this.#exportsAreDefault && [...this.#tracks.keys()].every(id => !trackIds.has(id)) &&
+  /** Like `isDefault`, but only for the nodes, tracks, clips and regions that still exist. */
+  isDefaultFor (nodeIds, trackIds, clipIds = new Set(), regionIds = new Set()) {
+    return Object.entries(EXPORT_CHOICES).every(([name, value]) => name === 'files' || this.#exports[name] === value) &&
+      this.exportFilesOf(trackIds, regionIds).length === 0 && [...this.#tracks.keys()].every(id => !trackIds.has(id)) &&
       [...this.#clips].every(([id, c]) => !clipIds.has(id) || c.color === null) &&
       [...this.#positions].every(([id, p]) => !nodeIds.has(id) || (p.x === 0 && p.y === 0))
   }
 
   /** Forget whatever names something that no longer exists. */
-  prune (nodeIds, trackIds, clipIds = null) {
+  prune (nodeIds, trackIds, clipIds = null, regionIds = null) {
     let changed = false
+    if (regionIds !== null) {
+      const files = this.exportFilesOf(trackIds, regionIds)
+      if (files.length < this.#exports.files.length) { this.#exports = patchExportChoices(this.#exports, { files }); changed = true }
+    }
     for (const id of [...this.#positions.keys()]) if (!nodeIds.has(id)) { this.#positions.delete(id); changed = true }
     for (const id of [...this.#tracks.keys()]) if (!trackIds.has(id)) { this.#tracks.delete(id); changed = true }
     if (clipIds !== null) for (const id of [...this.#clips.keys()]) if (!clipIds.has(id)) { this.#clips.delete(id); changed = true }

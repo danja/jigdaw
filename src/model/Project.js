@@ -139,7 +139,7 @@ export class Project {
 
   /** Whether saving the editor graph would say anything, ignoring what belongs to things that are gone. */
   get hasEditorState () {
-    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()))
+    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()))
   }
 
   /** Editor metadata never bumps the revision. */
@@ -169,7 +169,7 @@ export class Project {
       else clips.set(id, { color: layout.color })
     }
     this.#editor.load({ positions: read.positions, tracks, clips, exports: read.exports })
-    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()))
+    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()))
   }
 
   /** Move a track up (-1) or down (+1) in the arrangement. Editor metadata: no revision, no undo. */

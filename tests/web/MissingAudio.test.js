@@ -89,7 +89,7 @@ describe('files a person chooses', () => {
     expect(d.revision).toBe(before)
     expect(missing.list().map(m => m.source)).toEqual(['https://x.test/loop.wav'])
     // Held under the session, so the next save carries it.
-    expect(ctx.media.heldUnderBase([kick])).toEqual([kick])
+    expect(ctx.media.ofSession()).toEqual([kick, `${kick}.about.ttl`])
   })
 
   it('are matched by name next, for every clip of that file, locked ones too, in one step that undoes', async () => {

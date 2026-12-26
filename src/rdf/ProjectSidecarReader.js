@@ -5,9 +5,23 @@
 // editor and script state (docs/project-format.md, "Two graphs").
 import { vocabulary as v } from './Vocabulary.js'
 import { EXPORT_TERMS } from './ExportTerms.js'
-import { value, number, idOf } from './ReaderKit.js'
+import { value, number, idOf, objects, one } from './ReaderKit.js'
 
 const { jig } = v
+
+const chosenValue = ({ option, kind }, term) => kind === 'string' ? value(term) : kind === 'boolean' ? value(term) === 'true' : number(term, option)
+
+/** One file with a format of its own. An option it does not state is as in a new session, and not as the project states it. */
+function readExportFile (dataset, iri, projectIri) {
+  const region = one(dataset, iri, jig.exportRegion)
+  const track = one(dataset, iri, jig.exportTrack)
+  const stated = EXPORT_TERMS.map(t => [t, one(dataset, iri, t.term)]).filter(([, term]) => term !== null)
+  return {
+    part: region ? idOf(region.value, projectIri, 'the region of an exported file') : value(one(dataset, iri, jig.exportPart)),
+    source: track ? idOf(track.value, projectIri, 'the track of an exported file') : 'mix',
+    format: Object.fromEntries(stated.map(([t, term]) => [t.option, chosenValue(t, term)]))
+  }
+}
 
 /**
  * The editor graph: node positions, track layout and export options. Never part of the project
@@ -17,15 +31,16 @@ const { jig } = v
 export function readEditor (dataset, projectIri) {
   const positions = new Map()
   const tracks = new Map()
-  const exports = {}
+  const fileIris = new Set(objects(dataset, projectIri, jig.exportFile).map(value))
+  const exports = fileIris.size > 0 ? { files: [...fileIris].map(iri => readExportFile(dataset, iri, projectIri)) } : {}
   const layout = id => tracks.get(id) ?? tracks.set(id, {}).get(id)
   for (const quad of dataset) {
     const p = quad.predicate.value
     const chosen = EXPORT_TERMS.find(t => t.term === p)
     if (chosen) {
+      if (fileIris.has(quad.subject.value)) continue
       if (quad.subject.value !== projectIri) throw new Error(`an export option is not on the project: ${quad.subject.value}`)
-      const { option, kind } = chosen
-      exports[option] = kind === 'string' ? value(quad.object) : kind === 'boolean' ? value(quad.object) === 'true' : number(quad.object, option)
+      exports[chosen.option] = chosenValue(chosen, quad.object)
     } else if (p === jig.x || p === jig.y) {
       const id = idOf(quad.subject.value, projectIri, 'position')
       const at = positions.get(id) ?? { x: 0, y: 0 }

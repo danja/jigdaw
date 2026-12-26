@@ -1,16 +1,18 @@
 // web/app/BatchDialog.js
 import { WILDCARDS } from '../../src/host/FileNames.js'
 import { MOST_PATTERN } from '../../src/model/ExportOptions.js'
+import { ownFormats } from './OwnFormats.js'
 import { formatFields } from './RenderProgress.js'
 
 /**
- * What to export as several files. `parts` and `sources` are `{ id, label, chosen }`, `format` is as for the export dialog, and
- * `namesFor({ parts, sources, pattern, format })` gives the names of the files or throws with why there are none, which is shown as it is typed.
+ * What to export as several files. `parts` and `sources` are `{ id, label, chosen }`, `format` is as for the export dialog,
+ * `fileFormats` are the files with a format of their own as `{ part, source, format }`, and `filesFor({ parts, sources, pattern, format, fileFormats })` gives the
+ * files as `{ part, source, name }` or throws with why there are none, which is shown as it is typed.
  * `pickFolder` asks the person for a folder and resolves to it (SavePlace.js), or to null when they chose none; it is null itself where the browser has
  * no folders to give, and then nothing is said of them. `toFolder` is whether a folder is what is offered first.
- * Resolves to `{ parts, sources, pattern, format, place }`, `place` being the folder or null for a zip, or to null when dismissed.
+ * Resolves to `{ parts, sources, pattern, format, fileFormats, place }`, `place` being the folder or null for a zip, or to null when dismissed.
  */
-export function chooseBatch (document, { parts, sources, format, pattern, namesFor, pickFolder, toFolder }) {
+export function chooseBatch (document, { parts, sources, format, fileFormats, pattern, filesFor, pickFolder, toFolder }) {
   const element = (tag, properties = {}, ...children) => {
     const made = Object.assign(document.createElement(tag), properties)
     made.append(...children)
@@ -32,6 +34,8 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   const fields = formatFields(document, format)
   fields.element.append(element('p', { textContent: 'Level is for files of the mix. A track is as it leaves its fader, so the tracks still add up.' }))
 
+  const own = ownFormats(document, { fileFormats, common: () => ({ ...format, ...fields.read() }) })
+
   const typed = element('input', { type: 'text', name: 'pattern', required: true, maxLength: MOST_PATTERN, value: pattern, autocomplete: 'off', spellcheck: false })
   const wildcards = element('p', { id: 'export-batch-wildcards', textContent: `${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(', ')}. A slash makes a folder.` })
   const preview = element('p', { id: 'export-batch-names' })
@@ -46,15 +50,17 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   status.setAttribute('role', 'status')
   const submit = element('button', { type: 'submit', textContent: 'Export files' })
   const cancel = element('button', { type: 'button', textContent: 'Cancel', onclick: () => dialog.close() })
-  const form = element('form', { method: 'dialog' }, part.group, source.group, naming, fields.element, ...saving, submit, cancel, status)
+  const form = element('form', { method: 'dialog' }, part.group, source.group, naming, fields.element, own.element, ...saving, submit, cancel, status)
 
-  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() })
+  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read(), fileFormats: own.read() })
   /** Show the names, or why there are none, and give back the latter. */
   function check () {
     fields.wholeProject(part.chosen().includes('project'))
     status.textContent = ''
     try {
-      const names = namesFor(chosen())
+      const files = filesFor(chosen())
+      const names = files.map(f => f.name)
+      own.show(files)
       preview.textContent = names.length < 4 ? names.join(', ') : `${names.length} files: ${names.slice(0, 2).join(', ')} … ${names.at(-1)}`
       return null
     } catch (error) {
@@ -65,6 +71,7 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   for (const input of [...part.inputs, ...source.inputs]) input.addEventListener('change', check)
   typed.addEventListener('input', check)
   fields.element.addEventListener('change', check)
+  own.element.addEventListener('change', check)
   check()
 
   let choice = null

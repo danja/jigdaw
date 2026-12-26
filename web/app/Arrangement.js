@@ -102,7 +102,7 @@ export function createArrangement (ctx) {
     // from the time selection; the button is offered only while there is one.
     onAddMarker: () => addMarker(),
     onAddRegion: () => addRegion(),
-    onExportRegion: regionId => ctx.bounce.exportWav({ scope: 'region', regionId }).catch(error => log(error.message, 'error')),
+    onExportRegion: regionId => ctx.bounce.chooseWavExport({ withFormat: true, regionId }).catch(error => log(error.message, 'error')),
     onRenameClip: (id, label) => edit([{ op: 'setClip', id, label }]),
     onRenameMarker: (kind, id, label) => edit([{ op: kind === 'region' ? 'setRegion' : 'setMarker', id, label }]),
     onRemoveMarker: (kind, id) => edit([{ op: kind === 'region' ? 'removeRegion' : 'removeMarker', id }]),
@@ -193,7 +193,8 @@ export function createArrangement (ctx) {
         const track = clipboard?.length === 1 ? project.clip(id)?.track : null
         const startBeat = playheadBeat()
         edit([
-          ...pasteClips(project, clipboard, { startBeat, track }),
+          // Copied in another session, its audio comes along, or this one would be saved without it.
+          ...pasteClips(project, clipboard?.map(c => c.source ? { ...c, source: ctx.media.adopt(c.source) } : c) ?? null, { startBeat, track }),
           ...(clipboardAutomation ? pasteAutomation(project, clipboardAutomation, { startBeat, goes: from => (track ?? from) === from }, { transport: ctx.dispatcher.transport() }) : [])
         ])
       } catch (error) { log(error.message, 'error') }
@@ -509,7 +510,11 @@ export function createArrangement (ctx) {
     // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.
     playhead (beat) { timeline.playhead(beat); pianoRoll.playhead(beat, { follow: timeline.following() }) },
     /** Forget what was drawn for the session being replaced. */
-    reset () { pianoRoll.hide(); timeline.razor.set(null); ctx.selection.clear(); waveformsRequested.clear(); ctx.launcher?.reset() },
+    reset () { pianoRoll.hide(); timeline.razor.set(null); ctx.selection.clear(); waveformsRequested.clear(); ctx.launcher?.reset(); ctx.audioFiles?.close() },
+    /** Where the playhead is, on the grid when snapping: where a paste goes. */
+    playheadBeat,
+    /** The audio files of the clips that were copied. */
+    copiedSources: () => (clipboard ?? []).flatMap(c => c.source ?? []),
     /** The razor area, when there is one that this project has the tracks of. */
     razorArea: () => timeline.razor.area,
     showInRoll,

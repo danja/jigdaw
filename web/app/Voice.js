@@ -70,11 +70,12 @@ export function createVoice (ctx, { getUserMedia, processorUrl = null, WorkletNo
       const bytes = takes.encode(carrier, sampleRate)
       const iri = ctx.media.iriFor(await sha256hex(bytes), 'wav')
       ctx.media.put(iri, bytes, 'audio/wav')
+      const count = dispatcher.project.tracks.filter(t => /^Recording \d+$/.test(t.label ?? '')).length + 1
+      ctx.media.describe(iri, `Recording ${count}`)
       const buffer = await ctx.clipPlayer.load(iri)
       if (!buffer) throw new Error(ctx.clipPlayer.failure(iri)?.message ?? 'the recording could not be decoded')
       const transport = dispatcher.transport()
       const lengthBeats = transport.beatAtSeconds(transport.secondsAtBeat(startBeat) + takes.frames(carrier) / sampleRate) - startBeat
-      const count = dispatcher.project.tracks.filter(t => /^Recording \d+$/.test(t.label ?? '')).length + 1
       made = dispatcher.project.nextId('track')
       // Both in one changeset: one undo takes back the pair.
       changes = [

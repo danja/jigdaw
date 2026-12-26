@@ -109,12 +109,44 @@ describe('Export several', () => {
     for (const bytes of (await readZip(downloads[0].bytes)).values()) expect(readFlac(bytes).frames).toBeGreaterThan(0)
   })
 
+  it('writes a file in a format of its own, and the rest as asked', async () => {
+    const { batch, calls, downloads } = setup()
+    const { files } = await batch.exportBatch({
+      parts: ['early', 'late'], sources: ['mix', 'a'], format: { bitDepth: 24, normalize: 'peak', ceilingDbTP: -6 },
+      fileFormats: [{ part: 'late', source: 'mix', format: { fileType: 'flac', channels: 1, ceilingDbTP: -12 } }, { part: 'early', source: 'a', format: { bitDepth: 32 } }]
+    })
+    expect(files.map(f => [f.name, f.fileType, f.bitDepth, f.channels, f.gainDb === 0])).toEqual([
+      ['01-Verse-Mix.wav', 'wav', 24, 2, false], ['02-Verse-Bass.wav', 'wav', 32, 2, true], ['03-Chorus-Mix.flac', 'flac', 24, 1, false], ['04-Chorus-Bass.wav', 'wav', 24, 2, true]])
+    expect([files[0], files[2]].map(f => Math.round(f.truePeakDbTP))).toEqual([-6, -12])
+    expect(calls).toHaveLength(2)
+    const zip = await readZip(downloads[0].bytes)
+    expect(readFlac(zip.get('03-Chorus-Mix.flac'))).toMatchObject({ frames: 2000 })
+    const bits = name => { const b = zip.get(name); return new DataView(b.buffer, b.byteOffset).getUint16(34, true) }
+    expect(['01-Verse-Mix.wav', '02-Verse-Bass.wav', '04-Chorus-Bass.wav'].map(bits)).toEqual([24, 32, 24])
+  })
+
+  it('says which file is over full scale by the bits of that file', async () => {
+    const { batch, finished } = setup({ renderFor: () => ramp(20, 100) })
+    await batch.exportBatch({ fileFormats: [{ part: 'early', source: 'mix', format: { bitDepth: 32 } }] })
+    expect(finished[0]).toMatch(/peaks are cut off: 02-Chorus-Mix\.wav\.$/)
+  })
+
+  it('refuses a format for a file that is not made, that cannot be, or that sets the level of a track', async () => {
+    const { batch, calls } = setup()
+    const refuse = (part, source, format, why) => expect(batch.exportBatch({ parts: ['early'], sources: ['mix', 'a'], fileFormats: [{ part, source, format }] })).rejects.toThrow(why)
+    await refuse('late', 'mix', {}, /a file that is not made: late, mix/)
+    await refuse('early', 'mix', { fileType: 'flac', bitDepth: 32 }, /^Verse, Mix: a FLAC file is 16 or 24 bits/)
+    await refuse('early', 'a', { normalize: 'peak' }, /^Verse, Bass: a level is for files of the mix/)
+    await refuse('early', 'mix', { tailSeconds: 1 }, /no such export option: tailSeconds/)
+    expect(calls).toHaveLength(0)
+  })
+
   it('saves to a folder in place of a zip, and says where', async () => {
     const { batch, downloads, finished } = setup()
     const saved = []
-    const place = { where: 'in Mixes', saveAll: async (base, files, type) => { saved.push([base, files.map(f => f.name), type]); return `${base} 2` } }
-    const { name } = await batch.exportBatch({ place, format: { fileType: 'flac' } })
-    expect(saved).toEqual([['My-song-files', ['01-Verse-Mix.flac', '02-Chorus-Mix.flac'], 'audio/flac']])
+    const place = { where: 'in Mixes', saveAll: async (base, files) => { saved.push([base, files.map(f => [f.name, f.type])]); return `${base} 2` } }
+    const { name } = await batch.exportBatch({ place, format: { fileType: 'flac' }, fileFormats: [{ part: 'early', source: 'mix', format: { fileType: 'wav' } }] })
+    expect(saved).toEqual([['My-song-files', [['01-Verse-Mix.wav', 'audio/wav'], ['02-Chorus-Mix.flac', 'audio/flac']]]])
     expect(name).toBe('My-song-files 2')
     expect(finished[0]).toMatch(/^Exported My-song-files 2 in Mixes, 2 files, /)
     expect(downloads).toEqual([])
@@ -140,7 +172,7 @@ describe('Export several', () => {
 })
 
 describe('choosing several files', () => {
-  function ask (namesFor, { pickFolder = null, toFolder = false } = {}) {
+  function ask (namesFor, { pickFolder = null, toFolder = false, fileFormats = [], sources = [{ id: 'mix', label: 'The mix', chosen: true }] } = {}) {
     const { document, window } = parseHTML('<!doctype html><body></body>')
     const create = document.createElement.bind(document)
     document.createElement = tag => {
@@ -150,7 +182,9 @@ describe('choosing several files', () => {
     }
     const answer = chooseBatch(document, {
       parts: [{ id: 'project', label: 'Whole project', chosen: false }, { id: 'r', label: 'Verse', chosen: true }],
-      sources: [{ id: 'mix', label: 'The mix', chosen: true }], format: { ...EXPORT_FORMAT, projectRate: 48000 }, pattern: '$region', namesFor, pickFolder, toFolder
+      sources, fileFormats, format: { ...EXPORT_FORMAT, projectRate: 48000 }, pattern: '$region', pickFolder, toFolder,
+      // One name for each part of each source, in the order of the names given.
+      filesFor: chosen => { const names = namesFor(chosen); return chosen.parts.flatMap(part => chosen.sources.map(source => ({ part, source }))).map((f, i) => ({ ...f, name: names[i] ?? `${f.part}-${f.source}.wav` })) }
     })
     const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true, cancelable: true }))
     return { answer, fire, dialog: document.querySelector('dialog'), find: s => document.querySelector(s) }
@@ -168,6 +202,62 @@ describe('choosing several files', () => {
     expect(find('#export-batch-names').textContent).toBe('project:$region.wav, r:$region.wav')
     fire(dialog.querySelector('form'), 'submit')
     expect(await answer).toMatchObject({ parts: ['project', 'r'], sources: ['mix'], pattern: '$region', format: { bitDepth: 16, tailSeconds: 2 } })
+  })
+
+  describe('one file by itself', () => {
+    const pick = (page, selector, value) => { const e = page.find(selector); for (const o of e.children) o.toggleAttribute('selected', o.value === value); page.fire(e, 'change') }
+    const tick = (page, selector, on = true) => { const e = page.find(selector); e.checked = on; page.fire(e, 'change') }
+    const both = [{ id: 'mix', label: 'The mix', chosen: true }, { id: 'a', label: 'Bass', chosen: true }]
+    const names = () => []
+
+    it('begins as the rest, is changed by itself and goes back', async () => {
+      const page = ask(names, { sources: both })
+      expect([...page.find('[name=ownFile]').children].map(o => o.textContent)).toEqual(['r-mix.wav', 'r-a.wav'])
+      expect(page.find('.render-own .render-format')).toBe(null)
+      pick(page, '[name=bitDepth]', '24')
+      tick(page, '[name=hasOwn]')
+      expect(page.find('.render-own [name=bitDepth]').value).toBe('24')
+      expect(page.find('.render-own [name=tailSeconds]').closest('label').hidden).toBe(true)
+      pick(page, '.render-own [name=channels]', '1')
+      expect(page.find('.render-own > p').textContent).toBe('In a format of its own: r-mix.wav.')
+
+      // Another file is as the rest until it is said not to be, and a track has no level.
+      pick(page, '[name=ownFile]', '1')
+      expect([page.find('[name=hasOwn]').checked, page.find('.render-own .render-format')]).toEqual([false, null])
+      tick(page, '[name=hasOwn]')
+      expect(page.find('.render-own [name=normalize]').closest('label').hidden).toBe(true)
+      tick(page, '[name=hasOwn]', false)
+      pick(page, '[name=ownFile]', '0')
+      expect(page.find('.render-own [name=channels]').value).toBe('1')
+
+      page.fire(page.dialog.querySelector('form'), 'submit')
+      const { format, fileFormats } = await page.answer
+      expect(format).toMatchObject({ bitDepth: 24, channels: 2 })
+      expect(fileFormats).toMatchObject([{ part: 'r', source: 'mix', format: { bitDepth: 24, channels: 1 } }])
+      expect(Object.keys(fileFormats[0].format)).toEqual(['fileType', 'bitDepth', 'dither', 'sampleRate', 'channels', 'normalize', 'targetLufs', 'ceilingDbTP'])
+    })
+
+    it('keeps the settings of the file that are not shown now', async () => {
+      const { tailSeconds, ...format } = { ...EXPORT_FORMAT, normalize: 'peak', targetLufs: -20 }
+      const page = ask(names, { fileFormats: [{ part: 'r', source: 'mix', format }] })
+      pick(page, '.render-own [name=channels]', '1')
+      page.fire(page.dialog.querySelector('form'), 'submit')
+      expect((await page.answer).fileFormats[0].format).toEqual({ ...format, channels: 1 })
+    })
+
+    it('stays with its file when the list changes, and keeps the format of one that is not made this time', async () => {
+      const kept = [{ part: 'project', source: 'mix', format: { ...EXPORT_FORMAT, bitDepth: 32, tailSeconds: undefined } }, { part: 'r', source: 'mix', format: { ...EXPORT_FORMAT, bitDepth: 24, tailSeconds: undefined } }]
+      const page = ask(names, { fileFormats: kept })
+      expect(page.find('.render-own [name=bitDepth]').value).toBe('24')
+      const fields = page.find('.render-own .render-format')
+      tick(page, '[name=batch-part][value=project]')
+      expect([...page.find('[name=ownFile]').children].findIndex(o => o.hasAttribute('selected'))).toBe(1)
+      expect(page.find('.render-own .render-format')).toBe(fields)
+      tick(page, '[name=batch-part][value=r]', false)
+      expect(page.find('.render-own [name=bitDepth]').value).toBe('32')
+      page.fire(page.dialog.querySelector('form'), 'submit')
+      expect((await page.answer).fileFormats).toEqual(kept)
+    })
   })
 
   it('asks for a folder only when that is chosen, and stays open when none is given', async () => {

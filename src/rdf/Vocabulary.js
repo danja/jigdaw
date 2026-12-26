@@ -331,6 +331,11 @@ export const vocabulary = Object.freeze({
     exportTail: `${JIG}exportTail`,
     exportNames: `${JIG}exportNames`,
     exportToFolder: `${JIG}exportToFolder`,
+    ExportFile: `${JIG}ExportFile`,
+    exportFile: `${JIG}exportFile`,
+    exportRegion: `${JIG}exportRegion`,
+    exportPart: `${JIG}exportPart`,
+    exportTrack: `${JIG}exportTrack`,
 
     // Scripts saved with a session. docs/project-format.md.
     Script: `${JIG}Script`,

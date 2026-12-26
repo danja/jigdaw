@@ -41,7 +41,7 @@ const EXPECTED = {
   'examples/counterexample-foreign.ttl': 11,
   'examples/counterexample-collection.ttl': 6,
   'examples/counterexample-composite.ttl': 20,
-  'examples/counterexample-editor.ttl': 30
+  'examples/counterexample-editor.ttl': 38
 }
 
 describe('ShapeValidator', () => {

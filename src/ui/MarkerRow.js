@@ -104,7 +104,7 @@ export function createMarkerRow (document, { view, bpb, bars = () => uniformBars
       attachMenu(button, menu, () => [
         { label: 'Go to', run: () => onSeek(start) },
         ...(loop ? [{ label: kind === 'region' ? 'Loop this region' : 'Loop to the next marker', run: loop }] : []),
-        ...(kind === 'region' && onExportRegion ? [{ label: 'Render region to WAV', run: () => onExportRegion(item.id) }] : []),
+        ...(kind === 'region' && onExportRegion ? [{ label: 'Export region', run: () => onExportRegion(item.id) }] : []),
         { label: 'Rename', run: () => rename(button, kind, item, name) },
         '-',
         { label: 'Remove', danger: true, run: () => remove(button, kind, item) }

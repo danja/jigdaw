@@ -30,3 +30,8 @@
 # An export option of each kind that is not one it can have, and two file types.
 <> jig:exportFileType "mp3" ; jig:exportBitDepth 20 ; jig:exportDither "yes" ; jig:exportSampleRate 22050 ; jig:exportChannels 6 ; jig:exportLevel "loud" ; jig:exportLoudness -3.0 ; jig:exportCeiling 1.0 ; jig:exportTail 31.0 ; jig:exportNames " " ; jig:exportToFolder "no" .
 <#e2> jig:exportFileType "wav" , "flac" .
+# Files with formats of their own: one of both a region and a part, of a part that is none, of two tracks and with a tail; one of nothing, that no project gives; and one that is not said to be a file.
+<> jig:exportFile <#f1> , <#f3> .
+<#f1> a jig:ExportFile ; jig:exportRegion <#r1> ; jig:exportPart "chorus" ; jig:exportTrack <#t1> , <#t2> ; jig:exportTail 1.0 .
+<#f2> a jig:ExportFile ; jig:exportFileType "flac" .
+<#f3> jig:exportRegion "r1" .

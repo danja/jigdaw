@@ -222,7 +222,10 @@ clips and notes as `rdf:List`, and here each is a named resource on its own arc 
 - An audio clip refers to its audio by `jig:source` and never embeds it. A session is a
   description, and one file placed ten times is still one file. A relative `jig:source`
   resolves against the session document, so a session saved beside a `media/` folder is
-  portable as a folder. `jig:offsetSeconds` is where in the file the clip begins, in seconds
+  portable as a folder. A host that saves the audio with the session MUST save every audio file the session holds,
+  also one that no clip plays, and keep those it finds when it opens one. An export MAY leave them out. A Turtle document
+  beside an audio file whose name begins with the whole of the audio file's name, such as `loop.wav.about.ttl`, describes it
+  (`dcterms:title`, `dcterms:created`, or who made it and under what licence) and goes where the audio goes. `jig:offsetSeconds` is where in the file the clip begins, in seconds
   rather than beats, because a recording does not change length when the tempo does.
 - A node with `jig:bypassed true` is in the project and out of the signal, and keeps its state. An
   effect passes what reaches its main input straight to where its output goes, a MIDI processor passes its
@@ -397,6 +400,7 @@ The subjects are the project and fragments of its IRI, as everywhere else. What 
 | a track | `jig:laneSize` | `small` (the default, so not written; it was `medium` until 2026-10-10), `medium`, `large`, or `collapsed`, a thin bar showing only the name |
 | a track | `jig:laneHeight` | a number of pixels from 24 to 800, set by dragging the bottom edge of the lane. It is the track's own height and wins over `jig:laneSize` until a size is chosen again, which clears it. Absent means the size sets the height |
 | the project | `jig:exportFileType`, `jig:exportBitDepth`, `jig:exportDither`, `jig:exportSampleRate`, `jig:exportChannels`, `jig:exportLevel`, `jig:exportLoudness`, `jig:exportCeiling`, `jig:exportTail`, `jig:exportNames`, `jig:exportToFolder` | what was last chosen for an export, to be offered again. The vocabulary gives the values and what each means when absent, and one that is the same as when absent is not written. A host that exports nothing ignores them. The folder itself is never stated, since a session is given to other people |
+| the project | `jig:exportFile` | a `jig:ExportFile`: one file, when several are exported, that is written in a format of its own. It is of one `jig:exportRegion`, or of one `jig:exportPart` (`project`, `loop` or `area`), and of one `jig:exportTrack` or, without it, the mix; at most one for the same part and track. It states the options above for itself, except the tail, the names and the folder, which are the same for every file. One it does not state is at the value the vocabulary gives for absent, and not at the project's. One whose region or track is gone is dropped |
 
 A track with no `jig:order` follows the placed tracks in the order it was made. Anything
 naming a node or track the session does not hold is dropped. None of these changes the

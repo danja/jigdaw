@@ -13146,7 +13146,7 @@ var init_env = __esm({
 });
 
 // src/rdf/Vocabulary.js
-var JIG, TRN, LV2, MIDI, UNITS, PPROPS, RDF, RDFS, FOAF, DCTERMS, DOAP, PROV, SEC, vocabulary;
+var JIG, TRN, LV2, MIDI, UNITS, PPROPS, RDF, RDFS, FOAF, DCTERMS, XSD, DOAP, PROV, SEC, vocabulary;
 var init_Vocabulary = __esm({
   "src/rdf/Vocabulary.js"() {
     JIG = "http://purl.org/stuff/jigdaw/";
@@ -13159,6 +13159,7 @@ var init_Vocabulary = __esm({
     RDFS = "http://www.w3.org/2000/01/rdf-schema#";
     FOAF = "http://xmlns.com/foaf/0.1/";
     DCTERMS = "http://purl.org/dc/terms/";
+    XSD = "http://www.w3.org/2001/XMLSchema#";
     DOAP = "http://usefulinc.com/ns/doap#";
     PROV = "http://www.w3.org/ns/prov#";
     SEC = "https://w3id.org/security#";
@@ -13452,6 +13453,11 @@ var init_Vocabulary = __esm({
         exportTail: `${JIG}exportTail`,
         exportNames: `${JIG}exportNames`,
         exportToFolder: `${JIG}exportToFolder`,
+        ExportFile: `${JIG}ExportFile`,
+        exportFile: `${JIG}exportFile`,
+        exportRegion: `${JIG}exportRegion`,
+        exportPart: `${JIG}exportPart`,
+        exportTrack: `${JIG}exportTrack`,
         // Scripts saved with a session. docs/project-format.md.
         Script: `${JIG}Script`,
         ScriptLanguage: `${JIG}ScriptLanguage`,
@@ -13879,20 +13885,20 @@ var init_LoadError = __esm({
 });
 
 // node_modules/n3/src/IRIs.js
-var RDF2, XSD, SWAP, IRIs_default;
+var RDF2, XSD2, SWAP, IRIs_default;
 var init_IRIs = __esm({
   "node_modules/n3/src/IRIs.js"() {
     RDF2 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
-    XSD = "http://www.w3.org/2001/XMLSchema#";
+    XSD2 = "http://www.w3.org/2001/XMLSchema#";
     SWAP = "http://www.w3.org/2000/10/swap/";
     IRIs_default = {
       xsd: {
-        decimal: `${XSD}decimal`,
-        boolean: `${XSD}boolean`,
-        dateTime: `${XSD}dateTime`,
-        double: `${XSD}double`,
-        integer: `${XSD}integer`,
-        string: `${XSD}string`
+        decimal: `${XSD2}decimal`,
+        boolean: `${XSD2}boolean`,
+        dateTime: `${XSD2}dateTime`,
+        double: `${XSD2}double`,
+        integer: `${XSD2}integer`,
+        string: `${XSD2}string`
       },
       rdf: {
         type: `${RDF2}type`,
@@ -23486,7 +23492,8 @@ var EXPORT_FORMAT = Object.freeze({
 });
 var FILE_PATTERN = "$filenumber-$region-$track";
 var MOST_PATTERN = 200;
-var EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false });
+var EXPORT_PARTS = Object.freeze(["project", "loop", "area"]);
+var EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false, files: Object.freeze([]) });
 var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
 var RULES = {
   fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
@@ -23499,10 +23506,13 @@ var RULES = {
   ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
   tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
 };
+var { tailSeconds: _forAll, ...FILE_RULES } = RULES;
+var { tailSeconds: _same, ...FILE_FORMAT } = EXPORT_FORMAT;
 var CHOICE_RULES = {
   ...RULES,
   pattern: [(value2) => typeof value2 === "string" && value2.trim() !== "" && value2.length <= MOST_PATTERN, `is 1 to ${MOST_PATTERN} characters`],
-  toFolder: [(value2) => typeof value2 === "boolean", "is true or false"]
+  toFolder: [(value2) => typeof value2 === "boolean", "is true or false"],
+  files: [Array.isArray, "is a list"]
 };
 function check(rules, given) {
   for (const [name, value2] of Object.entries(given)) {
@@ -23513,7 +23523,21 @@ function check(rules, given) {
 }
 function patchExportChoices(current2, patch) {
   check(CHOICE_RULES, patch);
-  return { ...current2, ...patch };
+  return { ...current2, ...patch, ...patch.files ? { files: filesWithFormats(patch.files) } : {} };
+}
+function checkFileFormats(files) {
+  const seen = /* @__PURE__ */ new Set();
+  for (const { part, source, format } of files) {
+    if (![part, source].every((id) => typeof id === "string" && id !== "")) throw new Error("a file with a format of its own has a part and a source");
+    const key = JSON.stringify([part, source]);
+    if (seen.has(key)) throw new Error(`two formats for one file: ${part}, ${source}`);
+    seen.add(key);
+    check(FILE_RULES, format);
+  }
+}
+function filesWithFormats(files) {
+  checkFileFormats(files);
+  return files.length === 0 ? EXPORT_CHOICES.files : Object.freeze(files.map(({ part, source, format }) => Object.freeze({ part, source, format: Object.freeze({ ...FILE_FORMAT, ...format }) })));
 }
 
 // src/model/EditorState.js
@@ -23552,6 +23576,10 @@ var EditorState = class _EditorState {
   setExports(patch) {
     this.#exports = patchExportChoices(this.#exports, patch);
     this.#changed();
+  }
+  /** The files with a format of their own whose region and track are among these. */
+  exportFilesOf(trackIds, regionIds) {
+    return this.#exports.files.filter(({ part, source }) => (EXPORT_PARTS.includes(part) || regionIds.has(part)) && (source === "mix" || trackIds.has(source)));
   }
   /** Layout of one track. `order` is null until a person has placed it. */
   track(id) {
@@ -23654,13 +23682,20 @@ var EditorState = class _EditorState {
   get isDefault() {
     return this.#exportsAreDefault && this.#tracks.size === 0 && this.#clips.size === 0 && [...this.#positions.values()].every((p) => p.x === 0 && p.y === 0);
   }
-  /** Like `isDefault`, but only for the nodes and tracks that still exist. */
-  isDefaultFor(nodeIds, trackIds, clipIds = /* @__PURE__ */ new Set()) {
-    return this.#exportsAreDefault && [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
+  /** Like `isDefault`, but only for the nodes, tracks, clips and regions that still exist. */
+  isDefaultFor(nodeIds, trackIds, clipIds = /* @__PURE__ */ new Set(), regionIds = /* @__PURE__ */ new Set()) {
+    return Object.entries(EXPORT_CHOICES).every(([name, value2]) => name === "files" || this.#exports[name] === value2) && this.exportFilesOf(trackIds, regionIds).length === 0 && [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
   }
   /** Forget whatever names something that no longer exists. */
-  prune(nodeIds, trackIds, clipIds = null) {
+  prune(nodeIds, trackIds, clipIds = null, regionIds = null) {
     let changed2 = false;
+    if (regionIds !== null) {
+      const files = this.exportFilesOf(trackIds, regionIds);
+      if (files.length < this.#exports.files.length) {
+        this.#exports = patchExportChoices(this.#exports, { files });
+        changed2 = true;
+      }
+    }
     for (const id of [...this.#positions.keys()]) if (!nodeIds.has(id)) {
       this.#positions.delete(id);
       changed2 = true;
@@ -24679,7 +24714,7 @@ var Project = class {
   }
   /** Whether saving the editor graph would say anything, ignoring what belongs to things that are gone. */
   get hasEditorState() {
-    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()));
+    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()));
   }
   /** Editor metadata never bumps the revision. */
   get editor() {
@@ -24709,7 +24744,7 @@ var Project = class {
       else clips.set(id, { color: layout.color });
     }
     this.#editor.load({ positions: read.positions, tracks, clips, exports: read.exports });
-    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()));
+    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()));
   }
   /** Move a track up (-1) or down (+1) in the arrangement. Editor metadata: no revision, no undo. */
   moveTrack(id, delta) {
@@ -27656,6 +27691,11 @@ var Versions = class {
   list() {
     return this.#kept.map(({ id, name, by, at, since }) => ({ id, name, by, at, here: since.size === 0 }));
   }
+  /** One version with the piece as it has it, to read and not to change, or null. */
+  get(id) {
+    const version = this.#kept.find((v) => v.id === id);
+    return version ? { name: version.name, snapshot: structuredClone(version.snapshot) } : null;
+  }
   /** What each plugin holds for itself now, by node id: as saving asks it, and what the model has for one that does not answer. */
   async #states() {
     const { project } = this.#host;
@@ -28523,18 +28563,21 @@ var ClipPlayer = class {
   load(iri3) {
     if (this.#buffers.has(iri3)) return Promise.resolve(this.#buffers.get(iri3));
     if (this.#loading.has(iri3)) return this.#loading.get(iri3);
+    const wanted = () => this.#loading.get(iri3) === loading;
     const loading = (async () => {
       try {
-        const bytes = await this.#fetchBytes(iri3);
+        const bytes = await Promise.resolve().then(() => this.#fetchBytes(iri3));
         const buffer = await this.#context.decodeAudioData(bytes);
-        this.#buffers.set(iri3, buffer);
-        this.#failures.delete(iri3);
+        if (wanted()) {
+          this.#buffers.set(iri3, buffer);
+          this.#failures.delete(iri3);
+        }
         return buffer;
       } catch (error2) {
-        this.#failures.set(iri3, error2);
+        if (wanted()) this.#failures.set(iri3, error2);
         return null;
       } finally {
-        this.#loading.delete(iri3);
+        if (wanted()) this.#loading.delete(iri3);
       }
     })();
     this.#loading.set(iri3, loading);
@@ -28563,6 +28606,12 @@ var ClipPlayer = class {
     }
     this.#peaks.set(key, out);
     return out;
+  }
+  /** Let go of the decoded audio of every source but these. One that is asked for again is read again. */
+  keepOnly(iris) {
+    const kept = new Set(iris);
+    for (const held of [this.#buffers, this.#loading, this.#failures]) for (const iri3 of [...held.keys()]) if (!kept.has(iri3)) held.delete(iri3);
+    for (const key of [...this.#peaks.keys()]) if (!kept.has(key.slice(key.indexOf(" ") + 1))) this.#peaks.delete(key);
   }
   /**
    * Start a source at `when` (context seconds), `offset` seconds into the
@@ -31449,9 +31498,11 @@ var FORMAT_PROPERTIES = {
   normalize: { type: "string", enum: [...NORMALIZE], description: "loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter" },
   targetLufs: { type: "number", minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
   ceilingDbTP: { type: "number", minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
-  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `How long effects ring out after the end of the whole project, ${EXPORT_FORMAT.tailSeconds} when left out` }
 };
-function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
+var { tailSeconds, ...FILE_FORMAT2 } = FORMAT_PROPERTIES;
+var { normalize, targetLufs, ceilingDbTP, ...STEM_FORMAT } = FORMAT_PROPERTIES;
+function audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: "levels_read",
@@ -31469,6 +31520,19 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
         if (trackIds !== void 0 && !(Array.isArray(trackIds) && trackIds.length > 0)) return failed("trackIds is a list of at least one track id");
         try {
           return ok(await readLevels({ seconds, trackIds }));
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_list",
+      description: "Every audio file of the project, those no clip plays first: a recording stays in the project when its clip is deleted, and is found here. Each has its source, which clip_add_audio takes to put it on a track, its name, seconds and bytes (null when it is not in the project file), when it was added, and the ids of the clips that play it. problem says why one cannot be played. Reading many long files for the first time takes a while.",
+      inputSchema: { type: "object", properties: {} },
+      async handler() {
+        if (!listAudio) return failed("The list of audio files requires the Jiggy studio");
+        try {
+          return ok(await listAudio());
         } catch (error2) {
           return failed(error2.message);
         }
@@ -31636,14 +31700,24 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
           parts: { type: "array", minItems: 1, items: { type: "string" }, description: "Region ids, project for the whole of it and loop for the time selection. Every region when left out" },
           sources: { type: "array", minItems: 1, items: { type: "string" }, description: "mix, and track ids. The mix when left out" },
           pattern: { type: "string", description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}` },
+          fileFormats: {
+            type: "array",
+            description: "Files written otherwise than the rest, each named by its part and source, with only the options that are different",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["part", "source", "format"],
+              properties: { part: { type: "string" }, source: { type: "string" }, format: { type: "object", additionalProperties: false, properties: FILE_FORMAT2 } }
+            }
+          },
           expectedRevision: { type: "integer" },
           ...FORMAT_PROPERTIES
         }
       },
-      async handler({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+      async handler({ parts, sources, pattern, fileFormats, expectedRevision, ...format } = {}) {
         if (!exportBatch) return failed("Exporting files requires the Jiggy studio");
         try {
-          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by });
+          const result = await exportBatch({ parts, sources, pattern, fileFormats, expectedRevision, format, by });
           return result ? ok(result) : failed("The person at the page cancelled the export");
         } catch (error2) {
           return failed(error2.message);
@@ -31652,15 +31726,15 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
     },
     {
       name: "audio_export_stems",
-      description: "Render tracks to a ZIP of WAV stems, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, and the revision.",
+      description: "Render tracks to a ZIP of stems, a WAV or FLAC each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.",
       inputSchema: {
         type: "object",
-        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" } }
+        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" }, ...STEM_FORMAT }
       },
-      async handler({ trackIds, expectedRevision } = {}) {
+      async handler({ trackIds, expectedRevision, ...format } = {}) {
         if (!exportStems) return failed("Stem export requires the Jiggy studio");
         try {
-          return ok(await exportStems({ trackIds, expectedRevision }));
+          return ok(await exportStems({ trackIds, expectedRevision, format }));
         } catch (error2) {
           return failed(error2.message);
         }
@@ -32063,7 +32137,7 @@ function sharedTools({ shared, by }) {
 // src/mcp/tools/versionTools.js
 var VERSION = { type: "string", description: "A version id, from version_list or version_keep" };
 var answer = ({ ok: did, kind, message, ...rest }) => did ? ok(rest) : failed(message, { kind });
-function versionTools({ dispatcher, by }) {
+function versionTools({ dispatcher, compareVersion, by }) {
   return [
     {
       name: "version_keep",
@@ -32080,6 +32154,24 @@ function versionTools({ dispatcher, by }) {
       inputSchema: { type: "object", properties: {} },
       async handler() {
         return ok({ versions: dispatcher.versions.list().map(({ at, ...rest }) => rest) });
+      }
+    },
+    {
+      name: "version_compare",
+      description: 'What is different between a version and the piece as it is now, or between two versions, in words: levels, plugins and their settings, clips, notes, automation, routing, tempo and markers, under a heading for each track. Each line says what there is now and, after "was", what the version has. Layout and the title are not compared. Changes nothing.',
+      inputSchema: {
+        type: "object",
+        properties: { version: VERSION, to: { type: "string", description: "A later version to compare it with, in place of the piece as it is now" } },
+        required: ["version"]
+      },
+      async handler({ version, to = null } = {}) {
+        if (!compareVersion) return failed("Comparing versions requires the Jiggy studio");
+        try {
+          const { was, now, groups } = await compareVersion(version, { to });
+          return ok({ was, ...now === null ? { revision: dispatcher.project.revision } : { now }, differences: groups });
+        } catch (error2) {
+          return failed(error2.message);
+        }
       }
     },
     {
@@ -32218,14 +32310,14 @@ function presetTools({ dispatcher, presets, by }) {
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, listAudio = null, compareVersion = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher, shared);
   return [
     ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor, missingAudio, by }),
     revisions.tool,
     ...sharedTools({ shared, by }),
-    ...versionTools({ dispatcher, by }),
+    ...versionTools({ dispatcher, compareVersion, by }),
     ...projectFileTools(dispatcher, projectFiles, by),
     ...trackTools({ dispatcher }),
     ...chainTools({ dispatcher, chains, by }),
@@ -32233,7 +32325,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, readL
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
+    ...audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ];
 }
@@ -32493,6 +32585,8 @@ var READ_ONLY = /* @__PURE__ */ new Set([
   "revision_wait",
   "session_activity",
   "version_list",
+  "version_compare",
+  "audio_list",
   "chain_list",
   "diagnostics",
   "launcher_state",
@@ -32666,6 +32760,8 @@ function createRuntime(ctx2) {
         comparison: createAudioComparison(ctx2, dispatcher),
         readLevels: createLevels(ctx2, dispatcher),
         renderTrack: ({ trackId, mode, ...options }) => ctx2.bounce.renderTrackAs(trackId, mode, options),
+        listAudio: () => ctx2.audioFiles.forAgent(),
+        compareVersion: (id, options) => ctx2.compare.compareVersion(id, options),
         missingAudio: () => ctx2.sessions.missingAudio.list(),
         exportStems: (options) => ctx2.bounce.exportStems(options),
         stemsToClips: (options) => ctx2.bounce.stemsToClips(options),
@@ -33903,8 +33999,18 @@ function writeEditor(project, { iri: iri3 } = {}) {
     if (color !== null) lines.push(`<#${clip.id}> ${term3(jig5.color)} ${string(color)} .`);
   }
   const write = { string, integer, decimal, boolean: String };
-  const chosen = EXPORT_TERMS.filter(({ option }) => editor.exports[option] !== EXPORT_CHOICES[option]);
-  if (chosen.length > 0) lines.push(`<> ${chosen.map(({ option, term: iri4, kind }) => `${term3(iri4)} ${write[kind](editor.exports[option])}`).join(" ; ")} .`);
+  const options = (from) => EXPORT_TERMS.filter(({ option }) => Object.hasOwn(from, option) && from[option] !== EXPORT_CHOICES[option]).map(({ option, term: iri4, kind }) => `${term3(iri4)} ${write[kind](from[option])}`);
+  const files = editor.exportFilesOf(new Set(project.tracks.map((t) => t.id)), new Set(project.regions.map((r) => r.id))).sort((a2, b) => a2.part === b.part ? a2.source < b.source ? -1 : 1 : a2.part < b.part ? -1 : 1);
+  const ofProject = [...options(editor.exports), ...files.length > 0 ? [`${term3(jig5.exportFile)} ${files.map((_, i2) => `<#export-${i2 + 1}>`).join(" , ")}`] : []];
+  if (ofProject.length > 0) lines.push(`<> ${ofProject.join(" ; ")} .`);
+  files.forEach(({ part, source, format }, i2) => {
+    lines.push(`<#export-${i2 + 1}> ${[
+      `a ${term3(jig5.ExportFile)}`,
+      EXPORT_PARTS.includes(part) ? `${term3(jig5.exportPart)} ${string(part)}` : `${term3(jig5.exportRegion)} <#${part}>`,
+      ...source === "mix" ? [] : [`${term3(jig5.exportTrack)} <#${source}>`],
+      ...options(format)
+    ].join(" ; ")} .`);
+  });
   return lines.join("\n") + "\n";
 }
 function writeScripts(project, { iri: iri3, savedAt = null } = {}) {
@@ -33975,18 +34081,30 @@ function idOf(iri3, projectIri, what) {
 // src/rdf/ProjectSidecarReader.js
 init_Vocabulary();
 var { jig: jig6 } = vocabulary;
+var chosenValue = ({ option, kind }, term5) => kind === "string" ? value(term5) : kind === "boolean" ? value(term5) === "true" : number3(term5, option);
+function readExportFile(dataset2, iri3, projectIri) {
+  const region = one2(dataset2, iri3, jig6.exportRegion);
+  const track = one2(dataset2, iri3, jig6.exportTrack);
+  const stated = EXPORT_TERMS.map((t) => [t, one2(dataset2, iri3, t.term)]).filter(([, term5]) => term5 !== null);
+  return {
+    part: region ? idOf(region.value, projectIri, "the region of an exported file") : value(one2(dataset2, iri3, jig6.exportPart)),
+    source: track ? idOf(track.value, projectIri, "the track of an exported file") : "mix",
+    format: Object.fromEntries(stated.map(([t, term5]) => [t.option, chosenValue(t, term5)]))
+  };
+}
 function readEditor(dataset2, projectIri) {
   const positions = /* @__PURE__ */ new Map();
   const tracks = /* @__PURE__ */ new Map();
-  const exports = {};
+  const fileIris = new Set(objects3(dataset2, projectIri, jig6.exportFile).map(value));
+  const exports = fileIris.size > 0 ? { files: [...fileIris].map((iri3) => readExportFile(dataset2, iri3, projectIri)) } : {};
   const layout = (id) => tracks.get(id) ?? tracks.set(id, {}).get(id);
   for (const quad3 of dataset2) {
     const p = quad3.predicate.value;
     const chosen = EXPORT_TERMS.find((t) => t.term === p);
     if (chosen) {
+      if (fileIris.has(quad3.subject.value)) continue;
       if (quad3.subject.value !== projectIri) throw new Error(`an export option is not on the project: ${quad3.subject.value}`);
-      const { option, kind } = chosen;
-      exports[option] = kind === "string" ? value(quad3.object) : kind === "boolean" ? value(quad3.object) === "true" : number3(quad3.object, option);
+      exports[chosen.option] = chosenValue(chosen, quad3.object);
     } else if (p === jig6.x || p === jig6.y) {
       const id = idOf(quad3.subject.value, projectIri, "position");
       const at = positions.get(id) ?? { x: 0, y: 0 };
@@ -34568,7 +34686,11 @@ function createMissingAudio(ctx2, { show }) {
       const extension = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? "audio").toLowerCase();
       const iri3 = lost && stem(target2) === hex && target2.startsWith(base) ? target2 : media.iriFor(hex, extension);
       media.put(iri3, bytes, file.type);
-      if (!await clipPlayer.load(iri3)) throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri3).message}`);
+      if (!await clipPlayer.load(iri3)) {
+        media.remove(iri3);
+        throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri3).message}`);
+      }
+      media.describe(iri3, file.name.replace(/\.[a-z0-9]+$/i, ""));
       if (iri3 !== target2) {
         for (const clip of audioClips()) if (clip.id === clipId || lost && clip.source === target2) moves.set(clip.id, iri3);
       }
@@ -34771,7 +34893,7 @@ function createSessions(ctx2) {
   const missingAudio = createMissingAudio(ctx2, { show: progress.audio });
   let openPresetByLabel = () => Promise.resolve();
   let listedPresets = [];
-  async function pack({ recorded = true, expectedRevision } = {}) {
+  async function pack({ recorded = true, usedOnly = false, expectedRevision } = {}) {
     const { dispatcher, media } = ctx2;
     const answers = await Promise.all(dispatcher.project.nodes.map(async (node) => [node.id, await dispatcher.getNodeState(node.id)]));
     checkRevision(dispatcher, expectedRevision);
@@ -34780,18 +34902,23 @@ function createSessions(ctx2) {
     const savedAt = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
     ctx2.script?.captureInto(dispatcher.project, savedAt);
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt, states });
-    const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source))]);
+    const all = media.ofSession();
+    const played = new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source));
+    const carried = usedOnly ? all.filter((iri3) => played.has(iri3)) : all;
+    const held = [.../* @__PURE__ */ new Set([...carried, ...media.creditsFor(carried)])];
+    const audioIn = (iris) => iris.filter((iri3) => !iri3.endsWith(".ttl")).length;
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: [...held, ...media.creditsFor(held)].map((iri3) => ({ name: iri3.slice(media.base.length), bytes: media.get(iri3).bytes }))
+      media: held.map((iri3) => ({ name: iri3.slice(media.base.length), bytes: media.get(iri3).bytes }))
     });
     return {
       kind: packed.kind,
       bytes: packed.kind === "turtle" ? new TextEncoder().encode(packed.text) : packed.bytes,
       nodes: dispatcher.project.nodes.length,
-      audioFiles: held.length
+      audioFiles: audioIn(held),
+      leftOut: audioIn(all) - audioIn(held)
     };
   }
   async function saveSession({ expectedRevision, fromAgent = false } = {}) {
@@ -34851,9 +34978,8 @@ function createSessions(ctx2) {
     }
     checkRevision(d, expectedRevision);
     ctx2.media.rebase(read.iri);
-    for (const [name, bytes] of files) {
-      ctx2.media.put(new URL(name, ctx2.media.base).href, bytes);
-    }
+    const supplied = [...files.keys()].map((name) => new URL(name, ctx2.media.base).href);
+    for (const [i2, bytes] of [...files.values()].entries()) ctx2.media.put(supplied[i2], bytes);
     progress.audio(null);
     let opened;
     try {
@@ -34880,6 +35006,9 @@ function createSessions(ctx2) {
     for (const message of opened.errors) log2(message, "error");
     progress.finished({ ...opened, ...stillMissing(opened.missing) });
     if (!opened.ok) return opened;
+    const played = d.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source);
+    ctx2.media.keepOnly([...supplied, ...played, ...ctx2.arrangement.copiedSources()]);
+    ctx2.clipPlayer.keepOnly(played);
     try {
       let layout = { positions: /* @__PURE__ */ new Map(), tracks: /* @__PURE__ */ new Map() };
       if (editor !== null) {
@@ -34996,10 +35125,19 @@ function createSessions(ctx2) {
 }
 
 // web/app/Media.js
+init_Vocabulary();
 function createMedia(document2) {
   let base = new URL(`sessions/${Date.now()}/`, document2.baseURI).href;
   const files = /* @__PURE__ */ new Map();
+  function creditsFor(iris) {
+    const audio = new Set(iris);
+    return [...files.keys()].filter((iri3) => {
+      const match = /^(.*)\.(?:about|freesound-\d+)\.ttl$/.exec(iri3);
+      return match && audio.has(match[1]);
+    });
+  }
   return {
+    creditsFor,
     get base() {
       return base;
     },
@@ -35021,21 +35159,43 @@ function createMedia(document2) {
     put(iri3, bytes, mediaType = null) {
       files.set(iri3, { bytes, mediaType });
     },
+    /** Say what a held file is. The first thing said stays: the same sound recorded or imported twice is one file. */
+    describe(iri3, title, at = /* @__PURE__ */ new Date()) {
+      const about = `${iri3}.about.ttl`;
+      if (files.has(about)) return;
+      const { dcterms } = vocabulary;
+      const turtle = `<${iri3.slice(iri3.lastIndexOf("/") + 1)}>
+  <${dcterms.title}> ${JSON.stringify(title)} ;
+  <${dcterms.created}> "${at.toISOString()}"^^<${XSD}dateTime> .
+`;
+      files.set(about, { bytes: new TextEncoder().encode(turtle), mediaType: "text/turtle" });
+    },
     /** Where an imported file lives, named by its content. */
     iriFor(hex, extension) {
       return new URL(`media/${hex}.${extension}`, base).href;
     },
-    /** The files a saved session carries: held here, and under its base. */
-    heldUnderBase(iris) {
-      return iris.filter((iri3) => files.has(iri3) && iri3.startsWith(base));
+    /** Every file of this session, whether or not a clip plays it: what a save carries. */
+    ofSession() {
+      return [...files.keys()].filter((iri3) => iri3.startsWith(base));
     },
-    /** Credit documents travel with the referenced audio, including after a reopen. */
-    creditsFor(iris) {
-      const audio = new Set(iris);
-      return [...files.keys()].filter((iri3) => {
-        const match = /^(.*)\.freesound-\d+\.ttl$/.exec(iri3);
-        return match && audio.has(match[1]);
-      });
+    /**
+     * Take a file of another session into this one, with its credits, and give its new IRI. One that is this session's already, or that is
+     * not held and so comes from the network, keeps the IRI it has.
+     */
+    adopt(iri3) {
+      if (!files.has(iri3) || iri3.startsWith(base)) return iri3;
+      const here = (from) => new URL(`media/${from.slice(from.lastIndexOf("/") + 1)}`, base).href;
+      for (const from of [iri3, ...creditsFor([iri3])]) files.set(here(from), files.get(from));
+      return here(iri3);
+    },
+    /** Let go of every file but these and their credits. */
+    keepOnly(iris) {
+      const kept = /* @__PURE__ */ new Set([...iris, ...creditsFor(iris)]);
+      for (const iri3 of [...files.keys()]) if (!kept.has(iri3)) files.delete(iri3);
+    },
+    /** Let go of one file, that was put here and turned out to be of no use. */
+    remove(iri3) {
+      files.delete(iri3);
     },
     /** A file's bytes, from what is held or else the network. */
     async fetchBytes(iri3, { signal } = {}) {
@@ -35893,6 +36053,8 @@ var NOT_SCRIPTABLE = Object.freeze({
   project_save: "a file, which is the person's to keep",
   project_open: "replaces the session, which is a person's decision and not a gesture in a set",
   levels_read: "a query; a script cannot branch on a result",
+  audio_list: "a query; a script cannot branch on a result",
+  version_compare: "a query; a script cannot branch on a result",
   audio_measure: "a query; a script cannot branch on a result",
   audio_compare: "a query; a script cannot branch on a result",
   audio_preview: "plays a comparison, which a script does not make",
@@ -37089,7 +37251,7 @@ var ctx = {
   }, trackLabel: (track, index) => track.label ?? `Track ${index + 1}` },
   arrangement: { playhead() {
   }, reset() {
-  } },
+  }, copiedSources: () => [] },
   editors: { parameter() {
   }, closeAll() {
   }, keepOnly() {

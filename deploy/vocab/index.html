@@ -35,7 +35,7 @@
 </p>
 <p>
   This page is generated from the vocabulary, so it cannot drift from it.
-  224 terms.
+  229 terms.
 </p>
 
 <h2>Classes</h2>
@@ -104,6 +104,10 @@
         one parameter of one node, or one of three project-level targets.</dd>
   <dt id="EnvelopePoint"><code>jig:EnvelopePoint</code> <span class="label">Envelope point</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="ExportFile"><code>jig:ExportFile</code> <span class="label">Export file</span></dt>
+  <dd>One of the files made when several are exported, that is written in a format of its own and not in the one the project
+        states for all of them. It is the file of one part of the session, a jig:exportRegion or a jig:exportPart, and of one jig:exportTrack
+        or the mix. What it does not state is at the value the term gives for absent, and not at the project's. Editor metadata.</dd>
   <dt id="ForeignFormat"><code>jig:ForeignFormat</code> <span class="label">Foreign Format</span></dt>
   <dd>A plugin format an adapter can start. One per adapter, not one per plugin.</dd>
   <dt id="ForeignPlugin"><code>jig:ForeignPlugin</code> <span class="label">Foreign Plugin</span></dt>
@@ -293,6 +297,12 @@
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="envelopePoint"><code>jig:envelopePoint</code></dt>
   <dd><span class="undescribed">No description.</span></dd>
+  <dt id="exportFile"><code>jig:exportFile</code> <span class="label">export file</span></dt>
+  <dd>A file with a format of its own when several are exported. At most one for the same part and track. Editor metadata.</dd>
+  <dt id="exportRegion"><code>jig:exportRegion</code> <span class="label">export region</span></dt>
+  <dd>The region an exported file is of. Editor metadata.</dd>
+  <dt id="exportTrack"><code>jig:exportTrack</code> <span class="label">export track</span></dt>
+  <dd>The track an exported file is of. Absent means the mix. Editor metadata.</dd>
   <dt id="foreignFormat"><code>jig:foreignFormat</code> <span class="label">foreign format</span></dt>
   <dd><span class="undescribed">No description.</span></dd>
   <dt id="from"><code>jig:from</code></dt>
@@ -483,6 +493,8 @@
   <dd>The integrated loudness to bring a file to, in LUFS, from -40 to -5, for a jig:exportLevel of loudness. -14 when absent. Editor metadata.</dd>
   <dt id="exportNames"><code>jig:exportNames</code> <span class="label">export names</span></dt>
   <dd>The pattern that names the files when several are exported, 1 to 200 characters. Its wildcards are the host's own. Editor metadata.</dd>
+  <dt id="exportPart"><code>jig:exportPart</code> <span class="label">export part</span></dt>
+  <dd>What an exported file is of when it is no region: project (all of it), loop (the time selection) or area (the razor area). Editor metadata.</dd>
   <dt id="exportSampleRate"><code>jig:exportSampleRate</code> <span class="label">export sample rate</span></dt>
   <dd>The sample rate of an exported file in hertz: 44100, 48000 or 96000. Absent means the rate the session plays at. Editor metadata.</dd>
   <dt id="exportTail"><code>jig:exportTail</code> <span class="label">export tail</span></dt>

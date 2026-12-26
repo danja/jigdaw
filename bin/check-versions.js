@@ -66,7 +66,7 @@ const result = await withChrome(async ({ base, send, session, evaluate }) => {
   await waitFor('quiet', async () => (await loudest()) === 0, 10000)
 
   await send('Emulation.setDeviceMetricsOverride', { width: 360, height: 740, deviceScaleFactor: 1, mobile: true }, session)
-  const phone = await evaluate(`({ page: document.documentElement.scrollWidth, low: Math.min(...[...document.querySelectorAll('#versions button, #versions input')].map(e => e.getBoundingClientRect().height)) })`)
+  const phone = await evaluate(`({ page: document.documentElement.scrollWidth, low: Math.min(...[...document.querySelectorAll('#versions button, #versions input:not(.visually-hidden)')].map(e => e.getBoundingClientRect().height)) })`)
   assert.ok(phone.page <= 360 && phone.low >= 44, JSON.stringify(phone))
   return { code: 0, lines: ['Two versions were kept and gone between while the piece played: what was heard changed, a plugin had its own words back, and Undo returned'] }
 })

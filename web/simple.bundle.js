@@ -41,6 +41,390 @@ var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__
 ));
 var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
+// src/rdf/Vocabulary.js
+var JIG, TRN, LV2, MIDI, UNITS, PPROPS, RDF, RDFS, FOAF, DCTERMS, XSD, DOAP, PROV, SEC, vocabulary;
+var init_Vocabulary = __esm({
+  "src/rdf/Vocabulary.js"() {
+    JIG = "http://purl.org/stuff/jigdaw/";
+    TRN = "http://purl.org/stuff/transmissions/";
+    LV2 = "http://lv2plug.in/ns/lv2core#";
+    MIDI = "http://lv2plug.in/ns/ext/midi#";
+    UNITS = "http://lv2plug.in/ns/extensions/units#";
+    PPROPS = "http://lv2plug.in/ns/ext/port-props#";
+    RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+    RDFS = "http://www.w3.org/2000/01/rdf-schema#";
+    FOAF = "http://xmlns.com/foaf/0.1/";
+    DCTERMS = "http://purl.org/dc/terms/";
+    XSD = "http://www.w3.org/2001/XMLSchema#";
+    DOAP = "http://usefulinc.com/ns/doap#";
+    PROV = "http://www.w3.org/ns/prov#";
+    SEC = "https://w3id.org/security#";
+    vocabulary = Object.freeze({
+      rdf: Object.freeze({
+        type: `${RDF}type`,
+        value: `${RDF}value`
+      }),
+      rdfs: Object.freeze({
+        label: `${RDFS}label`,
+        comment: `${RDFS}comment`
+      }),
+      foaf: Object.freeze({
+        homepage: `${FOAF}homepage`,
+        name: `${FOAF}name`
+      }),
+      dcterms: Object.freeze({
+        created: `${DCTERMS}created`,
+        modified: `${DCTERMS}modified`,
+        creator: `${DCTERMS}creator`,
+        title: `${DCTERMS}title`,
+        license: `${DCTERMS}license`,
+        identifier: `${DCTERMS}identifier`,
+        description: `${DCTERMS}description`,
+        // A collection's members. docs/plugin-collections.md.
+        hasPart: `${DCTERMS}hasPart`
+      }),
+      // A plugin's version and its developer. DOAP rather than jig: terms, because
+      // LV2 describes a plugin project with DOAP and this vocabulary already
+      // follows LV2. doap:developer is an IRI, never a name, the same rule
+      // provenance attribution already follows: a name is not something anything
+      // can be checked against.
+      doap: Object.freeze({
+        revision: `${DOAP}revision`,
+        developer: `${DOAP}developer`
+      }),
+      // Provenance. Reused unchanged: who made a bundle, when, and from what.
+      prov: Object.freeze({
+        Agent: `${PROV}Agent`,
+        SoftwareAgent: `${PROV}SoftwareAgent`,
+        used: `${PROV}used`,
+        atLocation: `${PROV}atLocation`,
+        endedAtTime: `${PROV}endedAtTime`,
+        wasDerivedFrom: `${PROV}wasDerivedFrom`,
+        wasGeneratedBy: `${PROV}wasGeneratedBy`,
+        wasAssociatedWith: `${PROV}wasAssociatedWith`,
+        wasAttributedTo: `${PROV}wasAttributedTo`
+      }),
+      // Signatures. The W3C security vocabulary, which is what Data Integrity
+      // proofs and Multikey are already expressed in. Inventing a jig: parallel to
+      // sec:proofValue would be a second answer to a question with a standard one.
+      sec: Object.freeze({
+        DataIntegrityProof: `${SEC}DataIntegrityProof`,
+        Multikey: `${SEC}Multikey`,
+        proof: `${SEC}proof`,
+        proofValue: `${SEC}proofValue`,
+        proofPurpose: `${SEC}proofPurpose`,
+        assertionMethod: `${SEC}assertionMethod`,
+        cryptosuite: `${SEC}cryptosuite`,
+        verificationMethod: `${SEC}verificationMethod`,
+        publicKeyMultibase: `${SEC}publicKeyMultibase`
+      }),
+      // Musical semantics. Reused unchanged; never redefined here.
+      trn: Object.freeze({
+        PluginProfile: `${TRN}PluginProfile`,
+        role: `${TRN}role`,
+        accepts: `${TRN}accepts`,
+        produces: `${TRN}produces`,
+        requires: `${TRN}requires`,
+        recommendedBefore: `${TRN}recommendedBefore`,
+        recommendedAfter: `${TRN}recommendedAfter`,
+        companion: `${TRN}companion`,
+        genre: `${TRN}genre`,
+        caution: `${TRN}caution`,
+        vendor: `${TRN}vendor`,
+        format: `${TRN}format`,
+        HostTransport: `${TRN}HostTransport`,
+        Audio: `${TRN}Audio`,
+        Midi: `${TRN}Midi`,
+        // MIDI that reshapes a plugin rather than playing it. ControlMidi covers
+        // CCs and scene notes; MidiCC is the narrower CCs-alone term. Both are
+        // upstream-defined in plugin-universe's vocabs/trn-profile.ttl.
+        ControlMidi: `${TRN}ControlMidi`,
+        MidiCC: `${TRN}MidiCC`,
+        // A clip's and a note's placement, and a note itself. transmission's
+        // arrangement terms, reused for the same purpose.
+        startBeat: `${TRN}startBeat`,
+        lengthBeats: `${TRN}lengthBeats`,
+        pitch: `${TRN}pitch`,
+        velocity: `${TRN}velocity`
+      }),
+      jig: Object.freeze({
+        WebPlugin: `${JIG}WebPlugin`,
+        Resource: `${JIG}Resource`,
+        Module: `${JIG}Module`,
+        Processor: `${JIG}Processor`,
+        UserInterface: `${JIG}UserInterface`,
+        // Skins: a declarative interface, artwork plus bindings (docs/svg-skins.md)
+        Skin: `${JIG}Skin`,
+        Artwork: `${JIG}Artwork`,
+        Control: `${JIG}Control`,
+        RotaryControl: `${JIG}RotaryControl`,
+        LinearControl: `${JIG}LinearControl`,
+        ToggleControl: `${JIG}ToggleControl`,
+        SelectorControl: `${JIG}SelectorControl`,
+        ReadoutControl: `${JIG}ReadoutControl`,
+        skin: `${JIG}skin`,
+        artwork: `${JIG}artwork`,
+        control: `${JIG}control`,
+        boundSymbol: `${JIG}boundSymbol`,
+        element: `${JIG}element`,
+        hitElement: `${JIG}hitElement`,
+        pivotElement: `${JIG}pivotElement`,
+        trackElement: `${JIG}trackElement`,
+        angleMin: `${JIG}angleMin`,
+        angleMax: `${JIG}angleMax`,
+        // Delivery
+        module: `${JIG}module`,
+        processor: `${JIG}processor`,
+        ui: `${JIG}ui`,
+        asset: `${JIG}asset`,
+        location: `${JIG}location`,
+        integrity: `${JIG}integrity`,
+        mediaType: `${JIG}mediaType`,
+        registeredName: `${JIG}registeredName`,
+        wasmFeature: `${JIG}wasmFeature`,
+        userReplaceable: `${JIG}userReplaceable`,
+        maxBytes: `${JIG}maxBytes`,
+        ModuleAbi: `${JIG}ModuleAbi`,
+        Abi1: `${JIG}Abi1`,
+        Abi2: `${JIG}Abi2`,
+        abi: `${JIG}abi`,
+        paramIndex: `${JIG}paramIndex`,
+        Simd128: `${JIG}Simd128`,
+        Threads: `${JIG}Threads`,
+        BulkMemory: `${JIG}BulkMemory`,
+        ExceptionHandling: `${JIG}ExceptionHandling`,
+        // Capabilities
+        prefers: `${JIG}prefers`,
+        SharedMemory: `${JIG}SharedMemory`,
+        CrossOriginIsolation: `${JIG}CrossOriginIsolation`,
+        MidiEvents: `${JIG}MidiEvents`,
+        MidiOut: `${JIG}MidiOut`,
+        OfflineRender: `${JIG}OfflineRender`,
+        Persistence: `${JIG}Persistence`,
+        // Runtime shape
+        audioInputs: `${JIG}audioInputs`,
+        sidechainInput: `${JIG}sidechainInput`,
+        stateless: `${JIG}stateless`,
+        audioOutputs: `${JIG}audioOutputs`,
+        inputChannels: `${JIG}inputChannels`,
+        outputChannels: `${JIG}outputChannels`,
+        renderQuantum: `${JIG}renderQuantum`,
+        latencyFrames: `${JIG}latencyFrames`,
+        latencySeconds: `${JIG}latencySeconds`,
+        tailFrames: `${JIG}tailFrames`,
+        // Parameters
+        automationRate: `${JIG}automationRate`,
+        ARate: `${JIG}ARate`,
+        KRate: `${JIG}KRate`,
+        // The panel section a control belongs under. A plain label: groups are
+        // per-plugin display hints, never addressed across documents.
+        controlGroup: `${JIG}controlGroup`,
+        // A two-axis pad over two ports (docs/plugin-profiles.md, "A pad for two controls").
+        ControlPad: `${JIG}ControlPad`,
+        pad: `${JIG}pad`,
+        padX: `${JIG}padX`,
+        padY: `${JIG}padY`,
+        padXLow: `${JIG}padXLow`,
+        padXHigh: `${JIG}padXHigh`,
+        padYLow: `${JIG}padYLow`,
+        padYHigh: `${JIG}padYHigh`,
+        padChoice: `${JIG}padChoice`,
+        // Projects
+        Project: `${JIG}Project`,
+        Track: `${JIG}Track`,
+        Node: `${JIG}Node`,
+        Connection: `${JIG}Connection`,
+        Endpoint: `${JIG}Endpoint`,
+        ParameterSetting: `${JIG}ParameterSetting`,
+        Transport: `${JIG}Transport`,
+        TempoPoint: `${JIG}TempoPoint`,
+        revision: `${JIG}revision`,
+        node: `${JIG}node`,
+        track: `${JIG}track`,
+        connection: `${JIG}connection`,
+        transport: `${JIG}transport`,
+        plugin: `${JIG}plugin`,
+        nodeState: `${JIG}nodeState`,
+        gain: `${JIG}gain`,
+        pan: `${JIG}pan`,
+        muted: `${JIG}muted`,
+        soloed: `${JIG}soloed`,
+        onTrack: `${JIG}onTrack`,
+        midiInput: `${JIG}midiInput`,
+        audioInput: `${JIG}audioInput`,
+        armed: `${JIG}armed`,
+        routedAudioMuted: `${JIG}routedAudioMuted`,
+        renderLatencySeconds: `${JIG}renderLatencySeconds`,
+        freezeState: `${JIG}freezeState`,
+        recordSource: `${JIG}recordSource`,
+        Clip: `${JIG}Clip`,
+        MidiClip: `${JIG}MidiClip`,
+        AudioClip: `${JIG}AudioClip`,
+        Note: `${JIG}Note`,
+        ControllerEvent: `${JIG}ControllerEvent`,
+        PitchBendEvent: `${JIG}PitchBendEvent`,
+        controllerEvent: `${JIG}controllerEvent`,
+        loopBeats: `${JIG}loopBeats`,
+        chance: `${JIG}chance`,
+        scene: `${JIG}scene`,
+        controller: `${JIG}controller`,
+        bend: `${JIG}bend`,
+        clip: `${JIG}clip`,
+        note: `${JIG}note`,
+        source: `${JIG}source`,
+        offsetSeconds: `${JIG}offsetSeconds`,
+        locked: `${JIG}locked`,
+        bypassed: `${JIG}bypassed`,
+        fadeInBeats: `${JIG}fadeInBeats`,
+        fadeOutBeats: `${JIG}fadeOutBeats`,
+        setting: `${JIG}setting`,
+        from: `${JIG}from`,
+        to: `${JIG}to`,
+        signalKind: `${JIG}signalKind`,
+        endpointNode: `${JIG}endpointNode`,
+        portIndex: `${JIG}portIndex`,
+        portSymbol: `${JIG}portSymbol`,
+        symbol: `${JIG}symbol`,
+        value: `${JIG}value`,
+        tempoPoint: `${JIG}tempoPoint`,
+        atBeat: `${JIG}atBeat`,
+        bpm: `${JIG}bpm`,
+        beatsPerBar: `${JIG}beatsPerBar`,
+        beatUnit: `${JIG}beatUnit`,
+        loopStart: `${JIG}loopStart`,
+        loopEnd: `${JIG}loopEnd`,
+        loopEnabled: `${JIG}loopEnabled`,
+        alignTracks: `${JIG}alignTracks`,
+        launchQuantise: `${JIG}launchQuantise`,
+        Master: `${JIG}Master`,
+        master: `${JIG}master`,
+        Send: `${JIG}Send`,
+        send: `${JIG}send`,
+        sendFrom: `${JIG}sendFrom`,
+        sendTo: `${JIG}sendTo`,
+        level: `${JIG}level`,
+        tap: `${JIG}tap`,
+        lowNote: `${JIG}lowNote`,
+        highNote: `${JIG}highNote`,
+        PreFader: `${JIG}PreFader`,
+        PostFader: `${JIG}PostFader`,
+        output: `${JIG}output`,
+        Marker: `${JIG}Marker`,
+        marker: `${JIG}marker`,
+        Region: `${JIG}Region`,
+        region: `${JIG}region`,
+        SignaturePoint: `${JIG}SignaturePoint`,
+        signaturePoint: `${JIG}signaturePoint`,
+        Envelope: `${JIG}Envelope`,
+        envelope: `${JIG}envelope`,
+        targetNode: `${JIG}targetNode`,
+        targetSymbol: `${JIG}targetSymbol`,
+        targetKind: `${JIG}targetKind`,
+        MasterGain: `${JIG}MasterGain`,
+        MasterPan: `${JIG}MasterPan`,
+        Tempo: `${JIG}Tempo`,
+        EnvelopePoint: `${JIG}EnvelopePoint`,
+        envelopePoint: `${JIG}envelopePoint`,
+        pointValue: `${JIG}pointValue`,
+        curve: `${JIG}curve`,
+        Step: `${JIG}Step`,
+        Linear: `${JIG}Linear`,
+        Smooth: `${JIG}Smooth`,
+        x: `${JIG}x`,
+        y: `${JIG}y`,
+        order: `${JIG}order`,
+        color: `${JIG}color`,
+        laneSize: `${JIG}laneSize`,
+        laneHeight: `${JIG}laneHeight`,
+        folder: `${JIG}folder`,
+        folderCollapsed: `${JIG}folderCollapsed`,
+        exportFileType: `${JIG}exportFileType`,
+        exportBitDepth: `${JIG}exportBitDepth`,
+        exportDither: `${JIG}exportDither`,
+        exportSampleRate: `${JIG}exportSampleRate`,
+        exportChannels: `${JIG}exportChannels`,
+        exportLevel: `${JIG}exportLevel`,
+        exportLoudness: `${JIG}exportLoudness`,
+        exportCeiling: `${JIG}exportCeiling`,
+        exportTail: `${JIG}exportTail`,
+        exportNames: `${JIG}exportNames`,
+        exportToFolder: `${JIG}exportToFolder`,
+        ExportFile: `${JIG}ExportFile`,
+        exportFile: `${JIG}exportFile`,
+        exportRegion: `${JIG}exportRegion`,
+        exportPart: `${JIG}exportPart`,
+        exportTrack: `${JIG}exportTrack`,
+        // Scripts saved with a session. docs/project-format.md.
+        Script: `${JIG}Script`,
+        ScriptLanguage: `${JIG}ScriptLanguage`,
+        Reel: `${JIG}Reel`,
+        scriptLanguage: `${JIG}scriptLanguage`,
+        scriptSource: `${JIG}scriptSource`,
+        // Foreign plugins. Contract section 12.
+        ForeignPlugin: `${JIG}ForeignPlugin`,
+        ForeignFormat: `${JIG}ForeignFormat`,
+        WebAudioModule: `${JIG}WebAudioModule`,
+        foreignFormat: `${JIG}foreignFormat`,
+        container: `${JIG}container`,
+        entryPoint: `${JIG}entryPoint`,
+        // Collections. docs/plugin-collections.md.
+        PluginCollection: `${JIG}PluginCollection`,
+        // Nested plugins. docs/nested-plugins.md.
+        CompositePlugin: `${JIG}CompositePlugin`,
+        Member: `${JIG}Member`,
+        member: `${JIG}member`,
+        pinnedDigest: `${JIG}pinnedDigest`,
+        drives: `${JIG}drives`,
+        // Bundles and provenance
+        Bundle: `${JIG}Bundle`,
+        Bundling: `${JIG}Bundling`,
+        BundleForm: `${JIG}BundleForm`,
+        Archive: `${JIG}Archive`,
+        FlattenedProfile: `${JIG}FlattenedProfile`,
+        bundleForm: `${JIG}bundleForm`,
+        canonicalDigest: `${JIG}canonicalDigest`
+      }),
+      lv2: Object.freeze({
+        port: `${LV2}port`,
+        symbol: `${LV2}symbol`,
+        name: `${LV2}name`,
+        default: `${LV2}default`,
+        minimum: `${LV2}minimum`,
+        maximum: `${LV2}maximum`,
+        portProperty: `${LV2}portProperty`,
+        scalePoint: `${LV2}scalePoint`,
+        toggled: `${LV2}toggled`,
+        enumeration: `${LV2}enumeration`,
+        InputPort: `${LV2}InputPort`,
+        OutputPort: `${LV2}OutputPort`,
+        ControlPort: `${LV2}ControlPort`,
+        AudioPort: `${LV2}AudioPort`
+      }),
+      // MIDI controller bindings on ports. LV2's own MIDI extension, reused rather
+      // than invented: a port's midi:binding names a midi:Controller carrying the
+      // controller number that drives it.
+      midi: Object.freeze({
+        binding: `${MIDI}binding`,
+        Controller: `${MIDI}Controller`,
+        controllerNumber: `${MIDI}controllerNumber`
+      }),
+      units: Object.freeze({
+        unit: `${UNITS}unit`
+      }),
+      // How much a port matters for controlling the plugin: a nonnegative integer, higher is more important, comparable only within one
+      // plugin. A host with room for a few controls shows those first (docs/plugin-profiles.md, "Which controls come first").
+      pprops: Object.freeze({
+        displayPriority: `${PPROPS}displayPriority`,
+        // A port whose range is better read as ratios than as steps, such as a frequency: a panel places it on a log scale.
+        logarithmic: `${PPROPS}logarithmic`,
+        // A port that is an action rather than a state, such as a meter's Reset: a press holds its maximum for one render
+        // quantum and then its default again (contract section 5.6). Drawn as a button, never saved, never automated.
+        trigger: `${PPROPS}trigger`
+      })
+    });
+  }
+});
+
 // node_modules/@rdfjs/environment/Environment.js
 var Environment, Environment_default;
 var init_Environment = __esm({
@@ -13145,384 +13529,6 @@ var init_env = __esm({
   }
 });
 
-// src/rdf/Vocabulary.js
-var JIG, TRN, LV2, MIDI, UNITS, PPROPS, RDF, RDFS, FOAF, DCTERMS, DOAP, PROV, SEC, vocabulary;
-var init_Vocabulary = __esm({
-  "src/rdf/Vocabulary.js"() {
-    JIG = "http://purl.org/stuff/jigdaw/";
-    TRN = "http://purl.org/stuff/transmissions/";
-    LV2 = "http://lv2plug.in/ns/lv2core#";
-    MIDI = "http://lv2plug.in/ns/ext/midi#";
-    UNITS = "http://lv2plug.in/ns/extensions/units#";
-    PPROPS = "http://lv2plug.in/ns/ext/port-props#";
-    RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
-    RDFS = "http://www.w3.org/2000/01/rdf-schema#";
-    FOAF = "http://xmlns.com/foaf/0.1/";
-    DCTERMS = "http://purl.org/dc/terms/";
-    DOAP = "http://usefulinc.com/ns/doap#";
-    PROV = "http://www.w3.org/ns/prov#";
-    SEC = "https://w3id.org/security#";
-    vocabulary = Object.freeze({
-      rdf: Object.freeze({
-        type: `${RDF}type`,
-        value: `${RDF}value`
-      }),
-      rdfs: Object.freeze({
-        label: `${RDFS}label`,
-        comment: `${RDFS}comment`
-      }),
-      foaf: Object.freeze({
-        homepage: `${FOAF}homepage`,
-        name: `${FOAF}name`
-      }),
-      dcterms: Object.freeze({
-        created: `${DCTERMS}created`,
-        modified: `${DCTERMS}modified`,
-        creator: `${DCTERMS}creator`,
-        title: `${DCTERMS}title`,
-        license: `${DCTERMS}license`,
-        identifier: `${DCTERMS}identifier`,
-        description: `${DCTERMS}description`,
-        // A collection's members. docs/plugin-collections.md.
-        hasPart: `${DCTERMS}hasPart`
-      }),
-      // A plugin's version and its developer. DOAP rather than jig: terms, because
-      // LV2 describes a plugin project with DOAP and this vocabulary already
-      // follows LV2. doap:developer is an IRI, never a name, the same rule
-      // provenance attribution already follows: a name is not something anything
-      // can be checked against.
-      doap: Object.freeze({
-        revision: `${DOAP}revision`,
-        developer: `${DOAP}developer`
-      }),
-      // Provenance. Reused unchanged: who made a bundle, when, and from what.
-      prov: Object.freeze({
-        Agent: `${PROV}Agent`,
-        SoftwareAgent: `${PROV}SoftwareAgent`,
-        used: `${PROV}used`,
-        atLocation: `${PROV}atLocation`,
-        endedAtTime: `${PROV}endedAtTime`,
-        wasDerivedFrom: `${PROV}wasDerivedFrom`,
-        wasGeneratedBy: `${PROV}wasGeneratedBy`,
-        wasAssociatedWith: `${PROV}wasAssociatedWith`,
-        wasAttributedTo: `${PROV}wasAttributedTo`
-      }),
-      // Signatures. The W3C security vocabulary, which is what Data Integrity
-      // proofs and Multikey are already expressed in. Inventing a jig: parallel to
-      // sec:proofValue would be a second answer to a question with a standard one.
-      sec: Object.freeze({
-        DataIntegrityProof: `${SEC}DataIntegrityProof`,
-        Multikey: `${SEC}Multikey`,
-        proof: `${SEC}proof`,
-        proofValue: `${SEC}proofValue`,
-        proofPurpose: `${SEC}proofPurpose`,
-        assertionMethod: `${SEC}assertionMethod`,
-        cryptosuite: `${SEC}cryptosuite`,
-        verificationMethod: `${SEC}verificationMethod`,
-        publicKeyMultibase: `${SEC}publicKeyMultibase`
-      }),
-      // Musical semantics. Reused unchanged; never redefined here.
-      trn: Object.freeze({
-        PluginProfile: `${TRN}PluginProfile`,
-        role: `${TRN}role`,
-        accepts: `${TRN}accepts`,
-        produces: `${TRN}produces`,
-        requires: `${TRN}requires`,
-        recommendedBefore: `${TRN}recommendedBefore`,
-        recommendedAfter: `${TRN}recommendedAfter`,
-        companion: `${TRN}companion`,
-        genre: `${TRN}genre`,
-        caution: `${TRN}caution`,
-        vendor: `${TRN}vendor`,
-        format: `${TRN}format`,
-        HostTransport: `${TRN}HostTransport`,
-        Audio: `${TRN}Audio`,
-        Midi: `${TRN}Midi`,
-        // MIDI that reshapes a plugin rather than playing it. ControlMidi covers
-        // CCs and scene notes; MidiCC is the narrower CCs-alone term. Both are
-        // upstream-defined in plugin-universe's vocabs/trn-profile.ttl.
-        ControlMidi: `${TRN}ControlMidi`,
-        MidiCC: `${TRN}MidiCC`,
-        // A clip's and a note's placement, and a note itself. transmission's
-        // arrangement terms, reused for the same purpose.
-        startBeat: `${TRN}startBeat`,
-        lengthBeats: `${TRN}lengthBeats`,
-        pitch: `${TRN}pitch`,
-        velocity: `${TRN}velocity`
-      }),
-      jig: Object.freeze({
-        WebPlugin: `${JIG}WebPlugin`,
-        Resource: `${JIG}Resource`,
-        Module: `${JIG}Module`,
-        Processor: `${JIG}Processor`,
-        UserInterface: `${JIG}UserInterface`,
-        // Skins: a declarative interface, artwork plus bindings (docs/svg-skins.md)
-        Skin: `${JIG}Skin`,
-        Artwork: `${JIG}Artwork`,
-        Control: `${JIG}Control`,
-        RotaryControl: `${JIG}RotaryControl`,
-        LinearControl: `${JIG}LinearControl`,
-        ToggleControl: `${JIG}ToggleControl`,
-        SelectorControl: `${JIG}SelectorControl`,
-        ReadoutControl: `${JIG}ReadoutControl`,
-        skin: `${JIG}skin`,
-        artwork: `${JIG}artwork`,
-        control: `${JIG}control`,
-        boundSymbol: `${JIG}boundSymbol`,
-        element: `${JIG}element`,
-        hitElement: `${JIG}hitElement`,
-        pivotElement: `${JIG}pivotElement`,
-        trackElement: `${JIG}trackElement`,
-        angleMin: `${JIG}angleMin`,
-        angleMax: `${JIG}angleMax`,
-        // Delivery
-        module: `${JIG}module`,
-        processor: `${JIG}processor`,
-        ui: `${JIG}ui`,
-        asset: `${JIG}asset`,
-        location: `${JIG}location`,
-        integrity: `${JIG}integrity`,
-        mediaType: `${JIG}mediaType`,
-        registeredName: `${JIG}registeredName`,
-        wasmFeature: `${JIG}wasmFeature`,
-        userReplaceable: `${JIG}userReplaceable`,
-        maxBytes: `${JIG}maxBytes`,
-        ModuleAbi: `${JIG}ModuleAbi`,
-        Abi1: `${JIG}Abi1`,
-        Abi2: `${JIG}Abi2`,
-        abi: `${JIG}abi`,
-        paramIndex: `${JIG}paramIndex`,
-        Simd128: `${JIG}Simd128`,
-        Threads: `${JIG}Threads`,
-        BulkMemory: `${JIG}BulkMemory`,
-        ExceptionHandling: `${JIG}ExceptionHandling`,
-        // Capabilities
-        prefers: `${JIG}prefers`,
-        SharedMemory: `${JIG}SharedMemory`,
-        CrossOriginIsolation: `${JIG}CrossOriginIsolation`,
-        MidiEvents: `${JIG}MidiEvents`,
-        MidiOut: `${JIG}MidiOut`,
-        OfflineRender: `${JIG}OfflineRender`,
-        Persistence: `${JIG}Persistence`,
-        // Runtime shape
-        audioInputs: `${JIG}audioInputs`,
-        sidechainInput: `${JIG}sidechainInput`,
-        stateless: `${JIG}stateless`,
-        audioOutputs: `${JIG}audioOutputs`,
-        inputChannels: `${JIG}inputChannels`,
-        outputChannels: `${JIG}outputChannels`,
-        renderQuantum: `${JIG}renderQuantum`,
-        latencyFrames: `${JIG}latencyFrames`,
-        latencySeconds: `${JIG}latencySeconds`,
-        tailFrames: `${JIG}tailFrames`,
-        // Parameters
-        automationRate: `${JIG}automationRate`,
-        ARate: `${JIG}ARate`,
-        KRate: `${JIG}KRate`,
-        // The panel section a control belongs under. A plain label: groups are
-        // per-plugin display hints, never addressed across documents.
-        controlGroup: `${JIG}controlGroup`,
-        // A two-axis pad over two ports (docs/plugin-profiles.md, "A pad for two controls").
-        ControlPad: `${JIG}ControlPad`,
-        pad: `${JIG}pad`,
-        padX: `${JIG}padX`,
-        padY: `${JIG}padY`,
-        padXLow: `${JIG}padXLow`,
-        padXHigh: `${JIG}padXHigh`,
-        padYLow: `${JIG}padYLow`,
-        padYHigh: `${JIG}padYHigh`,
-        padChoice: `${JIG}padChoice`,
-        // Projects
-        Project: `${JIG}Project`,
-        Track: `${JIG}Track`,
-        Node: `${JIG}Node`,
-        Connection: `${JIG}Connection`,
-        Endpoint: `${JIG}Endpoint`,
-        ParameterSetting: `${JIG}ParameterSetting`,
-        Transport: `${JIG}Transport`,
-        TempoPoint: `${JIG}TempoPoint`,
-        revision: `${JIG}revision`,
-        node: `${JIG}node`,
-        track: `${JIG}track`,
-        connection: `${JIG}connection`,
-        transport: `${JIG}transport`,
-        plugin: `${JIG}plugin`,
-        nodeState: `${JIG}nodeState`,
-        gain: `${JIG}gain`,
-        pan: `${JIG}pan`,
-        muted: `${JIG}muted`,
-        soloed: `${JIG}soloed`,
-        onTrack: `${JIG}onTrack`,
-        midiInput: `${JIG}midiInput`,
-        audioInput: `${JIG}audioInput`,
-        armed: `${JIG}armed`,
-        routedAudioMuted: `${JIG}routedAudioMuted`,
-        renderLatencySeconds: `${JIG}renderLatencySeconds`,
-        freezeState: `${JIG}freezeState`,
-        recordSource: `${JIG}recordSource`,
-        Clip: `${JIG}Clip`,
-        MidiClip: `${JIG}MidiClip`,
-        AudioClip: `${JIG}AudioClip`,
-        Note: `${JIG}Note`,
-        ControllerEvent: `${JIG}ControllerEvent`,
-        PitchBendEvent: `${JIG}PitchBendEvent`,
-        controllerEvent: `${JIG}controllerEvent`,
-        loopBeats: `${JIG}loopBeats`,
-        chance: `${JIG}chance`,
-        scene: `${JIG}scene`,
-        controller: `${JIG}controller`,
-        bend: `${JIG}bend`,
-        clip: `${JIG}clip`,
-        note: `${JIG}note`,
-        source: `${JIG}source`,
-        offsetSeconds: `${JIG}offsetSeconds`,
-        locked: `${JIG}locked`,
-        bypassed: `${JIG}bypassed`,
-        fadeInBeats: `${JIG}fadeInBeats`,
-        fadeOutBeats: `${JIG}fadeOutBeats`,
-        setting: `${JIG}setting`,
-        from: `${JIG}from`,
-        to: `${JIG}to`,
-        signalKind: `${JIG}signalKind`,
-        endpointNode: `${JIG}endpointNode`,
-        portIndex: `${JIG}portIndex`,
-        portSymbol: `${JIG}portSymbol`,
-        symbol: `${JIG}symbol`,
-        value: `${JIG}value`,
-        tempoPoint: `${JIG}tempoPoint`,
-        atBeat: `${JIG}atBeat`,
-        bpm: `${JIG}bpm`,
-        beatsPerBar: `${JIG}beatsPerBar`,
-        beatUnit: `${JIG}beatUnit`,
-        loopStart: `${JIG}loopStart`,
-        loopEnd: `${JIG}loopEnd`,
-        loopEnabled: `${JIG}loopEnabled`,
-        alignTracks: `${JIG}alignTracks`,
-        launchQuantise: `${JIG}launchQuantise`,
-        Master: `${JIG}Master`,
-        master: `${JIG}master`,
-        Send: `${JIG}Send`,
-        send: `${JIG}send`,
-        sendFrom: `${JIG}sendFrom`,
-        sendTo: `${JIG}sendTo`,
-        level: `${JIG}level`,
-        tap: `${JIG}tap`,
-        lowNote: `${JIG}lowNote`,
-        highNote: `${JIG}highNote`,
-        PreFader: `${JIG}PreFader`,
-        PostFader: `${JIG}PostFader`,
-        output: `${JIG}output`,
-        Marker: `${JIG}Marker`,
-        marker: `${JIG}marker`,
-        Region: `${JIG}Region`,
-        region: `${JIG}region`,
-        SignaturePoint: `${JIG}SignaturePoint`,
-        signaturePoint: `${JIG}signaturePoint`,
-        Envelope: `${JIG}Envelope`,
-        envelope: `${JIG}envelope`,
-        targetNode: `${JIG}targetNode`,
-        targetSymbol: `${JIG}targetSymbol`,
-        targetKind: `${JIG}targetKind`,
-        MasterGain: `${JIG}MasterGain`,
-        MasterPan: `${JIG}MasterPan`,
-        Tempo: `${JIG}Tempo`,
-        EnvelopePoint: `${JIG}EnvelopePoint`,
-        envelopePoint: `${JIG}envelopePoint`,
-        pointValue: `${JIG}pointValue`,
-        curve: `${JIG}curve`,
-        Step: `${JIG}Step`,
-        Linear: `${JIG}Linear`,
-        Smooth: `${JIG}Smooth`,
-        x: `${JIG}x`,
-        y: `${JIG}y`,
-        order: `${JIG}order`,
-        color: `${JIG}color`,
-        laneSize: `${JIG}laneSize`,
-        laneHeight: `${JIG}laneHeight`,
-        folder: `${JIG}folder`,
-        folderCollapsed: `${JIG}folderCollapsed`,
-        exportFileType: `${JIG}exportFileType`,
-        exportBitDepth: `${JIG}exportBitDepth`,
-        exportDither: `${JIG}exportDither`,
-        exportSampleRate: `${JIG}exportSampleRate`,
-        exportChannels: `${JIG}exportChannels`,
-        exportLevel: `${JIG}exportLevel`,
-        exportLoudness: `${JIG}exportLoudness`,
-        exportCeiling: `${JIG}exportCeiling`,
-        exportTail: `${JIG}exportTail`,
-        exportNames: `${JIG}exportNames`,
-        exportToFolder: `${JIG}exportToFolder`,
-        // Scripts saved with a session. docs/project-format.md.
-        Script: `${JIG}Script`,
-        ScriptLanguage: `${JIG}ScriptLanguage`,
-        Reel: `${JIG}Reel`,
-        scriptLanguage: `${JIG}scriptLanguage`,
-        scriptSource: `${JIG}scriptSource`,
-        // Foreign plugins. Contract section 12.
-        ForeignPlugin: `${JIG}ForeignPlugin`,
-        ForeignFormat: `${JIG}ForeignFormat`,
-        WebAudioModule: `${JIG}WebAudioModule`,
-        foreignFormat: `${JIG}foreignFormat`,
-        container: `${JIG}container`,
-        entryPoint: `${JIG}entryPoint`,
-        // Collections. docs/plugin-collections.md.
-        PluginCollection: `${JIG}PluginCollection`,
-        // Nested plugins. docs/nested-plugins.md.
-        CompositePlugin: `${JIG}CompositePlugin`,
-        Member: `${JIG}Member`,
-        member: `${JIG}member`,
-        pinnedDigest: `${JIG}pinnedDigest`,
-        drives: `${JIG}drives`,
-        // Bundles and provenance
-        Bundle: `${JIG}Bundle`,
-        Bundling: `${JIG}Bundling`,
-        BundleForm: `${JIG}BundleForm`,
-        Archive: `${JIG}Archive`,
-        FlattenedProfile: `${JIG}FlattenedProfile`,
-        bundleForm: `${JIG}bundleForm`,
-        canonicalDigest: `${JIG}canonicalDigest`
-      }),
-      lv2: Object.freeze({
-        port: `${LV2}port`,
-        symbol: `${LV2}symbol`,
-        name: `${LV2}name`,
-        default: `${LV2}default`,
-        minimum: `${LV2}minimum`,
-        maximum: `${LV2}maximum`,
-        portProperty: `${LV2}portProperty`,
-        scalePoint: `${LV2}scalePoint`,
-        toggled: `${LV2}toggled`,
-        enumeration: `${LV2}enumeration`,
-        InputPort: `${LV2}InputPort`,
-        OutputPort: `${LV2}OutputPort`,
-        ControlPort: `${LV2}ControlPort`,
-        AudioPort: `${LV2}AudioPort`
-      }),
-      // MIDI controller bindings on ports. LV2's own MIDI extension, reused rather
-      // than invented: a port's midi:binding names a midi:Controller carrying the
-      // controller number that drives it.
-      midi: Object.freeze({
-        binding: `${MIDI}binding`,
-        Controller: `${MIDI}Controller`,
-        controllerNumber: `${MIDI}controllerNumber`
-      }),
-      units: Object.freeze({
-        unit: `${UNITS}unit`
-      }),
-      // How much a port matters for controlling the plugin: a nonnegative integer, higher is more important, comparable only within one
-      // plugin. A host with room for a few controls shows those first (docs/plugin-profiles.md, "Which controls come first").
-      pprops: Object.freeze({
-        displayPriority: `${PPROPS}displayPriority`,
-        // A port whose range is better read as ratios than as steps, such as a frequency: a panel places it on a log scale.
-        logarithmic: `${PPROPS}logarithmic`,
-        // A port that is an action rather than a state, such as a meter's Reset: a press holds its maximum for one render
-        // quantum and then its default again (contract section 5.6). Drawn as a button, never saved, never automated.
-        trigger: `${PPROPS}trigger`
-      })
-    });
-  }
-});
-
 // src/rdf/ProfileReader.js
 function objects(dataset2, subject, predicate) {
   return [...dataset2.match(subject, iri(predicate), null)].map((q2) => q2.object);
@@ -13879,20 +13885,20 @@ var init_LoadError = __esm({
 });
 
 // node_modules/n3/src/IRIs.js
-var RDF2, XSD, SWAP, IRIs_default;
+var RDF2, XSD2, SWAP, IRIs_default;
 var init_IRIs = __esm({
   "node_modules/n3/src/IRIs.js"() {
     RDF2 = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
-    XSD = "http://www.w3.org/2001/XMLSchema#";
+    XSD2 = "http://www.w3.org/2001/XMLSchema#";
     SWAP = "http://www.w3.org/2000/10/swap/";
     IRIs_default = {
       xsd: {
-        decimal: `${XSD}decimal`,
-        boolean: `${XSD}boolean`,
-        dateTime: `${XSD}dateTime`,
-        double: `${XSD}double`,
-        integer: `${XSD}integer`,
-        string: `${XSD}string`
+        decimal: `${XSD2}decimal`,
+        boolean: `${XSD2}boolean`,
+        dateTime: `${XSD2}dateTime`,
+        double: `${XSD2}double`,
+        integer: `${XSD2}integer`,
+        string: `${XSD2}string`
       },
       rdf: {
         type: `${RDF2}type`,
@@ -18177,10 +18183,19 @@ async function showAssetText(panel, profile, dispatcher, nodeId2) {
 }
 
 // web/app/Media.js
+init_Vocabulary();
 function createMedia(document2) {
   let base = new URL(`sessions/${Date.now()}/`, document2.baseURI).href;
   const files = /* @__PURE__ */ new Map();
+  function creditsFor(iris) {
+    const audio = new Set(iris);
+    return [...files.keys()].filter((iri4) => {
+      const match = /^(.*)\.(?:about|freesound-\d+)\.ttl$/.exec(iri4);
+      return match && audio.has(match[1]);
+    });
+  }
   return {
+    creditsFor,
     get base() {
       return base;
     },
@@ -18202,21 +18217,43 @@ function createMedia(document2) {
     put(iri4, bytes, mediaType = null) {
       files.set(iri4, { bytes, mediaType });
     },
+    /** Say what a held file is. The first thing said stays: the same sound recorded or imported twice is one file. */
+    describe(iri4, title, at = /* @__PURE__ */ new Date()) {
+      const about2 = `${iri4}.about.ttl`;
+      if (files.has(about2)) return;
+      const { dcterms } = vocabulary;
+      const turtle = `<${iri4.slice(iri4.lastIndexOf("/") + 1)}>
+  <${dcterms.title}> ${JSON.stringify(title)} ;
+  <${dcterms.created}> "${at.toISOString()}"^^<${XSD}dateTime> .
+`;
+      files.set(about2, { bytes: new TextEncoder().encode(turtle), mediaType: "text/turtle" });
+    },
     /** Where an imported file lives, named by its content. */
     iriFor(hex, extension) {
       return new URL(`media/${hex}.${extension}`, base).href;
     },
-    /** The files a saved session carries: held here, and under its base. */
-    heldUnderBase(iris) {
-      return iris.filter((iri4) => files.has(iri4) && iri4.startsWith(base));
+    /** Every file of this session, whether or not a clip plays it: what a save carries. */
+    ofSession() {
+      return [...files.keys()].filter((iri4) => iri4.startsWith(base));
     },
-    /** Credit documents travel with the referenced audio, including after a reopen. */
-    creditsFor(iris) {
-      const audio = new Set(iris);
-      return [...files.keys()].filter((iri4) => {
-        const match = /^(.*)\.freesound-\d+\.ttl$/.exec(iri4);
-        return match && audio.has(match[1]);
-      });
+    /**
+     * Take a file of another session into this one, with its credits, and give its new IRI. One that is this session's already, or that is
+     * not held and so comes from the network, keeps the IRI it has.
+     */
+    adopt(iri4) {
+      if (!files.has(iri4) || iri4.startsWith(base)) return iri4;
+      const here = (from) => new URL(`media/${from.slice(from.lastIndexOf("/") + 1)}`, base).href;
+      for (const from of [iri4, ...creditsFor([iri4])]) files.set(here(from), files.get(from));
+      return here(iri4);
+    },
+    /** Let go of every file but these and their credits. */
+    keepOnly(iris) {
+      const kept = /* @__PURE__ */ new Set([...iris, ...creditsFor(iris)]);
+      for (const iri4 of [...files.keys()]) if (!kept.has(iri4)) files.delete(iri4);
+    },
+    /** Let go of one file, that was put here and turned out to be of no use. */
+    remove(iri4) {
+      files.delete(iri4);
     },
     /** A file's bytes, from what is held or else the network. */
     async fetchBytes(iri4, { signal } = {}) {
@@ -22654,20 +22691,20 @@ function arrangementReconcile(current2, target2) {
     ["regions", "removeRegion", "addRegion"],
     ["envelopes", "removeEnvelope", "addEnvelope"]
   ];
-  const same3 = (a2, b) => JSON.stringify(a2) === JSON.stringify(b);
+  const same4 = (a2, b) => JSON.stringify(a2) === JSON.stringify(b);
   for (const [key, remove] of table) {
     const wanted = new Map(target2[key].map((x) => [x.id, x]));
-    for (const item of current2[key]) if (!same3(wanted.get(item.id), item)) changes.push({ op: remove, id: item.id });
+    for (const item of current2[key]) if (!same4(wanted.get(item.id), item)) changes.push({ op: remove, id: item.id });
   }
   const outputs = (t) => t.output ?? null;
   const currentTracks = new Map(current2.tracks.map((t) => [t.id, t]));
   for (const t of target2.tracks) {
     if (outputs(currentTracks.get(t.id) ?? {}) !== outputs(t)) changes.push({ op: "setTrack", id: t.id, output: outputs(t) });
   }
-  if (!same3(current2.master, target2.master)) changes.push({ op: "setMaster", ...target2.master });
+  if (!same4(current2.master, target2.master)) changes.push({ op: "setMaster", ...target2.master });
   for (const [key, , add] of table) {
     const live = new Map(current2[key].map((x) => [x.id, x]));
-    for (const item of target2[key]) if (!same3(live.get(item.id), item)) changes.push({ op: add, ...item });
+    for (const item of target2[key]) if (!same4(live.get(item.id), item)) changes.push({ op: add, ...item });
   }
   return changes;
 }
@@ -23550,7 +23587,8 @@ var EXPORT_FORMAT = Object.freeze({
 });
 var FILE_PATTERN = "$filenumber-$region-$track";
 var MOST_PATTERN = 200;
-var EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false });
+var EXPORT_PARTS = Object.freeze(["project", "loop", "area"]);
+var EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false, files: Object.freeze([]) });
 var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
 var RULES = {
   fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
@@ -23563,10 +23601,14 @@ var RULES = {
   ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
   tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
 };
+var { tailSeconds: _forAll, ...FILE_RULES } = RULES;
+var { tailSeconds: _same, ...FILE_FORMAT } = EXPORT_FORMAT;
+var fileFormatOf = (options) => Object.fromEntries(Object.keys(FILE_FORMAT).map((name) => [name, options[name]]));
 var CHOICE_RULES = {
   ...RULES,
   pattern: [(value2) => typeof value2 === "string" && value2.trim() !== "" && value2.length <= MOST_PATTERN, `is 1 to ${MOST_PATTERN} characters`],
-  toFolder: [(value2) => typeof value2 === "boolean", "is true or false"]
+  toFolder: [(value2) => typeof value2 === "boolean", "is true or false"],
+  files: [Array.isArray, "is a list"]
 };
 function check(rules2, given) {
   for (const [name, value2] of Object.entries(given)) {
@@ -23577,7 +23619,21 @@ function check(rules2, given) {
 }
 function patchExportChoices(current2, patch) {
   check(CHOICE_RULES, patch);
-  return { ...current2, ...patch };
+  return { ...current2, ...patch, ...patch.files ? { files: filesWithFormats(patch.files) } : {} };
+}
+function checkFileFormats(files) {
+  const seen = /* @__PURE__ */ new Set();
+  for (const { part, source, format } of files) {
+    if (![part, source].every((id) => typeof id === "string" && id !== "")) throw new Error("a file with a format of its own has a part and a source");
+    const key = JSON.stringify([part, source]);
+    if (seen.has(key)) throw new Error(`two formats for one file: ${part}, ${source}`);
+    seen.add(key);
+    check(FILE_RULES, format);
+  }
+}
+function filesWithFormats(files) {
+  checkFileFormats(files);
+  return files.length === 0 ? EXPORT_CHOICES.files : Object.freeze(files.map(({ part, source, format }) => Object.freeze({ part, source, format: Object.freeze({ ...FILE_FORMAT, ...format }) })));
 }
 function exportFormat(given = {}) {
   check(RULES, given);
@@ -23623,6 +23679,10 @@ var EditorState = class _EditorState {
   setExports(patch) {
     this.#exports = patchExportChoices(this.#exports, patch);
     this.#changed();
+  }
+  /** The files with a format of their own whose region and track are among these. */
+  exportFilesOf(trackIds, regionIds) {
+    return this.#exports.files.filter(({ part, source }) => (EXPORT_PARTS.includes(part) || regionIds.has(part)) && (source === "mix" || trackIds.has(source)));
   }
   /** Layout of one track. `order` is null until a person has placed it. */
   track(id) {
@@ -23725,13 +23785,20 @@ var EditorState = class _EditorState {
   get isDefault() {
     return this.#exportsAreDefault && this.#tracks.size === 0 && this.#clips.size === 0 && [...this.#positions.values()].every((p) => p.x === 0 && p.y === 0);
   }
-  /** Like `isDefault`, but only for the nodes and tracks that still exist. */
-  isDefaultFor(nodeIds, trackIds, clipIds = /* @__PURE__ */ new Set()) {
-    return this.#exportsAreDefault && [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
+  /** Like `isDefault`, but only for the nodes, tracks, clips and regions that still exist. */
+  isDefaultFor(nodeIds, trackIds, clipIds = /* @__PURE__ */ new Set(), regionIds = /* @__PURE__ */ new Set()) {
+    return Object.entries(EXPORT_CHOICES).every(([name, value2]) => name === "files" || this.#exports[name] === value2) && this.exportFilesOf(trackIds, regionIds).length === 0 && [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
   }
   /** Forget whatever names something that no longer exists. */
-  prune(nodeIds, trackIds, clipIds = null) {
+  prune(nodeIds, trackIds, clipIds = null, regionIds = null) {
     let changed2 = false;
+    if (regionIds !== null) {
+      const files = this.exportFilesOf(trackIds, regionIds);
+      if (files.length < this.#exports.files.length) {
+        this.#exports = patchExportChoices(this.#exports, { files });
+        changed2 = true;
+      }
+    }
     for (const id of [...this.#positions.keys()]) if (!nodeIds.has(id)) {
       this.#positions.delete(id);
       changed2 = true;
@@ -24750,7 +24817,7 @@ var Project = class {
   }
   /** Whether saving the editor graph would say anything, ignoring what belongs to things that are gone. */
   get hasEditorState() {
-    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()));
+    return !this.#editor.isDefaultFor(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()));
   }
   /** Editor metadata never bumps the revision. */
   get editor() {
@@ -24780,7 +24847,7 @@ var Project = class {
       else clips.set(id, { color: layout.color });
     }
     this.#editor.load({ positions: read.positions, tracks, clips, exports: read.exports });
-    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()));
+    this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()), new Set(this.#state.regions.keys()));
   }
   /** Move a track up (-1) or down (+1) in the arrangement. Editor metadata: no revision, no undo. */
   moveTrack(id, delta) {
@@ -27657,7 +27724,7 @@ var PluginSettings = class {
 var COLLECTIONS2 = Object.freeze(["tracks", "nodes", "connections", "clips", "sends", "envelopes"]);
 function tracksChanged(from, to, reload = []) {
   const found = /* @__PURE__ */ new Set();
-  const same3 = (a2, b) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null });
+  const same4 = (a2, b) => JSON.stringify({ ...a2, position: null, state: null }) === JSON.stringify({ ...b, position: null, state: null });
   const nodes = [from, to].map((snapshot) => new Map(snapshot.nodes.map((node) => [node.id, node.track])));
   const add = (id, side) => {
     if (id !== void 0 && id !== null) found.add(nodes[side].get(id) ?? id);
@@ -27667,7 +27734,7 @@ function tracksChanged(from, to, reload = []) {
     const [was, is] = [from, to].map((snapshot) => new Map(snapshot[key].map((entity) => [entity.id, entity])));
     for (const id of /* @__PURE__ */ new Set([...was.keys(), ...is.keys()])) {
       const pair = [was.get(id), is.get(id)];
-      if (pair[0] && pair[1] && same3(...pair)) continue;
+      if (pair[0] && pair[1] && same4(...pair)) continue;
       pair.forEach((entity, side) => {
         if (!entity) return;
         if (key === "tracks") add(id, side);
@@ -27729,6 +27796,11 @@ var Versions = class {
   /** What is kept, oldest first. `here` is whether nobody has edited since the piece was as this version has it. */
   list() {
     return this.#kept.map(({ id, name, by, at, since }) => ({ id, name, by, at, here: since.size === 0 }));
+  }
+  /** One version with the piece as it has it, to read and not to change, or null. */
+  get(id) {
+    const version = this.#kept.find((v) => v.id === id);
+    return version ? { name: version.name, snapshot: structuredClone(version.snapshot) } : null;
   }
   /** What each plugin holds for itself now, by node id: as saving asks it, and what the model has for one that does not answer. */
   async #states() {
@@ -28597,18 +28669,21 @@ var ClipPlayer = class {
   load(iri4) {
     if (this.#buffers.has(iri4)) return Promise.resolve(this.#buffers.get(iri4));
     if (this.#loading.has(iri4)) return this.#loading.get(iri4);
+    const wanted = () => this.#loading.get(iri4) === loading;
     const loading = (async () => {
       try {
-        const bytes = await this.#fetchBytes(iri4);
+        const bytes = await Promise.resolve().then(() => this.#fetchBytes(iri4));
         const buffer = await this.#context.decodeAudioData(bytes);
-        this.#buffers.set(iri4, buffer);
-        this.#failures.delete(iri4);
+        if (wanted()) {
+          this.#buffers.set(iri4, buffer);
+          this.#failures.delete(iri4);
+        }
         return buffer;
       } catch (error2) {
-        this.#failures.set(iri4, error2);
+        if (wanted()) this.#failures.set(iri4, error2);
         return null;
       } finally {
-        this.#loading.delete(iri4);
+        if (wanted()) this.#loading.delete(iri4);
       }
     })();
     this.#loading.set(iri4, loading);
@@ -28637,6 +28712,12 @@ var ClipPlayer = class {
     }
     this.#peaks.set(key, out);
     return out;
+  }
+  /** Let go of the decoded audio of every source but these. One that is asked for again is read again. */
+  keepOnly(iris) {
+    const kept = new Set(iris);
+    for (const held2 of [this.#buffers, this.#loading, this.#failures]) for (const iri4 of [...held2.keys()]) if (!kept.has(iri4)) held2.delete(iri4);
+    for (const key of [...this.#peaks.keys()]) if (!kept.has(key.slice(key.indexOf(" ") + 1))) this.#peaks.delete(key);
   }
   /**
    * Start a source at `when` (context seconds), `offset` seconds into the
@@ -30669,8 +30750,8 @@ function envelopesOn(project, trackIds) {
   });
 }
 function changed(envelope, points) {
-  const same3 = points.length === envelope.points.length && points.every((p, i2) => ["atBeat", "value", "curve"].every((k) => p[k] === envelope.points[i2][k]));
-  return same3 ? [] : [{ op: "setEnvelope", id: envelope.id, points }];
+  const same4 = points.length === envelope.points.length && points.every((p, i2) => ["atBeat", "value", "curve"].every((k) => p[k] === envelope.points[i2][k]));
+  return same4 ? [] : [{ op: "setEnvelope", id: envelope.id, points }];
 }
 function copyAutomation(project, { fromBeat, toBeat, trackIds }, { transport }) {
   return {
@@ -31650,7 +31731,7 @@ var WILDCARDS = Object.freeze({
 });
 var cleanName = (text) => text.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/-{2,}/g, "-").replace(/^[-.]+|[-.]+$/g, "");
 var dateName = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n2) => String(n2).padStart(2, "0")).join("-");
-function fileNames(pattern, files, ending) {
+function fileNames(pattern, files) {
   const unknown = (pattern.match(/\$[a-z]*/gi) ?? []).find((w) => !Object.hasOwn(WILDCARDS, w));
   if (unknown !== void 0) throw new Error(`no such wildcard: ${unknown}. There are ${Object.keys(WILDCARDS).join(", ")}`);
   const digits = Math.max(2, String(files.length).length);
@@ -31659,7 +31740,7 @@ function fileNames(pattern, files, ending) {
     const all = { ...values2, filenumber: String(i2 + 1).padStart(digits, "0") };
     const parts = pattern.trim().split("/").map((part) => cleanName(part.replace(/\$[a-z]+/g, (w) => all[w.slice(1)])));
     if (parts.includes("")) throw new Error(`The pattern leaves file ${i2 + 1} without a name.`);
-    const name = `${parts.join("/")}.${ending}`;
+    const name = `${parts.join("/")}.${values2.ending}`;
     const key = name.normalize("NFC").toLowerCase();
     if (taken.has(key)) throw new Error(`Two files would be called ${name}. Add $filenumber to the pattern to tell them apart.`);
     taken.add(key);
@@ -31753,9 +31834,11 @@ var FORMAT_PROPERTIES = {
   normalize: { type: "string", enum: [...NORMALIZE], description: "loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter" },
   targetLufs: { type: "number", minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
   ceilingDbTP: { type: "number", minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
-  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `How long effects ring out after the end of the whole project, ${EXPORT_FORMAT.tailSeconds} when left out` }
 };
-function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
+var { tailSeconds, ...FILE_FORMAT2 } = FORMAT_PROPERTIES;
+var { normalize, targetLufs, ceilingDbTP, ...STEM_FORMAT } = FORMAT_PROPERTIES;
+function audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: "levels_read",
@@ -31773,6 +31856,19 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
         if (trackIds !== void 0 && !(Array.isArray(trackIds) && trackIds.length > 0)) return failed("trackIds is a list of at least one track id");
         try {
           return ok(await readLevels({ seconds, trackIds }));
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_list",
+      description: "Every audio file of the project, those no clip plays first: a recording stays in the project when its clip is deleted, and is found here. Each has its source, which clip_add_audio takes to put it on a track, its name, seconds and bytes (null when it is not in the project file), when it was added, and the ids of the clips that play it. problem says why one cannot be played. Reading many long files for the first time takes a while.",
+      inputSchema: { type: "object", properties: {} },
+      async handler() {
+        if (!listAudio) return failed("The list of audio files requires the Jiggy studio");
+        try {
+          return ok(await listAudio());
         } catch (error2) {
           return failed(error2.message);
         }
@@ -31940,14 +32036,24 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
           parts: { type: "array", minItems: 1, items: { type: "string" }, description: "Region ids, project for the whole of it and loop for the time selection. Every region when left out" },
           sources: { type: "array", minItems: 1, items: { type: "string" }, description: "mix, and track ids. The mix when left out" },
           pattern: { type: "string", description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}` },
+          fileFormats: {
+            type: "array",
+            description: "Files written otherwise than the rest, each named by its part and source, with only the options that are different",
+            items: {
+              type: "object",
+              additionalProperties: false,
+              required: ["part", "source", "format"],
+              properties: { part: { type: "string" }, source: { type: "string" }, format: { type: "object", additionalProperties: false, properties: FILE_FORMAT2 } }
+            }
+          },
           expectedRevision: { type: "integer" },
           ...FORMAT_PROPERTIES
         }
       },
-      async handler({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+      async handler({ parts, sources, pattern, fileFormats, expectedRevision, ...format } = {}) {
         if (!exportBatch) return failed("Exporting files requires the Jiggy studio");
         try {
-          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by });
+          const result = await exportBatch({ parts, sources, pattern, fileFormats, expectedRevision, format, by });
           return result ? ok(result) : failed("The person at the page cancelled the export");
         } catch (error2) {
           return failed(error2.message);
@@ -31956,15 +32062,15 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToCl
     },
     {
       name: "audio_export_stems",
-      description: "Render tracks to a ZIP of WAV stems, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, and the revision.",
+      description: "Render tracks to a ZIP of stems, a WAV or FLAC each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.",
       inputSchema: {
         type: "object",
-        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" } }
+        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" }, ...STEM_FORMAT }
       },
-      async handler({ trackIds, expectedRevision } = {}) {
+      async handler({ trackIds, expectedRevision, ...format } = {}) {
         if (!exportStems) return failed("Stem export requires the Jiggy studio");
         try {
-          return ok(await exportStems({ trackIds, expectedRevision }));
+          return ok(await exportStems({ trackIds, expectedRevision, format }));
         } catch (error2) {
           return failed(error2.message);
         }
@@ -32367,7 +32473,7 @@ function sharedTools({ shared, by }) {
 // src/mcp/tools/versionTools.js
 var VERSION = { type: "string", description: "A version id, from version_list or version_keep" };
 var answer = ({ ok: did, kind, message, ...rest }) => did ? ok(rest) : failed(message, { kind });
-function versionTools({ dispatcher, by }) {
+function versionTools({ dispatcher, compareVersion, by }) {
   return [
     {
       name: "version_keep",
@@ -32384,6 +32490,24 @@ function versionTools({ dispatcher, by }) {
       inputSchema: { type: "object", properties: {} },
       async handler() {
         return ok({ versions: dispatcher.versions.list().map(({ at, ...rest }) => rest) });
+      }
+    },
+    {
+      name: "version_compare",
+      description: 'What is different between a version and the piece as it is now, or between two versions, in words: levels, plugins and their settings, clips, notes, automation, routing, tempo and markers, under a heading for each track. Each line says what there is now and, after "was", what the version has. Layout and the title are not compared. Changes nothing.',
+      inputSchema: {
+        type: "object",
+        properties: { version: VERSION, to: { type: "string", description: "A later version to compare it with, in place of the piece as it is now" } },
+        required: ["version"]
+      },
+      async handler({ version, to = null } = {}) {
+        if (!compareVersion) return failed("Comparing versions requires the Jiggy studio");
+        try {
+          const { was, now, groups } = await compareVersion(version, { to });
+          return ok({ was, ...now === null ? { revision: dispatcher.project.revision } : { now }, differences: groups });
+        } catch (error2) {
+          return failed(error2.message);
+        }
       }
     },
     {
@@ -32522,14 +32646,14 @@ function presetTools({ dispatcher, presets, by }) {
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, listAudio = null, compareVersion = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher, shared);
   return [
     ...sessionTools({ dispatcher, catalogue, loadPlugin, openCollection, cursor: revisions.cursor, missingAudio, by }),
     revisions.tool,
     ...sharedTools({ shared, by }),
-    ...versionTools({ dispatcher, by }),
+    ...versionTools({ dispatcher, compareVersion, by }),
     ...projectFileTools(dispatcher, projectFiles, by),
     ...trackTools({ dispatcher }),
     ...chainTools({ dispatcher, chains, by }),
@@ -32537,7 +32661,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, readL
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
+    ...audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ];
 }
@@ -32797,6 +32921,8 @@ var READ_ONLY = /* @__PURE__ */ new Set([
   "revision_wait",
   "session_activity",
   "version_list",
+  "version_compare",
+  "audio_list",
   "chain_list",
   "diagnostics",
   "launcher_state",
@@ -32970,6 +33096,8 @@ function createRuntime(ctx2) {
         comparison: createAudioComparison(ctx2, dispatcher),
         readLevels: createLevels(ctx2, dispatcher),
         renderTrack: ({ trackId, mode, ...options }) => ctx2.bounce.renderTrackAs(trackId, mode, options),
+        listAudio: () => ctx2.audioFiles.forAgent(),
+        compareVersion: (id, options) => ctx2.compare.compareVersion(id, options),
         missingAudio: () => ctx2.sessions.missingAudio.list(),
         exportStems: (options) => ctx2.bounce.exportStems(options),
         stemsToClips: (options) => ctx2.bounce.stemsToClips(options),
@@ -34207,8 +34335,18 @@ function writeEditor(project, { iri: iri4 } = {}) {
     if (color !== null) lines.push(`<#${clip.id}> ${term3(jig5.color)} ${string(color)} .`);
   }
   const write = { string, integer, decimal, boolean: String };
-  const chosen = EXPORT_TERMS.filter(({ option }) => editor.exports[option] !== EXPORT_CHOICES[option]);
-  if (chosen.length > 0) lines.push(`<> ${chosen.map(({ option, term: iri5, kind }) => `${term3(iri5)} ${write[kind](editor.exports[option])}`).join(" ; ")} .`);
+  const options = (from) => EXPORT_TERMS.filter(({ option }) => Object.hasOwn(from, option) && from[option] !== EXPORT_CHOICES[option]).map(({ option, term: iri5, kind }) => `${term3(iri5)} ${write[kind](from[option])}`);
+  const files = editor.exportFilesOf(new Set(project.tracks.map((t) => t.id)), new Set(project.regions.map((r) => r.id))).sort((a2, b) => a2.part === b.part ? a2.source < b.source ? -1 : 1 : a2.part < b.part ? -1 : 1);
+  const ofProject = [...options(editor.exports), ...files.length > 0 ? [`${term3(jig5.exportFile)} ${files.map((_, i2) => `<#export-${i2 + 1}>`).join(" , ")}`] : []];
+  if (ofProject.length > 0) lines.push(`<> ${ofProject.join(" ; ")} .`);
+  files.forEach(({ part, source, format }, i2) => {
+    lines.push(`<#export-${i2 + 1}> ${[
+      `a ${term3(jig5.ExportFile)}`,
+      EXPORT_PARTS.includes(part) ? `${term3(jig5.exportPart)} ${string(part)}` : `${term3(jig5.exportRegion)} <#${part}>`,
+      ...source === "mix" ? [] : [`${term3(jig5.exportTrack)} <#${source}>`],
+      ...options(format)
+    ].join(" ; ")} .`);
+  });
   return lines.join("\n") + "\n";
 }
 function writeScripts(project, { iri: iri4, savedAt = null } = {}) {
@@ -34279,18 +34417,30 @@ function idOf(iri4, projectIri, what) {
 // src/rdf/ProjectSidecarReader.js
 init_Vocabulary();
 var { jig: jig6 } = vocabulary;
+var chosenValue = ({ option, kind }, term5) => kind === "string" ? value(term5) : kind === "boolean" ? value(term5) === "true" : number3(term5, option);
+function readExportFile(dataset2, iri4, projectIri) {
+  const region = one2(dataset2, iri4, jig6.exportRegion);
+  const track = one2(dataset2, iri4, jig6.exportTrack);
+  const stated = EXPORT_TERMS.map((t) => [t, one2(dataset2, iri4, t.term)]).filter(([, term5]) => term5 !== null);
+  return {
+    part: region ? idOf(region.value, projectIri, "the region of an exported file") : value(one2(dataset2, iri4, jig6.exportPart)),
+    source: track ? idOf(track.value, projectIri, "the track of an exported file") : "mix",
+    format: Object.fromEntries(stated.map(([t, term5]) => [t.option, chosenValue(t, term5)]))
+  };
+}
 function readEditor(dataset2, projectIri) {
   const positions = /* @__PURE__ */ new Map();
   const tracks = /* @__PURE__ */ new Map();
-  const exports = {};
+  const fileIris = new Set(objects3(dataset2, projectIri, jig6.exportFile).map(value));
+  const exports = fileIris.size > 0 ? { files: [...fileIris].map((iri4) => readExportFile(dataset2, iri4, projectIri)) } : {};
   const layout = (id) => tracks.get(id) ?? tracks.set(id, {}).get(id);
   for (const quad3 of dataset2) {
     const p = quad3.predicate.value;
     const chosen = EXPORT_TERMS.find((t) => t.term === p);
     if (chosen) {
+      if (fileIris.has(quad3.subject.value)) continue;
       if (quad3.subject.value !== projectIri) throw new Error(`an export option is not on the project: ${quad3.subject.value}`);
-      const { option, kind } = chosen;
-      exports[option] = kind === "string" ? value(quad3.object) : kind === "boolean" ? value(quad3.object) === "true" : number3(quad3.object, option);
+      exports[chosen.option] = chosenValue(chosen, quad3.object);
     } else if (p === jig6.x || p === jig6.y) {
       const id = idOf(quad3.subject.value, projectIri, "position");
       const at = positions.get(id) ?? { x: 0, y: 0 };
@@ -34872,7 +35022,11 @@ function createMissingAudio(ctx2, { show }) {
       const extension = (file.name.match(/\.([a-z0-9]+)$/i)?.[1] ?? "audio").toLowerCase();
       const iri4 = lost && stem(target2) === hex && target2.startsWith(base) ? target2 : media.iriFor(hex, extension);
       media.put(iri4, bytes, file.type);
-      if (!await clipPlayer.load(iri4)) throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri4).message}`);
+      if (!await clipPlayer.load(iri4)) {
+        media.remove(iri4);
+        throw new Error(`${file.name} cannot be read as audio: ${clipPlayer.failure(iri4).message}`);
+      }
+      media.describe(iri4, file.name.replace(/\.[a-z0-9]+$/i, ""));
       if (iri4 !== target2) {
         for (const clip of audioClips()) if (clip.id === clipId || lost && clip.source === target2) moves.set(clip.id, iri4);
       }
@@ -35075,7 +35229,7 @@ function createSessions(ctx2) {
   const missingAudio = createMissingAudio(ctx2, { show: progress.audio });
   let openPresetByLabel = () => Promise.resolve();
   let listedPresets = [];
-  async function pack({ recorded = true, expectedRevision } = {}) {
+  async function pack({ recorded = true, usedOnly = false, expectedRevision } = {}) {
     const { dispatcher, media } = ctx2;
     const answers = await Promise.all(dispatcher.project.nodes.map(async (node) => [node.id, await dispatcher.getNodeState(node.id)]));
     checkRevision(dispatcher, expectedRevision);
@@ -35084,18 +35238,23 @@ function createSessions(ctx2) {
     const savedAt = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
     ctx2.script?.captureInto(dispatcher.project, savedAt);
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt, states });
-    const held2 = media.heldUnderBase([...new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source))]);
+    const all = media.ofSession();
+    const played = new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source));
+    const carried = usedOnly ? all.filter((iri4) => played.has(iri4)) : all;
+    const held2 = [.../* @__PURE__ */ new Set([...carried, ...media.creditsFor(carried)])];
+    const audioIn = (iris) => iris.filter((iri4) => !iri4.endsWith(".ttl")).length;
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: [...held2, ...media.creditsFor(held2)].map((iri4) => ({ name: iri4.slice(media.base.length), bytes: media.get(iri4).bytes }))
+      media: held2.map((iri4) => ({ name: iri4.slice(media.base.length), bytes: media.get(iri4).bytes }))
     });
     return {
       kind: packed.kind,
       bytes: packed.kind === "turtle" ? new TextEncoder().encode(packed.text) : packed.bytes,
       nodes: dispatcher.project.nodes.length,
-      audioFiles: held2.length
+      audioFiles: audioIn(held2),
+      leftOut: audioIn(all) - audioIn(held2)
     };
   }
   async function saveSession({ expectedRevision, fromAgent = false } = {}) {
@@ -35155,9 +35314,8 @@ function createSessions(ctx2) {
     }
     checkRevision(d, expectedRevision);
     ctx2.media.rebase(read.iri);
-    for (const [name, bytes] of files) {
-      ctx2.media.put(new URL(name, ctx2.media.base).href, bytes);
-    }
+    const supplied = [...files.keys()].map((name) => new URL(name, ctx2.media.base).href);
+    for (const [i2, bytes] of [...files.values()].entries()) ctx2.media.put(supplied[i2], bytes);
     progress.audio(null);
     let opened;
     try {
@@ -35184,6 +35342,9 @@ function createSessions(ctx2) {
     for (const message of opened.errors) log2(message, "error");
     progress.finished({ ...opened, ...stillMissing(opened.missing) });
     if (!opened.ok) return opened;
+    const played = d.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source);
+    ctx2.media.keepOnly([...supplied, ...played, ...ctx2.arrangement.copiedSources()]);
+    ctx2.clipPlayer.keepOnly(played);
     try {
       let layout = { positions: /* @__PURE__ */ new Map(), tracks: /* @__PURE__ */ new Map() };
       if (editor !== null) {
@@ -35684,11 +35845,12 @@ function createVoice(ctx2, { getUserMedia: getUserMedia2, processorUrl = null, W
       const bytes = takes.encode(carrier, sampleRate);
       const iri4 = ctx2.media.iriFor(await sha256hex(bytes), "wav");
       ctx2.media.put(iri4, bytes, "audio/wav");
+      const count2 = dispatcher.project.tracks.filter((t) => /^Recording \d+$/.test(t.label ?? "")).length + 1;
+      ctx2.media.describe(iri4, `Recording ${count2}`);
       const buffer = await ctx2.clipPlayer.load(iri4);
       if (!buffer) throw new Error(ctx2.clipPlayer.failure(iri4)?.message ?? "the recording could not be decoded");
       const transport = dispatcher.transport();
       const lengthBeats = transport.beatAtSeconds(transport.secondsAtBeat(startBeat) + takes.frames(carrier) / sampleRate) - startBeat;
-      const count2 = dispatcher.project.tracks.filter((t) => /^Recording \d+$/.test(t.label ?? "")).length + 1;
       made = dispatcher.project.nextId("track");
       changes = [
         { op: "addTrack", id: made, label: `Recording ${count2}` },
@@ -36137,12 +36299,12 @@ function waveformPreview(context, tap, total, report, range) {
     report(bins, frame / total, Math.max(0, Math.min(1, (frame - first3) / (end - first3))));
   };
 }
-function bounceSeconds(project, transport, { tailSeconds = 2, minimumBars = 4, includeLoop = true } = {}) {
+function bounceSeconds(project, transport, { tailSeconds: tailSeconds2 = 2, minimumBars = 4, includeLoop = true } = {}) {
   const beatsPerBar = project.transport.beatsPerBar;
   const loop = includeLoop && project.transport.loopEnabled ? project.transport.loopEnd : 0;
   const lastClip = Math.max(0, ...project.arrangementClips.map((c3) => c3.startBeat + c3.lengthBeats));
   const beats = Math.max(loop, lastClip, minimumBars * beatsPerBar);
-  return transport.secondsAtBeat(Math.ceil(beats / beatsPerBar) * beatsPerBar) + tailSeconds;
+  return transport.secondsAtBeat(Math.ceil(beats / beatsPerBar) * beatsPerBar) + tailSeconds2;
 }
 
 // src/engine/RenderFrame.js
@@ -36686,19 +36848,19 @@ function openRenderProgress(document2, label, action2 = "Render to audio", { can
     }
   };
 }
-function formatFields(document2, format) {
+function formatFields(document2, format, { withLevel = true, legend: words = "File" } = {}) {
   const element = document2.createElement("fieldset");
   element.className = "render-format";
   const legend = document2.createElement("legend");
-  legend.textContent = "File";
+  legend.textContent = words;
   element.append(legend);
-  const row = (words, control) => {
+  const row = (words2, control) => {
     const label = document2.createElement("label");
-    label.append(words, control);
+    label.append(words2, control);
     element.append(label);
     return { control, label };
   };
-  const choice = (name, words, options, chosen) => {
+  const choice = (name, words2, options, chosen) => {
     const select = document2.createElement("select");
     select.name = name;
     for (const [value2, text] of options) {
@@ -36708,13 +36870,13 @@ function formatFields(document2, format) {
       if (value2 === chosen) option.setAttribute("selected", "");
       select.append(option);
     }
-    return row(words, select);
+    return row(words2, select);
   };
-  const number6 = (name, words, value2, min, max, step) => {
+  const number6 = (name, words2, value2, min, max, step) => {
     const input = document2.createElement("input");
     Object.assign(input, { type: "number", name, required: true });
     for (const [key, x] of Object.entries({ min, max, step, value: value2 })) input.setAttribute(key, x);
-    return row(words, input);
+    return row(words2, input);
   };
   const type = choice("fileType", "Type", FILE_TYPES.map((t) => [t, { wav: "WAV", flac: "FLAC, the same sound in a smaller file" }[t]]), format.fileType);
   const bits = choice("bitDepth", "Bit depth", BIT_DEPTHS.map((n2) => [String(n2), n2 === 32 ? "32 bit float" : `${n2} bit`]), String(format.bitDepth));
@@ -36727,7 +36889,7 @@ function formatFields(document2, format) {
     ...SAMPLE_RATES.filter((hz) => hz !== format.projectRate).map((hz) => [String(hz), kilohertz(hz)])
   ], format.sampleRate === null ? "" : String(format.sampleRate));
   const channels = choice("channels", "Channels", [["2", "Stereo"], ["1", "Mono"]], String(format.channels));
-  const level = choice("normalize", "Level", [["none", "As mixed"], ["loudness", "Set the loudness"], ["peak", "Set the peak"]], format.normalize);
+  const level = choice("normalize", "Level", [["none", "As mixed"], ["loudness", "Set the loudness"], ["peak", "Set the peak"]], withLevel ? format.normalize : "none");
   const target2 = number6("targetLufs", "Loudness, in LUFS", format.targetLufs, -40, -5, 0.5);
   const ceiling = number6("ceilingDbTP", "Highest true peak, in dBTP", format.ceilingDbTP, -20, 0, 0.1);
   const tail = number6("tailSeconds", "Time to ring out at the end, in seconds", format.tailSeconds, 0, MOST_TAIL_SECONDS, 0.5);
@@ -36737,9 +36899,11 @@ function formatFields(document2, format) {
     field.control.disabled = !on;
   };
   const [most, float] = ["24", "32"].map((n2) => [...bits.control.options].find((o2) => o2.value === n2));
+  const typed = ({ control }) => control.value.trim() === "" ? NaN : Number(control.value);
   const update = () => {
     float.hidden = float.disabled = type.control.value === "flac";
     if (float.disabled && bits.control.value === "32") most.selected = true;
+    show(level, withLevel);
     show(dither, bits.control.value === "16");
     show(target2, level.control.value === "loudness");
     show(ceiling, level.control.value !== "none");
@@ -36756,7 +36920,7 @@ function formatFields(document2, format) {
       update();
     },
     read() {
-      const normalize = level.control.value;
+      const normalize2 = level.control.value;
       const bitDepth = Number(bits.control.value);
       return {
         fileType: type.control.value,
@@ -36764,15 +36928,15 @@ function formatFields(document2, format) {
         dither: bitDepth === 16 && box.checked,
         sampleRate: rate.control.value === "" ? null : Number(rate.control.value),
         channels: Number(channels.control.value),
-        normalize,
-        ...normalize === "loudness" ? { targetLufs: Number(target2.control.value) } : {},
-        ...normalize === "none" ? {} : { ceilingDbTP: Number(ceiling.control.value) },
-        ...whole ? { tailSeconds: Number(tail.control.value) } : {}
+        ...withLevel ? { normalize: normalize2 } : {},
+        ...normalize2 === "loudness" ? { targetLufs: typed(target2) } : {},
+        ...normalize2 === "none" ? {} : { ceilingDbTP: typed(ceiling) },
+        ...whole ? { tailSeconds: typed(tail) } : {}
       };
     }
   };
 }
-function chooseRenderRange(document2, { canLoop, canArea = false, regions, format = null }) {
+function chooseRenderRange(document2, { canLoop, canArea = false, regions, regionId = null, format = null }) {
   const dialog = document2.createElement("dialog");
   dialog.className = "chooser render-options";
   dialog.setAttribute("aria-labelledby", "export-range-heading");
@@ -36793,10 +36957,10 @@ function chooseRenderRange(document2, { canLoop, canArea = false, regions, forma
     return input;
   };
   const choosesRange = canLoop || canArea || regions.length > 0;
-  const whole = choosesRange ? radio("project", "Whole project", true) : null;
+  const whole = choosesRange ? radio("project", "Whole project", regionId === null) : null;
   const loop = canLoop ? radio("loop", "Time selection (loop range)", false) : null;
   const area = canArea ? radio("area", "Razor area, of the whole mix", false) : null;
-  const byRegion = regions.length ? radio("region", "Named region", false) : null;
+  const byRegion = regions.length ? radio("region", "Named region", regionId !== null) : null;
   const region = document2.createElement("select");
   if (byRegion) {
     const label = document2.createElement("label");
@@ -36806,6 +36970,7 @@ function chooseRenderRange(document2, { canLoop, canArea = false, regions, forma
       const option = document2.createElement("option");
       option.value = entry.id;
       option.textContent = entry.label;
+      if (entry.id === regionId) option.setAttribute("selected", "");
       region.append(option);
     }
     region.addEventListener("change", () => {
@@ -36817,6 +36982,7 @@ function chooseRenderRange(document2, { canLoop, canArea = false, regions, forma
   const fields = format ? formatFields(document2, format) : null;
   if (fields) {
     form.append(fields.element);
+    fields.wholeProject(regionId === null);
     for (const input of [whole, loop, area, byRegion].filter(Boolean)) input.addEventListener("change", () => fields.wholeProject(whole.checked));
   }
   const submit = document2.createElement("button");
@@ -36843,10 +37009,10 @@ function chooseRenderRange(document2, { canLoop, canArea = false, regions, forma
       resolve(choice);
     }, { once: true });
     dialog.showModal();
-    (whole ?? submit).focus();
+    (regionId === null && whole ? whole : submit).focus();
   });
 }
-function chooseStems(document2, tracks) {
+function chooseStems(document2, tracks, format) {
   const dialog = document2.createElement("dialog");
   dialog.className = "chooser render-options";
   dialog.setAttribute("aria-labelledby", "export-stems-heading");
@@ -36878,7 +37044,7 @@ function chooseStems(document2, tracks) {
   const legend = document2.createElement("legend");
   legend.textContent = "Put them in";
   where2.append(legend);
-  const [, project] = [["zip", "A zip of WAV files"], ["project", "This project, as audio clips on new tracks. The originals are kept, muted."]].map(([value2, words]) => {
+  const [, project] = [["zip", "A zip, a file for each track"], ["project", "This project, as audio clips on new tracks. The originals are kept, muted."]].map(([value2, words]) => {
     const input = document2.createElement("input");
     input.type = "radio";
     input.name = "stems-into";
@@ -36892,6 +37058,11 @@ function chooseStems(document2, tracks) {
     return input;
   });
   form.append(where2);
+  const fields = formatFields(document2, format, { withLevel: false });
+  where2.addEventListener("change", () => {
+    fields.element.hidden = fields.element.disabled = project.checked;
+  });
+  form.append(fields.element);
   const cancel = document2.createElement("button");
   cancel.type = "button";
   cancel.textContent = "Cancel";
@@ -36907,7 +37078,7 @@ function chooseStems(document2, tracks) {
       status.textContent = "Choose at least one track.";
       return;
     }
-    choice = { trackIds: ids, into: project.checked ? "project" : "zip" };
+    choice = { trackIds: ids, ...project.checked ? { into: "project", format: null } : { into: "zip", format: fields.read() } };
     dialog.close();
   });
   dialog.append(heading, note, form);
@@ -36941,7 +37112,7 @@ function stemChanges(project, stems) {
   });
   return { changes, made };
 }
-function createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress }) {
+function createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress, lastChoices, keepChoices }) {
   const { log: log2 } = ctx2;
   function stemTracks(d) {
     const { project } = d;
@@ -36987,25 +37158,26 @@ function createStems(ctx2, { render, alone, loopRange, baseName, download, showP
     return silent;
   }
   const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
-  const exportStems = ({ expectedRevision, trackIds } = {}) => alone(async () => {
+  const exportStems = ({ expectedRevision, trackIds, format: asked = {} } = {}) => alone(async () => {
+    const format = exportFormat(asked);
+    if (format.normalize !== "none") throw new Error("Stems keep the levels they have in the mix, so that they add up to it. Leave normalize out.");
     const d = await ctx2.runtime.ensureRunning();
     if (expectedRevision !== void 0 && expectedRevision !== d.project.revision) throw new Error("Stale project revision");
     const range = loopRange(d.project);
     const chosen = chosenFrom(d, trackIds);
     const snapshot = await captureRenderSnapshot(d);
     const entries = [];
-    const silent = await renderEach(chosen, { besideMix: true, range, snapshot }, ({ label, buffer, trackLatencySeconds, mixLatencySeconds }) => {
-      entries.push({
-        name: `${String(entries.length + 1).padStart(2, "0")}-${label.replace(/[^\w.-]+/g, "-")}.wav`,
-        // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
-        bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
-      });
+    const silent = await renderEach(chosen, { besideMix: true, range, snapshot, tailSeconds: format.tailSeconds }, async ({ label, buffer, trackLatencySeconds, mixLatencySeconds }) => {
+      const name2 = `${String(entries.length + 1).padStart(2, "0")}-${label.replace(/[^\w.-]+/g, "-")}.${format.fileType}`;
+      const { bytes, levels } = await fileOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)), format);
+      entries.push({ name: name2, bytes, over: format.bitDepth !== 32 && levels.peakDbFS > 0 });
     });
     const zip = writeZip(entries);
+    const over = entries.filter((e) => e.over).map((e) => e.name);
     const name = `${baseName()}-stems.zip`;
     download(zip, name, "application/zip");
-    log2(`exported ${name}, ${entries.length} stem${entries.length === 1 ? "" : "s"}, ${megabytes(zip.byteLength)}`, "ok");
-    return { name, entries: entries.map((e) => e.name), ...silent.length ? { silent } : {}, revision: snapshot.revision };
+    log2(`exported ${name}, ${entries.length} stem${entries.length === 1 ? "" : "s"}, ${megabytes(zip.byteLength)}${over.length ? `. Over full scale, so the loudest peaks are cut off: ${over.join(", ")}. A 32 bit WAV holds them` : ""}`, "ok");
+    return { name, entries: entries.map((e) => e.name), ...over.length ? { overFullScale: over } : {}, ...silent.length ? { silent } : {}, revision: snapshot.revision };
   });
   const stemsToClips = ({ expectedRevision, trackIds, through = ctx2.dispatcher, by = null } = {}) => alone(async () => {
     await ctx2.runtime.ensureRunning();
@@ -37037,7 +37209,10 @@ function createStems(ctx2, { render, alone, loopRange, baseName, download, showP
       });
       signal.throwIfAborted();
       if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed while the stems were made. Make them again to use the new version.");
-      for (const { iri: iri4, bytes } of files) ctx2.media.put(iri4, bytes, "audio/wav");
+      for (const { iri: iri4, bytes, label } of files) {
+        ctx2.media.put(iri4, bytes, "audio/wav");
+        ctx2.media.describe(iri4, `${label} (stem)`);
+      }
       const { changes, made } = stemChanges(project, files);
       const done = await through.grouped((d) => d.apply(changes), { label: "Stems to audio clips" });
       if (!done.ok) throw new Error(done.message);
@@ -37065,14 +37240,76 @@ function createStems(ctx2, { render, alone, loopRange, baseName, download, showP
     const tracks = stemTracks(d);
     if (tracks.length === 0) throw new Error("no track makes sound, so there are no stems");
     const whole = wholeMix(tracks);
-    const choice = await chooseStems(ctx2.document, tracks.map((t) => ({ ...t, chosen: whole.includes(t) })));
-    if (choice) return choice.into === "project" ? stemsToClips({ trackIds: choice.trackIds }) : exportStems({ trackIds: choice.trackIds });
+    const choice = await chooseStems(ctx2.document, tracks.map((t) => ({ ...t, chosen: whole.includes(t) })), { ...lastChoices(), projectRate: ctx2.engine.context.sampleRate });
+    if (!choice) return;
+    const { trackIds, into, format } = choice;
+    if (into === "project") return stemsToClips({ trackIds });
+    keepChoices(format);
+    return exportStems({ trackIds, format });
   }
   return { exportStems, stemsToClips, chooseStemsExport, stemTracks };
 }
 
+// web/app/OwnFormats.js
+var same3 = (a2, b) => a2.part === b.part && a2.source === b.source;
+function ownFormats(document2, { fileFormats, common }) {
+  let own = [...fileFormats];
+  let files = [];
+  let fields = null;
+  const element = Object.assign(document2.createElement("fieldset"), { className: "render-format render-own", hidden: true });
+  const legend = Object.assign(document2.createElement("legend"), { textContent: "One file by itself" });
+  const list = Object.assign(document2.createElement("select"), { name: "ownFile" });
+  const box = Object.assign(document2.createElement("input"), { type: "checkbox", name: "hasOwn" });
+  const row = (...children) => {
+    const label = document2.createElement("label");
+    label.append(...children);
+    return label;
+  };
+  const said = document2.createElement("p");
+  element.append(legend, row("Name", list), row(box, Object.assign(document2.createElement("span"), { textContent: "In a format of its own" })), said);
+  const chosen = () => files[Number(list.value)];
+  const formatOf = (file) => own.find((f) => same3(f, file))?.format;
+  function draw2() {
+    fields?.element.remove();
+    fields = null;
+    const format = formatOf(chosen());
+    box.checked = format !== void 0;
+    if (!format) return;
+    fields = formatFields(document2, { ...common(), ...format }, { withLevel: chosen().source === "mix", legend: "Its format" });
+    fields.wholeProject(false);
+    fields.element.addEventListener("change", () => keep(fields.read()));
+    said.before(fields.element);
+  }
+  function keep(changes) {
+    const file = chosen();
+    const format = fileFormatOf({ ...common(), ...formatOf(file), ...file.source === "mix" ? {} : { normalize: "none" }, ...changes });
+    own = [...own.filter((f) => !same3(f, file)), { part: file.part, source: file.source, format }];
+  }
+  list.addEventListener("change", draw2);
+  box.addEventListener("change", () => {
+    if (box.checked) keep({});
+    else own = own.filter((f) => !same3(f, chosen()));
+    draw2();
+  });
+  return {
+    element,
+    read: () => own,
+    show(next) {
+      const before = chosen();
+      files = next;
+      element.hidden = false;
+      list.replaceChildren(...files.map((file, i2) => Object.assign(document2.createElement("option"), { value: String(i2), textContent: file.name })));
+      const at = before ? files.findIndex((f) => same3(f, before)) : -1;
+      list.children[Math.max(at, 0)].setAttribute("selected", "");
+      if (at < 0) draw2();
+      const different = files.filter(formatOf);
+      said.textContent = different.length === 0 ? "Every file is as above." : `In a format of its own: ${different.map((f) => f.name).join(", ")}.`;
+    }
+  };
+}
+
 // web/app/BatchDialog.js
-function chooseBatch(document2, { parts, sources, format, pattern, namesFor, pickFolder, toFolder }) {
+function chooseBatch(document2, { parts, sources, format, fileFormats, pattern, filesFor, pickFolder, toFolder }) {
   const element = (tag, properties = {}, ...children) => {
     const made = Object.assign(document2.createElement(tag), properties);
     made.append(...children);
@@ -37097,6 +37334,7 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor, pic
   const source = boxes("Of", "batch-source", sources);
   const fields = formatFields(document2, format);
   fields.element.append(element("p", { textContent: "Level is for files of the mix. A track is as it leaves its fader, so the tracks still add up." }));
+  const own = ownFormats(document2, { fileFormats, common: () => ({ ...format, ...fields.read() }) });
   const typed = element("input", { type: "text", name: "pattern", required: true, maxLength: MOST_PATTERN, value: pattern, autocomplete: "off", spellcheck: false });
   const wildcards = element("p", { id: "export-batch-wildcards", textContent: `${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}. A slash makes a folder.` });
   const preview = element("p", { id: "export-batch-names" });
@@ -37114,13 +37352,15 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor, pic
   status.setAttribute("role", "status");
   const submit = element("button", { type: "submit", textContent: "Export files" });
   const cancel = element("button", { type: "button", textContent: "Cancel", onclick: () => dialog.close() });
-  const form = element("form", { method: "dialog" }, part.group, source.group, naming, fields.element, ...saving, submit, cancel, status);
-  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() });
+  const form = element("form", { method: "dialog" }, part.group, source.group, naming, fields.element, own.element, ...saving, submit, cancel, status);
+  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read(), fileFormats: own.read() });
   function check2() {
     fields.wholeProject(part.chosen().includes("project"));
     status.textContent = "";
     try {
-      const names = namesFor(chosen());
+      const files = filesFor(chosen());
+      const names = files.map((f) => f.name);
+      own.show(files);
       preview.textContent = names.length < 4 ? names.join(", ") : `${names.length} files: ${names.slice(0, 2).join(", ")} \u2026 ${names.at(-1)}`;
       return null;
     } catch (error2) {
@@ -37131,6 +37371,7 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor, pic
   for (const input of [...part.inputs, ...source.inputs]) input.addEventListener("change", check2);
   typed.addEventListener("input", check2);
   fields.element.addEventListener("change", check2);
+  own.element.addEventListener("change", check2);
   check2();
   let choice = null;
   form.addEventListener("submit", async (event) => {
@@ -37208,10 +37449,10 @@ function folderPlace(folder) {
       }
     },
     /**
-     * Write `files`, each `{ name, bytes }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
+     * Write `files`, each `{ name, bytes, type }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
      * given back. All of them or none: when one cannot be written the new folder goes again.
      */
-    async saveAll(base, files, type, signal) {
+    async saveAll(base, files, signal) {
       const name = await place.free(base, [""]);
       const made = await folder.getDirectoryHandle(name, { create: true });
       try {
@@ -37220,7 +37461,7 @@ function folderPlace(folder) {
           const leaf = path.pop();
           let into = made;
           for (const part of path) into = await into.getDirectoryHandle(part, { create: true });
-          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), type, signal);
+          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), file.type, signal);
         }
         return name;
       } catch (error2) {
@@ -37278,23 +37519,40 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
     if (refused3 !== void 0) throw new Error(`${what}: ${refused3}`);
     return possible.filter((p) => ids.includes(p.id));
   }
-  function plan2(d, { parts, sources = ["mix"], pattern = FILE_PATTERN }, { fileType }) {
+  function formatOf({ part, source }, format, own) {
+    const where2 = `${part.name}, ${source.label}`;
+    if (source.id === "mix" || own?.normalize === void 0 || own.normalize === "none") {
+      try {
+        return exportFormat({ ...format, ...own, ...source.id === "mix" ? {} : { normalize: "none" } });
+      } catch (error2) {
+        throw new Error(`${where2}: ${error2.message}`);
+      }
+    }
+    throw new Error(`${where2}: a level is for files of the mix`);
+  }
+  function plan2(d, { parts, sources = ["mix"], pattern = FILE_PATTERN, format = {}, fileFormats = [] }) {
     const { project } = d;
     const all = possibleParts(project);
     const ofParts = parts ? pick(all, parts, "no such region") : all.filter((p) => p.number);
     if (ofParts.length === 0) throw new Error(parts ? "Choose at least one part of the project." : "There are no regions. Choose the whole project instead, or add a region.");
     const ofSources = pick(possibleSources(d), sources, "no such track, or nothing on it makes sound");
     if (ofSources.length === 0) throw new Error("Choose the mix or at least one track.");
-    const files = ofParts.flatMap((part) => ofSources.map((source) => ({ part, source })));
+    checkFileFormats(fileFormats);
+    const wanted = ofParts.flatMap((part) => ofSources.map((source) => ({ part, source })));
+    const owner = (f) => wanted.find(({ part, source }) => part.id === f.part && source.id === f.source);
+    const stray = fileFormats.find((f) => !owner(f));
+    if (stray) throw new Error(`a format for a file that is not made: ${stray.part}, ${stray.source}`);
+    const files = wanted.map((file) => ({ ...file, format: formatOf(file, format, fileFormats.find((f) => owner(f) === file)?.format) }));
     const date = dateName(today());
-    const names = fileNames(pattern, files.map(({ part, source }) => ({
+    const names = fileNames(pattern, files.map(({ part, source, format: format2 }) => ({
       project: project.label ?? "jiggy",
       region: part.name,
       regionnumber: part.number,
       track: source.label,
       tracknumber: source.number,
-      date
-    })), fileType);
+      date,
+      ending: format2.fileType
+    })));
     return files.map((file, i2) => ({ ...file, name: names[i2] }));
   }
   const exportBatch = ({ expectedRevision, format: asked = {}, by = null, place = null, ...choice } = {}) => alone(async () => {
@@ -37303,7 +37561,7 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
     const { revision } = project;
     if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
     const format = exportFormat(asked);
-    const files = plan2(d, choice, format);
+    const files = plan2(d, { ...choice, format: asked });
     const whole = files.some((f) => f.part.range === null);
     if (!whole && asked.tailSeconds !== void 0) throw new Error("A tail is for the whole project: a time selection or region ends where it ends.");
     const controller = new AbortController();
@@ -37341,7 +37599,7 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
             continue;
           }
           try {
-            written.set(file, await fileOf(part, mix ? format : { ...format, normalize: "none" }, { signal }));
+            written.set(file, await fileOf(part, file.format, { signal }));
           } catch (error2) {
             throw new Error(`${file.name}: ${error2.message}`);
           }
@@ -37350,24 +37608,28 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
       signal.throwIfAborted();
       if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed while the files were made. Export them again to have the new version.");
       if (written.size === 0) throw new Error("No track made any sound, so there are no files.");
-      const made = files.filter((f) => written.has(f)).map((f) => ({ name: f.name, ...written.get(f) }));
+      const made = files.filter((f) => written.has(f)).map((f) => ({ name: f.name, format: f.format, type: MEDIA_TYPES2[f.format.fileType], ...written.get(f) }));
       const base = `${baseName()}-files`;
       let name;
-      if (place) name = await place.saveAll(base, made, MEDIA_TYPES2[format.fileType], signal);
+      if (place) name = await place.saveAll(base, made, signal);
       else {
         name = `${base}.zip`;
         download(writeZip(made), name, "application/zip");
       }
       const megabytes = made.reduce((n2, f) => n2 + f.bytes.byteLength, 0) / 1048576;
-      const cut = format.bitDepth === 32 ? [] : made.filter((f) => f.levels.peakDbFS > 0);
+      const cut = made.filter((f) => f.format.bitDepth !== 32 && f.levels.peakDbFS > 0);
       const short = made.filter((f) => f.shortByDb > 0.05);
-      const message = `Exported ${name}${place ? ` ${place.where}` : ""}, ${count(made.length, "file")}, ${megabytes.toFixed(1)} MB.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "") + (short.length ? ` Quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP: ${short.map((f) => `${f.name} by ${f.shortByDb.toFixed(1)} dB`).join(", ")}.` : "") + (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map((f) => f.name).join(", ")}.` : "");
+      const message = `Exported ${name}${place ? ` ${place.where}` : ""}, ${count(made.length, "file")}, ${megabytes.toFixed(1)} MB.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "") + (short.length ? ` Quieter than asked for, to keep the peak down: ${short.map((f) => `${f.name} by ${f.shortByDb.toFixed(1)} dB, to be under ${f.format.ceilingDbTP} dBTP`).join(", ")}.` : "") + (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map((f) => f.name).join(", ")}.` : "");
       progress.finish(message);
       log2(by === null ? message : `${by}: ${message}`, "ok");
       return {
         name,
-        files: made.map(({ name: name2, buffer, levels, gainDb, shortByDb }) => ({
+        files: made.map(({ name: name2, format: format2, buffer, levels, gainDb, shortByDb }) => ({
           name: name2,
+          fileType: format2.fileType,
+          bitDepth: format2.bitDepth,
+          sampleRate: buffer.sampleRate,
+          channels: buffer.numberOfChannels,
           seconds: buffer.length / buffer.sampleRate,
           peakDbFS: levels.peakDbFS,
           integratedLufs: levels.loudness.integratedLufs,
@@ -37398,18 +37660,20 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
     const tracks = ofArea ? ctx2.arrangement.razorArea().trackIds : ["mix"];
     const sources = possibleSources(d);
     const starts = (id) => sources.some((s) => tracks.includes(s.id)) ? tracks.includes(id) : id === "mix";
+    const only = (chosen) => ({ ...chosen, fileFormats: chosen.fileFormats.filter((f) => chosen.parts.includes(f.part) && chosen.sources.includes(f.source)) });
     const choice = await chooseBatch(ctx2.document, {
       parts: parts.map(({ id, name, number: number6, range }) => ({ id, label: name + where2(range), chosen: ofArea ? id === "area" : regions ? number6 !== "" : id === "project" })),
       sources: sources.map(({ id, label }) => ({ id, label: id === "mix" ? "The mix" : label, chosen: starts(id) })),
       format: { ...last, projectRate: ctx2.engine.context.sampleRate },
+      fileFormats: last.files,
       pattern: last.pattern,
       pickFolder: canChooseFolder(window2) ? () => choosePlace(window2, { download, startIn: "music" }) : null,
       toFolder: last.toFolder,
-      namesFor: (chosen) => plan2(d, chosen, chosen.format).map((f) => f.name)
+      filesFor: (chosen) => plan2(d, only(chosen)).map(({ part, source, name }) => ({ part: part.id, source: source.id, name }))
     });
     if (!choice) return;
-    keepChoices({ ...choice.format, pattern: choice.pattern, ...canChooseFolder(window2) ? { toFolder: choice.place !== null } : {} });
-    return exportBatch(choice);
+    keepChoices({ ...choice.format, files: choice.fileFormats, pattern: choice.pattern, ...canChooseFolder(window2) ? { toFolder: choice.place !== null } : {} });
+    return exportBatch(only(choice));
   }
   return { exportBatch, chooseBatchExport };
 }
@@ -37434,7 +37698,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     const t = project.transport;
     return (t.loopEnabled || !requireEnabled) && t.loopEnd > t.loopStart ? { fromBeat: t.loopStart, toBeat: t.loopEnd } : null;
   }
-  async function render({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, tailSeconds = TAIL_SECONDS, untilBeat = null, whole = true, signal } = {}) {
+  async function render({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, tailSeconds: tailSeconds2 = TAIL_SECONDS, untilBeat = null, whole = true, signal } = {}) {
     if (busy) throw new Error("a render is already running");
     busy = true;
     try {
@@ -37446,8 +37710,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const sampleRate = ctx2.engine.context.sampleRate;
       const timing = Transport.fromProject(captured, sampleRate);
       const arrangement = { transport: captured.transport, arrangementClips: captured.clips.filter((c3) => c3.scene === void 0) };
-      const projectSeconds = whole ? bounceSeconds(arrangement, timing, { tailSeconds, includeLoop }) : 0;
-      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : tailSeconds) : untilBeat === null ? projectSeconds : Math.max(projectSeconds, timing.secondsAtBeat(untilBeat));
+      const projectSeconds = whole ? bounceSeconds(arrangement, timing, { tailSeconds: tailSeconds2, includeLoop }) : 0;
+      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : tailSeconds2) : untilBeat === null ? projectSeconds : Math.max(projectSeconds, timing.secondsAtBeat(untilBeat));
       const captureRange = range && exactRange ? {
         start: Math.round(timing.secondsAtBeat(range.fromBeat) * sampleRate),
         end: Math.round(timing.secondsAtBeat(range.toBeat) * sampleRate)
@@ -37594,7 +37858,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       editing = false;
     }
   }
-  async function chooseWavExport({ withFormat = false } = {}) {
+  async function chooseWavExport({ withFormat = false, regionId = null } = {}) {
     if (busy || stemming || editing) throw new Error("a render is already running");
     await ctx2.runtime.ensureRunning();
     const project = ctx2.dispatcher.project;
@@ -37606,7 +37870,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       label: `${r.name} \xB7 ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
     }));
     const format = withFormat ? { ...lastChoices(), projectRate: ctx2.engine.context.sampleRate } : null;
-    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx2.document, { canLoop, canArea, regions, format }) : { scope: "project" };
+    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx2.document, { canLoop, canArea, regions, regionId, format }) : { scope: "project" };
     if (!choice) return;
     if (choice.format) keepChoices(choice.format);
     return exportWav(choice);
@@ -37620,7 +37884,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       stemming = false;
     }
   }
-  const { stemTracks, ...stems } = createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress });
+  const { stemTracks, ...stems } = createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress, lastChoices, keepChoices });
   const batch = createBatch(ctx2, {
     render,
     alone,
@@ -37720,6 +37984,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         });
       }
       ctx2.media.put(iri4, bytes, "audio/wav");
+      ctx2.media.describe(iri4, `${label}, ${action2.toLowerCase()}`);
       const adjacent = mode === "adjacent";
       const id = adjacent ? project.nextId("track") : trackId;
       const renderedLabel = `${label} (audio)`;
@@ -40084,6 +40349,8 @@ var NOT_SCRIPTABLE = Object.freeze({
   project_save: "a file, which is the person's to keep",
   project_open: "replaces the session, which is a person's decision and not a gesture in a set",
   levels_read: "a query; a script cannot branch on a result",
+  audio_list: "a query; a script cannot branch on a result",
+  version_compare: "a query; a script cannot branch on a result",
   audio_measure: "a query; a script cannot branch on a result",
   audio_compare: "a query; a script cannot branch on a result",
   audio_preview: "plays a comparison, which a script does not make",
@@ -41153,8 +41420,8 @@ var KIND = { range: "dial", checkbox: "switch", select: "selector", button: "but
 function where(el) {
   const path = [];
   for (let node = el; node && node.tagName && node.tagName !== "BODY" && node.tagName !== "HTML"; node = node.parentElement) {
-    const same3 = [...node.parentElement?.children ?? []].filter((s) => s.tagName === node.tagName);
-    path.unshift(`${node.tagName.toLowerCase()}[${same3.indexOf(node) + 1}]`);
+    const same4 = [...node.parentElement?.children ?? []].filter((s) => s.tagName === node.tagName);
+    path.unshift(`${node.tagName.toLowerCase()}[${same4.indexOf(node) + 1}]`);
   }
   return path.join(" > ") || "body";
 }
@@ -42844,7 +43111,7 @@ var ctx = {
   }, trackLabel: (track, index) => track.label ?? `Track ${index + 1}` },
   arrangement: { playhead() {
   }, reset() {
-  }, razorArea: () => null },
+  }, razorArea: () => null, copiedSources: () => [] },
   editors: { parameter() {
   }, closeAll() {
   }, keepOnly() {

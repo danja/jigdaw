@@ -17,8 +17,14 @@ export const EXPORT_FORMAT = Object.freeze({
 export const FILE_PATTERN = '$filenumber-$region-$track'
 export const MOST_PATTERN = 200
 
-/** What the export dialogs begin at in a new session: the format, the names, and whether several files go to a folder in place of a zip. */
-export const EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false })
+/** What a file of several can be of, besides a region: all of the project, the time selection and the razor area. */
+export const EXPORT_PARTS = Object.freeze(['project', 'loop', 'area'])
+
+/**
+ * What the export dialogs begin at in a new session: the format, the names, whether several files go to a folder in place of a zip, and `files`, those of
+ * several with a format of their own. Each is `{ part, source, format }`: a region's id or one of EXPORT_PARTS, a track's id or 'mix', and every option but the tail.
+ */
+export const EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false, files: Object.freeze([]) })
 
 const between = (least, most) => value => Number.isFinite(value) && value >= least && value <= most
 const RULES = {
@@ -33,10 +39,18 @@ const RULES = {
   tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
 }
 
+// Files are cut from one render, so they all ring out for as long.
+const { tailSeconds: _forAll, ...FILE_RULES } = RULES
+const { tailSeconds: _same, ...FILE_FORMAT } = EXPORT_FORMAT
+
+/** The options that one file may have to itself, out of all of them. */
+export const fileFormatOf = options => Object.fromEntries(Object.keys(FILE_FORMAT).map(name => [name, options[name]]))
+
 const CHOICE_RULES = {
   ...RULES,
   pattern: [value => typeof value === 'string' && value.trim() !== '' && value.length <= MOST_PATTERN, `is 1 to ${MOST_PATTERN} characters`],
-  toFolder: [value => typeof value === 'boolean', 'is true or false']
+  toFolder: [value => typeof value === 'boolean', 'is true or false'],
+  files: [Array.isArray, 'is a list']
 }
 
 function check (rules, given) {
@@ -53,7 +67,26 @@ function check (rules, given) {
  */
 export function patchExportChoices (current, patch) {
   check(CHOICE_RULES, patch)
-  return { ...current, ...patch }
+  return { ...current, ...patch, ...(patch.files ? { files: filesWithFormats(patch.files) } : {}) }
+}
+
+/** Refuse a list of files with formats of their own that names a file twice or not at all, or gives one an option it cannot have. The options may be some of them. */
+export function checkFileFormats (files) {
+  const seen = new Set()
+  for (const { part, source, format } of files) {
+    if (![part, source].every(id => typeof id === 'string' && id !== '')) throw new Error('a file with a format of its own has a part and a source')
+    const key = JSON.stringify([part, source])
+    if (seen.has(key)) throw new Error(`two formats for one file: ${part}, ${source}`)
+    seen.add(key)
+    check(FILE_RULES, format)
+  }
+}
+
+function filesWithFormats (files) {
+  checkFileFormats(files)
+  // The one empty list, so that a session with none is seen to be as it began.
+  return files.length === 0 ? EXPORT_CHOICES.files
+    : Object.freeze(files.map(({ part, source, format }) => Object.freeze({ part, source, format: Object.freeze({ ...FILE_FORMAT, ...format }) })))
 }
 
 /** The whole format from the parts given. Throws for one that is not known or is out of range, naming it. */

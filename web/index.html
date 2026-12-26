@@ -500,7 +500,7 @@
   #versions-list li[aria-current] { box-shadow:inset 4px 0 0 var(--accent); padding-left:12px; }
   #together-claims li, #versions-list li { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; }
   #together-claims span, #versions-list span { flex:1 1 14rem; overflow-wrap:anywhere; }
-  #together-claims button, #versions-list button { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
+  #together-claims button, #versions-list button, #versions-compare { min-height:44px; padding:0 14px; font:inherit; background:var(--control); color:var(--fg); border:1px solid var(--line); border-radius:6px; }
   .chain-again { flex:none; min-height:44px; padding:0 10px; background:var(--control); color:var(--fg); border:1px solid var(--line, var(--rule)); border-radius:6px; font:inherit; }
   .chain-bypass[aria-pressed="true"] { border-color:var(--hilite); box-shadow:0 0 0 1px var(--hilite); }
   .chain-item.bypassed { border-style:dotted; opacity:.75; }
@@ -1148,6 +1148,7 @@
       <button id="export" data-icon="download" title="Render the project mix to a WAV or FLAC file" aria-haspopup="dialog">Export</button>
       <button id="export-midi" data-icon="midiExport" title="Save the notes of every MIDI clip to a Standard MIDI file, one track each">Export MIDI</button>
       <button id="import-midi" data-icon="midiImport" title="Add the parts of a Standard MIDI file as new tracks">Import MIDI</button>
+      <button id="audio-files" data-icon="audioFiles" type="button" aria-haspopup="dialog" title="Every audio file of the project, also a recording no clip plays: hear one, or put it back on a track">Audio files</button>
       <button id="visuals-open" data-icon="visuals" type="button" aria-expanded="false" aria-controls="visuals" title="Pictures that move with the music">Visuals</button>
       <input type="file" id="openfile" accept=".ttl,text/turtle,.zip,application/zip" class="visually-hidden">
       <input type="file" id="midifile" accept=".mid,.midi,audio/midi,audio/x-midi" class="visually-hidden" aria-label="MIDI file to import">
@@ -1397,6 +1398,8 @@
     <input type="text" id="versions-name" maxlength="60" autocomplete="off" placeholder="Name, if you like">
     <button type="submit" id="versions-keep" title="Keep the piece as it is now, to come back to">Keep this version</button>
   </form>
+  <button type="button" id="versions-compare" aria-haspopup="dialog" title="List what is different between the open project and a saved session file. The file is not opened">Compare with a saved file</button>
+  <input type="file" id="comparefile" accept=".ttl,text/turtle,.zip,application/zip" class="visually-hidden" tabindex="-1" aria-label="Session file to compare with">
   <p class="note" id="versions-status" role="status"></p>
   <ul id="versions-list" aria-label="Versions kept, oldest first" hidden></ul>
 </details>
