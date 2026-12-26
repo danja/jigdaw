@@ -67,3 +67,20 @@ export async function paceByBraking (context, { tickSeconds, lookaheadSeconds, t
   // Silent, and in the graph so that it is run.
   brake.connect(context.destination)
 }
+
+/**
+ * Resolves when what has been posted to the plugins has reached them. The start of a render does not wait for messages: without this the notes
+ * at beat zero arrived some blocks late in one render and not in the next. Later ones are posted a lookahead ahead. All the
+ * processors are on one thread, which takes messages in the order they were posted, so the answer to one more means the others are in.
+ */
+export async function messagesDelivered (context, { moduleUrl, AudioWorkletNode }) {
+  if (!moduleUrl) throw new Error('a render needs the module that answers when its first notes have arrived')
+  await context.audioWorklet.addModule(moduleUrl)
+  const { port } = new AudioWorkletNode(context, 'jigdaw-render-echo', { numberOfInputs: 0, outputChannelCount: [1] })
+  await new Promise(resolve => {
+    port.onmessage = resolve
+    port.postMessage('delivered')
+  })
+  port.onmessage = null
+  port.close()
+}

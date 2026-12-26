@@ -62,6 +62,8 @@ It instantiates with `{}`, checks every export it needs and reports a clear erro
 parameters that changed, calls `jig_process`, copies the outputs out, and zeroes whatever the module did not fill. The processor's
 `parameterDescriptors` are written by hand (a worklet cannot read its own profile) and must match the profile: that is the three places a
 parameter is named.
+- On `dispose`, drop the exports and every view of the module's memory. Going quiet is not enough: Chrome gives a page about 125
+  memories, and a view kept in one field holds its whole memory. `tests/host/pluginRelease.test.js` names the field that was missed.
 
 ## 5. Maths with no libm
 

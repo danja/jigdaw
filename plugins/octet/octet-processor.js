@@ -167,11 +167,21 @@ class OctetProcessor extends AudioWorkletProcessor {
     this.port.onmessage = event => this.handle(event.data)
   }
 
+  /** Taken out for good. A browser page has room for few WebAssembly memories, so nothing here may keep this one. */
+  release () {
+    this.ready = false
+    this.exports = null
+    this.inputViews = []
+    this.outputViews = []
+    this.midiIn = null
+    this.spectrumView = null
+  }
+
   handle (message) {
     switch (message?.type) {
       case 'init': return this.init(message)
       case 'events': return this.enqueue(message.events)
-      case 'dispose': this.ready = false; return
+      case 'dispose': this.release(); return
       default:
         // Unknown types are ignored so a newer host and an older plugin interoperate as far as they are able.
         // messaging.md.

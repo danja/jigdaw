@@ -58,7 +58,7 @@
     jig:location <boost-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "boost" ;
-    jig:integrity "sha384-szzJk0VN1bAHvTJ0DyOAa/lOeUiLkEvNuZluO7jay18uFcSjfQZHebTDw7uKrOJE" .
+    jig:integrity "sha384-BKHA8ZeOKGdJee37Vpe11+kveGLWtaYD5YVGfQMItNGzAP04uKBp4L1WYvYXJHO2" .
 
 <#skin>
     a jig:Skin ;

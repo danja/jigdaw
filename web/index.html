@@ -81,6 +81,15 @@
   .render-options .render-region { flex-wrap:wrap; margin-inline-start:1.5rem; }
   .render-region select { min-width:0; max-width:100%; min-height:44px; }
   .render-options button { min-height:44px; margin:4px; }
+  .render-options { max-height:calc(100dvh - 2rem); overflow:auto; }
+  .render-format { border:1px solid var(--line); border-radius:6px; margin:.5rem 0; padding:.25rem .75rem .5rem; min-width:0; }
+  .render-format label { flex-wrap:wrap; justify-content:space-between; margin-block:.25rem; }
+  .render-format label:has(input[type=radio]) { flex-wrap:nowrap; justify-content:flex-start; }
+  .render-format select, .render-format input[type=number] { min-height:44px; max-width:100%; box-sizing:border-box; font-size:16px; }
+  .render-format input[type=number] { width:6em; }
+  .render-format label:has(input[type=checkbox] + span) { flex-wrap:nowrap; justify-content:flex-start; }
+  .render-format input[type=text] { flex:1 1 12em; min-width:0; min-height:44px; box-sizing:border-box; font-size:16px; }
+  .render-names p { overflow-wrap:anywhere; }
 
 
   .sound-scroll { max-height:50vh; overflow:auto; margin:.5rem 0 1rem; }
@@ -415,6 +424,10 @@
   /* Empty space under the tracks: a drag here draws a box that chooses clips (src/ui/Marquee.js). */
   .timeline-space { min-height:4rem; cursor:crosshair; }
   .clip-ghost { position:absolute; top:2px; bottom:2px; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
+  .razor { position:absolute; top:0; bottom:0; z-index:2; min-width:4px; min-height:0; padding:0; border:2px dashed var(--focus); border-radius:0; background:var(--veil); cursor:grab; touch-action:none; }
+  .razor:focus-visible { outline:3px solid var(--focus); outline-offset:1px; }
+  .timeline-row[data-size="collapsed"] .timeline-lane > .razor { visibility:visible; }
+  .razoring .timeline-lane, .razoring .clip { cursor:crosshair; touch-action:none; }
   .marquee { position:absolute; z-index:3; pointer-events:none; border:1px dashed var(--focus); background:var(--veil); }
   .timeline-ruler { position:sticky; top:0; z-index:2; height:22px; margin-left:var(--head); color:var(--dim); font-size:11px; background:var(--lane); }
   .clip-colors { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
@@ -1132,7 +1145,7 @@
   <div class="tgroup" id="group-file" role="group" aria-label="File">
       <button id="save" data-icon="save" title="Save this session as RDF">Save</button>
       <button id="open" data-icon="open" title="Open a saved session">Open</button>
-      <button id="export" data-icon="download" title="Render the project mix to a WAV file" aria-haspopup="dialog">Export</button>
+      <button id="export" data-icon="download" title="Render the project mix to a WAV or FLAC file" aria-haspopup="dialog">Export</button>
       <button id="export-midi" data-icon="midiExport" title="Save the notes of every MIDI clip to a Standard MIDI file, one track each">Export MIDI</button>
       <button id="import-midi" data-icon="midiImport" title="Add the parts of a Standard MIDI file as new tracks">Import MIDI</button>
       <button id="visuals-open" data-icon="visuals" type="button" aria-expanded="false" aria-controls="visuals" title="Pictures that move with the music">Visuals</button>
@@ -1144,7 +1157,8 @@
       <summary>More</summary>
       <div class="tgroup" role="group" aria-label="More">
         <button id="panic" data-icon="panic" type="button" title="Silence every note that is stuck on, and keep playing (Ctrl or Cmd and full stop)">Panic</button>
-        <button id="export-stems" data-icon="stems" title="Render tracks to a WAV each, in one zip">Stems</button>
+        <button id="export-batch" data-icon="several" title="Render any of the regions, of the mix or of tracks, to files named by a pattern, in one zip" aria-haspopup="dialog">Export several</button>
+        <button id="export-stems" data-icon="stems" title="Render tracks to a WAV each, in one zip or as audio clips in this project">Stems</button>
         <button id="install" type="button" hidden title="Install Jiggy as an app on this device">Install app</button>
       </div>
     </details>

@@ -63,6 +63,8 @@ class FerriteProcessor extends AudioWorkletProcessor {
     super(options)
     this.ready = false
     this.exports = null
+    this.module = null
+    this.rate = 0
     this.inputViews = []
     this.outputViews = []
     this.lastValues = new Float32Array(Object.keys(PARAM_INDEX).length).fill(NaN)
@@ -75,26 +77,32 @@ class FerriteProcessor extends AudioWorkletProcessor {
     this.port.onmessage = event => this.handle(event.data)
   }
 
+  /** Taken out for good. A browser page has room for few WebAssembly memories, so nothing here may keep this one. */
+  release () {
+    this.ready = false
+    this.exports = null
+    this.module = null
+    this.inputViews = []
+    this.outputViews = []
+  }
+
   handle (message) {
     switch (message?.type) {
       case 'init': return this.onInit(message)
       case 'loadAsset': return this.onLoadAsset(message)
       case 'stateRequest': return this.onStateRequest(message)
+      case 'dispose': return this.release()
       default: return
     }
   }
 
   onInit (message) {
     try {
-      // state, if any, is applied inside instantiate(), before input and
-      // output views are taken over the module's memory, never after: a
-      // restored .nam re-runs jig_load_nam, which can grow the module's own
-      // memory as nam-rs allocates the new model, and the ABI rule that
-      // views must not be taken until nothing will grow it again applies to
-      // a restore exactly as it does to the first load. Measured, not
-      // assumed: doing this after instantiate() returned a
-      // "detached ArrayBuffer" the first time it was tried.
-      this.instantiate(message.module, message.assets ?? {}, message.sampleRate ?? sampleRate, message.state)
+      if (!message.module) throw new Error('init carried no WebAssembly bytes')
+      this.module = new WebAssembly.Module(message.module)
+      this.rate = message.sampleRate ?? sampleRate
+      this.instantiate(message.assets ?? {})
+      if (message.state) this.restoreState(message.state)
       this.ready = true
       this.port.postMessage({ type: 'ready', latencyFrames: 0, tailFrames: null })
     } catch (error) {
@@ -110,22 +118,32 @@ class FerriteProcessor extends AudioWorkletProcessor {
    * generated panel, after the plugin is already running. Never fatal: the
    * plugin keeps whatever it had loaded before if the new file does not
    * parse.
-   *
-   * refreshViews() runs even on success alone, not on every message: a
-   * bigger .nam than any loaded so far can make nam-rs's own allocation
-   * grow the module's memory, which silently detaches the input and output
-   * views process() already holds. The ABI's "must not grow after init" is
-   * a rule for jig_process; a reload asked for from outside it is exactly
-   * the case that rule does not cover, so the host side has to assume
-   * growth is possible and re-take the views after every one, not just the
-   * first. */
+   */
   onLoadAsset ({ key, bytes }) {
     if (!this.ready) return
     try {
-      this.applyAsset(key, bytes)
-      this.refreshViews()
+      this.replaceAsset(key, bytes)
     } catch (error) {
       this.port.postMessage({ type: 'error', phase: 'asset', fatal: false, message: String(error?.message ?? error) })
+    }
+  }
+
+  /** As applyAsset, for a module that has a file already. The module's memory is a fixed size, and one that runs out of it traps, which
+   * leaves what it was building where it was. So a fresh instance is tried, with room the old file took, and if the new file
+   * is too big for that as well, another one with the files that were there. */
+  replaceAsset (key, bytes) {
+    const kept = { ...this.currentAssets }
+    try {
+      this.applyAsset(key, bytes)
+    } catch (error) {
+      if (!(error instanceof WebAssembly.RuntimeError)) throw error
+      try {
+        this.instantiate({ ...kept, [key]: bytes })
+      } catch (again) {
+        this.instantiate(kept)
+        if (!(again instanceof WebAssembly.RuntimeError)) throw again
+        throw new Error(`${ASSETS[key].label} needs more memory than this plugin has`)
+      }
     }
   }
 
@@ -147,14 +165,14 @@ class FerriteProcessor extends AudioWorkletProcessor {
    *
    * A key that fails to restore (a save from an incompatible version, a
    * corrupted value) is reported and skipped rather than thrown: this runs
-   * inside instantiate(), before ready, and a bad saved value must not be a
+   * before ready, and a bad saved value must not be a
    * worse outcome than the save never having existed, which is what the
    * shipped default it falls back to already is. */
   restoreState (state) {
     for (const key of Object.keys(ASSETS)) {
       if (!(state[key] instanceof ArrayBuffer)) continue
       try {
-        this.applyAsset(key, state[key])
+        this.replaceAsset(key, state[key])
       } catch (error) {
         this.port.postMessage({
           type: 'error', phase: 'asset', fatal: false,
@@ -194,11 +212,9 @@ class FerriteProcessor extends AudioWorkletProcessor {
     }
   }
 
-  instantiate (moduleBytes, assets, rate, state) {
-    if (!moduleBytes) throw new Error('init carried no WebAssembly bytes')
-    const compiled = new WebAssembly.Module(moduleBytes)
-    const instance = new WebAssembly.Instance(compiled, {})
-    const exports = instance.exports
+  /** A fresh module with these files loaded. The settings go to it again at the next block. */
+  instantiate (assets) {
+    const exports = new WebAssembly.Instance(this.module, {}).exports
 
     for (const name of [
       'jig_init', 'jig_process', 'jig_input_ptr', 'jig_output_ptr', 'jig_set_param',
@@ -210,29 +226,19 @@ class FerriteProcessor extends AudioWorkletProcessor {
     }
 
     this.exports = exports
+    this.lastValues.fill(NaN)
 
     // The host's rate first: applyAsset's loaders compare a file's own
     // declared rate against it, and can only do that once it is known.
-    exports.jig_init(rate)
+    exports.jig_init(this.rate)
 
     this.applyAsset('nam', assets.nam)
     this.applyAsset('ir', assets.ir)
-    // A restored session's bytes, if any, override the shipped defaults
-    // just loaded, still before views are taken: restoring is exactly as
-    // capable of growing the module's memory as the first load was.
-    if (state) this.restoreState(state)
-
-    this.refreshViews()
+    this.takeViews()
   }
 
-  /** (Re)build inputViews/outputViews from the module's current memory and
-   * pointers. Never assumes a previous call is still valid: `jig_load_nam`
-   * or `jig_load_ir` may have grown the module's own linear memory since,
-   * which replaces `exports.memory.buffer` with a new object and detaches
-   * every view taken over the old one. The pointers themselves do not move
-   * when memory grows, only the buffer object they are read against does,
-   * which is why this re-reads the buffer on every call but not the module. */
-  refreshViews () {
+  /** Once for each instance: nothing in the module grows its memory (src/arena.rs), so these stay good. */
+  takeViews () {
     const exports = this.exports
     this.maxFrames = exports.jig_max_frames()
     const buffer = exports.memory.buffer

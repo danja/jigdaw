@@ -139,7 +139,11 @@ class OfflinePort {
     this.sent = []
   }
 
+  /** A closed port sends nothing, and a real one says nothing about it. */
+  close () { this.closed = true }
+
   postMessage (message, transfer = []) {
+    if (this.closed) return
     this.sent.push(message)
 
     // A real AudioWorklet port silently drops a message carrying a

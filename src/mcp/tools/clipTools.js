@@ -2,6 +2,7 @@
 //
 // Clips: moving a plugin to a track, and every MIDI and audio clip tool.
 // One group of the agent tools (docs/webmcp.md); src/mcp/tools.js assembles them in order and is the front door.
+import { clearArea, closeArea, copyArea, moveArea, splitArea } from '../../model/RazorEdit.js'
 import { splitClip, duplicateClip, trimClip, copyClips, pasteClips } from '../../model/ClipEdit.js'
 import { describeNoteTransform, NOTE_TRANSFORMS } from '../../model/NoteTransform.js'
 import { describeEuclidean } from '../../model/Euclidean.js'
@@ -323,6 +324,48 @@ export function clipTools ({ dispatcher }) {
           const removals = cut ? clipIds.map(id => ({ op: 'removeClip', id })) : []
           const result = dispatcher.apply([...additions, ...removals], { expectedRevision })
           return result.ok ? ok({ revision: result.revision, clipIds: result.results.slice(0, additions.length) }) : failed(result.message, { kind: result.kind })
+        } catch (error) {
+          return failed(error.message, { kind: 'change' })
+        }
+      }
+    },
+
+    {
+      name: 'range_edit',
+      description:
+        'Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and ' +
+        'the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; ' +
+        '`move` takes it there and leaves a gap. A locked clip refuses all but copy. Automation, markers and other tracks stay where they are. A clip that is moved whole keeps its id; ' +
+        '`clipIds` are the new ones.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          action: { type: 'string', enum: ['delete', 'split', 'copy', 'move'] }, fromBeat: { type: 'number', minimum: 0 }, toBeat: { type: 'number' },
+          trackIds: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Every track when left out' },
+          startBeat: { type: 'number', minimum: 0, description: 'For copy and move: where the start of the stretch goes' },
+          closeGap: { type: 'boolean', description: 'For delete' }, expectedRevision: { type: 'integer' }
+        },
+        required: ['action', 'fromBeat', 'toBeat']
+      },
+      async handler ({ action, fromBeat, toBeat, trackIds, startBeat, closeGap, expectedRevision } = {}) {
+        const { project } = dispatcher
+        const moves = action === 'copy' || action === 'move'
+        if (!moves && action !== 'delete' && action !== 'split') return failed(`action is delete, split, copy or move: ${action}`, { kind: 'change' })
+        if (moves && !(Number.isFinite(startBeat) && startBeat >= 0)) return failed(`${action} needs startBeat, a beat from zero up`, { kind: 'change' })
+        if (!moves && startBeat !== undefined) return failed('startBeat is for copy and move', { kind: 'change' })
+        if (action !== 'delete' && closeGap !== undefined) return failed('closeGap is for delete', { kind: 'change' })
+        try {
+          const area = { fromBeat, toBeat, trackIds: trackIds ?? project.tracks.map(t => t.id) }
+          const options = { transport: dispatcher.transport() }
+          const changes = {
+            copy: () => pasteClips(project, copyArea(project, area, options), { startBeat }),
+            move: () => moveArea(project, area, { startBeat }, options),
+            split: () => splitArea(project, area, options),
+            delete: () => (closeGap ? closeArea : clearArea)(project, area, options)
+          }[action]()
+          const result = dispatcher.apply(changes, { expectedRevision })
+          if (!result.ok) return failed(result.message, { kind: result.kind })
+          return ok({ revision: result.revision, clipIds: result.results.filter((_, i) => changes[i].op === 'addClip'), removed: changes.filter(c => c.op === 'removeClip').map(c => c.id) })
         } catch (error) {
           return failed(error.message, { kind: 'change' })
         }

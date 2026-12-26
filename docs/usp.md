@@ -84,7 +84,7 @@ this on the track is Phase T3 in TODO.md.
 
 ### The agent uses the same Ops as the person
 
-**Built.** **94 tools** are offered to an agent through WebMCP, over the one dispatcher the page
+**Built.** **97 tools** are offered to an agent through WebMCP, over the one dispatcher the page
 uses. A changeset carries the revision it expects and can be run as a dry run first, so an
 agent checks a chain before committing it and a stale edit is refused with the current
 revision. Several agents can work at once through the local bridge, each signing its edits, with one
@@ -127,7 +127,7 @@ plan in TODO.md, and none is a difference in Jiggy's favour.
 - Folders and groups of tracks (Phase T2), and takes and comping (Phase A).
 - A metronome and count-in, and signature changes drawn on the ruler.
 - A clip launcher, a sample browser, DAWproject import and export, live collaboration.
-- Export to MP3 and the other compressed formats: the page renders and exports WAV only.
+- Export to MP3, OGG and AIFF: the page exports WAV and FLAC.
 
 ## Keeping this true
 

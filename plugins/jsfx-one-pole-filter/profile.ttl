@@ -57,7 +57,7 @@
     jig:location <jsfx-one-pole-filter-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jsfx-one-pole-filter" ;
-    jig:integrity "sha384-EmPEbqlRZUHsWnP/oYf+y5E71P69IYnKe9xkbiReFyZLNQKtS4RwcbN9SYvjwdxf" .
+    jig:integrity "sha384-gK9LcUcgqoAsv85VdcyFJ60gzSSTQjHPvkIyECebfqdN2PtNfkBq2PcsuC9xolo7" .
 
 <#script>
     a jig:Resource ;

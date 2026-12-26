@@ -1,0 +1,77 @@
+// web/app/BatchDialog.js
+import { WILDCARDS } from '../../src/host/FileNames.js'
+import { formatFields } from './RenderProgress.js'
+
+/**
+ * What to export as several files. `parts` and `sources` are `{ id, label, chosen }`, `format` is as for the export dialog, and
+ * `namesFor({ parts, sources, pattern, format })` gives the names of the files or throws with why there are none, which is shown as it is typed.
+ * Resolves to `{ parts, sources, pattern, format }`, or null when dismissed.
+ */
+export function chooseBatch (document, { parts, sources, format, pattern, namesFor }) {
+  const element = (tag, properties = {}, ...children) => {
+    const made = Object.assign(document.createElement(tag), properties)
+    made.append(...children)
+    return made
+  }
+  const boxes = (words, name, entries) => {
+    const inputs = entries.map(({ id, chosen }) => element('input', { type: 'checkbox', name, value: id, checked: chosen }))
+    return {
+      inputs,
+      group: element('fieldset', { className: 'render-format' }, element('legend', { textContent: words }),
+        ...entries.map(({ label }, i) => element('label', {}, inputs[i], element('span', { textContent: label })))),
+      chosen: () => inputs.filter(i => i.checked).map(i => i.value)
+    }
+  }
+  const dialog = element('dialog', { className: 'chooser render-options' })
+  dialog.setAttribute('aria-labelledby', 'export-batch-heading')
+  const part = boxes('Parts', 'batch-part', parts)
+  const source = boxes('Of', 'batch-source', sources)
+  const fields = formatFields(document, format)
+  fields.element.append(element('p', { textContent: 'Level is for files of the mix. A track is as it leaves its fader, so the tracks still add up.' }))
+
+  const typed = element('input', { type: 'text', name: 'pattern', required: true, value: pattern, autocomplete: 'off', spellcheck: false })
+  const wildcards = element('p', { id: 'export-batch-wildcards', textContent: `${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(', ')}. A slash makes a folder.` })
+  const preview = element('p', { id: 'export-batch-names' })
+  typed.setAttribute('aria-describedby', 'export-batch-names export-batch-wildcards')
+  const naming = element('fieldset', { className: 'render-format render-names' }, element('legend', { textContent: 'Names' }), element('label', {}, 'Pattern', typed), preview, wildcards)
+
+  const status = element('p')
+  status.setAttribute('role', 'status')
+  const cancel = element('button', { type: 'button', textContent: 'Cancel', onclick: () => dialog.close() })
+  const form = element('form', { method: 'dialog' }, part.group, source.group, naming, fields.element, element('button', { type: 'submit', textContent: 'Export files' }), cancel, status)
+
+  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() })
+  /** Show the names, or why there are none, and give back the latter. */
+  function check () {
+    fields.wholeProject(part.chosen().includes('project'))
+    status.textContent = ''
+    try {
+      const names = namesFor(chosen())
+      preview.textContent = names.length < 4 ? names.join(', ') : `${names.length} files: ${names.slice(0, 2).join(', ')} … ${names.at(-1)}`
+      return null
+    } catch (error) {
+      preview.textContent = error.message
+      return error.message
+    }
+  }
+  for (const input of [...part.inputs, ...source.inputs]) input.addEventListener('change', check)
+  typed.addEventListener('input', check)
+  fields.element.addEventListener('change', check)
+  check()
+
+  let choice = null
+  form.addEventListener('submit', event => {
+    event.preventDefault()
+    const refused = check()
+    if (refused) { status.textContent = refused; return }
+    choice = chosen()
+    dialog.close()
+  })
+  dialog.append(element('h2', { id: 'export-batch-heading', textContent: 'Export several files' }), element('p', { textContent: 'One file for each part, together in one zip.' }), form)
+  document.body.append(dialog)
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => { dialog.remove(); resolve(choice) }, { once: true })
+    dialog.showModal()
+    part.inputs[0].focus()
+  })
+}

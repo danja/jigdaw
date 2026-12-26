@@ -28896,9 +28896,9 @@ function measureBands(buffer, firstChannel) {
       let loud = false;
       for (let i2 = 0; i2 < WINDOW; i2++) {
         const at = start + i2;
-        const inside = at >= 0 && at < buffer.length;
-        re[i2] = inside ? left[at] * hann[i2] : 0;
-        im[i2] = inside ? right[at] * hann[i2] : 0;
+        const inside2 = at >= 0 && at < buffer.length;
+        re[i2] = inside2 ? left[at] * hann[i2] : 0;
+        im[i2] = inside2 ? right[at] * hann[i2] : 0;
         loud ||= re[i2] !== 0 || im[i2] !== 0;
       }
       if (!loud) continue;
@@ -29772,8 +29772,8 @@ function describeTrackCopy(project, trackId, { newTrackId = project.nextId("trac
   const on = new Set(nodes.map((n2) => n2.id));
   const skipped = [];
   for (const c3 of project.connections) {
-    const inside = [c3.from.node, c3.to.node].filter((id) => on.has(id)).length;
-    if (inside === 1) skipped.push(`connection ${c3.id} joins this track to another, and is not copied`);
+    const inside2 = [c3.from.node, c3.to.node].filter((id) => on.has(id)).length;
+    if (inside2 === 1) skipped.push(`connection ${c3.id} joins this track to another, and is not copied`);
   }
   return {
     track: { op: "addTrack", id: newTrackId, label: copyLabel(track), channel: { ...track.channel } },
@@ -30176,6 +30176,96 @@ function arrangementTools({ dispatcher }) {
       pick: withId("regionId", [])
     })
   ];
+}
+
+// src/model/RazorEdit.js
+var NEAR = 1e-6;
+function checkArea(project, { fromBeat, toBeat, trackIds }) {
+  if (!Number.isFinite(fromBeat) || !Number.isFinite(toBeat) || fromBeat < 0) throw new Error("the area is from one beat to another, from zero up");
+  if (!(toBeat - fromBeat > NEAR)) throw new Error("the area must end after it starts");
+  if (!Array.isArray(trackIds) || trackIds.length === 0) throw new Error("the area is on at least one track");
+  const missing = trackIds.find((id) => !project.track(id));
+  if (missing !== void 0) throw new Error(`no such track: ${missing}`);
+  return { fromBeat, toBeat, trackIds: [...new Set(trackIds)] };
+}
+function clipsIn(project, area) {
+  const { fromBeat, toBeat, trackIds } = checkArea(project, area);
+  return project.arrangementClips.filter((c3) => trackIds.includes(c3.track) && c3.startBeat < toBeat - NEAR && c3.startBeat + c3.lengthBeats > fromBeat + NEAR).map((clip) => ({ clip, before: clip.startBeat < fromBeat - NEAR, after: clip.startBeat + clip.lengthBeats > toBeat + NEAR }));
+}
+function partOf(project, clip, { from, to }, transport) {
+  const scratch = new Project();
+  const [copy] = duplicateClip(project, clip.id, { startBeat: clip.startBeat });
+  scratch.apply([{ op: "addTrack", id: clip.track }, { ...copy, id: "part" }]);
+  if (from !== void 0 || to !== void 0) scratch.apply(trimClip(scratch, "part", { from, to }, { transport }));
+  const first2 = Math.min(...scratch.clips.map((c3) => c3.startBeat));
+  return copyClips(scratch, scratch.clips.map((c3) => c3.id)).map((c3) => ({ ...c3, offset: first2 + c3.offset }));
+}
+var inside = (project, { clip, before, after }, { fromBeat, toBeat }, transport) => partOf(project, clip, { ...before ? { from: fromBeat } : {}, ...after ? { to: toBeat } : {} }, transport);
+function copyArea(project, area, { transport }) {
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area to copy");
+  return found.flatMap((f) => inside(project, f, area, transport)).map((c3) => ({ ...c3, offset: c3.offset - area.fromBeat }));
+}
+function refuseLocked(clips) {
+  const locked = clips.find((c3) => c3.locked);
+  if (locked) throw new Error(`${locked.label ?? "a clip"} is locked, so nothing was changed`);
+}
+function clearArea(project, area, { transport }) {
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area");
+  return clear(project, area, found, transport);
+}
+function clear(project, area, found, transport) {
+  refuseLocked(found.map((f) => f.clip));
+  return found.flatMap(({ clip, before, after }) => {
+    if (!before && !after) return [{ op: "removeClip", id: clip.id }];
+    if (!before) return trimClip(project, clip.id, { from: area.toBeat }, { transport });
+    return [
+      ...trimClip(project, clip.id, { to: area.fromBeat }, { transport }),
+      ...after ? pasteClips(project, partOf(project, clip, { from: area.toBeat }, transport), { startBeat: 0 }) : []
+    ];
+  });
+}
+function closeArea(project, area, { transport }) {
+  const found = clipsIn(project, area);
+  const length = area.toBeat - area.fromBeat;
+  const isAfter = (beat) => beat >= area.toBeat - NEAR;
+  const later = project.arrangementClips.filter((c3) => area.trackIds.includes(c3.track) && isAfter(c3.startBeat));
+  if (found.length === 0 && later.length === 0) throw new Error("there is no clip in the area or after it");
+  refuseLocked(later);
+  return [
+    // What is left of a clip after the area comes back too, whether it kept its id or is a new clip.
+    ...clear(project, area, found, transport).map((c3) => c3.startBeat !== void 0 && isAfter(c3.startBeat) ? { ...c3, startBeat: c3.startBeat - length } : c3),
+    ...later.map((c3) => ({ op: "setClip", id: c3.id, startBeat: c3.startBeat - length }))
+  ];
+}
+function moveArea(project, area, { startBeat, trackTo = (id) => id }, { transport }) {
+  if (!Number.isFinite(startBeat) || startBeat < 0) throw new Error("an area moves to a beat from zero up");
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area");
+  const by = startBeat - area.fromBeat;
+  const across = found.filter((f) => f.before || f.after);
+  const placed = across.flatMap((f) => inside(project, f, area, transport)).map((c3) => ({ ...c3, track: trackTo(c3.track) }));
+  return [
+    ...clear(project, area, across, transport),
+    ...placed.length ? pasteClips(project, placed, { startBeat: by }) : [],
+    ...found.filter((f) => !across.includes(f)).map(({ clip }) => ({ op: "setClip", id: clip.id, startBeat: clip.startBeat + by, track: trackTo(clip.track) }))
+  ];
+}
+function splitArea(project, area, { transport }) {
+  const across = clipsIn(project, area).filter((f) => f.before || f.after);
+  if (across.length === 0) throw new Error("no clip crosses an edge of the area");
+  refuseLocked(across.map((f) => f.clip));
+  return across.flatMap((f) => {
+    const middle = pasteClips(project, inside(project, f, area, transport), { startBeat: 0 });
+    const { clip, before, after } = f;
+    if (!before) return [...trimClip(project, clip.id, { from: area.toBeat }, { transport }), ...middle];
+    return [
+      ...trimClip(project, clip.id, { to: area.fromBeat }, { transport }),
+      ...middle,
+      ...after ? pasteClips(project, partOf(project, clip, { from: area.toBeat }, transport), { startBeat: 0 }) : []
+    ];
+  });
 }
 
 // src/model/Scale.js
@@ -30688,6 +30778,46 @@ function clipTools({ dispatcher }) {
       }
     },
     {
+      name: "range_edit",
+      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Automation, markers and other tracks stay where they are. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["delete", "split", "copy", "move"] },
+          fromBeat: { type: "number", minimum: 0 },
+          toBeat: { type: "number" },
+          trackIds: { type: "array", minItems: 1, items: { type: "string" }, description: "Every track when left out" },
+          startBeat: { type: "number", minimum: 0, description: "For copy and move: where the start of the stretch goes" },
+          closeGap: { type: "boolean", description: "For delete" },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["action", "fromBeat", "toBeat"]
+      },
+      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, expectedRevision } = {}) {
+        const { project } = dispatcher;
+        const moves = action2 === "copy" || action2 === "move";
+        if (!moves && action2 !== "delete" && action2 !== "split") return failed(`action is delete, split, copy or move: ${action2}`, { kind: "change" });
+        if (moves && !(Number.isFinite(startBeat) && startBeat >= 0)) return failed(`${action2} needs startBeat, a beat from zero up`, { kind: "change" });
+        if (!moves && startBeat !== void 0) return failed("startBeat is for copy and move", { kind: "change" });
+        if (action2 !== "delete" && closeGap !== void 0) return failed("closeGap is for delete", { kind: "change" });
+        try {
+          const area = { fromBeat, toBeat, trackIds: trackIds ?? project.tracks.map((t) => t.id) };
+          const options = { transport: dispatcher.transport() };
+          const changes = {
+            copy: () => pasteClips(project, copyArea(project, area, options), { startBeat }),
+            move: () => moveArea(project, area, { startBeat }, options),
+            split: () => splitArea(project, area, options),
+            delete: () => (closeGap ? closeArea : clearArea)(project, area, options)
+          }[action2]();
+          const result = dispatcher.apply(changes, { expectedRevision });
+          if (!result.ok) return failed(result.message, { kind: result.kind });
+          return ok({ revision: result.revision, clipIds: result.results.filter((_, i2) => changes[i2].op === "addClip"), removed: changes.filter((c3) => c3.op === "removeClip").map((c3) => c3.id) });
+        } catch (error2) {
+          return failed(error2.message, { kind: "change" });
+        }
+      }
+    },
+    {
       name: "clip_duplicate",
       description: "Copy a clip, by default straight after it on the same track, or at startBeat and/or on trackId. The copy is not locked. Returns the new clip id.",
       inputSchema: {
@@ -31076,10 +31206,63 @@ function graphTools({ dispatcher }) {
   ];
 }
 
+// src/host/FileNames.js
+var WILDCARDS = Object.freeze({
+  $project: "the title",
+  $region: "the region",
+  $regionnumber: "its number",
+  $track: "the track, or Mix",
+  $tracknumber: "its number",
+  $filenumber: "the number of the file",
+  $date: "today"
+});
+var FILE_PATTERN = "$filenumber-$region-$track";
+
+// src/engine/ExportFormat.js
+var FILE_TYPES = Object.freeze(["wav", "flac"]);
+var BIT_DEPTHS = Object.freeze([16, 24, 32]);
+var SAMPLE_RATES = Object.freeze([44100, 48e3, 96e3]);
+var NORMALIZE = Object.freeze(["none", "loudness", "peak"]);
+var MOST_TAIL_SECONDS = 30;
+var EXPORT_FORMAT = Object.freeze({
+  fileType: "wav",
+  bitDepth: 16,
+  dither: false,
+  sampleRate: null,
+  channels: 2,
+  normalize: "none",
+  targetLufs: -14,
+  ceilingDbTP: -1,
+  tailSeconds: 2
+});
+var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
+var RULES = {
+  fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
+  bitDepth: [(value2) => BIT_DEPTHS.includes(value2), "is 16, 24 or 32"],
+  dither: [(value2) => typeof value2 === "boolean", "is true or false"],
+  sampleRate: [(value2) => value2 === null || SAMPLE_RATES.includes(value2), `is one of ${SAMPLE_RATES.join(", ")}`],
+  channels: [(value2) => value2 === 1 || value2 === 2, "is 1 or 2"],
+  normalize: [(value2) => NORMALIZE.includes(value2), `is one of ${NORMALIZE.join(", ")}`],
+  targetLufs: [between(-40, -5), "is from -40 to -5 LUFS"],
+  ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
+  tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
+};
+
 // src/mcp/tools/audioTools.js
 var RENDER_MODES = Object.freeze(["freeze", "unfreeze", "replace", "adjacent", "consolidate"]);
 var LEVELS_SECONDS = Object.freeze({ usual: 3, most: 20 });
-function audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }) {
+var FORMAT_PROPERTIES = {
+  fileType: { type: "string", enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, at 16 or 24 bits` },
+  bitDepth: { type: "integer", enum: [...BIT_DEPTHS], description: `${EXPORT_FORMAT.bitDepth} when left out. 32 is float, for wav, which holds peaks above full scale` },
+  dither: { type: "boolean", description: "For 16 bits only: a faint steady hiss in place of the error of rounding" },
+  sampleRate: { type: "integer", enum: [...SAMPLE_RATES], description: "Converted after the render. The rate the project plays at when left out" },
+  channels: { type: "integer", enum: [1, 2], description: "1 is both sides averaged" },
+  normalize: { type: "string", enum: [...NORMALIZE], description: "loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter" },
+  targetLufs: { type: "number", minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
+  ceilingDbTP: { type: "number", minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
+  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+};
+function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: "levels_read",
@@ -31214,23 +31397,65 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix
       }
     },
     {
+      name: "stems_to_clips",
+      description: "Render tracks to audio clips in the project, each on a new track below its original, which is muted and kept. The mix sounds the same. One undo step. Without trackIds they are the tracks that play straight to the master and are not muted, as for audio_export_stems. Returns the new tracks and clips, and any track that was silent and so left out. Use track_render with freeze to save processing: the originals keep running here. Fails if the project is edited while it renders, or if a track is soloed.",
+      inputSchema: {
+        type: "object",
+        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" } }
+      },
+      async handler({ trackIds, expectedRevision } = {}) {
+        if (!stemsToClips) return failed("Rendering stems requires the Jiggy studio");
+        try {
+          const result = await stemsToClips({ trackIds, expectedRevision, through: dispatcher, by });
+          if (!result) return failed("The person at the page cancelled the render");
+          return ok({ ...result, revision: dispatcher.revision });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
       name: "audio_export_mix",
-      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV in the paired browser. The result has its levels, with integrated loudness in LUFS and true peak.",
+      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV or FLAC in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.",
       inputSchema: {
         type: "object",
         properties: {
           scope: { type: "string", enum: ["project", "loop", "region"] },
           regionId: { type: "string" },
-          expectedRevision: { type: "integer" }
+          expectedRevision: { type: "integer" },
+          ...FORMAT_PROPERTIES
         }
       },
-      async handler(options = {}) {
+      async handler({ scope, regionId, expectedRevision, ...format } = {}) {
         if (!exportMix) return failed("Mix export requires the Jiggy studio");
         try {
-          const result = await exportMix({ ...options, by });
+          const result = await exportMix({ scope, regionId, expectedRevision, format, by });
           if (!result) return failed("Mix export cancelled");
-          const { name, bytes, revision, frames, sampleRate, levels } = result;
-          return ok({ name, byteLength: bytes.byteLength, revision, frames, sampleRate, levels });
+          const { bytes, ...rest } = result;
+          return ok({ ...rest, byteLength: bytes.byteLength });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_export_several",
+      description: "Render several WAV or FLAC files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          parts: { type: "array", minItems: 1, items: { type: "string" }, description: "Region ids, project for the whole of it and loop for the time selection. Every region when left out" },
+          sources: { type: "array", minItems: 1, items: { type: "string" }, description: "mix, and track ids. The mix when left out" },
+          pattern: { type: "string", description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}` },
+          expectedRevision: { type: "integer" },
+          ...FORMAT_PROPERTIES
+        }
+      },
+      async handler({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+        if (!exportBatch) return failed("Exporting files requires the Jiggy studio");
+        try {
+          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by });
+          return result ? ok(result) : failed("The person at the page cancelled the export");
         } catch (error2) {
           return failed(error2.message);
         }
@@ -31804,7 +32029,7 @@ function presetTools({ dispatcher, presets, by }) {
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher, shared);
   return [
@@ -31819,7 +32044,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, readL
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }),
+    ...audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ];
 }
@@ -32094,6 +32319,7 @@ var IMMEDIATE = /* @__PURE__ */ new Set([
   "launcher_launch",
   "launcher_stop",
   "audio_export_mix",
+  "audio_export_several",
   "audio_export_stems",
   "collection_open",
   "composite_pack",
@@ -32253,6 +32479,8 @@ function createRuntime(ctx2) {
         renderTrack: ({ trackId, mode, ...options }) => ctx2.bounce.renderTrackAs(trackId, mode, options),
         missingAudio: () => ctx2.sessions.missingAudio.list(),
         exportStems: (options) => ctx2.bounce.exportStems(options),
+        stemsToClips: (options) => ctx2.bounce.stemsToClips(options),
+        exportBatch: (options) => ctx2.bounce.exportBatch(options),
         exportMix: (options) => ctx2.bounce.exportWav(options),
         projectFiles: {
           open: (bytes, options) => ctx2.sessions.openBytes(bytes, options),
@@ -35468,6 +35696,7 @@ var NOT_SCRIPTABLE = Object.freeze({
   clip_euclidean: "arrangement editing, not yet a statement",
   clip_trim: "arrangement editing, not yet a statement",
   clip_copy_to: "arrangement editing, not yet a statement",
+  range_edit: "arrangement editing, not yet a statement",
   clip_duplicate: "arrangement editing, not yet a statement",
   clip_remove: "arrangement editing, not yet a statement",
   envelope_set: "a ramp replaces an envelope through envelope_add; editing points is not a gesture",
@@ -35508,7 +35737,9 @@ var NOT_SCRIPTABLE = Object.freeze({
   audio_compare: "a query; a script cannot branch on a result",
   audio_preview: "plays a comparison, which a script does not make",
   track_render: "takes as long as the track is to render, and replaces what a script is playing",
+  stems_to_clips: "takes as long as the tracks are to render, and mutes what a script is playing",
   audio_export_mix: "a file, which is the person's to keep",
+  audio_export_several: "files, which are the person's to keep",
   audio_export_stems: "a file, which is the person's to keep",
   script_run: "a script cannot run a script, which would let one never end"
 });
@@ -35922,7 +36153,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     source.focus();
     if (typeof source.setSelectionRange === "function") source.setSelectionRange(start, start + lines[index].length);
   }
-  const clear = (node) => {
+  const clear2 = (node) => {
     while (node.firstChild) node.removeChild(node.firstChild);
   };
   return {
@@ -35960,7 +36191,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     },
     /** Problems with their lines, or nothing to take the section away. */
     problems(list) {
-      clear(problemsList);
+      clear2(problemsList);
       if (!list?.length) {
         problems.setAttribute("hidden", "");
         return;
@@ -35980,7 +36211,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     },
     /** What a checked script would do, as the plan's own description, or nothing to take it away. */
     plan(described) {
-      clear(planList);
+      clear2(planList);
       if (!described) {
         plan2.setAttribute("hidden", "");
         return;

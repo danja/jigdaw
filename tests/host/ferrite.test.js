@@ -273,6 +273,70 @@ suite('ferrite, a neural amp model and a cabinet impulse response', () => {
       expect(new Uint8Array(state.ir)).toEqual(new Uint8Array(wavOf([1.0])))
     })
 
+    describe('a model that is large for the fixed memory of the module', () => {
+      /** A WaveNet of one layer array, `channels` wide: every weight is zero but the last, so it is quick to make. */
+      const modelOf = channels => {
+        const dilations = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+        const weights = channels + dilations.length * (4 * channels * channels + 3 * channels) + channels + 2
+        return new TextEncoder().encode(JSON.stringify({
+          version: '0.5.2', architecture: 'WaveNet', sample_rate: 48000, weights: Array(weights).fill(0),
+          config: { layers: [{ input_size: 1, condition_size: 1, head_size: 1, channels, kernel_size: 3, dilations, activation: 'Tanh', gated: false, head_bias: true }], head: null, head_scale: 0.02 }
+        })).buffer
+      }
+      const tone = Float32Array.from({ length: 128 }, (_, i) => Math.sin(2 * Math.PI * 220 * i / 48000) * 0.5)
+      const start = async () => {
+        const engine = new Engine({ context: new OfflineContext({ sampleRate: 48000 }), loader: makeLoader(validator), AudioWorkletNode: OfflineWorkletNode })
+        const { id, node } = await engine.addPlugin(CANONICAL)
+        const errors = []
+        const loadModel = async bytes => {
+          const from = node.port.peer.posted.length
+          engine.loadAsset(id, 'nam', bytes.slice(0))
+          await new Promise(resolve => setTimeout(resolve, 0))
+          errors.push(...node.port.peer.posted.slice(from).filter(m => m.type === 'error'))
+        }
+        const model = async () => (await engine.requestState(id)).nam.byteLength
+        return { node, errors, loadModel, model, exports: () => node.processor.exports }
+      }
+
+      it('is loaded in a fresh module when it does not fit beside the one it replaces, and the settings follow it', async () => {
+        const { node, errors, loadModel, model, exports } = await start()
+        node.parameters.get('output').setValueAtTime(0, 0)
+        node.render([tone, tone])
+        const first = exports()
+        const large = modelOf(64)
+        await loadModel(large)
+        expect(exports(), 'it fitted beside the small one that is shipped').toBe(first)
+        await loadModel(large)
+        expect(exports()).not.toBe(first)
+        expect(errors).toEqual([])
+        expect(await model()).toBe(large.byteLength)
+        expect(node.render([tone, tone])[0].every(x => x === 0), 'Output is still at 0').toBe(true)
+      })
+
+      it('is refused by name when it does not fit at all, and what was there plays on', async () => {
+        const { node, errors, loadModel, model } = await start()
+        const plain = await start()
+        const before = await model()
+        await loadModel(modelOf(96))
+        expect(errors).toHaveLength(1)
+        expect(errors[0]).toMatchObject({ phase: 'asset', fatal: false, message: 'the neural amp model needs more memory than this plugin has' })
+        expect(await model()).toBe(before)
+        expect(Array.from(node.render([tone, tone])[0])).toEqual(Array.from(plain.node.render([tone, tone])[0]))
+        await loadModel(modelOf(16))
+        expect(errors, 'the next file is not refused for the last one').toHaveLength(1)
+      })
+
+      it('leaves nothing behind when it is replaced, however often', async () => {
+        const { errors, loadModel, exports } = await start()
+        const first = exports()
+        const bytes = first.memory.buffer.byteLength
+        for (let i = 0; i < 30; i++) await loadModel(modelOf(i % 2 ? 16 : 32))
+        expect(errors).toEqual([])
+        expect(exports(), 'one module did it all').toBe(first)
+        expect(first.memory.buffer.byteLength).toBe(bytes)
+      })
+    })
+
     it('restores a saved state into a fresh node, loading what was captured rather than the shipped default', async () => {
       const contextA = new OfflineContext({ sampleRate: 48000 })
       const engineA = new Engine({ context: contextA, loader: makeLoader(validator), AudioWorkletNode: OfflineWorkletNode })

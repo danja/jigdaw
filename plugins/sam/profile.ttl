@@ -62,7 +62,7 @@
     jig:location <sam-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "sam" ;
-    jig:integrity "sha384-iyGXvp2ZbYrP1rJfHYBhJySyTUpqpGXvUX0v9FGziUMwESSiUvYxqEZhk78wWibU" .
+    jig:integrity "sha384-5Mn3wUcX7kMXad4Hiuc3NV8k/RTe0McCwUDLmoby7sMrTZ40KkD8h/qaJUsJFSi8" .
 
 <#text>
     a jig:Resource ;

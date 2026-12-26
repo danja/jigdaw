@@ -7,6 +7,8 @@ import { describe, it, expect } from 'vitest'
 import { parseHTML } from 'linkedom'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { createRazorArea } from '../../src/ui/RazorArea.js'
+import { uniformBars } from '../../src/model/Bars.js'
 import { createMarkerRow } from '../../src/ui/MarkerRow.js'
 import { KEY_ROWS, KEY_SCOPES, UNLISTED_KEY_FILES } from '../../src/ui/KeyTable.js'
 import { createKeysOverlay } from '../../src/ui/KeysOverlay.js'
@@ -96,6 +98,22 @@ const BINDERS = {
       lane.element.querySelector('.envelope-body').getBoundingClientRect = () => ({ left: 0, top: 0, width: 480, height: LANE_HEIGHT })
       document.querySelectorAll('.envelope-point')[1].dispatchEvent(keydown(window, init))
       return changes.length + removed.length
+    }
+  },
+  razor () {
+    return init => {
+      const { document, window } = page()
+      const calls = []
+      const rows = ['a', 'b', 'c', 'd'].map(id => ({ id, lane: document.createElement('div') }))
+      document.body.append(...rows.map(r => r.lane))
+      const actions = Object.fromEntries(['onCopy', 'onCut', 'onPaste', 'onDelete', 'onClose', 'onSplit', 'onExport', 'onMove'].map(name => [name, () => { calls.push(name) }]))
+      const razor = createRazorArea(document, {
+        container: document.body, view: new TimeView(), bars: () => uniformBars(4), step: () => 1, snapBeat: b => b, rows: () => rows, labelOf: id => id, menu: null, say () {}, actions
+      })
+      const area = { fromBeat: 4, toBeat: 8, trackIds: ['b', 'c'] }
+      razor.set(area)
+      document.getElementById('razor-area').dispatchEvent(keydown(window, init))
+      return calls.length + (JSON.stringify(razor.area) === JSON.stringify(area) ? 0 : 1)
     }
   },
   marker () {
@@ -365,7 +383,7 @@ describe('the list of shortcuts', () => {
 describe('every handler of keydown', () => {
   const listed = ['src/ui/ClipButton.js', 'src/ui/TrackHeader.js', 'src/ui/ChainStrip.js', 'src/ui/EnvelopeLane.js', 'src/ui/ScriptPanel.js', 'src/ui/Panel.js', 'src/ui/PanelAssets.js',
     'web/app/Layout.js', 'web/app/History.js', 'web/app/Keys.js', 'web/app.js', 'src/ui/KeysOverlay.js', 'src/ui/ContextMenu.js', 'src/ui/LauncherGrid.js',
-    'src/ui/MarkerRow.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js', 'src/ui/Palette.js', 'src/ui/ChatComposer.js']
+    'src/ui/MarkerRow.js', 'src/ui/RazorArea.js', 'web/app/GoTo.js', 'web/app/Shortcuts.js', 'src/ui/RollKeys.js', 'src/ui/Palette.js', 'src/ui/ChatComposer.js']
   const walk = dir => readdirSync(dir).flatMap(name => {
     const path = join(dir, name)
     if (statSync(path).isDirectory()) return walk(path)

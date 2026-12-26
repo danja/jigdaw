@@ -950,6 +950,31 @@ describe('trimming and copying clips', () => {
     expect(dispatcher.project.clips).toHaveLength(2)
   })
 
+  it('edits a stretch of time on some tracks as one edit, and refuses bad arguments without changing anything', async () => {
+    const { trackId, clipId } = await make()
+    const { startBeat, lengthBeats } = dispatcher.project.clip(clipId)
+    const end = startBeat + lengthBeats
+    const cut = await call('range_edit', { action: 'delete', fromBeat: startBeat + 1, toBeat: startBeat + 2, trackIds: [trackId] })
+    expect(cut.ok, cut.error).toBe(true)
+    expect(dispatcher.project.clip(clipId).lengthBeats).toBe(1)
+    expect(dispatcher.project.clip(cut.clipIds[0])).toMatchObject({ startBeat: startBeat + 2, lengthBeats: end - startBeat - 2 })
+    await dispatcher.undo()
+    expect(dispatcher.project.clips).toHaveLength(1)
+    const moved = await call('range_edit', { action: 'move', fromBeat: startBeat, toBeat: end, startBeat: 50 })
+    expect(moved).toMatchObject({ ok: true, removed: [], clipIds: [] })
+    expect(dispatcher.project.clip(clipId)).toMatchObject({ startBeat: 50, lengthBeats })
+    await dispatcher.undo()
+    const closed = await call('range_edit', { action: 'delete', closeGap: true, fromBeat: startBeat + 1, toBeat: startBeat + 2 })
+    expect(dispatcher.project.clip(closed.clipIds[0]).startBeat).toBe(startBeat + 1)
+    await dispatcher.undo()
+    const before = dispatcher.project.revision
+    for (const [bad, says] of [[{ action: 'split', closeGap: true }, /closeGap is for delete/], [{ action: 'cut' }, /action is delete, split, copy or move/], [{ action: 'copy' }, /copy needs startBeat/], [{ action: 'delete', startBeat: 1 }, /startBeat is for copy/],
+      [{ action: 'delete', trackIds: ['ghost'] }, /no such track/], [{ action: 'split' }, /no clip crosses/]]) {
+      expect((await call('range_edit', { fromBeat: startBeat, toBeat: end, ...bad })).error).toMatch(says)
+    }
+    expect(dispatcher.project.revision).toBe(before)
+  })
+
   it('puts a group on one track when asked, and refuses bad arguments without changing anything', async () => {
     const { clipId } = await make()
     const other = await call('track_add', {})

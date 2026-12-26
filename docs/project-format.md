@@ -269,6 +269,13 @@ composite exposes, and its `jig:nodeState` is an object keyed by member IRI, whi
 processor to ask. A connection names the node and one of its audio ports or exposed parameters like any other. A reader MUST NOT
 expand a composite when reading a project, and a writer MUST NOT write its members.
 
+### A node whose plugin cannot be loaded is kept
+
+A host that cannot load a node's plugin MUST keep the node, with its settings, state, connections
+and envelopes, and MUST write them when it saves the project. It SHOULD tell the user which plugin
+is missing. A plugin may be out of reach for an hour or need something this browser lacks, and
+opening and saving a project must not lose it.
+
 ## Master, sends, markers, regions, signatures and envelopes
 
 Facts about the sound and the arrangement, in the project graph, so each bumps the revision. The

@@ -247,11 +247,8 @@ describe('checkMemoryGrow, against every module in the repository', () => {
       expect(r.ok, file).toBe(true)
       if (r.growers.length) found[file.replace(`${root}/`, '')] = r.growers.map(g => `${g.fromAbi}${g.fromPrivateExport ? '+private' : ''}`)
     }
-    // Ferrite grows when a model loads. No ABI export reaches it, directly or through a table call
-    // (its table was read, not assumed), and its jig_load_nam does, which its processor runs before
-    // taking any view. If this changes, the module changed, and ferrite-processor.js and module-abi.md
-    // need a look.
-    expect(found).toEqual({ 'plugins/ferrite/ferrite.wasm': ['no+private'] })
+    // Ferrite did, when a model loaded, until its allocator was given a fixed block (plugins/ferrite/src/arena.rs).
+    expect(found).toEqual({})
   })
 })
 
@@ -276,7 +273,9 @@ describe('npm run check-wasm-abi', () => {
 
   it('exits zero for a module that does not, and for one that grows only under its own export', () => {
     expect(run(resolve(root, 'plugins/keyframe/keyframe.wasm')).status).toBe(0)
-    const r = run(resolve(root, 'plugins/ferrite/ferrite.wasm'))
+    const file = join(mkdtempSync(join(tmpdir(), 'jigdaw-grow-')), 'private.wasm')
+    writeFileSync(file, build([GROW], [['a_loader_of_its_own', 0]]))
+    const r = run(file)
     expect(r.status).toBe(0)
     expect(r.stdout).toMatch(/not reachable from an ABI export; reached by a plugin-private export/)
   })

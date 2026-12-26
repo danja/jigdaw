@@ -57,7 +57,7 @@
     jig:location <jsfx-gain-trim-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "jsfx-gain-trim" ;
-    jig:integrity "sha384-Jn9G8QrU+VFb2pbzCG/+osYRCIWJQBWxFpJtANY7JK4Eh5IlSvMUSW10b2z8RrRr" .
+    jig:integrity "sha384-IRQKz82d4MkEXcIPToRG+anRTZOnmbCG4bnhAzwBBwJPU4VKdX4jUZVCTS9dRITC" .
 
 <#script>
     a jig:Resource ;

@@ -60,7 +60,7 @@
     jig:location <cadence-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "cadence" ;
-    jig:integrity "sha384-6mUQ/zvNfF9IrzXeonJ4Dn+JfnHzLg6vZZvZeci7O8RqBlhl6ltmpF4yDJl878J2" .
+    jig:integrity "sha384-6eU+UPituIqINXU/UgziZDnwV1xDw2vg7y15MIQYFYXT+rheEeUphf/H9s+LFZZe" .
 
 <#key>
     a lv2:InputPort , lv2:ControlPort ;

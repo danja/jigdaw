@@ -62,7 +62,7 @@
     jig:location <melgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "melgen" ;
-    jig:integrity "sha384-oQPXe/VuLjDWAEqEsSt/V6VL+B/tiXdluPX/OYnT5SYTwyUAReNXczOCjPwW4LfX" .
+    jig:integrity "sha384-6g+NMZmQFOgkv5YvIFcPpDu3EOFU5OG4CZMJ4hUsGP5nQVKrBmhZLBguZGlpGycC" .
 
 <#feel>
     a jig:ControlPad ;

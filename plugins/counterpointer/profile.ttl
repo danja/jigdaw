@@ -61,7 +61,7 @@
     jig:location <counterpointer-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "counterpointer" ;
-    jig:integrity "sha384-QyQFRnC1LqaYCcDbsumwY9v/G2qNPmaw/SHuf0dXwvkXTfWD2UvqQLsc7tOI8UYC" .
+    jig:integrity "sha384-pWg0b74qIaArN45WXUYA09mR27BVUth5cacAawFPSKAyDJXZBrvROVIJmnpm/Q4P" .
 
 <#key>
     a lv2:InputPort , lv2:ControlPort ;

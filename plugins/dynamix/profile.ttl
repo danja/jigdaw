@@ -62,7 +62,7 @@
     jig:location <dynamix-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "dynamix" ;
-    jig:integrity "sha384-0/0tTdKkiXFkMTJWuzDRD2t4XNv5YkZKcaFuI3VQPpQ+BQ4b+IS7biWCITxgpft8" .
+    jig:integrity "sha384-3EiWTU5ECH69X8AkMpFpqxACAoZCtOPqYJuQhS31WSgU9pol6VPxY7eUwogWNHOA" .
 
 <#ui>
     a jig:UserInterface ;

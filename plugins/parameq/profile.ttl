@@ -61,7 +61,7 @@
     jig:location <parameq-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "parameq" ;
-    jig:integrity "sha384-rY2PqO30qByhNc2gP+pr4Gieij2VDclVp8rGd+6B56DxT9EFNcUlfsttWthhvMnO" .
+    jig:integrity "sha384-XKVBaJkCcBeBg66TjTNIAwNiAtHwsQtYY05qplF+4l7AAkdBiWmhDUbYF7Hpgddr" .
 
 <#ui>
     a jig:UserInterface ;

@@ -105,11 +105,11 @@ describe('the step list and the page', () => {
     expect(loose.map(el => el.id)).toEqual([])
   })
 
-  it('keeps Panic, Stems and Install together in the More disclosure, which only Advanced draws', () => {
+  it('keeps Panic, Export several, Stems and Install together in the More disclosure, which only Advanced draws', () => {
     const more = document.getElementById('transport-more')
     expect(more.tagName.toLowerCase()).toBe('details')
     expect(FROM['#transport-more']).toBe('advanced')
-    for (const id of ['panic', 'export-stems', 'install']) expect(more.querySelector(`#${id}`), id).not.toBeNull()
+    for (const id of ['panic', 'export-batch', 'export-stems', 'install']) expect(more.querySelector(`#${id}`), id).not.toBeNull()
     expect(more.querySelector('summary').textContent.trim()).toBe('More')
   })
 

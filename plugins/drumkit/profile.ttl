@@ -62,7 +62,7 @@
     jig:location <drumkit-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "drumkit" ;
-    jig:integrity "sha384-Lp0swIXNkkc1eXZpwwjAKfWBgeJ90oh4g8khzGOwvDiSFkrxI2u4nUbhS8egl6Fk" .
+    jig:integrity "sha384-fox6O9chojnNbLNKDzIXJ0bNtWzFKaA4KUZHS6JYA1AIjSKxIDuFRJXi9hHNNUQz" .
 
 <#skin>
     a jig:Skin ;

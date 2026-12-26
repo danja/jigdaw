@@ -59,7 +59,7 @@
     jig:location <pulse-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "pulse" ;
-    jig:integrity "sha384-7A3nHXCsMtkaxCK25gYh5/J/fbjn9vTGXB64gWzxIwqdRSC1WzY2hjHr9ez3mPAv" .
+    jig:integrity "sha384-F13waknTOd6JaKEH0RG+FDlOgY4GQh51xbqPFBJzTnbbPXluduRz/pMlnXjBzrvK" .
 
 <#waveform>
     a lv2:InputPort , lv2:ControlPort ;

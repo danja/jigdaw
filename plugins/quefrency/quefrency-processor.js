@@ -57,8 +57,18 @@ class QuefrencyProcessor extends AudioWorkletProcessor {
     this.port.onmessage = event => this.handle(event.data)
   }
 
+  /** Taken out for good. A browser page has room for few WebAssembly memories, so nothing here may keep this one. */
+  release () {
+    this.ready = false
+    this.exports = null
+    this.inputViews = []
+    this.outputViews = []
+    this.midiIn = null
+  }
+
   handle (message) {
     if (message?.type === 'events') return this.enqueue(message.events)
+    if (message?.type === 'dispose') { this.release(); return }
     if (message?.type !== 'init') return
     try {
       this.instantiate(message.module, message.sampleRate ?? sampleRate)

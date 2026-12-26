@@ -63,7 +63,7 @@
     jig:location <octet-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "octet" ;
-    jig:integrity "sha384-gSuzCX1ltkygo7tn1Lqu5nDTBuogqiBPwq1wGoIY+92Tp8Tg61hTvPOI66ZkooP+" .
+    jig:integrity "sha384-M0pzmQjkOstqjyBoq8H4cj7L0rB4pBE7xyKKYNNA31Vz6MaMozgKxUdLkTpBfYUQ" .
 
 <#ui>
     a jig:UserInterface ;

@@ -5,6 +5,30 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## Two exports of one piece could differ: the notes at beat zero raced the render (found 2026-12-26)
+
+`tick(0)` posted the first notes to the plugins and `startRendering` was called at once. A render does not wait for messages, so the first blocks could be over before
+the notes came: 1152 frames late in one render measured, and up to half of the renders of a piece differed from the first. Every later note is posted a lookahead ahead, so
+only what is at beat zero was ever late, and a piece beginning on beat one gave ten equal renders of ten. No check rendered the same thing often: each had compared two. It was
+found by a byte comparison that passed the first time and failed the second. Prevention: the render waits for an answer from the worklet's thread (`messagesDelivered` in
+`src/engine/RenderPace.js`), and `npm run check:export` compares twelve renders. A comparison that fails now and then is a finding about the thing compared, not a flaky check.
+
+## Ferrite began every render with a burst, and could not be rebuilt (found 2026-12-25)
+
+Its amp model is settled on silence before it is heard, but the model writes its output into the buffer it was given, so from the second pass on it was
+settled on its own output: the first few milliseconds were off by 0.087 at a signal of 0.4. Its own tests let it run before measuring. The one-line fix then
+failed `check-wasm-abi`, and so did the old source: under a newer rustc, a bounds check in `jig_process` led through std's panic code to an allocator that can
+grow memory. The committed module had passed because of the compiler that built it. Prevention: `tests/host/pluginStart.test.js` plays each plugin at once and again when settled, and
+Ferrite has an allocator over a fixed block, with no `memory.grow` in the module for any compiler to leave a path to.
+
+## Removed plugins kept their WebAssembly memory (found 2026-12-25)
+
+The 125th plugin loaded in a page failed with "Cannot allocate Wasm memory", however many had been removed. messaging.md says `dispose` means release
+everything. Most processors only went quiet, and ten did not answer it at all. Chrome frees a memory when nothing holds the exports or a
+view of the buffer; returning false from `process()` does not do it. No test removed a plugin and looked at what was left. Prevention: `tests/host/pluginRelease.test.js`
+walks every plugin with a module, and `npm run check:renders` swaps 200 of them in Chrome. Its first version called a method the engine does not
+have and failed for that, which looked like the failure it was written to show: read why a new test is red.
+
 ## Opening a piece kept the last one's regions, tempo and master (found 2026-12-25)
 
 Opening Harbour Lights over a piece with a region said "region already exists: region-1" and brought in no notes and no connections: only nodes and tracks

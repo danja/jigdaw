@@ -130,6 +130,14 @@ class CascadeProcessor extends AudioWorkletProcessor {
     super(options)
     this.ready = false
     this.port.onmessage = event => {
+      if (event.data?.type === 'dispose') {
+        // Release everything. A page has room for about 125 WebAssembly memories, and
+        // one is freed only when neither the exports nor any view of it is held.
+        this.ready = false
+        this.exports = null
+        this.out = null
+        return
+      }
       if (event.data?.type !== 'init') return
       try {
         // Bytes, compiled here. A compiled Module cannot be posted into a

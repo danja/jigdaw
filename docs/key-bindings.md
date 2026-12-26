@@ -59,6 +59,23 @@ hear the result expects the transport, not a second Mute.
 | [ and ] | Trim the start or end to the playhead | Jiggy: neither has a key. On a focused clip these trim rather than go to a marker |
 | L | Lock or unlock | Jiggy: Reaper's L locks globally, and Jiggy has only per-clip locks |
 
+## A focused razor area
+
+REAPER makes a razor edit with a right drag, where a browser opens its menu, so Jiggy has a Razor button and the drag is the left one. REAPER 7's own strings
+say that razor edits are in its right-drag context (read from the installed program on 2026-12-26). Which modifier it has by default was not read, so none is claimed or bound here.
+
+| Key | Action | Source |
+|---|---|---|
+| Ctrl+C, X, V | Copy, cut, paste at the playhead | As for a clip |
+| Delete | Delete what is in it | As for a clip |
+| S | Split at both edges | As for a clip; REAPER's action is "Split items at time selection or razor edit" |
+| Left, Right, Up, Down | Move the area a grid step, or a track, without what is in it | Jiggy; REAPER has the actions and no key was read |
+| Alt with them | Move the area with what is in it | Jiggy, as Alt moves a track and the whole loop |
+| Ctrl+Shift+Delete | Delete and close the gap, on the tracks of the area | Ableton ("Delete Time", which takes every track) |
+| Shift with them | Move its end, or take in one track more or fewer | Jiggy |
+| Enter | Show what can be done with it | Jiggy |
+| Escape | Let it go | Jiggy |
+
 ## A focused track name
 
 | Key | Action | Source |

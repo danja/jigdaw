@@ -139,6 +139,8 @@ export function createRuntime (ctx) {
         renderTrack: ({ trackId, mode, ...options }) => ctx.bounce.renderTrackAs(trackId, mode, options),
         missingAudio: () => ctx.sessions.missingAudio.list(),
         exportStems: options => ctx.bounce.exportStems(options),
+        stemsToClips: options => ctx.bounce.stemsToClips(options),
+        exportBatch: options => ctx.bounce.exportBatch(options),
         exportMix: options => ctx.bounce.exportWav(options),
         projectFiles: {
           open: (bytes, options) => ctx.sessions.openBytes(bytes, options),

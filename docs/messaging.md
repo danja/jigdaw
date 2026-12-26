@@ -50,7 +50,7 @@ or a wall-clock time.
 | `transport` | `{ playing, frame, beat, beatsPerFrame, tempo, timeSignature, loop? }` | Sent when anything in it changes, and at least once before playback. `timeSignature` is `{ beatsPerBar, beatUnit }` in force at `beat`, so it changes at a signature change |
 | `stateRequest` | `{ token }` | The processor replies with `state` carrying the same token. Not sent to a plugin that declares `jig:stateless true` |
 | `loadAsset` | `{ key, bytes }` | Replace a `jig:asset` the profile marked `jig:userReplaceable`, after `init`. `bytes` is an `ArrayBuffer`, transferred |
-| `dispose` | `{}` | Release everything. No further messages will be sent |
+| `dispose` | `{}` | Release everything (below). No further messages will be sent |
 | `plugin` | `{ payload }` | Opaque, relayed from the plugin's own user interface. Section 2.4 |
 
 `init` carries bytes rather than a compiled `WebAssembly.Module` or a URL.
@@ -104,6 +104,12 @@ keeps running on whatever it had loaded before, unlike a failure during `init`, 
 rejecting a bad file the person just chose is a smaller event than the plugin itself being
 broken and contract section 10.2's "does not stop the music" applies here at the scale of one
 asset rather than the whole node.
+
+On `dispose` a processor MUST drop every reference to its WebAssembly instance, its memory and any
+view of that memory, and MUST output silence from then on. Going quiet is not enough: a browser
+page has room for a limited number of WebAssembly memories, whatever their size (about 125 in
+Chrome, measured 2026-12-25), and one view kept in one field holds a whole memory. Returning
+`false` from `process()` does not free it.
 
 ### 1.3 Processor to host
 

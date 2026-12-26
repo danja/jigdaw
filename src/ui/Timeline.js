@@ -50,6 +50,7 @@ import { barBeat, describeClip } from './ClipText.js'
 import { createClipButton } from './ClipButton.js'
 import { attachMarquee } from './Marquee.js'
 import { createLaneResize } from './LaneResize.js'
+import { createRazorArea } from './RazorArea.js'
 import { attachMenu } from './ContextMenu.js'
 import { TimeView, DEFAULT_PIXELS_PER_BEAT } from './TimeView.js'
 import { DEFAULT_LANE_SIZE } from '../model/EditorState.js'
@@ -99,6 +100,8 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * - `onSetLoop({ start, end })`: a new loop range in beats, which the page also turns on.
  * - `onDrawCopy(clipId, trackId, start, end)`: Ctrl (Cmd) with a drag on an empty lane, with one clip chosen, draws a copy of
  *   it over that span, as in Reaper. Optional: without it the drag does nothing.
+ * - `razor`, `{ onCopy, onCut, onPaste, onDelete, onClose, onSplit, onExport, onMove, canPaste }` for the razor area (src/ui/RazorArea.js), and `onRazorHere(trackId)`: one
+ *   from the time selection, from a track's menu. Optional: without `razor` there is no Razor button and no area.
  * - `onAddMarker()` and `onAddRegion()`: a marker at the playhead and a region over the loop range, from the toolbar.
  *   `onRenameMarker(kind, id, label)` and `onRemoveMarker(kind, id)` change one, where `kind` is 'marker' or 'region'.
  *   Optional, all four together, and only with `onSeek`: without them there is no row of markers and regions.
@@ -109,7 +112,7 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * signature where they change, or null for none; and `bars`, the project's bar map (src/model/Bars.js), so the ruler, the bar
  * lines, every "bar 3 beat 2" and snapping to the bar follow signature changes. Without it, every bar is `beatsPerBar` long.
  */
-export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onLoadAgain = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, trackRenderActions = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onExportRegion = null, onRenameClip = null, onDrawCopy = null, onEditFx = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onLoadAgain = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, trackRenderActions = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onExportRegion = null, onRenameClip = null, onDrawCopy = null, onEditFx = null, razor = null, onRazorHere = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== 'function') throw new Error(`createTimeline needs ${name}`)
   }
@@ -125,6 +128,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   const tools = createTimelineTools(document, {
     view, onSeek, onAddTrack, onLoops, bpb: () => bpb(), zoom: factor => zoom(factor), fit: () => fit(),
     ...(marking ? { onAddMarker, onAddRegion } : {}),
+    ...(razor ? { onRazor: on => razorArea.use(on) } : {}),
     onRouting: on => { element.dataset.routing = on ? 'on' : 'off' }
   })
   element.append(tools.element, scroller)
@@ -274,6 +278,11 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   attachMarquee(space, { document, container: scroller, selection, clips: () => [...scroller.querySelectorAll('.clip')], say: text => { said.textContent = text } })
   const reorder = createReorder(document, { rows, current: () => lastArgs, scroller, selection, say: text => { said.textContent = text }, onMoveTrack, onFolderCollapse })
   const { withFolders, moveTrack, dragTrack, extendTrackSelection } = reorder
+  const razorArea = razor && createRazorArea(document, {
+    container: scroller, view, bars: barMap, step: () => view.step(bpb()) ?? 0.25, snapBeat, menu, actions: razor, say: text => { said.textContent = text },
+    rows: () => [...scroller.querySelectorAll('.timeline-row')].map(row => ({ id: row.dataset.track, lane: rows.get(row.dataset.track).lane })),
+    labelOf: id => lastArgs.labelFor(lastArgs.tracks.find(t => t.id === id))
+  })
 
   function draw (args) {
     lastArgs = args
@@ -318,6 +327,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
     scroller.style.setProperty('--marks', `${(markerRow?.height() ?? 0) + (tempo === null ? 0 : TEMPO_PX)}px`)
     tools.loopSet(Boolean(loop && loop.end > loop.start))
 
+    razorArea?.prune(id => tracks.some(t => t.id === id))
     if (tracks.length === 0) {
       rows.clear()
       const empty = document.createElement('div')
@@ -370,7 +380,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
         row.dataset.track = track.id
         row.setAttribute('role', 'group')
         const header = createTrackHeader(document, {
-          id: track.id, onAdd, onAddAudio, onChannel, onMove: moveTrack, onArm, onArmSource, onDuplicateTrack, onGrip: dragTrack, onFx: onEditFx ?? toggleFx, fxDialog: Boolean(onEditFx), onExpand: onExpandTrack, onSizeStep, onExtend: extendTrackSelection, onEdit: onEditTrack, trackRenderActions, onDeleteTrack, menu,
+          id: track.id, onAdd, onAddAudio, onChannel, onMove: moveTrack, onArm, onArmSource, onDuplicateTrack, onGrip: dragTrack, onFx: onEditFx ?? toggleFx, fxDialog: Boolean(onEditFx), onExpand: onExpandTrack, onSizeStep, onExtend: extendTrackSelection, onEdit: onEditTrack, onRazor: razor && onRazorHere, hasRange: () => Boolean(lastArgs.loop && lastArgs.loop.end > lastArgs.loop.start), trackRenderActions, onDeleteTrack, menu,
           onSelect: (id, { toggle }) => { reorder.anchor(id); if (toggle) selection.toggle('track', id); else selection.set('track', [id]) }
         })
         const lane = document.createElement('div')
@@ -450,6 +460,7 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
     const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), space, masterRow.element]
     const same = current.length === expected.length && current.every((child, k) => child === expected[k])
     if (!same) scroller.replaceChildren(...expected)
+    razorArea?.draw()
     // The playhead is as tall as everything that scrolls, not as the box it is seen through: the box is shorter than the
     // lanes now, and a head the height of the box would scroll away with the first track.
     head.style.height = `${scroller.scrollHeight}px`
@@ -477,5 +488,5 @@ export function createTimeline (document, { onAdd, onAddAudio, onMove, onResize,
   })
 
   // The view is handed back so the page can snap a cut to the same grid a drag snaps to.
-  return { element, draw, playhead, view, zoom, fit, following: () => tools.following() }
+  return { element, draw, playhead, view, zoom, fit, following: () => tools.following(), razor: razorArea }
 }

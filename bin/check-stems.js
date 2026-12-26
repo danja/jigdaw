@@ -90,6 +90,37 @@ try {
   assert.deepEqual(inner.entries, ['01-left.wav', '02-right.wav'])
   for (const channel of [0, 1]) matches(await sumOf(inner, channel), inner.mix[channel].slice(1))
   console.log('Two tracks chosen from inside a bus line up with the mix too')
+  // Into the project instead: every choice of tracks leaves the mix as it was, and one undo takes them out.
+  await Promise.all([undefined, ['plain'], ['left'], ['left', 'bus'], ['return']].map(async trackIds => {
+    const { before, after, undone, tracks } = await withChrome(async ({ base, send, session, evaluate }) => {
+      await send('Page.navigate', { url: `${base}/?blank&studio` }, session)
+      await waitFor('studio', () => evaluate('!!window.jigdaw?.mcp'))
+      await evaluate(build.replace('__OPTIONS__', '{}'))
+      return evaluate(`(async () => {
+        const { bounce, dispatcher } = window.__jigdaw
+        const mix = async () => {
+          const { buffer } = await bounce.render({ announce: false })
+          return [0, 1].map(c => [...buffer.getChannelData(c)].map((v, i) => [i, v]).filter(([, v]) => Math.abs(v) > 1e-6))
+        }
+        const before = await mix()
+        const reply = await window.jigdaw.mcp.call('stems_to_clips', ${JSON.stringify({ trackIds })})
+        if (!reply.ok) throw new Error(reply.error)
+        const after = await mix()
+        const tracks = dispatcher.project.tracks.length
+        await dispatcher.undo()
+        return { before, after, tracks, undone: dispatcher.project.tracks.map(t => [t.id, t.channel.muted]) }
+      })()`)
+    }, { flags: ['--autoplay-policy=no-user-gesture-required'] })
+    const said = trackIds?.join(' and ') ?? 'the whole mix'
+    assert.equal(before[0].length, 3)
+    assert.equal(tracks, 5 + (trackIds?.length ?? 3))
+    for (const c of [0, 1]) {
+      assert.deepEqual(after[c].map(([frame]) => frame), before[c].map(([frame]) => frame), `the clicks stay where they were with ${said} as clips`)
+      before[c].forEach(([frame, value], i) => assert.ok(Math.abs(after[c][i][1] - value) < 1e-6, `at ${frame} the mix was ${value} and is ${after[c][i][1]} with ${said} as clips`))
+    }
+    assert.deepEqual(undone, ['plain', 'left', 'right', 'bus', 'return'].map(id => [id, false]), 'one undo puts the tracks back')
+  }))
+  console.log('The mix is the same with stems in the project, for five choices of tracks')
   // The person's way in: the button, the boxes, and a phone.
   await withChrome(async ({ base, send, session, evaluate }) => {
     await send('Page.navigate', { url: `${base}/?blank&studio` }, session)

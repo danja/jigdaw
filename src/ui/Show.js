@@ -59,6 +59,7 @@ export const FROM = Object.freeze({
   '#visuals-open': 'standard',
   // Building: the controls whose job is to put right something that went wrong, or to publish.
   '#panic': 'advanced',
+  '#export-batch': 'advanced',
   '#export-stems': 'advanced',
   '#install': 'advanced',
   // The tabs, which web/app.js builds. Simple has none: the arrangement is the whole stage.

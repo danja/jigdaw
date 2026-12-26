@@ -81,6 +81,13 @@ starts on the simple page.
   trim the start or end to the playhead ([ and ]), copy, cut and paste (Ctrl or Cmd with C, X and V), delete, colour. Each is one edit
   and one undo, with a button for each above the lanes for a phone. Cuts and trims snap to the grid.
   Audio clips have fades in and out, straight lines in level.
+- **Razor area.** A stretch of time across several tracks, edited as one, whatever clips begin and end in it. Press **Razor** above the lanes and drag over
+  them, clips included, or choose **Razor area over the time selection** on a track's menu, which takes every chosen track. Press the area for what can be done with it:
+  copy, cut, delete, delete and close the gap, split at both edges, or export its tracks as files, and paste at the playhead. Drag it to move what is in it to
+  another time or to other tracks, over what is there, or with Ctrl (Cmd) to put a copy there; Escape during the drag leaves it. A clip that crosses an edge is cut there and the part outside stays.
+  Each is one undo, and a locked clip refuses all of it. A copy keeps the silence at the start of the area. The arrows move the area, and with Shift stretch it ([key bindings](key-bindings.md)).
+  Closing the gap moves what comes after on the tracks of the area and nothing on the others, so choose every track to take a bar out of the piece; the markers and the tempo stay.
+  Automation is left alone, as in REAPER by default. There is one area at a time, and it is not saved with the session.
 - **Piano roll.** Draw, move, resize and delete notes with the pointer or the keyboard, with an audition. Its keys are
   Reaper's MIDI editor's: Ctrl with the arrows moves notes, S splits, Ctrl+D duplicates, I inserts, Q quantizes, Ctrl+Space
   chooses. It pages along with the playhead while the arrangement's Follow is on.
@@ -241,19 +248,29 @@ starts on the simple page.
 
 ## Rendering
 
-- **Export** renders the whole arrangement to a stereo WAV, including audio after an enabled playback loop.
+- **Export** renders the whole arrangement to a stereo WAV or FLAC, including audio after an enabled playback loop.
   The output runs from the start through the final bar and gives effects two more seconds to ring out.
-  Choose **Time selection** to export the loop range, or **Named region** to export a saved section of the arrangement.
+  Choose **Time selection** to export the loop range, **Razor area** for the time it covers, or **Named region** to export a saved section of the arrangement.
+  In the studio the dialog also says how the file is written: a WAV, or a FLAC, which holds the same samples in fewer bytes; 16 bit, with or without dither, 24 bit or, in a WAV, 32 bit float; 44.1, 48 or 96 kHz; stereo or mono; the
+  level as mixed, or set to a loudness in LUFS or a true peak; and how long effects ring out at the end. It is one gain and no limiter, so
+  a loudness that would take the peak over the ceiling is not reached, and the result says by how much. The choices are kept until the page is closed.
   The menu on a region also offers **Render region to WAV**. These exports end at the selected boundary.
   The progress dialog draws the mix as it renders. Export runs offline and leaves the live transport alone.
   **Cancel render** or Escape cancels an export or a track render without saving a partial result.
   Jiggy asks plugins for their current state, so an asset replaced during the session can be rendered before saving.
   The offline mix matched the live master sample for sample in Chromium with faded audio clips, a bus and a send.
   A separate check matched on Pulse with MIDI notes, automated cutoff and automated master level.
+- **Export several** (under More) puts several WAV or FLAC files in one zip: any of the regions, the time selection, the razor area and the whole project, each of the mix and of any
+  tracks. A pattern names them, with REAPER's names for the wildcards: `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`. A slash
+  makes a folder. The names are shown as the pattern is typed, and one name for two files is refused. The mix is rendered once and cut, so ten regions take one render,
+  and each cut is the file that exporting the region alone gives (checked byte for byte in Chrome by `npm run check:export`). The choices for the file are those of Export; a level is set for each file of the mix by itself, and never
+  for a track, so the tracks still add up.
 - A session with no clips that starts with an effect gets the same repeating test burst in Play and in offline renders.
   Sessions with clips play their own material. Connecting a live audio input also suppresses the test burst.
 - **Stems** render tracks to a WAV each in one zip, taken at the fader and lined up as they are in the mix. The tracks that play straight to
   the master are chosen to start with, which add up to the mix (checked sample by sample in Chrome by `npm run check:stems`); any others can be chosen.
+  They can go into this project instead: each stem is an audio clip on a new track below its original, which is kept and muted, in one undo step. The new tracks play into the same bus and have
+  the same sends, so the mix sounds the same (checked sample by sample by the same command). The originals keep running; Freeze is what saves processing.
 - **Export MIDI** saves the notes of every unmuted MIDI clip as a Standard MIDI File (format 1, 480 ticks to the quarter): a conductor track with the tempo and time signature changes, then one track per project track that has notes, each on its own channel from 1 (10 is skipped, as General MIDI keeps it for drums). Audio clips, muted clips and mixing are not in it.
 - **Controller and pitch bend lanes** sit under the note roll: velocity bars for each note, or a lane for pitch bend, modulation, volume, pan, expression, sustain or any controller number. A clip holds the events as a step curve, plays them with its notes, and carries them through split, copy and MIDI import and export. Where a loop comes round, or playing starts part way in, each controller is set to what it held at that point, and a pitch bend wheel with nothing earlier to say goes back to rest.
 - **Undo history** under the arrangement lists every edit in words, naming the agent that made it if one did, with the current state marked; choosing one goes there by undoing or redoing. It holds the last 100 edits and is not saved with the session.
@@ -328,7 +345,7 @@ starts on the simple page.
   hold two settings of one plugin to go between while it plays, and going to and fro leaves at most one undo step. Both are above a plugin's controls
   wherever those are in the studio, and in the agents' `preset_` tools and `plugin_compare`, so an agent can put its idea on B and leave the choice to a
   person. Presets stay in the browser; A and B last while the session is open (`src/host/PluginPresets.js`, `src/ops/PluginSettings.js`).
-- **94 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
+- **97 tools** over the same dispatcher the page uses, through WebMCP: search and load plugins, edit tracks
   and clips, connect and bypass and reorder nodes, set and reset parameters, write envelopes, undo and redo, and play and stop.
   Nothing an agent does goes around the operations the interface uses, so it is undoable and checked the same
   way ([webmcp.md](webmcp.md)).

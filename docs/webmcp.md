@@ -248,12 +248,23 @@ masking one another there. That is a reason to listen, not a finding. A band is 
 
 ## Export audio from the paired browser
 
-Call `audio_export_mix` to download a stereo WAV. The default scope is the whole
+Call `audio_export_mix` to download a stereo WAV or FLAC. The default scope is the whole
 project. Use `scope: "loop"` for the time selection or `scope: "region"` with a
 `regionId` for one region. Supply `expectedRevision` to guard the export. The
 response includes the filename, frame count, sample rate, byte count and revision,
 plus `levels`: sample peak, RMS, silence and full-scale counts, and `loudness` as `audio_measure` gives it, all
-from the mix before PCM encoding. A 16-bit file holds nothing above full scale, so a mix whose peak is above 0 dBFS is clipped in it.
+from the samples of the file before they are rounded. A 16 or 24 bit file holds nothing above full scale, so a mix whose peak is above 0 dBFS is clipped in it.
+
+Without more options it is a 16 bit stereo WAV at the rate and level of the mix. `fileType: "flac"` writes the same samples in fewer bytes, at 16 or 24 bits. `bitDepth` is 16, 24 or, in a WAV, 32 (float), and `dither` is for 16 bits.
+`sampleRate` (44100, 48000 or 96000) converts the finished mix and does not run the plugins at that rate. `channels: 1` averages the two sides, and
+its levels are those of the file played from both speakers. `tailSeconds` is for the whole project. `normalize: "loudness"` brings the integrated loudness to
+`targetLufs`, and `normalize: "peak"` the true peak to `ceilingDbTP`, with one gain and no limiter, returned as `gainDb`. Where the loudness
+asked for would take the true peak over `ceilingDbTP`, the file is quieter than that by `shortByDb`: limit the mix with a plugin on the master, or accept it.
+
+Call `audio_export_several` for many files in one ZIP. `parts` are region ids, `project` and `loop`, and every region when left out. `sources` are `mix` and track
+ids, and the mix when left out. `pattern` names the files with the wildcards `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`; a slash makes a folder, and two files
+with one name are refused before anything is rendered. It takes the file options above, and `normalize` sets each file of the mix by itself and never a track. `files` has the
+length and levels of each, and `silent` the names left out because a track had no sound there.
 
 Call `audio_export_stems` with an optional `trackIds` and `expectedRevision`. Without `trackIds` it
 exports the tracks that play straight to the master and are not muted. A bus carries what feeds it and
@@ -261,6 +272,9 @@ a return what is sent to it, so these add up to the mix as it reaches the master
 WAV entry names, the rendered revision, and in `silent` any track that made no sound and was left out. The ZIP is downloaded by the paired browser. The tool response carries the
 metadata, and the browser controls where the ZIP lands. Stale revisions and render
 errors return a failure before a download is requested.
+
+`stems_to_clips` takes the same `trackIds` and `expectedRevision` and puts the stems in the project: `stems` lists each new `trackId` and `clipId`, with the
+track it came `from`. The originals are muted and kept. It is one undo step, and is refused while a track is soloed.
 
 ## Render a track into the project
 
@@ -376,6 +390,7 @@ a whole. `node_unpack` turns it back into its members as ordinary nodes, and `co
 | `preset_use` | `nodeId`, `name` | Sets the plugin to a preset, all at once. `changed`, `reloaded`, `notes`. One undo step |
 | `plugin_compare` | `nodeId`, `to?` (`A` or `B`), `copy?` | Goes between two settings of one plugin and returns the `side`. A is what it was set to when first asked, and B starts the same. Going to and fro leaves at most one undo step. With `copy`, makes the other side the same as this one |
 | `track_render` | `trackId`, `mode` (`freeze`, `unfreeze`, `replace`, `adjacent` or `consolidate`), `expectedRevision?` | The track the audio is on, its clip and its length. Fails with the reason, including the person's Cancel. The studio page only |
+| `stems_to_clips` | `trackIds?`, `expectedRevision?` | `stems`, each a new track and clip and the track it came `from`, and `silent`. Mutes the originals. One undo step. The studio page only |
 | `track_layout` | `trackId`, `move?`, `color?`, `laneSize?`, `folder?` | The track's layout and place. Editor metadata: no revision, no undo |
 | `project_info` | `title?`, `author?`, `notes?` | The title, author and notes kept with the session. Text or null; no revision, no undo |
 | `track_set` | `trackId`, `label?`, `midiInput?`, `audioInput?`, `output?` | |
@@ -437,6 +452,7 @@ names the one the mix of every track arrives at. A node with no audio input is r
 | `clip_duplicate` | `clipId`, `startBeat?`, `trackId?` | Clip id |
 | `clip_trim` | `clipId`, `from?`, `to?` | |
 | `clip_copy_to` | `clipIds[]`, `startBeat`, `trackId?`, `cut?` | The new clip ids |
+| `range_edit` | `action`, `fromBeat`, `toBeat`, `trackIds[]?`, `startBeat?`, `closeGap?` | `action` is `delete` (with `closeGap`, what comes after on those tracks moves back), `split`, `copy` or `move`: a stretch of time on some tracks, cutting the clips that cross its edges. The new clip ids and the removed ones |
 | `clip_remove` | `clipId` | |
 
 A note is `{ startBeat, lengthBeats, pitch, velocity }`, its start counted from the clip's. A controller event is

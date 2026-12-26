@@ -42,6 +42,7 @@ export function shellFiles () {
     ['src/engine/Loudness.js', 'src/engine/Loudness.js'],
     ['src/engine/meter-processor.js', 'src/engine/meter-processor.js'],
     ['src/engine/render-brake-processor.js', 'src/engine/render-brake-processor.js'],
+    ['src/engine/render-echo-processor.js', 'src/engine/render-echo-processor.js'],
     ...inDir('icons', f => f.endsWith('.png')),
     ...inDir('presets', f => f.endsWith('.ttl') || f === 'index.json'),
     ...inDir('loops', f => f === 'index.json')

@@ -39,7 +39,7 @@ import { presetTools } from './tools/presetTools.js'
  * `by` is the name of the agent these tools are for, and null for the person's own console and scripts. Its edits are signed
  * by the dispatcher it is handed (src/ops/Attribution.js); the name is needed here for what is not an edit.
  */
-export function createTools ({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+export function createTools ({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error('the tool surface needs a dispatcher')
 
   const revisions = revisionTools(dispatcher, shared)
@@ -55,7 +55,7 @@ export function createTools ({ dispatcher, projectFiles = null, comparison = nul
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }),
+    ...audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ]
 }

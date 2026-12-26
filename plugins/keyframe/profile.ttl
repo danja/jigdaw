@@ -63,7 +63,7 @@
     jig:location <keyframe-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "keyframe" ;
-    jig:integrity "sha384-IfZxWbZbRFFhC2Yc8fat5lWmcQHYFhA/Knt5ufh3qrRu+hiBuas1YDUEpxP8+2w7" .
+    jig:integrity "sha384-HXzMwK3TqAEz9nJgsyFhxH8rFva6BomSBVXp39t7Y3ZA9QNeGMY1/IYeXX9ey+NW" .
 
 <#time_rate>
     a lv2:InputPort , lv2:ControlPort ;

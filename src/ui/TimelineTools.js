@@ -15,10 +15,11 @@ const GRID_LABELS = { off: 'Off', bar: 'Bar', beat: 'Beat' }
  * `onRouting(on)` is told when the chain strips are shown or hidden, and once at
  * the start. `onSeek(beat)` is null when the page cannot seek, and then there is
  * no Go to bar. `onAddTrack()` likewise leaves out Add track, and `onLoops()` Loops, which opens the loop library.
+ * `onRazor(on)` is told when a drag on the lanes is to draw a razor area (RazorArea.js); without it there is no Razor button.
  * `onAddMarker()` adds a marker at the playhead and `onAddRegion()` a region over the loop range; without them there is no
  * Marker or Region button, and Region is left out while no loop range is set, since it would have nothing to cover.
  */
-export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRouting }) {
+export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRazor = null, onRouting }) {
   const element = document.createElement('div')
   element.className = 'timeline-tools'
   element.setAttribute('role', 'group')
@@ -67,6 +68,16 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
     routingButton.setAttribute('aria-pressed', String(on))
     onRouting(on)
   }
+  let razor = false
+  const razorButton = onRazor && iconTool('razor', 'Razor', () => {
+    razor = !razor
+    razorButton.setAttribute('aria-pressed', String(razor))
+    onRazor(razor)
+  })
+  if (razorButton) {
+    razorButton.setAttribute('aria-pressed', 'false')
+    razorButton.title = 'Razor: drag over the lanes to choose a stretch of several tracks'
+  }
   // The keyboard and screen reader route to the same seek the ruler click makes; bars count from one.
   const seekLabel = document.createElement('label')
   seekLabel.textContent = 'Go to bar '
@@ -95,7 +106,7 @@ export function createTimelineTools (document, { view, bpb, zoom, fit, onSeek = 
     ...(onAddTrack ? [iconTool('addTrack', 'Add track', () => onAddTrack())] : []),
     ...(onLoops ? [iconTool('loops', 'Loops', () => onLoops())] : []),
     ...(markerButton ? [markerButton] : []), ...(regionButton ? [regionButton] : []),
-    followButton, routingButton, zoomStatus, snapLabel, ...(onSeek ? [seekLabel] : []))
+    ...(razorButton ? [razorButton] : []), followButton, routingButton, zoomStatus, snapLabel, ...(onSeek ? [seekLabel] : []))
   setRouting(true)
 
   return {

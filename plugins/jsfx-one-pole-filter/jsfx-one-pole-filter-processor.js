@@ -29,7 +29,16 @@ class JsfxProcessor extends AudioWorkletProcessor {
     this.port.onmessage = event => this.handle(event.data)
   }
 
+  /** Taken out for good. A browser page has room for few WebAssembly memories, so nothing here may keep this one. */
+  release () {
+    this.ready = false
+    this.exports = null
+    this.inputViews = []
+    this.outputViews = []
+  }
+
   handle (message) {
+    if (message?.type === 'dispose') { this.release(); return }
     if (message?.type !== 'init') return
     try {
       this.instantiate(message.module, message.assets ?? {}, message.sampleRate ?? sampleRate)

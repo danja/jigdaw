@@ -26,23 +26,23 @@ Checks that need a person are in [HUMANS.md](HUMANS.md).
 3. **The browser checks that need only a window in front** (Checks in a real browser): an agent can run them.
 4. **Finish the [repository split](docs/repo-split.md).** Switch remaining consumers to the published
    spec tools before removing the migration copies from Jiggy.
-5. **A plugin taken out of a session keeps its WebAssembly memory.** The processors looked at answer `dispose` by going quiet and keep their module,
-   and Chrome lets a page hold about 125 memories of any size. Renders no longer count towards that for long, since each has a frame that is thrown away
-   (`src/engine/RenderFrame.js`), but a long session of adding and swapping plugins may, which has not been measured. In a bare page, dropping the instance
-   on `dispose` was enough. It needs a line in the contract and a change in every WebAssembly plugin here and in Jig Essentials. A piece of more than
-   about 60 such plugins cannot be rendered at all, since a render holds a second copy of each: freezing tracks is the way round it.
+5. **Deploy the plugins that let their memory go.** Every WebAssembly plugin here and in Jig Essentials frees its module on `dispose` since 2026-12-25
+   (`tests/host/pluginRelease.test.js`, `npm run check:renders`), but Jiggy loads Jig Essentials from its published address, so a page there still runs out
+   at the 125th plugin loaded until both are deployed.
+6. **A piece of more than about 60 WebAssembly plugins cannot be rendered**, since a render holds a second copy of each and Chrome lets a page hold about
+   125 memories. Freezing tracks is the way round it.
 
 ## Decisions for the maintainer
 
 Each of these is blocked on a choice, not on work.
 
-- [ ] **Whether the contract should say that a processor starts at its settings.** Jiggy sets every parameter before the first block of a render, and every
-      Jig Essentials plugin with an Output glided there from its default through the first note, until 2026-12-23. Nothing in the contract forbids it, so another
-      author's plugin may do the same. The contract is in `jig-spec`.
-
-- [ ] **Whether the project format should require a plugin that cannot be loaded to be kept.** Jiggy keeps the node and saves it
-      since 2026-12-22. [project-format.md](docs/project-format.md) says nothing, so another host may drop it on save. A sentence such as
-      "a writer MUST NOT leave out a node because its plugin could not be loaded" binds the native adapter and transmission as well.
+- [ ] **Hold the other hosts to two rules decided on 2026-12-25** and written into `jig-spec`: a processor starts at its settings (contract, section 5.7) and
+      a node whose plugin cannot be loaded is kept (project format). Every plugin here meets the first (`tests/host/pluginStart.test.js`).
+      By reading and not by running: the native adapter keeps the addresses it was given. Transmission's native editor
+      refuses to open a project if one Jig in it cannot be read (`applyProject` in `native_graph_ui_main.cpp`), so nothing is lost and nothing can be worked on.
+      Its projects are its own format, so whether the rule is meant to bind it is the maintainer's call.
+- [ ] **The JUCE build of the adapter may lose its settings on save.** `getStateInformation` (`native/jigdaw-adapter/src/juce/PluginProcessor.cpp`) writes the
+      plugin addresses and not the parameter values. Found by reading on 2026-12-25 and not tried in a DAW. The DPF build is a separate path.
 - [ ] **A latency that is part frames and part time.** JigLimit's is 44 fixed frames (clipper and true-peak detector)
       plus its lookahead in milliseconds, so neither `jig:latencyFrames 140` nor `jig:latencySeconds` is right at every rate
       (at 44.1 kHz it is 132; seconds would say 129). It stays in frames, and its `ready` message carries the real figure.
@@ -458,9 +458,9 @@ the page, it is research, not committed.
 
 ### Phase A. Arrangement editing
 
-- [ ] **Razor areas, ripple modes, time selection ops.** Razor selection that cuts across tracks, ripple that closes or
-      preserves the gap, time selection cut, copy, delete and insert-silence. One Op each, over the same changeset path as clip
-      ops.
+- [ ] **Razor areas, ripple modes, time selection ops: what is left.** The razor area is built (`src/model/RazorEdit.js`, `src/ui/RazorArea.js`, the `range_edit` tool,
+      `npm run check:razor`): one area over any tracks, with copy, cut, paste, move, delete, closing the gap, split and export. Left: several areas at once, areas over
+      automation, a paste that clears what it lands on, REAPER's own mouse modifier (not read yet: `docs/key-bindings.md`), ripple as a mode for every edit (REAPER has one for the track and one for all of them), and insert silence.
 - [ ] **Markers, regions, region manager.** Drawn since 2026-12-19 (`src/ui/MarkerRow.js`): a lane of markers and one of
       regions above the ruler, each a button that goes there, F2 or a double click renames in place, Delete removes, the
       menu offers the three, and Marker and Region in the toolbar add one at the playhead or over the loop range. [ and ]
@@ -520,13 +520,13 @@ the page, it is research, not committed.
 
 ### Phase E. Render, export and delivery
 
-- [ ] **Bounce.** Add a razor range to the available export ranges. Support foreign (WAM) plugins in the offline host.
-- [ ] **Stems.** Stems back into the project as clips. Foreign (WAM) plugins, as for the bounce.
-- [ ] **Formats and options.** AIFF, FLAC, MP3 and OGG only if the encoder runs in the page (WebCodecs does not encode MP3 in
-      every browser, so a WASM encoder may be needed), with sample rate, mono or stereo, normalize, tail and dither. No FFmpeg
-      dependency: a page cannot shell out.
-- [ ] **Render queue and filename wildcards.** Named jobs with bounds and source, run in order, named by pattern (track,
-      region, date).
+- [ ] **Bounce.** Support foreign (WAM) plugins in the offline host.
+- [ ] **Stems.** Foreign (WAM) plugins, as for the bounce.
+- [ ] **Formats: what is left.** FLAC is built (`src/host/Flac.js`), in Export and Export several. AIFF, MP3 and OGG only if the encoder runs in the page (WebCodecs does not encode MP3 in
+      every browser, so a WASM encoder may be needed). No FFmpeg dependency: a page cannot shell out. The options of Export (`src/engine/ExportFormat.js`)
+      are not on the Stems button (Export several has them for tracks), nor on Render region to WAV in a region's menu, which writes 16 bit stereo at the level of the mix.
+- [ ] **Render queue: what is left.** Export several is built (`web/app/Batch.js`, `src/host/FileNames.js`): regions, the time selection and the whole project, of the
+      mix and of tracks, named by a pattern, in one zip. Left: a different format for each file, choices kept with the session, and saving to a folder in place of a zip.
 - [ ] **Session archive, compare, clean.** A diff of two Turtle sessions and a clean-unused-media tool. The archive stays the
       zip `src/host/Zip.js` writes.
 

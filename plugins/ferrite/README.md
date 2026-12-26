@@ -25,6 +25,9 @@ its own design (no heap allocation once a model is loaded). Attribution, followi
 | [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore) | Canonical C++ inference library | MIT |
 | [nam-rs](https://github.com/OpenSauce/nam-rs) | The Rust port this plugin depends on | MIT |
 
+Memory is a fixed block of 40 MiB (`src/arena.rs`), so the module never grows it. A standard capture takes about 11 MiB. A model too big to load
+beside the one it replaces is loaded in a fresh module, and one too big for that (a WaveNet some 96 channels wide, where a standard one has 16) is refused by name.
+
 The cabinet impulse response convolution is hand-written: an ordinary direct time-domain FIR,
 `O(IR_LEN)` per output sample, through a fixed-size shift buffer capped at 8192 samples (170
 ms at 48 kHz). Longer is refused at load rather than truncated silently.

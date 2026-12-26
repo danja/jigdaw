@@ -10,7 +10,7 @@ crate-type = ["cdylib"]
 
 # nam-rs is a std crate (Vec, serde_json), not the no_std discipline
 # plugins/cascade and friends hold to. wasm32-unknown-unknown's std needs no
-# host imports for allocation (dlmalloc over the module's own linear memory),
+# host imports, and allocation is src/arena.rs over a fixed block,
 # measured directly against this crate before writing a line of glue: the
 # compiled module has an empty import section. The real-time rule that
 # matters, "process() never allocates", is independent of no_std and is what

@@ -18,7 +18,7 @@ import { TRACK_KIND_LABELS } from '../model/TrackKind.js'
 import { DEFAULT_LANE_SIZE, LANE_SIZES } from '../model/EditorState.js'
 import { attachMenu } from './ContextMenu.js'
 
-export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, trackRenderActions = null, onDeleteTrack = null, menu = null }) {
+export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, trackRenderActions = null, onDeleteTrack = null, onRazor = null, hasRange = () => false, menu = null }) {
   for (const [name, fn] of Object.entries({ onSelect, onAdd, onAddAudio, onChannel, onMove, onArm })) {
     if (typeof fn !== 'function') throw new Error(`createTrackHeader needs ${name}`)
   }
@@ -104,6 +104,7 @@ export function createTrackHeader (document, { id, onSelect, onAdd, onAddAudio, 
         ...(onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: 'Taller lane', hint: 'Page Up', run: () => onSizeStep(id, 1) }] : []),
         ...(onSizeStep && sizeAt > 0 ? [{ label: 'Shorter lane', hint: 'Page Down', run: () => onSizeStep(id, -1) }] : []),
         ...(onDuplicateTrack ? ['-', { label: 'Duplicate track', hint: 'Ctrl+D', run: () => onDuplicateTrack(id) }] : []),
+        ...(onRazor && hasRange() ? [{ label: 'Razor area over the time selection', run: () => onRazor(id) }] : []),
         ...(trackRenderActions ? trackRenderActions(id) : []),
         ...(onDeleteTrack ? [{ label: 'Delete track', danger: true, run: () => onDeleteTrack(id) }] : [])
       ]

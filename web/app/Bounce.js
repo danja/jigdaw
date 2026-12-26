@@ -8,22 +8,18 @@ import { patientFetch } from '../../src/host/PatientFetch.js'
 import { parseText } from '../../src/rdf/parse.js'
 import { bounce, bounceSeconds } from '../../src/engine/Bounce.js'
 import { openRenderFrame } from '../../src/engine/RenderFrame.js'
-import { measureLoudness, measureStereo } from '../../src/engine/AudioAnalysis.js'
+import { EXPORT_FORMAT, exportFormat } from '../../src/engine/ExportFormat.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { barsOf } from '../../src/model/Bars.js'
 import { barBeat } from '../../src/ui/ClipText.js'
-import { encodeWav } from '../../src/host/Wav.js'
-import { writeZip } from '../../src/host/Zip.js'
 import { captureRenderSnapshot, captureTrack, checkTrackReplacement, consolidateChanges, hasRoutedAudio, restoreTrack } from './TrackRender.js'
-import { chooseRenderRange, chooseStems, openRenderProgress } from './RenderProgress.js'
+import { MEDIA_TYPES, between, channelsOf, fileOf, sha256hex, wavOf } from './RenderedAudio.js'
+import { chooseRenderRange, openRenderProgress } from './RenderProgress.js'
+import { createStems } from './Stems.js'
+import { createBatch } from './Batch.js'
 
-// How long reverbs and delays are given to ring out past the end of what is rendered.
-const TAIL_SECONDS = 2
-
-async function sha256hex (bytes) {
-  const digest = await crypto.subtle.digest('SHA-256', bytes)
-  return [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('')
-}
+// How long reverbs and delays are given to ring out past the end of what is rendered, unless an export asks for something else.
+const TAIL_SECONDS = EXPORT_FORMAT.tailSeconds
 
 /** Each way to render a track into the project, and what it is called in the progress panel and the undo history. */
 export const RENDERS = Object.freeze({
@@ -35,6 +31,8 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   let busy = false
   let stemming = false
   let editing = false
+  // What the person chose last, offered again for as long as the page is open.
+  let lastFormat = EXPORT_FORMAT
 
   /** The loop, when it is on, as the part of the project to render; otherwise null for the whole of it. */
   function loopRange (project, { requireEnabled = true } = {}) {
@@ -42,24 +40,13 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     return (t.loopEnabled || !requireEnabled) && t.loopEnd > t.loopStart ? { fromBeat: t.loopStart, toBeat: t.loopEnd } : null
   }
 
-  /** A buffer's samples from `seconds` on, in the shape the encoder reads. */
-  function from (buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
-    const start = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate))
-    const end = Math.min(buffer.length, Math.round(endSeconds * buffer.sampleRate))
-    return {
-      sampleRate: buffer.sampleRate,
-      numberOfChannels: buffer.numberOfChannels,
-      length: end - start,
-      getChannelData: channel => buffer.getChannelData(channel).subarray(start, end)
-    }
-  }
-
   /**
    * Render the mix, or one track, as an AudioBuffer plus how long it is. `range` is `{ fromBeat, toBeat }`: the
    * render still starts at beat zero, so everything is in the state it would be in playing, and what comes
-   * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept.
+   * before `fromBeat` is dropped from the result, with a tail after `toBeat` kept. `untilBeat` is for a render to be cut up afterwards: it
+   * lasts to there and, with `whole`, at least as long as the whole project does, which is then its `projectSeconds`.
    */
-  async function render ({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
+  async function render ({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, tailSeconds = TAIL_SECONDS, untilBeat = null, whole = true, signal } = {}) {
     if (busy) throw new Error('a render is already running')
     busy = true
     try {
@@ -71,7 +58,9 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       const sampleRate = ctx.engine.context.sampleRate
       const timing = Transport.fromProject(captured, sampleRate)
       const arrangement = { transport: captured.transport, arrangementClips: captured.clips.filter(c => c.scene === undefined) }
-      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : TAIL_SECONDS) : bounceSeconds(arrangement, timing, { tailSeconds: TAIL_SECONDS, includeLoop })
+      const projectSeconds = whole ? bounceSeconds(arrangement, timing, { tailSeconds, includeLoop }) : 0
+      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : tailSeconds)
+        : untilBeat === null ? projectSeconds : Math.max(projectSeconds, timing.secondsAtBeat(untilBeat))
       const captureRange = range && exactRange ? {
         start: Math.round(timing.secondsAtBeat(range.fromBeat) * sampleRate),
         end: Math.round(timing.secondsAtBeat(range.toBeat) * sampleRate)
@@ -104,6 +93,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         captureModuleUrl: preFader || comparison ? new URL('src/engine/capture-processor.js', ctx.document.baseURI).href : undefined,
         openFrame: () => openRenderFrame(ctx.document),
         brakeModuleUrl: new URL('src/engine/render-brake-processor.js', ctx.document.baseURI).href,
+        echoModuleUrl: new URL('src/engine/render-echo-processor.js', ctx.document.baseURI).href,
         captureRange,
         onWaveform,
         audition: !comparison && ctx.engine.inputTrackIds().length === 0,
@@ -115,29 +105,21 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       })
       signal?.throwIfAborted()
       for (const error of result.errors) log(`render: ${error}`, 'error')
-      if (!range) return result
+      if (!range) return { ...result, projectSeconds }
       const start = timing.secondsAtBeat(range.fromBeat)
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds
       if (comparison) return { ...result, seconds: end - start }
-      return { ...result, buffer: from(result.buffer, start, end), seconds: end - start }
+      return { ...result, buffer: between(result.buffer, start, end), seconds: end - start }
     } finally {
       busy = false
     }
   }
 
-  /** The same sound `frames` later, in the same length. */
-  function held (buffer, frames) {
-    if (frames <= 0) return buffer
-    const channels = channelsOf(buffer).map(channel => {
-      const late = new Float32Array(channel.length)
-      late.set(channel.subarray(0, Math.max(0, channel.length - frames)), Math.min(frames, channel.length))
-      return late
-    })
-    return { sampleRate: buffer.sampleRate, numberOfChannels: channels.length, length: buffer.length, getChannelData: c => channels[c] }
+  /** The time that the razor area covers, or null while there is none. */
+  function razorRange () {
+    const area = ctx.arrangement.razorArea()
+    return area && { fromBeat: area.fromBeat, toBeat: area.toBeat }
   }
-
-  const channelsOf = buffer => Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
-  const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options)
 
   const baseName = () => (ctx.dispatcher.project.label ?? 'jiggy').replace(/[^\w.-]+/g, '-')
 
@@ -148,10 +130,12 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       .map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }))
   }
 
-  /** Export the mix from beat zero by default, or keep an exact range. */
-  async function exportWav ({ scope = 'project', regionId, expectedRevision, by = null } = {}) {
+  /** Export the mix from beat zero by default, or keep an exact range. `format` is any of the options in src/engine/ExportFormat.js. */
+  async function exportWav ({ scope = 'project', regionId, expectedRevision, by = null, format: asked = {} } = {}) {
     if (busy || stemming || editing) throw new Error('a render is already running')
-    if (!['project', 'loop', 'region'].includes(scope)) throw new Error('Choose the whole project, time selection, or a region.')
+    if (!['project', 'loop', 'region', 'area'].includes(scope)) throw new Error('Choose the whole project, time selection, a region, or the razor area.')
+    const format = exportFormat(asked)
+    if (scope !== 'project' && asked.tailSeconds !== undefined) throw new Error('A tail is for the whole project: a time selection or region ends where it ends.')
     editing = true
     let progress
     const controller = new AbortController()
@@ -169,6 +153,11 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         if (!range) throw new Error('Set a time selection to render it.')
         label = 'Time selection'
         suffix = '-loop'
+      } else if (scope === 'area') {
+        range = razorRange()
+        if (!range) throw new Error('There is no razor area.')
+        label = 'Razor area'
+        suffix = '-area'
       } else if (scope === 'region') {
         const region = namedRegions(project).find(r => r.id === regionId)
         if (!region) throw new Error('That region is no longer available.')
@@ -177,29 +166,29 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
         const filename = label.replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '')
         suffix = `-${filename || 'region'}`
       }
-      const name = `${baseName()}${suffix}.wav`
-      progress = showProgress(ctx.document, label, 'Render WAV', {
+      const name = `${baseName()}${suffix}.${format.fileType}`
+      progress = showProgress(ctx.document, label, `Render ${format.fileType.toUpperCase()}`, {
         cancel: () => controller.abort(), by
       })
-      const { buffer, errors } = await render({
-        range, exactRange: Boolean(range), includeLoop: false, announce: false, onWaveform: progress.update, signal
+      const { buffer: rendered, errors } = await render({
+        range, exactRange: Boolean(range), includeLoop: false, tailSeconds: format.tailSeconds, announce: false, onWaveform: progress.update, signal
       })
       if (ctx.dispatcher.project !== project || project.revision !== revision) throw new Error('The project changed during mix export')
       if (errors.length) throw new Error(errors.join('. '))
-      const levels = { ...measureStereo(buffer, 0), loudness: measureLoudness(buffer, 0) }
-      if (levels.nonFinite) throw new Error('The stereo mix contains non-finite samples')
-      const bytes = wavOf(buffer)
-      download(bytes, name, 'audio/wav')
+      const { buffer, bytes, levels, gainDb, shortByDb } = await fileOf(rendered, format, { signal })
+      download(bytes, name, MEDIA_TYPES[format.fileType])
       const { integratedLufs, truePeakDbTP } = levels.loudness
       const message = [
         `Exported ${name}`, `${(buffer.length / buffer.sampleRate).toFixed(1)} seconds`, `${(bytes.byteLength / 1048576).toFixed(1)} MB`,
         // Left out for what has none: silence, and a mix shorter than 400 ms.
         ...(integratedLufs === null ? [] : [`${integratedLufs.toFixed(1)} LUFS`]),
-        ...(truePeakDbTP === null ? [] : [`true peak ${truePeakDbTP.toFixed(1)} dBTP`])
-      ].join(', ')
+        ...(truePeakDbTP === null ? [] : [`true peak ${truePeakDbTP.toFixed(1)} dBTP`]),
+        ...(gainDb === 0 ? [] : [`${gainDb > 0 ? 'raised' : 'lowered'} by ${Math.abs(gainDb).toFixed(1)} dB`])
+      ].join(', ') + (shortByDb > 0.05 ? `. That is ${shortByDb.toFixed(1)} dB quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP` : '') +
+        (format.bitDepth !== 32 && levels.peakDbFS > 0 ? '. It is over full scale, so the loudest peaks are cut off' : '')
       progress.finish(message, buffer)
       log(message, 'ok')
-      return { bytes, name, revision, frames: buffer.length, sampleRate: buffer.sampleRate, levels }
+      return { bytes, name, revision, frames: buffer.length, sampleRate: buffer.sampleRate, fileType: format.fileType, bitDepth: format.bitDepth, channels: buffer.numberOfChannels, gainDb, shortByDb, levels }
     } catch (error) {
       if (signal.aborted) {
         progress.finish('Render cancelled.')
@@ -212,92 +201,35 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     }
   }
 
-  /** The file button's choice. Skip the picker when only the whole project is available. */
-  async function chooseWavExport () {
+  /** The file button's choice: what to export and, with `withFormat`, how to write it. No picker is shown when there is nothing to choose. */
+  async function chooseWavExport ({ withFormat = false } = {}) {
     if (busy || stemming || editing) throw new Error('a render is already running')
     await ctx.runtime.ensureRunning()
     const project = ctx.dispatcher.project
     const canLoop = Boolean(loopRange(project, { requireEnabled: false }))
+    const canArea = razorRange() !== null
     const bars = barsOf(project.transport)
     const regions = namedRegions(project).map(r => ({
       id: r.id,
       label: `${r.name} · ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
     }))
-    const choice = canLoop || regions.length ? await chooseRenderRange(ctx.document, { canLoop, regions }) : { scope: 'project' }
-    if (choice) return exportWav(choice)
+    const format = withFormat ? { ...lastFormat, projectRate: ctx.engine.context.sampleRate } : null
+    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx.document, { canLoop, canArea, regions, format }) : { scope: 'project' }
+    if (!choice) return
+    if (choice.format) lastFormat = { ...lastFormat, ...choice.format }
+    return exportWav(choice)
   }
 
-  /**
-   * The tracks a stem can be made of, in the project's order: `{ id, label, muted, whole }`. `whole` is a track that plays straight to the
-   * master. Those are the stems that add up to the mix before the master, since a bus carries what feeds it and a return what is
-   * sent to it.
-   */
-  function stemTracks (d) {
-    const { project } = d
-    const makesSound = track => hasRoutedAudio(project, track.id) ||
-      project.nodes.some(n => n.track === track.id && (d.engineNode(n.id)?.profile?.audioOutputs ?? 0) > 0) ||
-      project.clips.some(c => c.track === track.id && c.kind === 'audio')
-    return project.tracks.filter(makesSound).map(track => ({
-      id: track.id, label: ctx.rack.trackLabel(track, project.tracks.indexOf(track)), muted: track.channel.muted, whole: track.output == null
-    }))
-  }
-
-  /** The stems made when nobody chooses: those that add up to the mix, so not a track that is muted. */
-  const wholeMix = tracks => tracks.filter(t => t.whole && !t.muted)
-
-  /**
-   * Tracks as they leave their faders, one WAV each in a zip, with the master not applied, so they can be mixed again elsewhere.
-   * They start together and line up as they do in the mix. `trackIds` chooses them; without it they are the ones that add up to the
-   * mix. A track that is silent is left out, and named in `silent`.
-   */
-  async function exportStems ({ expectedRevision, trackIds } = {}) {
+  /** Run `work`, which renders several times, with no other render let in between. */
+  async function alone (work) {
     if (stemming || busy || editing) throw new Error('a render is already running')
     stemming = true
-    try {
-      const d = await ctx.runtime.ensureRunning()
-      if (expectedRevision !== undefined && expectedRevision !== d.project.revision) throw new Error('Stale project revision')
-      const range = loopRange(d.project)
-      const possible = stemTracks(d)
-      if (possible.length === 0) throw new Error('no track makes sound, so there are no stems')
-      const refused = (trackIds ?? []).find(id => !possible.some(t => t.id === id))
-      if (refused !== undefined) throw new Error(d.project.track(refused) ? `${refused} has nothing on it that makes sound` : `no such track: ${refused}`)
-      const chosen = trackIds ? possible.filter(t => trackIds.includes(t.id)) : wholeMix(possible)
-      if (chosen.length === 0) throw new Error(trackIds ? 'choose at least one track' : 'every track that makes sound is muted, so there are no stems')
-      const snapshot = await captureRenderSnapshot(d)
-      const entries = []
-      const silent = []
-      for (const [index, { id, label }] of chosen.entries()) {
-        log(`stem ${index + 1} of ${chosen.length}: ${label}`)
-        const { buffer, errors, trackLatencySeconds, mixLatencySeconds } = await render({ onlyTrack: id, directTrack: true, besideMix: true, announce: false, range, snapshot })
-        if (errors.length) throw new Error(`${label}: ${errors.join('. ')}`)
-        const peak = Math.max(...channelsOf(buffer).map(c => c.reduce((m, v) => Math.max(m, Math.abs(v)), 0)))
-        if (peak < 1e-5) { log(`${label} made no sound, so it is left out`); silent.push(label); continue }
-        entries.push({
-          name: `${String(entries.length + 1).padStart(2, '0')}-${label.replace(/[^\w.-]+/g, '-')}.wav`,
-          // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
-          bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
-        })
-      }
-      if (entries.length === 0) throw new Error('no track made any sound, so there are no stems')
-      const zip = writeZip(entries)
-      const name = `${baseName()}-stems.zip`
-      download(zip, name, 'application/zip')
-      log(`exported ${name}, ${entries.length} stem${entries.length === 1 ? '' : 's'}, ${(zip.byteLength / 1048576).toFixed(1)} MB`, 'ok')
-      return { name, entries: entries.map(e => e.name), ...(silent.length ? { silent } : {}), revision: snapshot.revision }
-    } finally {
-      stemming = false
-    }
+    try { return await work() } finally { stemming = false }
   }
-
-  /** The Stems button: which tracks, with the ones that add up to the mix chosen, when there is more than one to choose from. */
-  async function chooseStemsExport () {
-    const d = await ctx.runtime.ensureRunning()
-    const tracks = stemTracks(d)
-    if (tracks.length < 2) return exportStems()
-    const whole = wholeMix(tracks)
-    const trackIds = await chooseStems(ctx.document, tracks.map(t => ({ ...t, chosen: whole.includes(t) })))
-    if (trackIds) return exportStems({ trackIds })
-  }
+  const { stemTracks, ...stems } = createStems(ctx, { render, alone, loopRange, baseName, download, showProgress })
+  const batch = createBatch(ctx, {
+    render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat: () => lastFormat, keepFormat: format => { lastFormat = { ...lastFormat, ...format } }
+  })
 
   /**
    * Render a track into the project, or restore a frozen one, for the buttons and for an agent. A failure is shown to the person,
@@ -462,7 +394,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
     return actions
   }
 
-  return { render, exportWav, chooseWavExport, exportStems, chooseStemsExport, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy () { return busy || stemming || editing } }
+  return { render, exportWav, chooseWavExport, ...stems, ...batch, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy () { return busy || stemming || editing } }
 }
 
 /** Hand bytes to the person as a file, the way a link with a download name does. */

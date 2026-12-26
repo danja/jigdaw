@@ -6,6 +6,7 @@ import { describe, it, expect } from 'vitest'
 import { createBounce, RENDERS } from '../../web/app/Bounce.js'
 import { RENDER_MODES } from '../../src/mcp/tools/audioTools.js'
 import { Project } from '../../src/model/Project.js'
+import { readFlac } from '../../src/testing/FlacReader.js'
 import { Transport } from '../../src/engine/Transport.js'
 import { readZip } from '../../src/host/Zip.js'
 import { decodeState } from '../../src/host/StateCodec.js'
@@ -16,7 +17,7 @@ const buffer = (left, right = left, sampleRate = 48000) => ({
 })
 const tone = frames => Float32Array.from({ length: frames }, (_, i) => Math.sin(i / 20) * 0.5)
 
-function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null, progressOpened = () => {}, arrivals = {}, missing = [], claimed = null } = {}) {
+function setup ({ area = null, rendered = buffer(tone(480000)), errors = [], renderFor = null, progressOpened = () => {}, arrivals = {}, missing = [], claimed = null } = {}) {
   const project = new Project()
   project.apply([{ op: 'addTrack', id: 't1', label: 'Bass' }, { op: 'addTrack', id: 't2' }])
   project.label = 'My song'
@@ -57,6 +58,7 @@ function setup ({ rendered = buffer(tone(480000)), errors = [], renderFor = null
     runtime: { ensureRunning: async () => dispatcher, shapeValidator: async () => ({}) },
     hostConfig: { schedulerLookaheadMs: 200, schedulerTickMs: 50, maxTrackDelayMs: 100 },
     hostCapabilities: new Set(),
+    arrangement: { razorArea: () => area },
     engine: { context: { sampleRate: 48000 }, inputTrackIds: () => [] },
     media: { fetchBytes: async () => new ArrayBuffer(0), iriFor: (hex, ext) => `https://s.test/media/${hex}.${ext}`, put: (iri, bytes, type) => media.set(iri, { bytes, type }) },
     rack: { trackLabel: (track, index) => track.label ?? `Track ${index + 1}` }
@@ -114,6 +116,54 @@ describe('export', () => {
     expect(calls[0].onlyTrack).toBe(null)
     expect(calls[0].seconds).toBeGreaterThan(8)
     expect(logs.at(-1).message).toMatch(/Exported My-song\.wav, 10\.0 seconds/)
+  })
+
+  it('writes the file as it is asked to, with the tail asked for', async () => {
+    const { bounce, downloads, calls, logs } = setup()
+    const result = await bounce.exportWav({ format: { bitDepth: 24, sampleRate: 44100, channels: 1, normalize: 'loudness', targetLufs: -23, tailSeconds: 5 } })
+    const view = new DataView(downloads[0].bytes.buffer)
+    expect([view.getUint16(22, true), view.getUint32(24, true), view.getUint16(34, true)]).toEqual([1, 44100, 24])
+    expect(result).toMatchObject({ bitDepth: 24, channels: 1, sampleRate: 44100, frames: 441000, shortByDb: 0 })
+    expect(result.levels.loudness.integratedLufs).toBeCloseTo(-23, 1)
+    expect(logs.at(-1).message).toMatch(/-23\.0 LUFS, true peak .* dBTP, lowered by \d+\.\d dB$/)
+    await bounce.exportWav()
+    expect(calls[0].seconds - calls[1].seconds).toBeCloseTo(3, 6)
+  })
+
+  it('hands over a FLAC with the samples of the WAV', async () => {
+    const { bounce, downloads, logs } = setup()
+    const { bytes: wav } = await bounce.exportWav({ format: { bitDepth: 24 } })
+    const { bytes, name, fileType } = await bounce.exportWav({ format: { fileType: 'flac', bitDepth: 24 } })
+    expect([name, fileType, downloads[1].type]).toEqual(['My-song.flac', 'flac', 'audio/flac'])
+    const { channels, sampleRate } = readFlac(bytes)
+    expect(sampleRate).toBe(48000)
+    const data = Buffer.from(wav.buffer, 44)
+    expect(channels[0].length).toBe(data.length / 6)
+    expect(channels.every((samples, c) => samples.every((s, i) => s === data.readIntLE((2 * i + c) * 3, 3)))).toBe(true)
+    expect(logs.at(-1).message).toMatch(/Exported My-song\.flac/)
+  })
+
+  it('exports the time of the razor area, and says so when there is none', async () => {
+    const { bounce } = setup({ area: { fromBeat: 2, toBeat: 6, trackIds: ['t1'] } })
+    expect(await bounce.exportWav({ scope: 'area' })).toMatchObject({ name: 'My-song-area.wav', frames: 96000 })
+    await expect(setup().bounce.exportWav({ scope: 'area' })).rejects.toThrow('There is no razor area.')
+  })
+
+  it('refuses a format it cannot write before rendering, and a tail on a part of the piece', async () => {
+    const { bounce, project, calls } = setup()
+    await expect(bounce.exportWav({ format: { bitDepth: 20 } })).rejects.toThrow(/bitDepth is 16, 24 or 32/)
+    project.apply([{ op: 'addRegion', id: 'r', startBeat: 0, lengthBeats: 4 }])
+    await expect(bounce.exportWav({ scope: 'region', regionId: 'r', format: { tailSeconds: 1 } })).rejects.toThrow(/A tail is for the whole project/)
+    expect(calls).toEqual([])
+    await expect(bounce.exportWav()).resolves.toMatchObject({ bitDepth: 16 })
+  })
+
+  it('says when peaks over full scale are cut off, and not of a float file', async () => {
+    const { bounce, logs } = setup({ rendered: buffer(tone(96000).map(x => x * 3)) })
+    await bounce.exportWav()
+    expect(logs.at(-1).message).toMatch(/over full scale, so the loudest peaks are cut off/)
+    await bounce.exportWav({ format: { bitDepth: 32 } })
+    expect(logs.at(-1).message).not.toMatch(/full scale/)
   })
 
   it('does not download when cancelled and can export again afterwards', async () => {
@@ -392,5 +442,39 @@ describe('a range, and stems', () => {
     await expect(bounce.exportStems()).rejects.toThrow(/already running/)
     await first
   })
-})
 
+  it('puts stems in the project below their originals as one edit, over the whole piece whatever the loop is', async () => {
+    const { bounce, project, media, calls, downloads } = setup({ arrivals: { t1: 480 } })
+    project.apply([clipOn('t1'), clipOn('t2'), { op: 'setTransport', loopStart: 1, loopEnd: 2, loopEnabled: true }])
+    const { revision } = project
+    const { stems } = await bounce.stemsToClips()
+    expect(project.revision).toBe(revision + 1)
+    expect(project.orderedTracks.map(t => t.id)).toEqual(['t1', stems[0].trackId, 't2', stems[1].trackId])
+    expect(project.track(stems[0].trackId)).toMatchObject({ label: 'Bass (stem)', renderLatencySeconds: 0.01 })
+    expect(stems.every(s => media.has(project.clip(s.clipId).source))).toBe(true)
+    expect(calls.every(c => c.seconds > 2 && c.captureRange === null)).toBe(true)
+    expect(downloads).toEqual([])
+  })
+
+  it('leaves the project as it was when stems are refused, claimed, cancelled or overtaken by an edit', async () => {
+    const attempt = async (given, before = () => {}, options = {}) => {
+      const s = setup(given)
+      s.project.apply([clipOn('t1')])
+      before(s)
+      const { revision } = s.project
+      const result = await s.bounce.stemsToClips(options).catch(error => error.message)
+      return { ...s, result, edits: s.project.revision - revision }
+    }
+    const soloed = await attempt({}, s => s.project.apply([{ op: 'setTrackChannel', track: 't1', soloed: true }]))
+    expect(soloed.result).toMatch(/Turn Solo off first/)
+    expect((await attempt({ claimed: 'bass has it' })).result).toBe('bass has it')
+    expect((await attempt({}, undefined, { expectedRevision: 99 })).result).toMatch(/Stale/)
+    const cancelled = await attempt({ progressOpened: ({ cancel }) => cancel() })
+    expect([cancelled.result, cancelled.edits, cancelled.bounce.busy]).toEqual([null, 0, false])
+    let edit
+    const overtaken = await attempt({ renderFor: () => { edit(); return buffer(tone(4800)) } }, s => { edit = () => s.project.apply([{ op: 'addTrack', id: 'new' }]) })
+    expect(overtaken.result).toMatch(/project changed/)
+    expect(overtaken.project.tracks.length).toBe(3)
+    expect(overtaken.media.size).toBe(0)
+  })
+})

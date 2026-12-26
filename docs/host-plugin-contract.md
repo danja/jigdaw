@@ -374,6 +374,15 @@ below its `lv2:maximum`. Usually that is a minimum and default of 0 and a maximu
   kept in the session would be a press held down for good.
 - The generated panel draws a trigger as a button named by the port (section 5.3).
 
+### 5.7 A processor starts at its settings
+
+A processor MUST start at the parameter values in force at its first `process()` call after
+`ready`. It MUST NOT glide to them from its defaults. Smoothing applies only to later changes.
+
+Rationale: a host sets a saved project's parameters before the first block, and a piece may play a
+note on its first beat. A smoother that starts at the default is heard as that note arriving at the
+wrong level or pitch, on every render.
+
 ---
 
 ## 6. Events

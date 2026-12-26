@@ -57,14 +57,14 @@
     jig:mediaType "application/wasm" ;
     jig:abi jig:Abi1 ;
     jig:wasmFeature jig:Simd128 ;
-    jig:integrity "sha384-tLu69AtWV7s98Qr+e8Q4OBLmIQj3AVV+H9R2tYtWM0X0PHd/FEh6mbxsM+GxLd5N" .
+    jig:integrity "sha384-3NmcpgkvvYc5eGz9uSfCkPT8RzvywgskAxhYgDhQCGxQ3pV3kkxO5rs9p5kLYbgX" .
 
 <#processor>
     a jig:Processor ;
     jig:location <ferrite-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "ferrite" ;
-    jig:integrity "sha384-NrkAMt55vfUhNe4Q9yYBtPJy8FCHdm8tUJHbZPLbPvJIsug6N2gWcaJp8lq7Djci" .
+    jig:integrity "sha384-SlnRU0F44MSTB98Ly5kQl1FldVoV5/n9AV3jJMV3O9GfysUF3KIYkOhAOvWTa479" .
 
 <#nam>
     a jig:Resource ;

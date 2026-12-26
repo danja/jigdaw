@@ -1,4 +1,6 @@
 // src/mcp/tools/audioTools.js
+import { FILE_PATTERN, WILDCARDS } from '../../host/FileNames.js'
+import { BIT_DEPTHS, EXPORT_FORMAT, FILE_TYPES, MOST_TAIL_SECONDS, NORMALIZE, SAMPLE_RATES } from '../../engine/ExportFormat.js'
 import { ok, failed } from './Result.js'
 
 /** What track_render's modes are, in the order an agent should consider them. web/app/Bounce.js names the same ones. */
@@ -7,7 +9,20 @@ export const RENDER_MODES = Object.freeze(['freeze', 'unfreeze', 'replace', 'adj
 /** The longest passage levels_read listens to, well inside the time the bridge allows a call. */
 export const LEVELS_SECONDS = Object.freeze({ usual: 3, most: 20 })
 
-export function audioTools ({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }) {
+/** How a file is written, as the options of a tool (src/engine/ExportFormat.js). */
+const FORMAT_PROPERTIES = {
+  fileType: { type: 'string', enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, at 16 or 24 bits` },
+  bitDepth: { type: 'integer', enum: [...BIT_DEPTHS], description: `${EXPORT_FORMAT.bitDepth} when left out. 32 is float, for wav, which holds peaks above full scale` },
+  dither: { type: 'boolean', description: 'For 16 bits only: a faint steady hiss in place of the error of rounding' },
+  sampleRate: { type: 'integer', enum: [...SAMPLE_RATES], description: 'Converted after the render. The rate the project plays at when left out' },
+  channels: { type: 'integer', enum: [1, 2], description: '1 is both sides averaged' },
+  normalize: { type: 'string', enum: [...NORMALIZE], description: 'loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter' },
+  targetLufs: { type: 'number', minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
+  ceilingDbTP: { type: 'number', minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
+  tailSeconds: { type: 'number', minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+}
+
+export function audioTools ({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: 'levels_read',
@@ -128,23 +143,65 @@ export function audioTools ({ dispatcher, comparison, readLevels, exportStems, e
       }
     },
     {
+      name: 'stems_to_clips',
+      description: 'Render tracks to audio clips in the project, each on a new track below its original, which is muted and kept. The mix sounds the same. One undo step. Without trackIds ' +
+        'they are the tracks that play straight to the master and are not muted, as for audio_export_stems. Returns the new tracks and clips, and any track that was silent and so left out. ' +
+        'Use track_render with freeze to save processing: the originals keep running here. Fails if the project is edited while it renders, or if a track is soloed.',
+      inputSchema: {
+        type: 'object',
+        properties: { trackIds: { type: 'array', minItems: 1, items: { type: 'string' } }, expectedRevision: { type: 'integer' } }
+      },
+      async handler ({ trackIds, expectedRevision } = {}) {
+        if (!stemsToClips) return failed('Rendering stems requires the Jiggy studio')
+        try {
+          const result = await stemsToClips({ trackIds, expectedRevision, through: dispatcher, by })
+          if (!result) return failed('The person at the page cancelled the render')
+          return ok({ ...result, revision: dispatcher.revision })
+        } catch (error) { return failed(error.message) }
+      }
+    },
+    {
       name: 'audio_export_mix',
-      description: 'Render the stereo mix of the whole project, time selection, or a named region and download a WAV in the paired browser. The result has its levels, with integrated loudness in LUFS and true peak.',
+      description: 'Render the stereo mix of the whole project, time selection, or a named region and download a WAV or FLAC in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, ' +
+        'the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.',
       inputSchema: {
         type: 'object',
         properties: {
           scope: { type: 'string', enum: ['project', 'loop', 'region'] },
           regionId: { type: 'string' },
-          expectedRevision: { type: 'integer' }
+          expectedRevision: { type: 'integer' },
+          ...FORMAT_PROPERTIES
         }
       },
-      async handler (options = {}) {
+      async handler ({ scope, regionId, expectedRevision, ...format } = {}) {
         if (!exportMix) return failed('Mix export requires the Jiggy studio')
         try {
-          const result = await exportMix({ ...options, by })
+          const result = await exportMix({ scope, regionId, expectedRevision, format, by })
           if (!result) return failed('Mix export cancelled')
-          const { name, bytes, revision, frames, sampleRate, levels } = result
-          return ok({ name, byteLength: bytes.byteLength, revision, frames, sampleRate, levels })
+          const { bytes, ...rest } = result
+          return ok({ ...rest, byteLength: bytes.byteLength })
+        } catch (error) { return failed(error.message) }
+      }
+    },
+    {
+      name: 'audio_export_several',
+      description: 'Render several WAV or FLAC files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. ' +
+        'The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          parts: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'Region ids, project for the whole of it and loop for the time selection. Every region when left out' },
+          sources: { type: 'array', minItems: 1, items: { type: 'string' }, description: 'mix, and track ids. The mix when left out' },
+          pattern: { type: 'string', description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(', ')}` },
+          expectedRevision: { type: 'integer' },
+          ...FORMAT_PROPERTIES
+        }
+      },
+      async handler ({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+        if (!exportBatch) return failed('Exporting files requires the Jiggy studio')
+        try {
+          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by })
+          return result ? ok(result) : failed('The person at the page cancelled the export')
         } catch (error) { return failed(error.message) }
       }
     },

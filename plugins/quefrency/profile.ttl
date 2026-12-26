@@ -64,7 +64,7 @@
     jig:location <quefrency-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "quefrency" ;
-    jig:integrity "sha384-n7x3z5Eqx+F3sp/M5dblsTWGUrJQiurTl+egS+RKmUy3+Li7N+3gcXDhbsyTSOid" .
+    jig:integrity "sha384-roP6H4+ZZHg+gxmR9O91r5LP0Yh19mJSjfb6+BUAjaO/5O9nqqSHihI+Oa1ezU3R" .
 
 <#formant_shift>
     a lv2:InputPort , lv2:ControlPort ;

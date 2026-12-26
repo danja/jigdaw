@@ -9,6 +9,7 @@ import { bounce, suspendTimes, bounceSeconds } from '../../src/engine/Bounce.js'
 import { Project } from '../../src/model/Project.js'
 import { OfflineContext, OfflineWorkletNode } from '../../src/testing/OfflineHost.js'
 
+const ECHO = new URL('../../src/engine/render-echo-processor.js', import.meta.url).href
 const HOST = { schedulerLookaheadMs: 200, schedulerTickMs: 50, maxTrackDelayMs: 100 }
 
 class StrictOffline extends OfflineContext {
@@ -83,7 +84,7 @@ describe('the suspend schedule', () => {
 describe('bounce', () => {
   it('suspends the context at each tick, resumes it each time, and reports progress', async () => {
     const progress = []
-    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline), onProgress: p => progress.push(p) })
+    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, echoModuleUrl: ECHO, seconds: 1, openFrame: frameWith(StrictOffline), onProgress: p => progress.push(p) })
     const context = StrictOffline.last
     expect(context.suspends).toEqual(suspendTimes(1, 0.05, 48000))
     expect(context.resumed).toBe(context.suspends.length)
@@ -99,7 +100,7 @@ describe('bounce', () => {
     const controller = new AbortController()
     await expect(bounce({
       snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0),
-      hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline),
+      hostConfig: HOST, echoModuleUrl: ECHO, seconds: 1, openFrame: frameWith(StrictOffline),
       signal: controller.signal, onProgress: () => controller.abort()
     })).rejects.toMatchObject({ name: 'AbortError' })
     expect(StrictOffline.last.suspends).toHaveLength(1)
@@ -107,13 +108,13 @@ describe('bounce', () => {
   })
 
   it('rounds the length up to whole render quanta', async () => {
-    await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5001, openFrame: frameWith(StrictOffline) })
+    await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, echoModuleUrl: ECHO, seconds: 0.5001, openFrame: frameWith(StrictOffline) })
     expect(StrictOffline.last.length % 128).toBe(0)
     expect(StrictOffline.last.length).toBeGreaterThanOrEqual(Math.ceil(0.5001 * 48000))
   })
 
   it('refuses a length of nothing, a track that is not there, a host with no timing, and no context to render with', async () => {
-    const base = { snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 1, openFrame: frameWith(StrictOffline) }
+    const base = { snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, echoModuleUrl: ECHO, seconds: 1, openFrame: frameWith(StrictOffline) }
     await expect(bounce({ ...base, seconds: 0 })).rejects.toThrow(/length above zero/)
     await expect(bounce({ ...base, onlyTrack: 'ghost' })).rejects.toThrow(/no such track/)
     await expect(bounce({ ...base, hostConfig: { ...HOST, schedulerTickMs: undefined } })).rejects.toThrow(/schedulerTickMs/)
@@ -121,7 +122,7 @@ describe('bounce', () => {
   })
 
   it('renders one track alone when asked, without error', async () => {
-    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, onlyTrack: 'a', openFrame: frameWith(StrictOffline) })
+    const result = await bounce({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, echoModuleUrl: ECHO, seconds: 0.5, onlyTrack: 'a', openFrame: frameWith(StrictOffline) })
     expect(result.errors).toEqual([])
   })
 })
@@ -147,7 +148,7 @@ describe('how long a render is', () => {
 })
 
 describe('the frame a render runs in', () => {
-  const base = () => ({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, openFrame: frameWith(StrictOffline) })
+  const base = () => ({ snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, echoModuleUrl: ECHO, seconds: 0.5, openFrame: frameWith(StrictOffline) })
 
   it('is closed once after the render, and after one that fails or is cancelled', async () => {
     const closed = async options => { const before = frameWith.closed; await bounce({ ...base(), ...options }).catch(() => {}); return frameWith.closed - before }
@@ -162,5 +163,29 @@ describe('the frame a render runs in', () => {
     let opened = 0
     await expect(bounce({ ...base(), seconds: 0, openFrame: async () => { opened++ } })).rejects.toThrow(/length above zero/)
     expect(opened).toBe(0)
+  })
+})
+
+describe('the start of a render', () => {
+  it('waits until what was posted to the plugins has arrived, which rendering itself does not', async () => {
+    let answer
+    class Slow extends OfflineWorkletNode {
+      constructor (context, name, options) {
+        super(context, name, options)
+        if (name === 'jigdaw-render-echo') this.port = { postMessage: data => { answer = () => this.port.onmessage({ data }) }, close () {} }
+      }
+    }
+    let started = false
+    class Watched extends StrictOffline { startRendering () { started = true; return super.startRendering() } }
+    const openFrame = async () => ({ OfflineContext: Watched, AudioWorkletNode: Slow, close () {} })
+    const options = { snapshot: project(), makeLoader: loaderFactory, fetchBytes: async () => new ArrayBuffer(0), hostConfig: HOST, seconds: 0.5, openFrame }
+    const done = bounce({ ...options, echoModuleUrl: ECHO })
+    while (!answer) await new Promise(resolve => setTimeout(resolve, 1))
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(started).toBe(false)
+    answer()
+    await done
+    expect(started).toBe(true)
+    await expect(bounce(options)).rejects.toThrow(/first notes have arrived/)
   })
 })

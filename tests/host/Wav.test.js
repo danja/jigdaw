@@ -78,6 +78,31 @@ describe('encodeWav', () => {
   })
 })
 
+describe('encodeWav, at other depths', () => {
+  it('writes 24 bits to the last step, clamps, and pads an odd length', () => {
+    const bytes = encodeWav([Float32Array.from([0.5, -0.5, 2, -2, 1e-6])], 48000, { bits: 24 })
+    const view = new DataView(bytes.buffer)
+    expect([view.getUint16(20, true), view.getUint16(32, true), view.getUint16(34, true), view.getUint32(40, true)]).toEqual([1, 3, 24, 15])
+    expect(bytes.length).toBe(44 + 16)
+    expect(view.getUint32(4, true)).toBe(bytes.length - 8)
+    const read = Array.from({ length: 5 }, (_, i) => view.getUint8(44 + i * 3) | view.getInt16(45 + i * 3, true) << 8)
+    expect(read).toEqual([4194304, -4194304, 8388607, -8388608, 8])
+    expect(() => encodeWav([new Float32Array(1)], 48000, { bits: 20 })).toThrow(/16 or 24 bits: 20/)
+  })
+
+  it('keeps a tone below one step when it is dithered, and loses it when it is not', () => {
+    const faint = Float32Array.from({ length: 48000 }, (_, i) => 0.4 / 0x7fff * Math.sin(2 * Math.PI * 1000 * i / 48000))
+    const strength = options => {
+      const into = new Float32Array(48000)
+      decodeWav(encodeWav([faint], 48000, options)).mono(0, into)
+      return into.reduce((sum, x, i) => sum + x * Math.sin(2 * Math.PI * 1000 * i / 48000), 0) / 24000 * 0x7fff
+    }
+    expect(strength({})).toBe(0)
+    expect(strength({ dither: true })).toBeCloseTo(0.4, 1)
+    expect(encodeWav([faint], 48000, { dither: true })).toEqual(encodeWav([faint], 48000, { dither: true }))
+  })
+})
+
 describe('decodeWav', () => {
   const left = Float32Array.from({ length: 100 }, (_, i) => Math.sin(i / 5) * 0.5)
   const right = left.map(v => v / 2)

@@ -15,6 +15,36 @@ function toInt16 (sample) {
   return Math.round(clamped * (clamped < 0 ? 0x8000 : 0x7fff))
 }
 
+/** -1..1 to a signed 24 bit sample, clamped in the same way. */
+function toInt24 (sample) {
+  const clamped = Math.max(-1, Math.min(1, sample))
+  return Math.round(clamped * (clamped < 0 ? 0x800000 : 0x7fffff))
+}
+
+/** Noise of up to one step either way, likeliest near none, the same for every file: it turns the error of rounding into a steady hiss. */
+function ditherNoise () {
+  let seed = 0x2545f491
+  const random = () => {
+    seed ^= seed << 13
+    seed ^= seed >>> 17
+    seed ^= seed << 5
+    return (seed >>> 0) / 0x100000000
+  }
+  return () => (random() - random()) / 0x7fff
+}
+
+/**
+ * What turns samples of -1..1 into whole numbers of `bits` bits, 16 or 24. Every kind of file is written through this, so that the same mix has
+ * the same samples in each. Dither differs from one call to the next, so channels are taken in turn, a frame at a time.
+ */
+export function rounding ({ bits, dither = false }) {
+  if (bits === 24) return toInt24
+  if (bits !== 16) throw new Error(`samples are rounded to 16 or 24 bits: ${bits}`)
+  if (!dither) return toInt16
+  const noise = ditherNoise()
+  return sample => toInt16(sample + noise())
+}
+
 function writeAscii (view, offset, text) {
   for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i))
 }
@@ -25,24 +55,28 @@ function writeAscii (view, offset, text) {
  * format every WAV reader expects and the one this project's own channels
  * are already kept apart from, matching `jig_output_ptr(channel)`'s
  * per-channel buffers.
+ *
+ * `bits` is 16 or 24. `float` is 32 bit float, whatever `bits` says. `dither` is for 16 bits.
  */
-export function encodeWav (channels, sampleRate, { float = false } = {}) {
+export function encodeWav (channels, sampleRate, { float = false, bits = 16, dither = false } = {}) {
   if (channels.length === 0) throw new Error('encodeWav needs at least one channel')
+  const round = float ? null : rounding({ bits, dither })
   const frames = channels[0].length
   for (const channel of channels) {
     if (channel.length !== frames) throw new Error('every channel must be the same length')
   }
 
   const numChannels = channels.length
-  const bytesPerSample = float ? 4 : 2
+  const bytesPerSample = float ? 4 : bits / 8
   const headerBytes = float ? 58 : 44
   const blockAlign = numChannels * bytesPerSample
   const dataBytes = frames * blockAlign
-  const bytes = new Uint8Array(headerBytes + dataBytes)
+  // A chunk of an odd length is followed by a byte that its size leaves out.
+  const bytes = new Uint8Array(headerBytes + dataBytes + dataBytes % 2)
   const view = new DataView(bytes.buffer)
 
   writeAscii(view, 0, 'RIFF')
-  view.setUint32(4, headerBytes - 8 + dataBytes, true)
+  view.setUint32(4, bytes.length - 8, true)
   writeAscii(view, 8, 'WAVE')
   writeAscii(view, 12, 'fmt ')
   view.setUint32(16, float ? 18 : 16, true)
@@ -66,7 +100,11 @@ export function encodeWav (channels, sampleRate, { float = false } = {}) {
     for (let c = 0; c < numChannels; c++) {
       const sample = channels[c][frame]
       if (float) view.setFloat32(offset, sample, true)
-      else view.setInt16(offset, toInt16(sample), true)
+      else if (bits === 24) {
+        const whole = round(sample)
+        view.setUint8(offset, whole & 0xff)
+        view.setInt16(offset + 1, whole >> 8, true)
+      } else view.setInt16(offset, round(sample), true)
       offset += bytesPerSample
     }
   }

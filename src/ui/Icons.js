@@ -20,6 +20,8 @@ export const ICONS = Object.freeze({
   open: 'M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z',
   zoomIn: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm2.5-4h-2v2H9v-2H7V9h2V7h1v2h2v1z',
   zoomOut: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z',
+  // A dashed box over two lanes.
+  razor: 'M4 4h4v2H6v3H4zM10 4h4v2h-4zM16 4h4v5h-2V6h-2zM4 15h2v3h2v2H4zM18 15h2v5h-4v-2h2zM10 18h4v2h-4zM2 11h20v2H2z',
   split: 'M11 3h2v18h-2zM3 8l5 4-5 4zM21 8l-5 4 5 4z',
   trimStart: 'M4 4h2v16H4zM8 9h12v6H8z',
   trimEnd: 'M18 4h2v16h-2zM4 9h12v6H4z',
@@ -35,6 +37,7 @@ export const ICONS = Object.freeze({
   earlier: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
   replace: 'M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z',
   later: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
+  several: 'M5 4h4v6h3l-5 5-5-5h3V4zm10 0h4v6h3l-5 5-5-5h3V4zM2 18h20v2H2v-2z',
   stems: 'M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z',
   visuals: 'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z',
   download: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',

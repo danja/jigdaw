@@ -19,6 +19,7 @@ import { duplicateTrack } from '../../src/ops/DuplicateTrack.js'
 import { describeStart } from '../../src/ui/StartScreen.js'
 import { repeatClip } from '../../src/model/ClipLoop.js'
 import { chainSwapChanges } from '../../src/ops/ChainReorder.js'
+import { clearArea, closeArea, copyArea, moveArea, splitArea } from '../../src/model/RazorEdit.js'
 import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
 
 import { createArrangementRoll } from './ArrangementRoll.js'
@@ -190,6 +191,26 @@ export function createArrangement (ctx) {
         edit(pasteClips(project, clipboard, { startBeat: playheadBeat(), track }))
       } catch (error) { log(error.message, 'error') }
     },
+    // A stretch of several tracks, edited as one (src/model/RazorEdit.js). A copy goes on the same clipboard as a clip's.
+    razor: {
+      onCopy: area => copyRazor(area),
+      onCut: area => copyRazor(area, { cut: true }),
+      onPaste: () => handlers.onPaste(null),
+      canPaste: () => clipboard !== null,
+      onDelete: area => razorChange(area, clearArea),
+      onClose: area => razorChange(area, closeArea),
+      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => copy
+        ? pasteClips(project, copyArea(project, from, options).map(c => ({ ...c, track: to.trackTo(c.track) })), to)
+        : moveArea(project, from, to, options)),
+      onSplit: area => razorChange(area, splitArea),
+      onExport: () => ctx.bounce.chooseBatchExport({ ofArea: true }).catch(error => log(error.message, 'error'))
+    },
+    // Over the time selection, on the chosen tracks when this one is among them, and with the focus on it so that the keys reach it.
+    onRazorHere: trackId => {
+      const { transport, orderedTracks } = ctx.dispatcher.project
+      const chosen = ctx.selection.has('track', trackId) ? orderedTracks.map(t => t.id).filter(id => ctx.selection.has('track', id)) : [trackId]
+      timeline.razor.set({ fromBeat: transport.loopStart, toBeat: transport.loopEnd, trackIds: chosen }, { focus: true })
+    },
     onLock: (id, locked) => edit([{ op: 'setClip', id, locked }]),
     onMoveInChain: (nodeId, delta) => {
       try {
@@ -282,6 +303,21 @@ export function createArrangement (ctx) {
     })
   }
   ctx.selection.subscribe(drawClipActions)
+
+  /** One edit of the razor area. True when it was made; why not is logged. */
+  function razorChange (area, change) {
+    try { return edit(change(ctx.dispatcher.project, area, { transport: ctx.dispatcher.transport() })).ok } catch (error) { log(error.message, 'error'); return false }
+  }
+
+  function copyRazor (area, { cut = false } = {}) {
+    try {
+      const copied = copyArea(ctx.dispatcher.project, area, { transport: ctx.dispatcher.transport() })
+      if (cut && !razorChange(area, clearArea)) return
+      clipboard = copied
+      log(`${cut ? 'cut' : 'copied'} ${copied.length} clip${copied.length === 1 ? '' : 's'} from the razor area`, 'ok')
+      drawClipActions()
+    } catch (error) { log(error.message, 'error') }
+  }
 
   // What Ctrl+C took: plain data, kept here so it outlasts the clips and an undo.
   let clipboard = null
@@ -450,7 +486,9 @@ export function createArrangement (ctx) {
     // One Follow, the arrangement's, for both views, as Reaper has one auto-scroll setting for both.
     playhead (beat) { timeline.playhead(beat); pianoRoll.playhead(beat, { follow: timeline.following() }) },
     /** Forget what was drawn for the session being replaced. */
-    reset () { pianoRoll.hide(); ctx.selection.clear(); waveformsRequested.clear(); ctx.launcher?.reset() },
+    reset () { pianoRoll.hide(); timeline.razor.set(null); ctx.selection.clear(); waveformsRequested.clear(); ctx.launcher?.reset() },
+    /** The razor area, when there is one that this project has the tracks of. */
+    razorArea: () => timeline.razor.area,
     showInRoll,
     hideRoll: () => pianoRoll.hide(),
     get rollClipId () { return pianoRoll.clipId }

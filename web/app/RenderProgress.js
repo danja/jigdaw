@@ -1,4 +1,5 @@
 // web/app/RenderProgress.js
+import { BIT_DEPTHS, FILE_TYPES, MOST_TAIL_SECONDS, SAMPLE_RATES } from '../../src/engine/ExportFormat.js'
 
 /**
  * A preview of the samples rendered so far, with a text equivalent for progress.
@@ -99,14 +100,98 @@ export function openRenderProgress (document, label, action = 'Render to audio',
   }
 }
 
-/** Let the person choose what to export when a selection or region is available. */
-export function chooseRenderRange (document, { canLoop, regions }) {
+/**
+ * How the file is written, as a group of fields for the export dialog. `format` is what they begin at, with the `projectRate` that
+ * "as the project" stands for. Returns `{ element, read(), wholeProject(on) }`. A field that does nothing with what is chosen is not shown.
+ */
+export function formatFields (document, format) {
+  const element = document.createElement('fieldset')
+  element.className = 'render-format'
+  const legend = document.createElement('legend')
+  legend.textContent = 'File'
+  element.append(legend)
+  const row = (words, control) => {
+    const label = document.createElement('label')
+    label.append(words, control)
+    element.append(label)
+    return { control, label }
+  }
+  const choice = (name, words, options, chosen) => {
+    const select = document.createElement('select')
+    select.name = name
+    for (const [value, text] of options) {
+      const option = document.createElement('option')
+      option.value = value
+      option.textContent = text
+      if (value === chosen) option.setAttribute('selected', '')
+      select.append(option)
+    }
+    return row(words, select)
+  }
+  const number = (name, words, value, min, max, step) => {
+    const input = document.createElement('input')
+    Object.assign(input, { type: 'number', name, required: true })
+    for (const [key, x] of Object.entries({ min, max, step, value })) input.setAttribute(key, x)
+    return row(words, input)
+  }
+  const type = choice('fileType', 'Type', FILE_TYPES.map(t => [t, { wav: 'WAV', flac: 'FLAC, the same sound in a smaller file' }[t]]), format.fileType)
+  const bits = choice('bitDepth', 'Bit depth', BIT_DEPTHS.map(n => [String(n), n === 32 ? '32 bit float' : `${n} bit`]), String(format.bitDepth))
+  const box = document.createElement('input')
+  Object.assign(box, { type: 'checkbox', name: 'dither', checked: format.dither })
+  const dither = row('Dither, for a cleaner fade to silence', box)
+  const kilohertz = hz => `${hz / 1000} kHz`
+  const rate = choice('sampleRate', 'Sample rate', [['', `${kilohertz(format.projectRate)}, as the project`],
+    ...SAMPLE_RATES.filter(hz => hz !== format.projectRate).map(hz => [String(hz), kilohertz(hz)])], format.sampleRate === null ? '' : String(format.sampleRate))
+  const channels = choice('channels', 'Channels', [['2', 'Stereo'], ['1', 'Mono']], String(format.channels))
+  const level = choice('normalize', 'Level', [['none', 'As mixed'], ['loudness', 'Set the loudness'], ['peak', 'Set the peak']], format.normalize)
+  const target = number('targetLufs', 'Loudness, in LUFS', format.targetLufs, -40, -5, 0.5)
+  const ceiling = number('ceilingDbTP', 'Highest true peak, in dBTP', format.ceilingDbTP, -20, 0, 0.1)
+  const tail = number('tailSeconds', 'Time to ring out at the end, in seconds', format.tailSeconds, 0, MOST_TAIL_SECONDS, 0.5)
+  let whole = true
+  // A field that is not shown is not checked either, or it could stop the form with a message nobody can see.
+  const show = (field, on) => { field.label.hidden = !on; field.control.disabled = !on }
+  const [most, float] = ['24', '32'].map(n => [...bits.control.options].find(o => o.value === n))
+  const update = () => {
+    // FLAC has no float, so the most it holds stands in for it, where the person can see it.
+    float.hidden = float.disabled = type.control.value === 'flac'
+    if (float.disabled && bits.control.value === '32') most.selected = true
+    show(dither, bits.control.value === '16')
+    show(target, level.control.value === 'loudness')
+    show(ceiling, level.control.value !== 'none')
+    show(tail, whole)
+  }
+  type.control.addEventListener('change', update)
+  bits.control.addEventListener('change', update)
+  level.control.addEventListener('change', update)
+  update()
+  return {
+    element,
+    wholeProject (on) { whole = on; update() },
+    read () {
+      const normalize = level.control.value
+      const bitDepth = Number(bits.control.value)
+      return {
+        fileType: type.control.value, bitDepth, dither: bitDepth === 16 && box.checked, sampleRate: rate.control.value === '' ? null : Number(rate.control.value),
+        channels: Number(channels.control.value), normalize,
+        ...(normalize === 'loudness' ? { targetLufs: Number(target.control.value) } : {}),
+        ...(normalize === 'none' ? {} : { ceilingDbTP: Number(ceiling.control.value) }),
+        ...(whole ? { tailSeconds: Number(tail.control.value) } : {})
+      }
+    }
+  }
+}
+
+/**
+ * Let the person choose what to export, when a selection or region is available, and how it is written, when a `format` to begin at is
+ * given. Resolves to `{ scope, regionId?, format? }`, or null when dismissed.
+ */
+export function chooseRenderRange (document, { canLoop, canArea = false, regions, format = null }) {
   const dialog = document.createElement('dialog')
   dialog.className = 'chooser render-options'
   dialog.setAttribute('aria-labelledby', 'export-range-heading')
   const heading = document.createElement('h2')
   heading.id = 'export-range-heading'
-  heading.textContent = 'Render mix to WAV'
+  heading.textContent = format ? 'Export the mix' : 'Render mix to WAV'
   const form = document.createElement('form')
   form.method = 'dialog'
   const radio = (value, label, checked) => {
@@ -120,8 +205,10 @@ export function chooseRenderRange (document, { canLoop, regions }) {
     form.append(row)
     return input
   }
-  const whole = radio('project', 'Whole project', true)
+  const choosesRange = canLoop || canArea || regions.length > 0
+  const whole = choosesRange ? radio('project', 'Whole project', true) : null
   const loop = canLoop ? radio('loop', 'Time selection (loop range)', false) : null
+  const area = canArea ? radio('area', 'Razor area, of the whole mix', false) : null
   const byRegion = regions.length ? radio('region', 'Named region', false) : null
   const region = document.createElement('select')
   if (byRegion) {
@@ -134,12 +221,17 @@ export function chooseRenderRange (document, { canLoop, regions }) {
       option.textContent = entry.label
       region.append(option)
     }
-    region.addEventListener('change', () => { byRegion.checked = true })
+    region.addEventListener('change', () => { byRegion.checked = true; fields?.wholeProject(false) })
     form.append(label)
+  }
+  const fields = format ? formatFields(document, format) : null
+  if (fields) {
+    form.append(fields.element)
+    for (const input of [whole, loop, area, byRegion].filter(Boolean)) input.addEventListener('change', () => fields.wholeProject(whole.checked))
   }
   const submit = document.createElement('button')
   submit.type = 'submit'
-  submit.textContent = 'Render WAV'
+  submit.textContent = format ? 'Export' : 'Render WAV'
   const cancel = document.createElement('button')
   cancel.type = 'button'
   cancel.textContent = 'Cancel'
@@ -149,7 +241,8 @@ export function chooseRenderRange (document, { canLoop, regions }) {
   form.addEventListener('submit', event => {
     event.preventDefault()
     if (byRegion?.checked) choice = { scope: 'region', regionId: region.value }
-    else choice = { scope: loop?.checked ? 'loop' : 'project' }
+    else choice = { scope: area?.checked ? 'area' : loop?.checked ? 'loop' : 'project' }
+    if (fields) choice.format = fields.read()
     dialog.close()
   })
   dialog.append(heading, form)
@@ -160,12 +253,14 @@ export function chooseRenderRange (document, { canLoop, regions }) {
       resolve(choice)
     }, { once: true })
     dialog.showModal()
-    whole.focus()
+    // With nothing to choose from first, Enter exports it as last time.
+    ;(whole ?? submit).focus()
   })
 }
 
 /**
- * Which tracks to export as stems. `tracks` are `{ id, label, muted, whole, chosen }`. Resolves to the ids, or null when dismissed.
+ * Which tracks to export as stems. `tracks` are `{ id, label, muted, whole, chosen }`. Resolves to
+ * `{ trackIds, into }`, where `into` is 'zip' or 'project', or null when dismissed.
  * A track that plays into a bus says so, since choosing it and its bus puts it in the zip twice.
  */
 export function chooseStems (document, tracks) {
@@ -174,15 +269,15 @@ export function chooseStems (document, tracks) {
   dialog.setAttribute('aria-labelledby', 'export-stems-heading')
   const heading = document.createElement('h2')
   heading.id = 'export-stems-heading'
-  heading.textContent = 'Export stems'
+  heading.textContent = 'Render stems'
   const note = document.createElement('p')
   note.id = 'export-stems-note'
-  note.textContent = 'One WAV for each track, before the master. The ones chosen to start with add up to the mix.'
+  note.textContent = 'Each track on its own, before the master. The ones chosen to start with add up to the mix.'
   const form = document.createElement('form')
   form.method = 'dialog'
   const submit = document.createElement('button')
   submit.type = 'submit'
-  submit.textContent = 'Export stems'
+  submit.textContent = 'Render stems'
   const boxes = tracks.map(track => {
     const box = document.createElement('input')
     box.type = 'checkbox'
@@ -195,6 +290,25 @@ export function chooseStems (document, tracks) {
     form.append(row)
     return box
   })
+  const where = document.createElement('fieldset')
+  where.className = 'render-format'
+  const legend = document.createElement('legend')
+  legend.textContent = 'Put them in'
+  where.append(legend)
+  const [, project] = [['zip', 'A zip of WAV files'], ['project', 'This project, as audio clips on new tracks. The originals are kept, muted.']].map(([value, words]) => {
+    const input = document.createElement('input')
+    input.type = 'radio'
+    input.name = 'stems-into'
+    input.value = value
+    input.checked = value === 'zip'
+    const row = document.createElement('label')
+    const text = document.createElement('span')
+    text.textContent = words
+    row.append(input, text)
+    where.append(row)
+    return input
+  })
+  form.append(where)
   const cancel = document.createElement('button')
   cancel.type = 'button'
   cancel.textContent = 'Cancel'
@@ -207,7 +321,7 @@ export function chooseStems (document, tracks) {
     event.preventDefault()
     const ids = boxes.filter(box => box.checked).map(box => box.value)
     if (ids.length === 0) { status.textContent = 'Choose at least one track.'; return }
-    choice = ids
+    choice = { trackIds: ids, into: project.checked ? 'project' : 'zip' }
     dialog.close()
   })
   dialog.append(heading, note, form)

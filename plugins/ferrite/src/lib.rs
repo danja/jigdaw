@@ -40,8 +40,14 @@
 #![allow(static_mut_refs)]
 use nam_rs::{Model, NamModel};
 
+mod arena;
 mod convolver;
 use convolver::{IR_MAX_LEN, MAX_FRAMES};
+
+/// Everything nam-rs allocates. A standard capture takes about 11 MiB of it, and replacing one holds both for a moment.
+#[cfg(target_arch = "wasm32")]
+#[global_allocator]
+static HEAP: arena::Arena<{ 40 << 20 }> = arena::Arena::new();
 
 static mut INPUT: [[f32; MAX_FRAMES]; 2] = [[0.0; MAX_FRAMES]; 2];
 static mut OUTPUT: [[f32; MAX_FRAMES]; 2] = [[0.0; MAX_FRAMES]; 2];
@@ -276,6 +282,8 @@ pub extern "C" fn jig_load_nam(len: u32) -> i32 {
             let mut remaining = model.receptive_field().min(MAX_FRAMES * 64);
             while remaining > 0 {
                 let n = remaining.min(MAX_FRAMES);
+                // The model writes its output here, so what it was given last time is no longer silence.
+                warmup.fill(0.0);
                 model.process_buffer(&mut warmup[..n]);
                 remaining -= n;
             }

@@ -62,7 +62,7 @@
     jig:location <bassgen-processor.js> ;
     jig:mediaType "text/javascript" ;
     jig:registeredName "bassgen" ;
-    jig:integrity "sha384-0ddhEW22KtuH0EDYaUx5BYKTqjC2Yp5PJURhgwVAPkySs7MxcBhbhCJjLLfyTgf/" .
+    jig:integrity "sha384-xi8qKPkJ3KxthURmUuh8R29toZmxbAl5O7sjzN1rkJO2m5jxkR6+Wl9RO9Xxdtch" .
 
 <#feel>
     a jig:ControlPad ;

@@ -10,6 +10,7 @@
 export const KEY_SCOPES = Object.freeze({
   everywhere: 'Anywhere on the page',
   clip: 'With a clip focused',
+  razor: 'With the razor area focused',
   track: 'With a track name focused',
   chain: 'With a plugin focused in the chain strip',
   point: 'With an envelope point focused',
@@ -58,6 +59,14 @@ export const KEY_ROWS = Object.freeze([
   { scope: 'clip', keys: 'Ctrl or Cmd + C, X, V', does: 'Copy, cut, paste', press: [{ key: 'c', ctrlKey: true }, { key: 'x', ctrlKey: true }, { key: 'v', ctrlKey: true }] },
   { scope: 'clip', keys: 'Delete or Backspace', does: 'Delete', press: [plain('Delete'), plain('Backspace')] },
   { scope: 'clip', keys: 'F2', does: 'Rename it in place; Enter keeps the name, Escape cancels, and an empty name takes it away', press: [plain('F2')] },
+
+  { scope: 'razor', keys: 'Arrow keys', does: 'Move the area one grid step, or one track up or down, without what is in it', press: [plain('ArrowLeft'), plain('ArrowRight'), plain('ArrowUp'), plain('ArrowDown')] },
+  { scope: 'razor', keys: 'Alt + arrow keys', does: 'Move the area with what is in it, in time or to other tracks', press: [{ key: 'ArrowLeft', altKey: true }, { key: 'ArrowRight', altKey: true }, { key: 'ArrowUp', altKey: true }, { key: 'ArrowDown', altKey: true }] },
+  { scope: 'razor', keys: 'Ctrl or Cmd + Shift + Delete', does: 'Delete what is in the area and close the gap on its tracks', press: [{ key: 'Delete', ctrlKey: true, shiftKey: true }] },
+  { scope: 'razor', keys: 'Shift + arrow keys', does: 'Move the end of the area, or take in one track more or fewer', press: [{ key: 'ArrowLeft', shiftKey: true }, { key: 'ArrowRight', shiftKey: true }, { key: 'ArrowUp', shiftKey: true }, { key: 'ArrowDown', shiftKey: true }] },
+  { scope: 'razor', keys: 'Ctrl or Cmd + C, X, V', does: 'Copy or cut what is in the area; paste at the playhead', press: [{ key: 'c', ctrlKey: true }, { key: 'x', ctrlKey: true }, { key: 'v', ctrlKey: true }] },
+  { scope: 'razor', keys: 'S', does: 'Split the clips at both edges of the area', press: [plain('s')] },
+  { scope: 'razor', keys: 'Delete or Backspace', does: 'Delete what is in the area; Escape lets the area go', press: [plain('Delete'), plain('Backspace'), plain('Escape')] },
 
   { scope: 'marker', keys: 'F2', does: 'Rename it in place; Enter keeps the name, Escape cancels. Enter on the marker moves the playhead there', press: [plain('F2')] },
   { scope: 'marker', keys: 'Delete or Backspace', does: 'Remove it', press: [plain('Delete'), plain('Backspace')] },

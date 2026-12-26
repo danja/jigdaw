@@ -1,14 +1,23 @@
 // bin/check-renders.js
 //
-// A page renders as often as it is asked to. Chrome lets a page hold about 125 WebAssembly memories, and each render makes every
-// plugin again, so a piece of 25 plugins once failed at its fourth. Only a real browser has the limit.
+// A page renders, and changes its plugins, as often as it is asked to. Chrome lets a page hold about 125 WebAssembly memories, and each render makes every
+// plugin again, so a piece of 25 plugins once failed at its fourth. A plugin that was removed kept its memory too, so the 125th
+// one loaded failed. Only a real browser has the limit.
 //
 //   npm run check:renders     exit 0 every render was made, 1 one failed, 3 Chrome is not available
 import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { withChrome, waitFor } from './chrome-session.js'
 
 const PLUGINS = 25
 const RENDERS = 8
+// Well past the limit, and every plugin with a module several times over.
+const SWAPS = 200
+const folder = new URL('../plugins/', import.meta.url)
+const WITH_MODULE = readdirSync(folder).filter(name => {
+  const profile = new URL(`${name}/profile.json`, folder)
+  return existsSync(profile) && JSON.parse(readFileSync(profile, 'utf8')).resources?.module
+})
 
 const result = await withChrome(async ({ send, session, evaluate, base }) => {
   await send('Browser.setDownloadBehavior', { behavior: 'deny' })
@@ -36,7 +45,12 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   const { trackId: frozen } = await call('track_render', { trackId, mode: 'adjacent' })
   assert.ok(frozen, 'the track was rendered to a clip')
   assert.equal(await evaluate('document.querySelectorAll("iframe[srcdoc]").length'), 0, 'no frame is left behind')
-  return { code: 0, lines: [`${RENDERS + 2} renders of ${PLUGINS} plugins in one page, all alike`] }
+
+  for (let i = 0; i < SWAPS; i++) {
+    const { nodeId: swapped } = await call('plugin_load', { iri: `${base}/plugins/${WITH_MODULE[i % WITH_MODULE.length]}/`, track: trackId })
+    await call('node_remove', { nodeId: swapped })
+  }
+  return { code: 0, lines: [`${RENDERS + 2} renders of ${PLUGINS} plugins in one page, all alike`, `${SWAPS} plugins added and removed, of ${WITH_MODULE.length} kinds`] }
 }, { flags: ['--autoplay-policy=no-user-gesture-required'] })
 console.log(result.lines.join('\n'))
 process.exitCode = result.code

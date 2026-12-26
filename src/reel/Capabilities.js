@@ -65,6 +65,7 @@ export const NOT_SCRIPTABLE = Object.freeze({
   clip_euclidean: 'arrangement editing, not yet a statement',
   clip_trim: 'arrangement editing, not yet a statement',
   clip_copy_to: 'arrangement editing, not yet a statement',
+  range_edit: 'arrangement editing, not yet a statement',
   clip_duplicate: 'arrangement editing, not yet a statement',
   clip_remove: 'arrangement editing, not yet a statement',
   envelope_set: 'a ramp replaces an envelope through envelope_add; editing points is not a gesture',
@@ -105,7 +106,9 @@ export const NOT_SCRIPTABLE = Object.freeze({
   audio_compare: 'a query; a script cannot branch on a result',
   audio_preview: 'plays a comparison, which a script does not make',
   track_render: 'takes as long as the track is to render, and replaces what a script is playing',
+  stems_to_clips: 'takes as long as the tracks are to render, and mutes what a script is playing',
   audio_export_mix: 'a file, which is the person\'s to keep',
+  audio_export_several: 'files, which are the person\'s to keep',
   audio_export_stems: 'a file, which is the person\'s to keep',
   script_run: 'a script cannot run a script, which would let one never end'
 })

@@ -43,7 +43,7 @@
 
 <#boost> a jig:Member ;
     jig:plugin <https://strandz.it/jigdaw/plugins/boost/> ;
-    jig:pinnedDigest "sha384-37qLGxZW8JKA0XxwX4PLFAI9QXya38mEsCOGswFIpP4YQ8PiAMh6SXYvNeXB7tBA" .
+    jig:pinnedDigest "sha384-9x2ZR0R6DiV5YZQTZBrKULo6ONmTf5eqrc71zV9vmWyS7VjXJYtJ3C08WGE+nhEM" .
 
 <#trem> a jig:Member ;
     jig:plugin <https://strandz.it/jigdaw/plugins/tremolo/> ;
@@ -54,7 +54,7 @@
 
 <#verb> a jig:Member ;
     jig:plugin <https://strandz.it/jigdaw/plugins/cascade/> ;
-    jig:pinnedDigest "sha384-ObII6Dd5X2w1VR8ANBiCgSJa+FFTMgbjra5budy/QhaNo+u4h2MZWGTthBTmQKgc" .
+    jig:pinnedDigest "sha384-HWPJ0w08xayn189Wc/jN2weIocUNny3UVIF7vJJkgqjTS5aRTb/vrEcdL2qUryZT" .
 
 # The rack's own input 0 and output 0 are connections from and to the composite itself.
 <#c-in> a jig:Connection ; jig:from <#c-in-from> ; jig:to <#c-in-to> ; jig:signalKind trn:Audio .

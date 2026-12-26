@@ -280,7 +280,7 @@ std::string Module::load(const std::vector<uint8_t>& wasm, const Profile& profil
 
     // Stack size. Generous for an audio callback that must not grow one. No
     // host-managed heap: every module here manages its own memory with
-    // ordinary wasm memory.grow, the same as jig_load_nam building a model.
+    // ordinary wasm memory.grow, or an allocator of its own as Ferrite does.
     constexpr uint32_t kStackSize = 64 * 1024;
     s.instance = wasm_runtime_instantiate(s.module, kStackSize, 0, errorBuf, sizeof(errorBuf));
     if (s.instance == nullptr) return std::string("the module did not instantiate: ") + errorBuf;

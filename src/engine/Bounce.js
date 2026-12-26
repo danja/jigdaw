@@ -20,7 +20,7 @@ import { createAutomationHost } from './AutomationHost.js'
 import { OpDispatcher } from '../ops/OpDispatcher.js'
 import { openProject } from '../ops/OpenProject.js'
 import { changesFor } from '../model/Project.js'
-import { BRAKED_LOOKAHEAD_SECONDS, canSuspend, paceByBraking, paceBySuspending } from './RenderPace.js'
+import { BRAKED_LOOKAHEAD_SECONDS, canSuspend, messagesDelivered, paceByBraking, paceBySuspending } from './RenderPace.js'
 import { captureRanges, connectTrackCapture, readTrackCapture } from './TrackCapture.js'
 import { startEffectAudition, stopEffectAudition } from '../host/EffectAudition.js'
 
@@ -53,12 +53,13 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  * - `preFader`: preserve the track's channel layout before the fader. Requires `captureModuleUrl`.
  *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
  * - `brakeModuleUrl`: where render-brake-processor.js is, needed only by a browser that cannot suspend a render.
+ * - `echoModuleUrl`: where render-echo-processor.js is.
  * - `signal`: cancellation checked while loading and at each tick of the render.
  * - `openFrame()`: opens the place this render runs in, and is closed after it (RenderFrame.js). It gives the two classes to render with.
  */
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
-  comparison = null, directTrack = false, preFader = false, captureModuleUrl, brakeModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
+  comparison = null, directTrack = false, preFader = false, captureModuleUrl, brakeModuleUrl, echoModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
   alignTracks = true, besideMix = false, missing = new Map(), openFrame, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
@@ -78,7 +79,7 @@ export async function bounce ({
     signal?.throwIfAborted()
     if (typeof OfflineContext !== 'function') throw new Error('this browser has no OfflineAudioContext to render with')
     return await renderIn(new OfflineContext({ numberOfChannels, length: frames, sampleRate }), AudioWorkletNode, {
-      snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl,
+      snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl, echoModuleUrl,
       captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
     })
   } finally { close() }
@@ -86,7 +87,7 @@ export async function bounce ({
 
 /** The render itself, in a context made for it. The options are bounce's, checked. */
 async function renderIn (context, AudioWorkletNode, {
-  snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl,
+  snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl, echoModuleUrl,
   captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
 }) {
   const output = directTrack || comparison ? context.createGain() : null
@@ -241,6 +242,8 @@ async function renderIn (context, AudioWorkletNode, {
       })
       checkCancellation()
     } else paceBySuspending(context, { times: suspendTimes(frames / sampleRate, tickSeconds, sampleRate), onTick, onError: fail })
+    await messagesDelivered(context, { moduleUrl: echoModuleUrl, AudioWorkletNode })
+    checkCancellation()
     const rendered = await context.startRendering()
     if (progressError) throw progressError
     checkCancellation()

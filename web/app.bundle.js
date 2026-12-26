@@ -5281,7 +5281,7 @@ var require_readable = __commonJS({
         cleanedUp = true;
         if (ondrain && state.awaitDrainWriters && (!dest._writableState || dest._writableState.needDrain)) ondrain();
       }
-      function pause() {
+      function pause2() {
         if (!cleanedUp) {
           if (state.pipes.length === 1 && state.pipes[0] === dest) {
             debug2("false write response, pause", 0);
@@ -5304,7 +5304,7 @@ var require_readable = __commonJS({
         const ret = dest.write(chunk);
         debug2("dest.write", ret);
         if (ret === false) {
-          pause();
+          pause2();
         }
       }
       function onerror(er) {
@@ -5338,7 +5338,7 @@ var require_readable = __commonJS({
       }
       dest.emit("pipe", src);
       if (dest.writableNeedDrain === true) {
-        pause();
+        pause2();
       } else if (!state.flowing) {
         debug2("pipe resume");
         src.resume();
@@ -6052,17 +6052,17 @@ var require_writable = __commonJS({
         }
       }
     }
-    function afterWriteTick({ stream, state, count: count2, cb }) {
+    function afterWriteTick({ stream, state, count: count3, cb }) {
       state.afterWriteTickInfo = null;
-      return afterWrite(stream, state, count2, cb);
+      return afterWrite(stream, state, count3, cb);
     }
-    function afterWrite(stream, state, count2, cb) {
+    function afterWrite(stream, state, count3, cb) {
       const needDrain = !state.ending && !stream.destroyed && state.length === 0 && state.needDrain;
       if (needDrain) {
         state.needDrain = false;
         stream.emit("drain");
       }
-      while (count2-- > 0) {
+      while (count3-- > 0) {
         state.pendingcb--;
         cb();
       }
@@ -12978,7 +12978,7 @@ var init_DatasetCore = __esm({
       // The index base is `index0` and the keys at each level are `key0`, `key1`, and `key2`.
       // Any of these keys can be undefined, which is interpreted as a wildcard.
       _countInIndex(index0, key0, key1, key2) {
-        let count2 = 0;
+        let count3 = 0;
         let tmp, index1, index2;
         if (key0) {
           (tmp = index0, index0 = {})[key0] = tmp[key0];
@@ -12993,15 +12993,15 @@ var init_DatasetCore = __esm({
               index2 = index1[value1];
               if (index2) {
                 if (key2) {
-                  key2 in index2 && count2++;
+                  key2 in index2 && count3++;
                 } else {
-                  count2 += Object.keys(index2).length;
+                  count3 += Object.keys(index2).length;
                 }
               }
             }
           }
         }
-        return count2;
+        return count3;
       }
       // ### `_getGraphs` returns an array with the given graph,
       // or all graphs if the argument is null or undefined.
@@ -16251,10 +16251,10 @@ function decodeOutgoing(message) {
   if (!(rows instanceof Float64Array)) return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 };
   const capacity = Math.floor(rows.length / ROW_WIDTH);
   const declared = Number.isInteger(message.count) && message.count >= 0 ? message.count : 0;
-  const count2 = Math.min(declared, capacity);
-  let invalid = declared - count2;
+  const count3 = Math.min(declared, capacity);
+  let invalid = declared - count3;
   const events = [];
-  for (let i2 = 0; i2 < count2; i2++) {
+  for (let i2 = 0; i2 < count3; i2++) {
     const frame = rows[i2 * ROW_WIDTH];
     const bytes = unpackMidi(rows[i2 * ROW_WIDTH + 1]);
     if (!bytes || !Number.isFinite(frame) || frame < 0) {
@@ -17526,10 +17526,10 @@ async function unpackContainer(bytes) {
     }
   }
   if (end < 0) throw new LoadError(STEPS.fetchResource, "the container is not a zip: no end of central directory record");
-  const count2 = u162(end + 10);
+  const count3 = u162(end + 10);
   let at2 = u322(end + 16);
   const files = /* @__PURE__ */ new Map();
-  for (let i2 = 0; i2 < count2; i2++) {
+  for (let i2 = 0; i2 < count3; i2++) {
     if (u322(at2) !== 33639248) throw new LoadError(STEPS.fetchResource, "the container's central directory is malformed");
     const method = u162(at2 + 10);
     const compressed = u322(at2 + 20);
@@ -17631,7 +17631,7 @@ async function openForeign(profile, {
   }
   return { adapter, origin: origin2, entryPoint: profile.entryPoint, digest: profile.container.integrity };
 }
-var ADAPTERS, MEDIA_TYPES, mediaTypeFor, ContainerOrigin;
+var ADAPTERS, MEDIA_TYPES2, mediaTypeFor, ContainerOrigin;
 var init_ForeignLoader = __esm({
   "src/host/ForeignLoader.js"() {
     init_Integrity();
@@ -17640,7 +17640,7 @@ var init_ForeignLoader = __esm({
     ADAPTERS = Object.freeze({
       "http://purl.org/stuff/jigdaw/WebAudioModule": "wam"
     });
-    MEDIA_TYPES = Object.freeze({
+    MEDIA_TYPES2 = Object.freeze({
       js: "text/javascript",
       mjs: "text/javascript",
       json: "application/json",
@@ -17654,7 +17654,7 @@ var init_ForeignLoader = __esm({
       woff2: "font/woff2",
       ttf: "font/ttf"
     });
-    mediaTypeFor = (name2) => MEDIA_TYPES[name2.slice(name2.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
+    mediaTypeFor = (name2) => MEDIA_TYPES2[name2.slice(name2.lastIndexOf(".") + 1).toLowerCase()] ?? "application/octet-stream";
     ContainerOrigin = class {
       #files;
       #refusals;
@@ -18873,10 +18873,10 @@ var PluginLoader = class {
     const result = await instantiate(profile, granted, context, {
       fetchVerified: async (resource, options) => {
         if (!source) return this.fetchVerified(resource, options);
-        const held = saved?.resources.get(resource.location);
+        const held2 = saved?.resources.get(resource.location);
         let bytes;
-        if (held && held.integrity === resource.integrity) {
-          bytes = held.bytes;
+        if (held2 && held2.integrity === resource.integrity) {
+          bytes = held2.bytes;
           await verifyIntegrity(bytes, resource.integrity);
         } else {
           bytes = await this.fetchVerified(resource, {
@@ -19811,13 +19811,13 @@ var Mixing = class {
   }
   /** Let go of a track's live input, and stop the stream so the browser's recording light goes out. */
   closeInput(trackId) {
-    const held = this.#inputs.get(trackId);
-    if (!held) return;
+    const held2 = this.#inputs.get(trackId);
+    if (!held2) return;
     try {
-      held.source.disconnect();
+      held2.source.disconnect();
     } catch {
     }
-    for (const track2 of held.stream.getTracks?.() ?? []) track2.stop();
+    for (const track2 of held2.stream.getTracks?.() ?? []) track2.stop();
     this.#inputs.delete(trackId);
   }
   /**
@@ -20380,9 +20380,9 @@ function segment(a2, b2, t0, t1, at2) {
   const v0 = valueAtSeconds([a2, b2], t0);
   const v1 = valueAtSeconds([a2, b2], t1);
   if (a2.curve === "linear") return { kind: "ramp", at: at2, value: v0, end: at2 + (t1 - t0), endValue: v1 };
-  const count2 = Math.min(MAX_SAMPLES, Math.max(2, Math.round((t1 - t0) * SAMPLES_PER_SECOND)));
-  const values2 = new Float32Array(count2);
-  for (let k = 0; k < count2; k++) values2[k] = valueAtSeconds([a2, b2], t0 + (t1 - t0) * (k / (count2 - 1)));
+  const count3 = Math.min(MAX_SAMPLES, Math.max(2, Math.round((t1 - t0) * SAMPLES_PER_SECOND)));
+  const values2 = new Float32Array(count3);
+  for (let k = 0; k < count3; k++) values2[k] = valueAtSeconds([a2, b2], t0 + (t1 - t0) * (k / (count3 - 1)));
   return { kind: "curve", at: at2, duration: t1 - t0, values: values2 };
 }
 function automationBetween(transport2, points, segments2, start, end) {
@@ -20749,10 +20749,10 @@ var Scheduler = class {
         }
         for (const pass of passes) {
           if (!(pass.from >= start && pass.from < end) || !(pass.lo > 0)) continue;
-          const held = /* @__PURE__ */ new Map();
-          for (const e of [...events].sort((a2, b2) => a2.on - b2.on)) if (transport2.secondsAtBeat(e.on) < pass.lo) held.set(e.key, e);
-          for (const e of events) if (e.bend && !held.has("bend")) held.set("bend", { ...e, bytes: BEND_CENTRE });
-          for (const e of held.values()) {
+          const held2 = /* @__PURE__ */ new Map();
+          for (const e of [...events].sort((a2, b2) => a2.on - b2.on)) if (transport2.secondsAtBeat(e.on) < pass.lo) held2.set(e.key, e);
+          for (const e of events) if (e.bend && !held2.has("bend")) held2.set("bend", { ...e, bytes: BEND_CENTRE });
+          for (const e of held2.values()) {
             add(nodeId2, this.#frame(pass.from), e.bytes, 0.25);
             if (e.bend) this.#bent.add(nodeId2);
           }
@@ -20865,15 +20865,15 @@ var ClipPlayer = class {
    * The loudest sample in each of `count` equal stretches of the first
    * channel, for drawing a waveform. Computed once per source and count.
    */
-  peaks(iri5, count2) {
+  peaks(iri5, count3) {
     const buffer = this.buffer(iri5);
-    if (!buffer || !(count2 > 0)) return null;
-    const key = `${count2} ${iri5}`;
+    if (!buffer || !(count3 > 0)) return null;
+    const key = `${count3} ${iri5}`;
     if (this.#peaks.has(key)) return this.#peaks.get(key);
     const data = buffer.getChannelData(0);
-    const out = new Float32Array(count2);
-    const per = data.length / count2;
-    for (let i2 = 0; i2 < count2; i2++) {
+    const out = new Float32Array(count3);
+    const per = data.length / count3;
+    for (let i2 = 0; i2 < count3; i2++) {
       let peak = 0;
       const end = Math.min(data.length, Math.floor((i2 + 1) * per));
       for (let j = Math.floor(i2 * per); j < end; j++) {
@@ -22668,10 +22668,10 @@ var EventRouter = class {
    * release what the route is holding. Anything outside the range is dropped, not moved.
    */
   #withinRange(key, events, low, high) {
-    let held = this.#sounding.get(key);
-    if (!held) {
-      held = /* @__PURE__ */ new Set();
-      this.#sounding.set(key, held);
+    let held2 = this.#sounding.get(key);
+    if (!held2) {
+      held2 = /* @__PURE__ */ new Set();
+      this.#sounding.set(key, held2);
     }
     const passing = [];
     for (const event of events) {
@@ -22680,13 +22680,13 @@ var EventRouter = class {
       const channel = status & 15;
       if (kind === 144 && data2 > 0) {
         if (data1 < low || data1 > high) continue;
-        held.add(`${channel}:${data1}`);
+        held2.add(`${channel}:${data1}`);
       } else if (kind === 128 || kind === 144) {
-        if (!held.delete(`${channel}:${data1}`)) continue;
+        if (!held2.delete(`${channel}:${data1}`)) continue;
       } else if (kind === 160) {
-        if (!held.has(`${channel}:${data1}`)) continue;
+        if (!held2.has(`${channel}:${data1}`)) continue;
       } else if (kind === 176 && (data1 === 120 || data1 === 123)) {
-        for (const note of [...held]) if (Number(note.split(":")[0]) === channel) held.delete(note);
+        for (const note of [...held2]) if (Number(note.split(":")[0]) === channel) held2.delete(note);
       }
       passing.push(event);
     }
@@ -23938,8 +23938,8 @@ async function loadProject(dispatcher, read, { onLoading = () => {
     if (!result.ok) {
       quiet.note(result);
       if (!(known && change2.bypassed)) errors.push(`${change2.id}: ${result.message}`);
-      const held = dispatcher.holdPlace(pluginIri, { ...node, reason: result.message });
-      if (!held.ok) errors.push(`${change2.id}: ${held.message}`);
+      const held2 = dispatcher.holdPlace(pluginIri, { ...node, reason: result.message });
+      if (!held2.ok) errors.push(`${change2.id}: ${held2.message}`);
       continue;
     }
     loaded.add(change2.id);
@@ -26131,6 +26131,17 @@ async function paceByBraking(context, { tickSeconds, lookaheadSeconds, tempoMove
   };
   brake.connect(context.destination);
 }
+async function messagesDelivered(context, { moduleUrl, AudioWorkletNode }) {
+  if (!moduleUrl) throw new Error("a render needs the module that answers when its first notes have arrived");
+  await context.audioWorklet.addModule(moduleUrl);
+  const { port } = new AudioWorkletNode(context, "jigdaw-render-echo", { numberOfInputs: 0, outputChannelCount: [1] });
+  await new Promise((resolve) => {
+    port.onmessage = resolve;
+    port.postMessage("delivered");
+  });
+  port.onmessage = null;
+  port.close();
+}
 
 // src/engine/TrackCapture.js
 async function connectTrackCapture(context, tap, moduleUrl, WorkletNode) {
@@ -26274,6 +26285,7 @@ async function bounce({
   preFader = false,
   captureModuleUrl,
   brakeModuleUrl,
+  echoModuleUrl,
   captureRange = null,
   onWaveform = null,
   signal,
@@ -26312,6 +26324,7 @@ async function bounce({
       preFader,
       captureModuleUrl,
       brakeModuleUrl,
+      echoModuleUrl,
       captureRange,
       onWaveform,
       signal,
@@ -26338,6 +26351,7 @@ async function renderIn(context, AudioWorkletNode, {
   preFader,
   captureModuleUrl,
   brakeModuleUrl,
+  echoModuleUrl,
   captureRange,
   onWaveform,
   signal,
@@ -26490,6 +26504,8 @@ async function renderIn(context, AudioWorkletNode, {
       });
       checkCancellation();
     } else paceBySuspending(context, { times: suspendTimes(frames / sampleRate, tickSeconds, sampleRate), onTick, onError: fail2 });
+    await messagesDelivered(context, { moduleUrl: echoModuleUrl, AudioWorkletNode });
+    checkCancellation();
     const rendered = await context.startRendering();
     if (progressError) throw progressError;
     checkCancellation();
@@ -26733,24 +26749,24 @@ var Loudness = class {
       if (this.shortTerm > this.shortTermMax) this.shortTermMax = this.shortTerm;
     }
   }
-  meanOfLast(count2) {
+  meanOfLast(count3) {
     let sum = 0;
-    for (let n2 = 1; n2 <= count2; n2++) sum += this.ring[(this.blocks - n2) % SHORT_BLOCKS];
-    return sum / count2;
+    for (let n2 = 1; n2 <= count3; n2++) sum += this.ring[(this.blocks - n2) % SHORT_BLOCKS];
+    return sum / count3;
   }
   /** Of the blocks above -70 LUFS, those above 10 LU below their own mean. */
   integrated() {
     return this.gated(this.gated(-Infinity) - 10);
   }
   gated(above) {
-    let count2 = 0;
+    let count3 = 0;
     let energy = 0;
     for (let step = 0; step < STEPS2; step++) {
       if (FLOOR + (step + 0.5) * STEP <= above) continue;
-      count2 += this.counts[step];
+      count3 += this.counts[step];
       energy += this.energies[step];
     }
-    return count2 > 0 ? lufs(energy / count2) : -Infinity;
+    return count3 > 0 ? lufs(energy / count3) : -Infinity;
   }
 };
 
@@ -26843,9 +26859,9 @@ function measureBands(buffer, firstChannel) {
       let loud = false;
       for (let i2 = 0; i2 < WINDOW; i2++) {
         const at2 = start + i2;
-        const inside = at2 >= 0 && at2 < buffer.length;
-        re[i2] = inside ? left[at2] * hann[i2] : 0;
-        im[i2] = inside ? right[at2] * hann[i2] : 0;
+        const inside2 = at2 >= 0 && at2 < buffer.length;
+        re[i2] = inside2 ? left[at2] * hann[i2] : 0;
+        im[i2] = inside2 ? right[at2] * hann[i2] : 0;
         loud ||= re[i2] !== 0 || im[i2] !== 0;
       }
       if (!loud) continue;
@@ -26874,6 +26890,119 @@ function baselineVariation(original, repeat, reference, buffer, firstChannel) {
     }
   }
   return { ...delta, status: "identical" };
+}
+
+// src/engine/ExportFormat.js
+var FILE_TYPES = Object.freeze(["wav", "flac"]);
+var BIT_DEPTHS = Object.freeze([16, 24, 32]);
+var SAMPLE_RATES = Object.freeze([44100, 48e3, 96e3]);
+var NORMALIZE = Object.freeze(["none", "loudness", "peak"]);
+var MOST_TAIL_SECONDS = 30;
+var EXPORT_FORMAT = Object.freeze({
+  fileType: "wav",
+  bitDepth: 16,
+  dither: false,
+  sampleRate: null,
+  channels: 2,
+  normalize: "none",
+  targetLufs: -14,
+  ceilingDbTP: -1,
+  tailSeconds: 2
+});
+var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
+var RULES = {
+  fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
+  bitDepth: [(value2) => BIT_DEPTHS.includes(value2), "is 16, 24 or 32"],
+  dither: [(value2) => typeof value2 === "boolean", "is true or false"],
+  sampleRate: [(value2) => value2 === null || SAMPLE_RATES.includes(value2), `is one of ${SAMPLE_RATES.join(", ")}`],
+  channels: [(value2) => value2 === 1 || value2 === 2, "is 1 or 2"],
+  normalize: [(value2) => NORMALIZE.includes(value2), `is one of ${NORMALIZE.join(", ")}`],
+  targetLufs: [between(-40, -5), "is from -40 to -5 LUFS"],
+  ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
+  tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
+};
+function exportFormat(given = {}) {
+  for (const [name2, value2] of Object.entries(given)) {
+    if (!(name2 in RULES)) throw new Error(`no such export option: ${name2}`);
+    const [allows, says] = RULES[name2];
+    if (!allows(value2)) throw new Error(`${name2} ${says}: ${value2}`);
+  }
+  const format = { ...EXPORT_FORMAT, ...given };
+  if (format.dither && format.bitDepth !== 16) throw new Error("dither is for 16 bits");
+  if (format.fileType === "flac" && format.bitDepth === 32) throw new Error("a FLAC file is 16 or 24 bits, and 32 bit float is for WAV");
+  return format;
+}
+var divisor = (a2, b2) => b2 === 0 ? a2 : divisor(b2, a2 % b2);
+function bessel(x2) {
+  let sum = 1;
+  for (let k = 1, term5 = 1; term5 > sum * 1e-17; k++) {
+    term5 *= (x2 / (2 * k)) ** 2;
+    sum += term5;
+  }
+  return sum;
+}
+var CROSSINGS = 48;
+var KAISER = 10;
+function resample(channels, from, to) {
+  if (from === to) return channels;
+  const common = divisor(from, to);
+  const phases = to / common;
+  const step = from / common;
+  const cutoff = Math.min(1, to / from);
+  const half = Math.ceil(CROSSINGS / cutoff);
+  const taps = 2 * half;
+  const rows = new Float64Array(phases * taps);
+  for (let phase = 0; phase < phases; phase++) {
+    let sum = 0;
+    for (let k = 0; k < taps; k++) {
+      const t = k - half + 1 - phase / phases;
+      const x2 = Math.PI * t * cutoff;
+      const window2 = Math.abs(t) >= half ? 0 : bessel(KAISER * Math.sqrt(1 - (t / half) ** 2));
+      sum += rows[phase * taps + k] = (t === 0 ? 1 : Math.sin(x2) / x2) * window2;
+    }
+    for (let k = 0; k < taps; k++) rows[phase * taps + k] /= sum;
+  }
+  return channels.map((channel) => {
+    const out = new Float32Array(Math.round(channel.length * to / from));
+    for (let i2 = 0; i2 < out.length; i2++) {
+      const at2 = i2 * step;
+      const first4 = Math.floor(at2 / phases) - half + 1;
+      const row = at2 % phases * taps;
+      const last = Math.min(taps, channel.length - first4);
+      let sum = 0;
+      for (let k = Math.max(0, -first4); k < last; k++) sum += rows[row + k] * channel[first4 + k];
+      out[i2] = sum;
+    }
+    return out;
+  });
+}
+var bufferOf = (channels, sampleRate) => ({
+  sampleRate,
+  length: channels[0].length,
+  numberOfChannels: channels.length,
+  getChannelData: (c3) => channels[c3]
+});
+function levelsOf2(channels, sampleRate) {
+  const both = bufferOf(channels.length === 1 ? [channels[0], channels[0]] : channels, sampleRate);
+  return { ...measureStereo(both, 0), loudness: measureLoudness(both, 0) };
+}
+function prepareExport(rendered, format) {
+  const channels = Array.from({ length: rendered.numberOfChannels }, (_2, c3) => rendered.getChannelData(c3));
+  const [left, right] = channels;
+  const mixed = format.channels === 1 && right ? [left.map((x2, i2) => (x2 + right[i2]) / 2)] : channels;
+  const sampleRate = format.sampleRate ?? rendered.sampleRate;
+  const converted = resample(mixed, rendered.sampleRate, sampleRate);
+  const levels = levelsOf2(converted, sampleRate);
+  const { integratedLufs, truePeakDbTP } = levels.loudness;
+  const unchanged = { buffer: bufferOf(converted, sampleRate), levels, gainDb: 0, shortByDb: 0 };
+  if (format.normalize === "none" || levels.nonFinite || truePeakDbTP === null) return unchanged;
+  if (format.normalize === "loudness" && integratedLufs === null) return unchanged;
+  const room = format.ceilingDbTP - truePeakDbTP;
+  const wanted = format.normalize === "peak" ? room : format.targetLufs - integratedLufs;
+  const gainDb = Math.min(wanted, room);
+  const gain = 10 ** (gainDb / 20);
+  const set = converted.map((channel) => channel.map((x2) => x2 * gain));
+  return { buffer: bufferOf(set, sampleRate), levels: levelsOf2(set, sampleRate), gainDb, shortByDb: wanted - gainDb };
 }
 
 // src/ui/AmountField.js
@@ -27104,7 +27233,7 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
      * `plugins` how many a delete would take with it, `index` and `count` where
      * it stands in the arrangement.
      */
-    show({ id, name: current, defaultName, layout, index, count: count2, plugins, folders = [], members = 0, hasMidi = false }) {
+    show({ id, name: current, defaultName, layout, index, count: count3, plugins, folders = [], members = 0, hasMidi = false }) {
       trackId = id;
       showRenderActions(id);
       if (document2.activeElement !== name2) name2.value = current ?? "";
@@ -27120,9 +27249,9 @@ function createTrackPanel(document2, { onRename, onColor, onFolder, onMove, onDe
       group.hidden = !onGroupLevel || members === 0;
       exportMidi.hidden = !hasMidi;
       group.setAttribute("aria-label", `Move the ${members} tracks in this bus or folder together`);
-      position2.textContent = `Track ${index + 1} of ${count2}.`;
+      position2.textContent = `Track ${index + 1} of ${count3}.`;
       up.hidden = index === 0;
-      down.hidden = index === count2 - 1;
+      down.hidden = index === count3 - 1;
       remove.textContent = plugins > 0 ? `Delete track and ${plugins === 1 ? "1 plugin" : `${plugins} plugins`}` : "Delete track";
       remove.setAttribute("aria-label", `${remove.textContent}: ${defaultName}. Undo brings it back.`);
     }
@@ -27143,204 +27272,18 @@ function describeClip(clip, { bars, playsIntoNothing = false, color = null }) {
   return `${clip.label ? `${clip.label}, ` : ""}${what}${loops}${clip.muted ? ", muted" : ""}${clip.locked ? ", locked" : ""}${color ? `, coloured ${colorName(color)}` : ""}, ${where2}${playsIntoNothing ? ", plays into nothing: this track has no MIDI input" : ""}`;
 }
 
-// src/host/Wav.js
-function toInt16(sample) {
-  const clamped = Math.max(-1, Math.min(1, sample));
-  return Math.round(clamped * (clamped < 0 ? 32768 : 32767));
-}
-function writeAscii(view, offset, text) {
-  for (let i2 = 0; i2 < text.length; i2++) view.setUint8(offset + i2, text.charCodeAt(i2));
-}
-function encodeWav(channels, sampleRate, { float = false } = {}) {
-  if (channels.length === 0) throw new Error("encodeWav needs at least one channel");
-  const frames = channels[0].length;
-  for (const channel of channels) {
-    if (channel.length !== frames) throw new Error("every channel must be the same length");
-  }
-  const numChannels = channels.length;
-  const bytesPerSample = float ? 4 : 2;
-  const headerBytes = float ? 58 : 44;
-  const blockAlign = numChannels * bytesPerSample;
-  const dataBytes = frames * blockAlign;
-  const bytes = new Uint8Array(headerBytes + dataBytes);
-  const view = new DataView(bytes.buffer);
-  writeAscii(view, 0, "RIFF");
-  view.setUint32(4, headerBytes - 8 + dataBytes, true);
-  writeAscii(view, 8, "WAVE");
-  writeAscii(view, 12, "fmt ");
-  view.setUint32(16, float ? 18 : 16, true);
-  view.setUint16(20, float ? 3 : 1, true);
-  view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * blockAlign, true);
-  view.setUint16(32, blockAlign, true);
-  view.setUint16(34, bytesPerSample * 8, true);
-  if (float) {
-    writeAscii(view, 38, "fact");
-    view.setUint32(42, 4, true);
-    view.setUint32(46, frames, true);
-  }
-  writeAscii(view, headerBytes - 8, "data");
-  view.setUint32(headerBytes - 4, dataBytes, true);
-  let offset = headerBytes;
-  for (let frame = 0; frame < frames; frame++) {
-    for (let c3 = 0; c3 < numChannels; c3++) {
-      const sample = channels[c3][frame];
-      if (float) view.setFloat32(offset, sample, true);
-      else view.setInt16(offset, toInt16(sample), true);
-      offset += bytesPerSample;
-    }
-  }
-  return bytes;
-}
-
-// src/host/Zip.js
-var LOCAL = 67324752;
-var CENTRAL = 33639248;
-var END = 101010256;
-var UTF8 = 2048;
-var DOS_DATE = 0 << 9 | 1 << 5 | 1;
-var DOS_TIME = 0;
-var crcTable = null;
-function crc32(bytes) {
-  if (!crcTable) {
-    crcTable = new Uint32Array(256);
-    for (let n2 = 0; n2 < 256; n2++) {
-      let c3 = n2;
-      for (let k = 0; k < 8; k++) c3 = c3 & 1 ? 3988292384 ^ c3 >>> 1 : c3 >>> 1;
-      crcTable[n2] = c3 >>> 0;
-    }
-  }
-  let crc = 4294967295;
-  for (let i2 = 0; i2 < bytes.length; i2++) crc = crcTable[(crc ^ bytes[i2]) & 255] ^ crc >>> 8;
-  return (crc ^ 4294967295) >>> 0;
-}
-function checkName(name2) {
-  if (typeof name2 !== "string" || name2 === "") throw new Error("a zip entry needs a name");
-  if (name2.startsWith("/") || name2.includes("\\") || /^[a-z]:/i.test(name2)) throw new Error(`a zip entry name must be relative: ${name2}`);
-  if (name2.split("/").some((part) => part === ".." || part === ".")) throw new Error(`a zip entry name must not step out of the archive: ${name2}`);
-}
-function writeZip(entries) {
-  const encoder3 = new TextEncoder();
-  const parts = [];
-  const central = [];
-  let offset = 0;
-  for (const { name: name2, bytes } of entries) {
-    checkName(name2);
-    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
-    if (data.length > 4294967294) throw new Error(`${name2} is too large for a zip without zip64`);
-    const nameBytes = encoder3.encode(name2);
-    const crc = crc32(data);
-    const local = new DataView(new ArrayBuffer(30));
-    local.setUint32(0, LOCAL, true);
-    local.setUint16(4, 20, true);
-    local.setUint16(6, UTF8, true);
-    local.setUint16(8, 0, true);
-    local.setUint16(10, DOS_TIME, true);
-    local.setUint16(12, DOS_DATE, true);
-    local.setUint32(14, crc, true);
-    local.setUint32(18, data.length, true);
-    local.setUint32(22, data.length, true);
-    local.setUint16(26, nameBytes.length, true);
-    local.setUint16(28, 0, true);
-    parts.push(new Uint8Array(local.buffer), nameBytes, data);
-    const entry = new DataView(new ArrayBuffer(46));
-    entry.setUint32(0, CENTRAL, true);
-    entry.setUint16(4, 20, true);
-    entry.setUint16(6, 20, true);
-    entry.setUint16(8, UTF8, true);
-    entry.setUint16(10, 0, true);
-    entry.setUint16(12, DOS_TIME, true);
-    entry.setUint16(14, DOS_DATE, true);
-    entry.setUint32(16, crc, true);
-    entry.setUint32(20, data.length, true);
-    entry.setUint32(24, data.length, true);
-    entry.setUint16(28, nameBytes.length, true);
-    entry.setUint32(42, offset, true);
-    central.push(new Uint8Array(entry.buffer), nameBytes);
-    offset += 30 + nameBytes.length + data.length;
-  }
-  const centralSize = central.reduce((n2, p) => n2 + p.length, 0);
-  const end = new DataView(new ArrayBuffer(22));
-  end.setUint32(0, END, true);
-  end.setUint16(8, entries.length, true);
-  end.setUint16(10, entries.length, true);
-  end.setUint32(12, centralSize, true);
-  end.setUint32(16, offset, true);
-  const all = [...parts, ...central, new Uint8Array(end.buffer)];
-  const out = new Uint8Array(all.reduce((n2, p) => n2 + p.length, 0));
-  let at2 = 0;
-  for (const p of all) {
-    out.set(p, at2);
-    at2 += p.length;
-  }
-  return out;
-}
-async function inflate(bytes) {
-  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-  return new Uint8Array(await new Response(stream).arrayBuffer());
-}
-async function readZip(input, { storedOnly = false } = {}) {
-  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  let end = -1;
-  for (let i2 = bytes.length - 22; i2 >= Math.max(0, bytes.length - 22 - 65535); i2--) {
-    if (view.getUint32(i2, true) === END) {
-      end = i2;
-      break;
-    }
-  }
-  if (end < 0) throw new Error("not a zip: no end of central directory");
-  const count2 = view.getUint16(end + 10, true);
-  let at2 = view.getUint32(end + 16, true);
-  const decoder2 = new TextDecoder();
-  const files = /* @__PURE__ */ new Map();
-  let storedBytes = 0;
-  for (let n2 = 0; n2 < count2; n2++) {
-    if (view.getUint32(at2, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
-    const flags = view.getUint16(at2 + 8, true);
-    const method = view.getUint16(at2 + 10, true);
-    const crc = view.getUint32(at2 + 16, true);
-    const compressedSize = view.getUint32(at2 + 20, true);
-    const nameLength = view.getUint16(at2 + 28, true);
-    const extraLength = view.getUint16(at2 + 30, true);
-    const commentLength = view.getUint16(at2 + 32, true);
-    const localOffset = view.getUint32(at2 + 42, true);
-    const name2 = decoder2.decode(bytes.subarray(at2 + 46, at2 + 46 + nameLength));
-    at2 += 46 + nameLength + extraLength + commentLength;
-    if (name2.endsWith("/")) continue;
-    checkName(name2);
-    if (flags & 1) throw new Error(`${name2} is encrypted, which this host does not read`);
-    if (view.getUint32(localOffset, true) !== LOCAL) throw new Error(`${name2}: its local header is damaged`);
-    const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
-    const raw = bytes.subarray(start, start + compressedSize);
-    if (storedOnly) {
-      storedBytes += compressedSize;
-      if (storedBytes > bytes.length) throw new Error("Stored ZIP entries exceed the archive size");
-    }
-    let data;
-    if (method === 0) data = raw.slice();
-    else if (method === 8 && !storedOnly) data = await inflate(raw);
-    else if (storedOnly) throw new Error(`${name2}: supply a ZIP saved by Jiggy or open the file in the studio`);
-    else throw new Error(`${name2} is compressed with method ${method}; only stored and deflated are read`);
-    if (crc32(data) !== crc) throw new Error(`${name2} is damaged: its checksum does not match`);
-    files.set(name2, data);
-  }
-  return files;
-}
-
 // src/model/ClipEdit.js
 function partitionControllers(events, at2) {
   const left = [];
   const right = [];
-  const held = /* @__PURE__ */ new Map();
+  const held2 = /* @__PURE__ */ new Map();
   for (const e of events) {
     if (e.atBeat < at2) {
       left.push({ ...e });
-      held.set(e.controller, e.value);
+      held2.set(e.controller, e.value);
     } else right.push({ ...e, atBeat: e.atBeat - at2 });
   }
-  for (const [controller, value2] of held) {
+  for (const [controller, value2] of held2) {
     if (!right.some((e) => e.controller === controller && e.atBeat === 0)) right.push({ atBeat: 0, controller, value: value2 });
   }
   return { left, right };
@@ -27656,6 +27599,496 @@ function consolidateChanges(project, clips, range, transport2) {
   });
 }
 
+// src/host/Md5.js
+var SHIFTS = [[7, 12, 17, 22], [5, 9, 14, 20], [4, 11, 16, 23], [6, 10, 15, 21]];
+var CONSTANTS = Int32Array.from({ length: 64 }, (_2, i2) => Math.floor(Math.abs(Math.sin(i2 + 1)) * 2 ** 32) | 0);
+function md5() {
+  const state = Int32Array.of(1732584193, 4023233417, 2562383102, 271733878);
+  const words2 = new Int32Array(16);
+  const block = new Uint8Array(64);
+  let held2 = 0;
+  let length = 0;
+  function take2(bytes, at2) {
+    for (let i2 = 0; i2 < 16; i2++, at2 += 4) words2[i2] = bytes[at2] | bytes[at2 + 1] << 8 | bytes[at2 + 2] << 16 | bytes[at2 + 3] << 24;
+    let [a2, b2, c3, d2] = state;
+    for (let i2 = 0; i2 < 64; i2++) {
+      const round3 = i2 >> 4;
+      let f2, g;
+      if (round3 === 0) {
+        f2 = b2 & c3 | ~b2 & d2;
+        g = i2;
+      } else if (round3 === 1) {
+        f2 = d2 & b2 | ~d2 & c3;
+        g = 5 * i2 + 1 & 15;
+      } else if (round3 === 2) {
+        f2 = b2 ^ c3 ^ d2;
+        g = 3 * i2 + 5 & 15;
+      } else {
+        f2 = c3 ^ (b2 | ~d2);
+        g = 7 * i2 & 15;
+      }
+      const sum = a2 + f2 + CONSTANTS[i2] + words2[g] | 0;
+      const shift = SHIFTS[round3][i2 & 3];
+      a2 = d2;
+      d2 = c3;
+      c3 = b2;
+      b2 = b2 + (sum << shift | sum >>> 32 - shift) | 0;
+    }
+    state[0] += a2;
+    state[1] += b2;
+    state[2] += c3;
+    state[3] += d2;
+  }
+  function update(bytes) {
+    length += bytes.length;
+    let at2 = 0;
+    if (held2 > 0) {
+      at2 = Math.min(64 - held2, bytes.length);
+      block.set(bytes.subarray(0, at2), held2);
+      held2 += at2;
+      if (held2 < 64) return;
+      take2(block, 0);
+    }
+    for (; at2 + 64 <= bytes.length; at2 += 64) take2(bytes, at2);
+    held2 = bytes.length - at2;
+    block.set(bytes.subarray(at2));
+  }
+  return {
+    update,
+    digest() {
+      const total = length;
+      const end = new Uint8Array((held2 < 56 ? 64 : 128) - held2);
+      end[0] = 128;
+      const view = new DataView(end.buffer);
+      view.setUint32(end.length - 8, total * 8 >>> 0, true);
+      view.setUint32(end.length - 4, Math.floor(total / 2 ** 29), true);
+      update(end);
+      return new Uint8Array(state.buffer.slice(0));
+    }
+  };
+}
+
+// src/host/Wav.js
+function toInt16(sample) {
+  const clamped = Math.max(-1, Math.min(1, sample));
+  return Math.round(clamped * (clamped < 0 ? 32768 : 32767));
+}
+function toInt24(sample) {
+  const clamped = Math.max(-1, Math.min(1, sample));
+  return Math.round(clamped * (clamped < 0 ? 8388608 : 8388607));
+}
+function ditherNoise() {
+  let seed = 625341585;
+  const random = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+  return () => (random() - random()) / 32767;
+}
+function rounding({ bits, dither = false }) {
+  if (bits === 24) return toInt24;
+  if (bits !== 16) throw new Error(`samples are rounded to 16 or 24 bits: ${bits}`);
+  if (!dither) return toInt16;
+  const noise = ditherNoise();
+  return (sample) => toInt16(sample + noise());
+}
+function writeAscii(view, offset, text) {
+  for (let i2 = 0; i2 < text.length; i2++) view.setUint8(offset + i2, text.charCodeAt(i2));
+}
+function encodeWav(channels, sampleRate, { float = false, bits = 16, dither = false } = {}) {
+  if (channels.length === 0) throw new Error("encodeWav needs at least one channel");
+  const round3 = float ? null : rounding({ bits, dither });
+  const frames = channels[0].length;
+  for (const channel of channels) {
+    if (channel.length !== frames) throw new Error("every channel must be the same length");
+  }
+  const numChannels = channels.length;
+  const bytesPerSample = float ? 4 : bits / 8;
+  const headerBytes = float ? 58 : 44;
+  const blockAlign = numChannels * bytesPerSample;
+  const dataBytes = frames * blockAlign;
+  const bytes = new Uint8Array(headerBytes + dataBytes + dataBytes % 2);
+  const view = new DataView(bytes.buffer);
+  writeAscii(view, 0, "RIFF");
+  view.setUint32(4, bytes.length - 8, true);
+  writeAscii(view, 8, "WAVE");
+  writeAscii(view, 12, "fmt ");
+  view.setUint32(16, float ? 18 : 16, true);
+  view.setUint16(20, float ? 3 : 1, true);
+  view.setUint16(22, numChannels, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * blockAlign, true);
+  view.setUint16(32, blockAlign, true);
+  view.setUint16(34, bytesPerSample * 8, true);
+  if (float) {
+    writeAscii(view, 38, "fact");
+    view.setUint32(42, 4, true);
+    view.setUint32(46, frames, true);
+  }
+  writeAscii(view, headerBytes - 8, "data");
+  view.setUint32(headerBytes - 4, dataBytes, true);
+  let offset = headerBytes;
+  for (let frame = 0; frame < frames; frame++) {
+    for (let c3 = 0; c3 < numChannels; c3++) {
+      const sample = channels[c3][frame];
+      if (float) view.setFloat32(offset, sample, true);
+      else if (bits === 24) {
+        const whole = round3(sample);
+        view.setUint8(offset, whole & 255);
+        view.setInt16(offset + 1, whole >> 8, true);
+      } else view.setInt16(offset, round3(sample), true);
+      offset += bytesPerSample;
+    }
+  }
+  return bytes;
+}
+
+// src/host/Flac.js
+var BLOCK = 4096;
+var MOST_ORDER = 12;
+var PRECISION = 14;
+var MOST_SHIFT = 15;
+var MOST_PARTITION_ORDER = 6;
+var RATES = { 88200: 1, 176400: 2, 192e3: 3, 8e3: 4, 16e3: 5, 22050: 6, 24e3: 7, 32e3: 8, 44100: 9, 48e3: 10, 96e3: 11 };
+var DEPTHS = { 16: 4, 24: 6 };
+var FIXED = [[], [1], [2, -1], [3, -3, 1], [4, -6, 4, -1]];
+var STRETCH = 16;
+var STEREO = [{ code: 1, pair: [0, 1] }, { code: 8, pair: [0, 3] }, { code: 9, pair: [3, 1] }, { code: 10, pair: [2, 3] }];
+var crcTable = (bits, polynomial) => Uint16Array.from({ length: 256 }, (_2, n2) => {
+  let crc = n2 << bits - 8;
+  for (let k = 0; k < 8; k++) crc = crc & 1 << bits - 1 ? crc << 1 ^ polynomial : crc << 1;
+  return crc & (1 << bits) - 1;
+});
+var CRC8 = crcTable(8, 7);
+var CRC16 = crcTable(16, 32773);
+function bitWriter(size) {
+  const bytes = new Uint8Array(size);
+  let at2 = 0;
+  let kept = 0;
+  let count3 = 0;
+  function put(value2, bits) {
+    if (bits > 24) {
+      put(Math.floor(value2 / 2 ** 24) & 2 ** (bits - 24) - 1, bits - 24);
+      bits = 24;
+    }
+    kept = kept << bits | value2 & 2 ** bits - 1;
+    count3 += bits;
+    while (count3 >= 8) {
+      count3 -= 8;
+      bytes[at2++] = kept >>> count3;
+    }
+    kept &= (1 << count3) - 1;
+  }
+  return {
+    put,
+    zeros(n2) {
+      for (; n2 > 24; n2 -= 24) put(0, 24);
+      put(0, n2);
+    },
+    fill() {
+      if (count3 > 0) put(0, 8 - count3);
+    },
+    restart() {
+      at2 = 0;
+    },
+    written: () => bytes.subarray(0, at2)
+  };
+}
+var WINDOWS = /* @__PURE__ */ new Map();
+function windowOf(length) {
+  if (!WINDOWS.has(length)) {
+    const edge = length / 4;
+    WINDOWS.set(length, Float64Array.from({ length }, (_2, i2) => {
+      const near = Math.min(i2, length - 1 - i2);
+      return near >= edge ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (near + 0.5) / edge);
+    }));
+  }
+  return WINDOWS.get(length);
+}
+var shaped = new Float64Array(BLOCK);
+function predictorOf(samples, bits) {
+  const n2 = samples.length;
+  const most = Math.min(MOST_ORDER, n2 - 1);
+  if (most < 1) return null;
+  const window2 = windowOf(n2);
+  for (let i2 = 0; i2 < n2; i2++) shaped[i2] = samples[i2] * window2[i2];
+  const correlation = new Float64Array(most + 1);
+  for (let lag = 0; lag <= most; lag++) {
+    let sum = 0;
+    for (let i2 = lag; i2 < n2; i2++) sum += shaped[i2] * shaped[i2 - lag];
+    correlation[lag] = sum;
+  }
+  let predictor = [];
+  let error2 = correlation[0];
+  let best = null;
+  for (let order = 1; order <= most && error2 > 0; order++) {
+    let reflection = correlation[order];
+    for (let j = 0; j < order - 1; j++) reflection -= predictor[j] * correlation[order - 1 - j];
+    reflection /= error2;
+    predictor = [...predictor.map((c3, j) => c3 - reflection * predictor[order - 2 - j]), reflection];
+    error2 *= 1 - reflection * reflection;
+    const cost = Math.max(0, 0.5 * Math.log2(Math.max(error2, 0) / n2)) * (n2 - order) + order * (bits + PRECISION);
+    if (Number.isFinite(cost) && (best === null || cost < best.cost)) best = { cost, predictor };
+  }
+  if (best === null) return null;
+  const largest = Math.max(...best.predictor.map(Math.abs));
+  const limit = 2 ** (PRECISION - 1);
+  const shift = Math.min(MOST_SHIFT, PRECISION - 2 - Math.floor(Math.log2(largest)));
+  if (!(shift >= 0)) return null;
+  let owed = 0;
+  const coefficients = best.predictor.map((c3) => {
+    owed += c3 * 2 ** shift;
+    const whole = Math.max(-limit, Math.min(limit - 1, Math.round(owed)));
+    owed -= whole;
+    return whole;
+  });
+  return { coefficients, shift };
+}
+function residualOf(samples, coefficients, shift) {
+  const order = coefficients.length;
+  const n2 = samples.length;
+  const residual = new Int32Array(n2 - order);
+  const scale = 2 ** -shift;
+  for (let i2 = order; i2 < n2; i2++) {
+    let sum = 0;
+    for (let j = 0; j < order; j++) sum += coefficients[j] * samples[i2 - 1 - j];
+    const away = samples[i2] - Math.floor(sum * scale);
+    if (away >= 1073741823 || away <= -1073741823) return null;
+    residual[i2 - order] = away;
+  }
+  return residual;
+}
+var folded = (residual) => residual.map((r) => r >= 0 ? 2 * r : -2 * r - 1);
+function rice(sum, count3) {
+  let parameter = 0;
+  while (parameter < 30 && count3 * 2 ** (parameter + 1) < sum) parameter++;
+  const cost = (k) => count3 * (k + 1) + sum / 2 ** k;
+  while (parameter > 0 && cost(parameter - 1) < cost(parameter)) parameter--;
+  return { parameter, cost: cost(parameter) };
+}
+function coded(residual, order, blockLength) {
+  const values2 = folded(residual);
+  let most = 0;
+  while (most < MOST_PARTITION_ORDER && blockLength % 2 ** (most + 1) === 0 && blockLength / 2 ** (most + 1) > order) most++;
+  const part = blockLength / 2 ** most;
+  let sums = new Float64Array(2 ** most);
+  for (let i2 = 0; i2 < values2.length; i2++) sums[Math.floor((i2 + order) / part)] += values2[i2];
+  let best = null;
+  for (let partitionOrder = most; ; partitionOrder--) {
+    const length = blockLength / 2 ** partitionOrder;
+    const parts = Array.from(sums, (sum, i2) => rice(sum, i2 === 0 ? length - order : length));
+    const cost = parts.reduce((total, p) => total + p.cost + 5, 6);
+    if (best === null || cost < best.cost) best = { values: values2, partitionOrder, parameters: parts.map((p) => p.parameter), cost };
+    if (partitionOrder === 0) return best;
+    const whole = new Float64Array(sums.length / 2);
+    for (let i2 = 0; i2 < whole.length; i2++) whole[i2] = sums[2 * i2] + sums[2 * i2 + 1];
+    sums = whole;
+  }
+}
+function subframeOf(samples, bits) {
+  const n2 = samples.length;
+  if (samples.every((s) => s === samples[0])) return { kind: "constant", samples, bits, cost: 8 + bits };
+  let best = { kind: "verbatim", samples, bits, cost: 8 + n2 * bits };
+  const consider = (kind, coefficients, shift, extra) => {
+    const order = coefficients.length;
+    const residual = residualOf(samples, coefficients, shift);
+    if (residual === null) return;
+    const code = coded(residual, order, n2);
+    const cost = 8 + order * bits + extra + code.cost;
+    if (cost < best.cost) best = { kind, samples, bits, coefficients, shift, code, cost };
+  };
+  const predictor = predictorOf(samples, bits);
+  if (predictor) consider("predicted", predictor.coefficients, predictor.shift, 9 + PRECISION * predictor.coefficients.length);
+  const left = FIXED.map(() => 0);
+  for (let i2 = 4; i2 < n2; i2++) {
+    const a2 = samples[i2];
+    const b2 = samples[i2 - 1];
+    const c3 = samples[i2 - 2];
+    const d2 = samples[i2 - 3];
+    const e = samples[i2 - 4];
+    left[0] += Math.abs(a2);
+    left[1] += Math.abs(a2 - b2);
+    left[2] += Math.abs(a2 - 2 * b2 + c3);
+    left[3] += Math.abs(a2 - 3 * b2 + 3 * c3 - d2);
+    left[4] += Math.abs(a2 - 4 * b2 + 6 * c3 - 4 * d2 + e);
+  }
+  consider("fixed", FIXED[n2 > 4 ? left.indexOf(Math.min(...left)) : 0], 0, 0);
+  return best;
+}
+function writeSubframe(out, { kind, samples, bits, coefficients, shift, code }) {
+  const order = coefficients?.length ?? 0;
+  out.put({ constant: 0, verbatim: 1, fixed: 8 + order, predicted: 31 + order }[kind] << 1, 8);
+  if (kind === "constant") {
+    out.put(samples[0], bits);
+    return;
+  }
+  if (kind === "verbatim") {
+    for (const sample of samples) out.put(sample, bits);
+    return;
+  }
+  for (let i2 = 0; i2 < order; i2++) out.put(samples[i2], bits);
+  if (kind === "predicted") {
+    out.put(PRECISION - 1, 4);
+    out.put(shift, 5);
+    for (const c3 of coefficients) out.put(c3, PRECISION);
+  }
+  const { values: values2, partitionOrder, parameters } = code;
+  const wide = parameters.some((p) => p > 14);
+  out.put(wide ? 1 : 0, 2);
+  out.put(partitionOrder, 4);
+  const length = samples.length / 2 ** partitionOrder;
+  let at2 = 0;
+  parameters.forEach((parameter, i2) => {
+    out.put(parameter, wide ? 5 : 4);
+    for (const end = (i2 + 1) * length - order; at2 < end; at2++) {
+      const value2 = values2[at2];
+      out.zeros(value2 >>> parameter);
+      out.put(1, 1);
+      out.put(value2, parameter);
+    }
+  });
+}
+function putNumber(out, number7) {
+  if (number7 < 128) {
+    out.put(number7, 8);
+    return;
+  }
+  let more = 1;
+  while (number7 >= 2 ** (6 + 5 * more)) more++;
+  out.put(255 << 7 - more & 255 | Math.floor(number7 / 2 ** (6 * more)), 8);
+  for (let i2 = more - 1; i2 >= 0; i2--) out.put(128 | Math.floor(number7 / 2 ** (6 * i2)) & 63, 8);
+}
+function writeFrame(out, { number: number7, length, sampleRate, bits, assignment, subframes }) {
+  out.restart();
+  out.put(65528, 16);
+  out.put(length === BLOCK ? 12 : 7, 4);
+  out.put(RATES[sampleRate] ?? 0, 4);
+  out.put(assignment, 4);
+  out.put(DEPTHS[bits] << 1, 4);
+  putNumber(out, number7);
+  if (length !== BLOCK) out.put(length - 1, 16);
+  out.put(out.written().reduce((crc, byte) => CRC8[crc ^ byte], 0), 8);
+  for (const subframe of subframes) writeSubframe(out, subframe);
+  out.fill();
+  out.put(out.written().reduce((crc, byte) => crc << 8 & 65535 ^ CRC16[crc >> 8 ^ byte], 0), 16);
+  return out.written().slice();
+}
+var pause = () => new Promise((resolve) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    port1.close();
+    resolve();
+  };
+  port2.postMessage(null);
+});
+async function encodeFlac(channels, sampleRate, { bits = 16, dither = false, signal } = {}) {
+  if (channels.length !== 1 && channels.length !== 2) throw new Error(`encodeFlac writes one or two channels: ${channels.length}`);
+  const frames = channels[0].length;
+  if (channels.some((c3) => c3.length !== frames)) throw new Error("every channel must be the same length");
+  const round3 = rounding({ bits, dither });
+  const width = bits / 8;
+  const digest = md5();
+  const out = bitWriter(64 + channels.length * (BLOCK * (width + 1) + 64));
+  const pieces = [];
+  let shortest = Infinity;
+  let longest = 0;
+  for (let start = 0; start < frames; start += BLOCK) {
+    if (start > 0 && start / BLOCK % STRETCH === 0) await pause();
+    signal?.throwIfAborted();
+    const length = Math.min(BLOCK, frames - start);
+    const whole = channels.map(() => new Int32Array(length));
+    const plain3 = new Uint8Array(length * channels.length * width);
+    for (let i2 = 0, at3 = 0; i2 < length; i2++) {
+      for (let c3 = 0; c3 < channels.length; c3++) {
+        const sample = whole[c3][i2] = round3(channels[c3][start + i2]);
+        for (let b2 = 0; b2 < width; b2++) plain3[at3++] = sample >> 8 * b2;
+      }
+    }
+    digest.update(plain3);
+    let assignment = 0;
+    let subframes;
+    if (channels.length === 1) subframes = [subframeOf(whole[0], bits)];
+    else {
+      const [left, right] = whole;
+      const ways = [subframeOf(left, bits), subframeOf(right, bits), subframeOf(left.map((l3, i2) => l3 + right[i2] >> 1), bits), subframeOf(left.map((l3, i2) => l3 - right[i2]), bits + 1)];
+      const cost = ({ pair: [a2, b2] }) => ways[a2].cost + ways[b2].cost;
+      const best = STEREO.reduce((a2, b2) => cost(b2) < cost(a2) ? b2 : a2);
+      assignment = best.code;
+      subframes = best.pair.map((i2) => ways[i2]);
+    }
+    const piece = writeFrame(out, { number: start / BLOCK, length, sampleRate, bits, assignment, subframes });
+    shortest = Math.min(shortest, piece.length);
+    longest = Math.max(longest, piece.length);
+    pieces.push(piece);
+  }
+  const head = bitWriter(42);
+  head.put(1716281667, 32);
+  head.put(128, 8);
+  head.put(34, 24);
+  head.put(BLOCK, 16);
+  head.put(BLOCK, 16);
+  head.put(frames === 0 ? 0 : shortest, 24);
+  head.put(longest, 24);
+  head.put(sampleRate, 20);
+  head.put(channels.length - 1, 3);
+  head.put(bits - 1, 5);
+  head.put(Math.floor(frames / 2 ** 32), 4);
+  head.put(frames, 32);
+  for (const byte of digest.digest()) head.put(byte, 8);
+  const file = new Uint8Array(42 + pieces.reduce((sum, p) => sum + p.length, 0));
+  file.set(head.written());
+  let at2 = 42;
+  for (const piece of pieces) {
+    file.set(piece, at2);
+    at2 += piece.length;
+  }
+  return file;
+}
+
+// web/app/RenderedAudio.js
+var channelsOf = (buffer) => Array.from({ length: buffer.numberOfChannels }, (_2, i2) => buffer.getChannelData(i2));
+var wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options);
+var MEDIA_TYPES = Object.freeze({ wav: "audio/wav", flac: "audio/flac" });
+async function fileOf(rendered, format, { signal } = {}) {
+  const prepared = prepareExport(rendered, format);
+  if (prepared.levels.nonFinite) throw new Error("The render contains non-finite samples");
+  const { bitDepth: bits, dither } = format;
+  const bytes = format.fileType === "flac" ? await encodeFlac(channelsOf(prepared.buffer), prepared.buffer.sampleRate, { bits, dither, signal }) : wavOf(prepared.buffer, { float: bits === 32, bits, dither });
+  return { ...prepared, bytes };
+}
+function between2(buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
+  const start = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate));
+  const end = Math.min(buffer.length, Math.round(endSeconds * buffer.sampleRate));
+  return {
+    sampleRate: buffer.sampleRate,
+    numberOfChannels: buffer.numberOfChannels,
+    length: end - start,
+    getChannelData: (channel) => buffer.getChannelData(channel).subarray(start, end)
+  };
+}
+function held(buffer, frames) {
+  if (frames <= 0) return buffer;
+  const channels = channelsOf(buffer).map((channel) => {
+    const late = new Float32Array(channel.length);
+    late.set(channel.subarray(0, Math.max(0, channel.length - frames)), Math.min(frames, channel.length));
+    return late;
+  });
+  return { sampleRate: buffer.sampleRate, numberOfChannels: channels.length, length: buffer.length, getChannelData: (c3) => channels[c3] };
+}
+function withoutSilentEnd(buffer) {
+  const channels = channelsOf(buffer);
+  let end = buffer.length;
+  while (end > 0 && channels.every((channel) => Math.abs(channel[end - 1]) < 1e-7)) end--;
+  return between2(buffer, 0, end / buffer.sampleRate);
+}
+var peakOf = (buffer) => Math.max(...channelsOf(buffer).map((c3) => c3.reduce((m2, v2) => Math.max(m2, Math.abs(v2)), 0)));
+async function sha256hex(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map((b2) => b2.toString(16).padStart(2, "0")).join("");
+}
+
 // web/app/RenderProgress.js
 function openRenderProgress(document2, label, action2 = "Render to audio", { cancel = null, by = null } = {}) {
   const dialog = document2.createElement("dialog");
@@ -27752,13 +28185,99 @@ function openRenderProgress(document2, label, action2 = "Render to audio", { can
     }
   };
 }
-function chooseRenderRange(document2, { canLoop, regions }) {
+function formatFields(document2, format) {
+  const element = document2.createElement("fieldset");
+  element.className = "render-format";
+  const legend = document2.createElement("legend");
+  legend.textContent = "File";
+  element.append(legend);
+  const row = (words2, control) => {
+    const label = document2.createElement("label");
+    label.append(words2, control);
+    element.append(label);
+    return { control, label };
+  };
+  const choice = (name2, words2, options, chosen) => {
+    const select = document2.createElement("select");
+    select.name = name2;
+    for (const [value2, text] of options) {
+      const option = document2.createElement("option");
+      option.value = value2;
+      option.textContent = text;
+      if (value2 === chosen) option.setAttribute("selected", "");
+      select.append(option);
+    }
+    return row(words2, select);
+  };
+  const number7 = (name2, words2, value2, min, max, step) => {
+    const input = document2.createElement("input");
+    Object.assign(input, { type: "number", name: name2, required: true });
+    for (const [key, x2] of Object.entries({ min, max, step, value: value2 })) input.setAttribute(key, x2);
+    return row(words2, input);
+  };
+  const type = choice("fileType", "Type", FILE_TYPES.map((t) => [t, { wav: "WAV", flac: "FLAC, the same sound in a smaller file" }[t]]), format.fileType);
+  const bits = choice("bitDepth", "Bit depth", BIT_DEPTHS.map((n2) => [String(n2), n2 === 32 ? "32 bit float" : `${n2} bit`]), String(format.bitDepth));
+  const box = document2.createElement("input");
+  Object.assign(box, { type: "checkbox", name: "dither", checked: format.dither });
+  const dither = row("Dither, for a cleaner fade to silence", box);
+  const kilohertz = (hz) => `${hz / 1e3} kHz`;
+  const rate = choice("sampleRate", "Sample rate", [
+    ["", `${kilohertz(format.projectRate)}, as the project`],
+    ...SAMPLE_RATES.filter((hz) => hz !== format.projectRate).map((hz) => [String(hz), kilohertz(hz)])
+  ], format.sampleRate === null ? "" : String(format.sampleRate));
+  const channels = choice("channels", "Channels", [["2", "Stereo"], ["1", "Mono"]], String(format.channels));
+  const level = choice("normalize", "Level", [["none", "As mixed"], ["loudness", "Set the loudness"], ["peak", "Set the peak"]], format.normalize);
+  const target2 = number7("targetLufs", "Loudness, in LUFS", format.targetLufs, -40, -5, 0.5);
+  const ceiling = number7("ceilingDbTP", "Highest true peak, in dBTP", format.ceilingDbTP, -20, 0, 0.1);
+  const tail = number7("tailSeconds", "Time to ring out at the end, in seconds", format.tailSeconds, 0, MOST_TAIL_SECONDS, 0.5);
+  let whole = true;
+  const show = (field, on) => {
+    field.label.hidden = !on;
+    field.control.disabled = !on;
+  };
+  const [most, float] = ["24", "32"].map((n2) => [...bits.control.options].find((o2) => o2.value === n2));
+  const update = () => {
+    float.hidden = float.disabled = type.control.value === "flac";
+    if (float.disabled && bits.control.value === "32") most.selected = true;
+    show(dither, bits.control.value === "16");
+    show(target2, level.control.value === "loudness");
+    show(ceiling, level.control.value !== "none");
+    show(tail, whole);
+  };
+  type.control.addEventListener("change", update);
+  bits.control.addEventListener("change", update);
+  level.control.addEventListener("change", update);
+  update();
+  return {
+    element,
+    wholeProject(on) {
+      whole = on;
+      update();
+    },
+    read() {
+      const normalize = level.control.value;
+      const bitDepth = Number(bits.control.value);
+      return {
+        fileType: type.control.value,
+        bitDepth,
+        dither: bitDepth === 16 && box.checked,
+        sampleRate: rate.control.value === "" ? null : Number(rate.control.value),
+        channels: Number(channels.control.value),
+        normalize,
+        ...normalize === "loudness" ? { targetLufs: Number(target2.control.value) } : {},
+        ...normalize === "none" ? {} : { ceilingDbTP: Number(ceiling.control.value) },
+        ...whole ? { tailSeconds: Number(tail.control.value) } : {}
+      };
+    }
+  };
+}
+function chooseRenderRange(document2, { canLoop, canArea = false, regions, format = null }) {
   const dialog = document2.createElement("dialog");
   dialog.className = "chooser render-options";
   dialog.setAttribute("aria-labelledby", "export-range-heading");
   const heading = document2.createElement("h2");
   heading.id = "export-range-heading";
-  heading.textContent = "Render mix to WAV";
+  heading.textContent = format ? "Export the mix" : "Render mix to WAV";
   const form = document2.createElement("form");
   form.method = "dialog";
   const radio = (value2, label, checked) => {
@@ -27772,8 +28291,10 @@ function chooseRenderRange(document2, { canLoop, regions }) {
     form.append(row);
     return input;
   };
-  const whole = radio("project", "Whole project", true);
+  const choosesRange = canLoop || canArea || regions.length > 0;
+  const whole = choosesRange ? radio("project", "Whole project", true) : null;
   const loop = canLoop ? radio("loop", "Time selection (loop range)", false) : null;
+  const area = canArea ? radio("area", "Razor area, of the whole mix", false) : null;
   const byRegion = regions.length ? radio("region", "Named region", false) : null;
   const region = document2.createElement("select");
   if (byRegion) {
@@ -27788,12 +28309,18 @@ function chooseRenderRange(document2, { canLoop, regions }) {
     }
     region.addEventListener("change", () => {
       byRegion.checked = true;
+      fields?.wholeProject(false);
     });
     form.append(label);
   }
+  const fields = format ? formatFields(document2, format) : null;
+  if (fields) {
+    form.append(fields.element);
+    for (const input of [whole, loop, area, byRegion].filter(Boolean)) input.addEventListener("change", () => fields.wholeProject(whole.checked));
+  }
   const submit = document2.createElement("button");
   submit.type = "submit";
-  submit.textContent = "Render WAV";
+  submit.textContent = format ? "Export" : "Render WAV";
   const cancel = document2.createElement("button");
   cancel.type = "button";
   cancel.textContent = "Cancel";
@@ -27803,7 +28330,8 @@ function chooseRenderRange(document2, { canLoop, regions }) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     if (byRegion?.checked) choice = { scope: "region", regionId: region.value };
-    else choice = { scope: loop?.checked ? "loop" : "project" };
+    else choice = { scope: area?.checked ? "area" : loop?.checked ? "loop" : "project" };
+    if (fields) choice.format = fields.read();
     dialog.close();
   });
   dialog.append(heading, form);
@@ -27814,7 +28342,7 @@ function chooseRenderRange(document2, { canLoop, regions }) {
       resolve(choice);
     }, { once: true });
     dialog.showModal();
-    whole.focus();
+    (whole ?? submit).focus();
   });
 }
 function chooseStems(document2, tracks) {
@@ -27823,15 +28351,15 @@ function chooseStems(document2, tracks) {
   dialog.setAttribute("aria-labelledby", "export-stems-heading");
   const heading = document2.createElement("h2");
   heading.id = "export-stems-heading";
-  heading.textContent = "Export stems";
+  heading.textContent = "Render stems";
   const note = document2.createElement("p");
   note.id = "export-stems-note";
-  note.textContent = "One WAV for each track, before the master. The ones chosen to start with add up to the mix.";
+  note.textContent = "Each track on its own, before the master. The ones chosen to start with add up to the mix.";
   const form = document2.createElement("form");
   form.method = "dialog";
   const submit = document2.createElement("button");
   submit.type = "submit";
-  submit.textContent = "Export stems";
+  submit.textContent = "Render stems";
   const boxes = tracks.map((track2) => {
     const box = document2.createElement("input");
     box.type = "checkbox";
@@ -27844,6 +28372,25 @@ function chooseStems(document2, tracks) {
     form.append(row);
     return box;
   });
+  const where2 = document2.createElement("fieldset");
+  where2.className = "render-format";
+  const legend = document2.createElement("legend");
+  legend.textContent = "Put them in";
+  where2.append(legend);
+  const [, project] = [["zip", "A zip of WAV files"], ["project", "This project, as audio clips on new tracks. The originals are kept, muted."]].map(([value2, words2]) => {
+    const input = document2.createElement("input");
+    input.type = "radio";
+    input.name = "stems-into";
+    input.value = value2;
+    input.checked = value2 === "zip";
+    const row = document2.createElement("label");
+    const text = document2.createElement("span");
+    text.textContent = words2;
+    row.append(input, text);
+    where2.append(row);
+    return input;
+  });
+  form.append(where2);
   const cancel = document2.createElement("button");
   cancel.type = "button";
   cancel.textContent = "Cancel";
@@ -27859,7 +28406,7 @@ function chooseStems(document2, tracks) {
       status.textContent = "Choose at least one track.";
       return;
     }
-    choice = ids;
+    choice = { trackIds: ids, into: project.checked ? "project" : "zip" };
     dialog.close();
   });
   dialog.append(heading, note, form);
@@ -27874,12 +28421,549 @@ function chooseStems(document2, tracks) {
   });
 }
 
-// web/app/Bounce.js
-var TAIL_SECONDS = 2;
-async function sha256hex(bytes) {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return [...new Uint8Array(digest)].map((b2) => b2.toString(16).padStart(2, "0")).join("");
+// src/host/Zip.js
+var LOCAL = 67324752;
+var CENTRAL = 33639248;
+var END = 101010256;
+var UTF8 = 2048;
+var DOS_DATE = 0 << 9 | 1 << 5 | 1;
+var DOS_TIME = 0;
+var crcTable2 = null;
+function crc32(bytes) {
+  if (!crcTable2) {
+    crcTable2 = new Uint32Array(256);
+    for (let n2 = 0; n2 < 256; n2++) {
+      let c3 = n2;
+      for (let k = 0; k < 8; k++) c3 = c3 & 1 ? 3988292384 ^ c3 >>> 1 : c3 >>> 1;
+      crcTable2[n2] = c3 >>> 0;
+    }
+  }
+  let crc = 4294967295;
+  for (let i2 = 0; i2 < bytes.length; i2++) crc = crcTable2[(crc ^ bytes[i2]) & 255] ^ crc >>> 8;
+  return (crc ^ 4294967295) >>> 0;
 }
+function checkName(name2) {
+  if (typeof name2 !== "string" || name2 === "") throw new Error("a zip entry needs a name");
+  if (name2.startsWith("/") || name2.includes("\\") || /^[a-z]:/i.test(name2)) throw new Error(`a zip entry name must be relative: ${name2}`);
+  if (name2.split("/").some((part) => part === ".." || part === ".")) throw new Error(`a zip entry name must not step out of the archive: ${name2}`);
+}
+function writeZip(entries) {
+  const encoder3 = new TextEncoder();
+  const parts = [];
+  const central = [];
+  let offset = 0;
+  for (const { name: name2, bytes } of entries) {
+    checkName(name2);
+    const data = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (data.length > 4294967294) throw new Error(`${name2} is too large for a zip without zip64`);
+    const nameBytes = encoder3.encode(name2);
+    const crc = crc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, LOCAL, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, UTF8, true);
+    local.setUint16(8, 0, true);
+    local.setUint16(10, DOS_TIME, true);
+    local.setUint16(12, DOS_DATE, true);
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, nameBytes.length, true);
+    local.setUint16(28, 0, true);
+    parts.push(new Uint8Array(local.buffer), nameBytes, data);
+    const entry = new DataView(new ArrayBuffer(46));
+    entry.setUint32(0, CENTRAL, true);
+    entry.setUint16(4, 20, true);
+    entry.setUint16(6, 20, true);
+    entry.setUint16(8, UTF8, true);
+    entry.setUint16(10, 0, true);
+    entry.setUint16(12, DOS_TIME, true);
+    entry.setUint16(14, DOS_DATE, true);
+    entry.setUint32(16, crc, true);
+    entry.setUint32(20, data.length, true);
+    entry.setUint32(24, data.length, true);
+    entry.setUint16(28, nameBytes.length, true);
+    entry.setUint32(42, offset, true);
+    central.push(new Uint8Array(entry.buffer), nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((n2, p) => n2 + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, END, true);
+  end.setUint16(8, entries.length, true);
+  end.setUint16(10, entries.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  const all = [...parts, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((n2, p) => n2 + p.length, 0));
+  let at2 = 0;
+  for (const p of all) {
+    out.set(p, at2);
+    at2 += p.length;
+  }
+  return out;
+}
+async function inflate(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZip(input, { storedOnly = false } = {}) {
+  const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let end = -1;
+  for (let i2 = bytes.length - 22; i2 >= Math.max(0, bytes.length - 22 - 65535); i2--) {
+    if (view.getUint32(i2, true) === END) {
+      end = i2;
+      break;
+    }
+  }
+  if (end < 0) throw new Error("not a zip: no end of central directory");
+  const count3 = view.getUint16(end + 10, true);
+  let at2 = view.getUint32(end + 16, true);
+  const decoder2 = new TextDecoder();
+  const files = /* @__PURE__ */ new Map();
+  let storedBytes = 0;
+  for (let n2 = 0; n2 < count3; n2++) {
+    if (view.getUint32(at2, true) !== CENTRAL) throw new Error("not a zip: a central directory entry is damaged");
+    const flags = view.getUint16(at2 + 8, true);
+    const method = view.getUint16(at2 + 10, true);
+    const crc = view.getUint32(at2 + 16, true);
+    const compressedSize = view.getUint32(at2 + 20, true);
+    const nameLength = view.getUint16(at2 + 28, true);
+    const extraLength = view.getUint16(at2 + 30, true);
+    const commentLength = view.getUint16(at2 + 32, true);
+    const localOffset = view.getUint32(at2 + 42, true);
+    const name2 = decoder2.decode(bytes.subarray(at2 + 46, at2 + 46 + nameLength));
+    at2 += 46 + nameLength + extraLength + commentLength;
+    if (name2.endsWith("/")) continue;
+    checkName(name2);
+    if (flags & 1) throw new Error(`${name2} is encrypted, which this host does not read`);
+    if (view.getUint32(localOffset, true) !== LOCAL) throw new Error(`${name2}: its local header is damaged`);
+    const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
+    const raw = bytes.subarray(start, start + compressedSize);
+    if (storedOnly) {
+      storedBytes += compressedSize;
+      if (storedBytes > bytes.length) throw new Error("Stored ZIP entries exceed the archive size");
+    }
+    let data;
+    if (method === 0) data = raw.slice();
+    else if (method === 8 && !storedOnly) data = await inflate(raw);
+    else if (storedOnly) throw new Error(`${name2}: supply a ZIP saved by Jiggy or open the file in the studio`);
+    else throw new Error(`${name2} is compressed with method ${method}; only stored and deflated are read`);
+    if (crc32(data) !== crc) throw new Error(`${name2} is damaged: its checksum does not match`);
+    files.set(name2, data);
+  }
+  return files;
+}
+
+// web/app/Stems.js
+var SILENT = 1e-5;
+function stemChanges(project, stems) {
+  const rendered = new Set(stems.map((s) => s.track.id));
+  const firstTrack = Number(project.nextId("track").split("-")[1]);
+  const firstClip = Number(project.nextId("clip").split("-")[1]);
+  const made = stems.map((stem2, i2) => ({ trackId: `track-${firstTrack + i2}`, clipId: `clip-${firstClip + i2}`, from: stem2.track.id, label: `${stem2.label} (stem)` }));
+  const changes = stems.flatMap(({ track: track2, iri: iri5, lengthBeats, latencySeconds }, i2) => {
+    const { trackId, clipId, label } = made[i2];
+    return [
+      { op: "addTrack", id: trackId, label, channel: { muted: track2.channel.muted }, renderLatencySeconds: latencySeconds },
+      ...track2.output == null ? [] : [{ op: "setTrack", id: trackId, output: track2.output }],
+      { op: "addClip", id: clipId, track: trackId, kind: "audio", startBeat: 0, lengthBeats, source: iri5, offsetSeconds: 0, label: "Stem" },
+      ...project.sends.filter((s) => s.from === track2.id && s.kind !== "midi" && s.tap === "post" && !rendered.has(s.to)).map(({ to, level, tap }) => ({ op: "addSend", from: trackId, to, level, tap })),
+      { op: "setTrackChannel", track: track2.id, muted: true }
+    ];
+  });
+  return { changes, made };
+}
+function createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress }) {
+  const { log: log2 } = ctx2;
+  function stemTracks(d2) {
+    const { project } = d2;
+    const makesSound = (track2) => hasRoutedAudio(project, track2.id) || project.nodes.some((n2) => n2.track === track2.id && (d2.engineNode(n2.id)?.profile?.audioOutputs ?? 0) > 0) || project.clips.some((c3) => c3.track === track2.id && c3.kind === "audio");
+    return project.tracks.filter(makesSound).map((track2) => ({
+      id: track2.id,
+      label: ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2)),
+      muted: track2.channel.muted,
+      whole: track2.output == null
+    }));
+  }
+  const wholeMix = (tracks) => tracks.filter((t) => t.whole && !t.muted);
+  function chosenFrom(d2, trackIds) {
+    const possible = stemTracks(d2);
+    if (possible.length === 0) throw new Error("no track makes sound, so there are no stems");
+    const refused6 = (trackIds ?? []).find((id) => !possible.some((t) => t.id === id));
+    if (refused6 !== void 0) throw new Error(d2.project.track(refused6) ? `${refused6} has nothing on it that makes sound` : `no such track: ${refused6}`);
+    const chosen = trackIds ? possible.filter((t) => trackIds.includes(t.id)) : wholeMix(possible);
+    if (chosen.length === 0) throw new Error(trackIds ? "choose at least one track" : "every track that makes sound is muted, so there are no stems");
+    return chosen;
+  }
+  async function renderEach(chosen, options, each) {
+    const silent = [];
+    for (const [index, { id, label }] of chosen.entries()) {
+      log2(`stem ${index + 1} of ${chosen.length}: ${label}`);
+      const { onWaveform } = options;
+      const result = await render({
+        ...options,
+        onlyTrack: id,
+        directTrack: true,
+        announce: false,
+        ...onWaveform ? { onWaveform: (peaks, ratio, drawn = ratio) => onWaveform(peaks, (index + ratio) / chosen.length, drawn) } : {}
+      });
+      if (result.errors.length) throw new Error(`${label}: ${result.errors.join(". ")}`);
+      if (peakOf(result.buffer) < SILENT) {
+        log2(`${label} made no sound, so it is left out`);
+        silent.push(label);
+        continue;
+      }
+      await each({ id, label, ...result });
+    }
+    if (silent.length === chosen.length) throw new Error("no track made any sound, so there are no stems");
+    return silent;
+  }
+  const megabytes = (bytes) => `${(bytes / 1048576).toFixed(1)} MB`;
+  const exportStems = ({ expectedRevision, trackIds } = {}) => alone(async () => {
+    const d2 = await ctx2.runtime.ensureRunning();
+    if (expectedRevision !== void 0 && expectedRevision !== d2.project.revision) throw new Error("Stale project revision");
+    const range = loopRange(d2.project);
+    const chosen = chosenFrom(d2, trackIds);
+    const snapshot = await captureRenderSnapshot(d2);
+    const entries = [];
+    const silent = await renderEach(chosen, { besideMix: true, range, snapshot }, ({ label, buffer, trackLatencySeconds, mixLatencySeconds }) => {
+      entries.push({
+        name: `${String(entries.length + 1).padStart(2, "0")}-${label.replace(/[^\w.-]+/g, "-")}.wav`,
+        // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
+        bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
+      });
+    });
+    const zip = writeZip(entries);
+    const name2 = `${baseName()}-stems.zip`;
+    download(zip, name2, "application/zip");
+    log2(`exported ${name2}, ${entries.length} stem${entries.length === 1 ? "" : "s"}, ${megabytes(zip.byteLength)}`, "ok");
+    return { name: name2, entries: entries.map((e) => e.name), ...silent.length ? { silent } : {}, revision: snapshot.revision };
+  });
+  const stemsToClips = ({ expectedRevision, trackIds, through = ctx2.dispatcher, by = null } = {}) => alone(async () => {
+    await ctx2.runtime.ensureRunning();
+    const { project } = through;
+    const { revision } = project;
+    if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
+    if (project.tracks.some((t) => t.channel.soloed)) throw new Error("Turn Solo off first. Stems are made of what is heard without it.");
+    const chosen = chosenFrom(through, trackIds);
+    const claimed = through.claimRefusal(chosen.map((t) => t.id));
+    if (claimed) throw new Error(claimed);
+    const controller = new AbortController();
+    const { signal } = controller;
+    const progress = showProgress(ctx2.document, `${chosen.length} track${chosen.length === 1 ? "" : "s"}`, "Stems to audio clips", { cancel: () => controller.abort(), by });
+    try {
+      const snapshot = await captureRenderSnapshot(through, signal);
+      const timing = through.transport();
+      const files = [];
+      const silent = await renderEach(chosen, { snapshot, includeLoop: false, signal, onWaveform: progress.update }, async ({ id, label, buffer, trackLatencySeconds }) => {
+        const sound = withoutSilentEnd(buffer);
+        const bytes = wavOf(sound, { float: true });
+        files.push({
+          bytes,
+          iri: ctx2.media.iriFor(await sha256hex(bytes), "wav"),
+          track: project.track(id),
+          label,
+          lengthBeats: timing.beatAtSeconds(sound.length / sound.sampleRate),
+          latencySeconds: trackLatencySeconds
+        });
+      });
+      signal.throwIfAborted();
+      if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed while the stems were made. Make them again to use the new version.");
+      for (const { iri: iri5, bytes } of files) ctx2.media.put(iri5, bytes, "audio/wav");
+      const { changes, made } = stemChanges(project, files);
+      const done = await through.grouped((d2) => d2.apply(changes), { label: "Stems to audio clips" });
+      if (!done.ok) throw new Error(done.message);
+      for (const { trackId, from } of made) {
+        const order = project.orderedTracks.map((t) => t.id);
+        project.moveTrack(trackId, order.indexOf(from) + 1 - order.indexOf(trackId));
+        const { folder } = project.trackLayout(from);
+        if (folder) project.setTrackLayout(trackId, { folder });
+      }
+      const message = `Added ${made.length} stem${made.length === 1 ? "" : "s"}, ${megabytes(files.reduce((sum, f2) => sum + f2.bytes.byteLength, 0))}, each below its original, which is muted.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "");
+      progress.finish(message);
+      log2(by === null ? message : `${by}: ${message}`, "ok");
+      return { stems: made, ...silent.length ? { silent } : {} };
+    } catch (error2) {
+      if (signal.aborted) {
+        progress.finish("Render cancelled.");
+        return null;
+      }
+      progress.finish(`Render failed. ${error2.message}`);
+      throw error2;
+    }
+  });
+  async function chooseStemsExport() {
+    const d2 = await ctx2.runtime.ensureRunning();
+    const tracks = stemTracks(d2);
+    if (tracks.length === 0) throw new Error("no track makes sound, so there are no stems");
+    const whole = wholeMix(tracks);
+    const choice = await chooseStems(ctx2.document, tracks.map((t) => ({ ...t, chosen: whole.includes(t) })));
+    if (choice) return choice.into === "project" ? stemsToClips({ trackIds: choice.trackIds }) : exportStems({ trackIds: choice.trackIds });
+  }
+  return { exportStems, stemsToClips, chooseStemsExport, stemTracks };
+}
+
+// src/host/FileNames.js
+var WILDCARDS = Object.freeze({
+  $project: "the title",
+  $region: "the region",
+  $regionnumber: "its number",
+  $track: "the track, or Mix",
+  $tracknumber: "its number",
+  $filenumber: "the number of the file",
+  $date: "today"
+});
+var FILE_PATTERN = "$filenumber-$region-$track";
+var cleanName = (text) => text.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/-{2,}/g, "-").replace(/^[-.]+|[-.]+$/g, "");
+var dateName = (date) => [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n2) => String(n2).padStart(2, "0")).join("-");
+function fileNames(pattern, files, ending) {
+  const unknown = (pattern.match(/\$[a-z]*/gi) ?? []).find((w) => !Object.hasOwn(WILDCARDS, w));
+  if (unknown !== void 0) throw new Error(`no such wildcard: ${unknown}. There are ${Object.keys(WILDCARDS).join(", ")}`);
+  const digits = Math.max(2, String(files.length).length);
+  const taken = /* @__PURE__ */ new Set();
+  return files.map((values2, i2) => {
+    const all = { ...values2, filenumber: String(i2 + 1).padStart(digits, "0") };
+    const parts = pattern.trim().split("/").map((part) => cleanName(part.replace(/\$[a-z]+/g, (w) => all[w.slice(1)])));
+    if (parts.includes("")) throw new Error(`The pattern leaves file ${i2 + 1} without a name.`);
+    const name2 = `${parts.join("/")}.${ending}`;
+    const key = name2.normalize("NFC").toLowerCase();
+    if (taken.has(key)) throw new Error(`Two files would be called ${name2}. Add $filenumber to the pattern to tell them apart.`);
+    taken.add(key);
+    return name2;
+  });
+}
+
+// web/app/BatchDialog.js
+function chooseBatch(document2, { parts, sources, format, pattern, namesFor }) {
+  const element = (tag, properties = {}, ...children) => {
+    const made = Object.assign(document2.createElement(tag), properties);
+    made.append(...children);
+    return made;
+  };
+  const boxes = (words2, name2, entries) => {
+    const inputs = entries.map(({ id, chosen: chosen2 }) => element("input", { type: "checkbox", name: name2, value: id, checked: chosen2 }));
+    return {
+      inputs,
+      group: element(
+        "fieldset",
+        { className: "render-format" },
+        element("legend", { textContent: words2 }),
+        ...entries.map(({ label }, i2) => element("label", {}, inputs[i2], element("span", { textContent: label })))
+      ),
+      chosen: () => inputs.filter((i2) => i2.checked).map((i2) => i2.value)
+    };
+  };
+  const dialog = element("dialog", { className: "chooser render-options" });
+  dialog.setAttribute("aria-labelledby", "export-batch-heading");
+  const part = boxes("Parts", "batch-part", parts);
+  const source = boxes("Of", "batch-source", sources);
+  const fields = formatFields(document2, format);
+  fields.element.append(element("p", { textContent: "Level is for files of the mix. A track is as it leaves its fader, so the tracks still add up." }));
+  const typed = element("input", { type: "text", name: "pattern", required: true, value: pattern, autocomplete: "off", spellcheck: false });
+  const wildcards = element("p", { id: "export-batch-wildcards", textContent: `${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}. A slash makes a folder.` });
+  const preview = element("p", { id: "export-batch-names" });
+  typed.setAttribute("aria-describedby", "export-batch-names export-batch-wildcards");
+  const naming = element("fieldset", { className: "render-format render-names" }, element("legend", { textContent: "Names" }), element("label", {}, "Pattern", typed), preview, wildcards);
+  const status = element("p");
+  status.setAttribute("role", "status");
+  const cancel = element("button", { type: "button", textContent: "Cancel", onclick: () => dialog.close() });
+  const form = element("form", { method: "dialog" }, part.group, source.group, naming, fields.element, element("button", { type: "submit", textContent: "Export files" }), cancel, status);
+  const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() });
+  function check() {
+    fields.wholeProject(part.chosen().includes("project"));
+    status.textContent = "";
+    try {
+      const names = namesFor(chosen());
+      preview.textContent = names.length < 4 ? names.join(", ") : `${names.length} files: ${names.slice(0, 2).join(", ")} \u2026 ${names.at(-1)}`;
+      return null;
+    } catch (error2) {
+      preview.textContent = error2.message;
+      return error2.message;
+    }
+  }
+  for (const input of [...part.inputs, ...source.inputs]) input.addEventListener("change", check);
+  typed.addEventListener("input", check);
+  fields.element.addEventListener("change", check);
+  check();
+  let choice = null;
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const refused6 = check();
+    if (refused6) {
+      status.textContent = refused6;
+      return;
+    }
+    choice = chosen();
+    dialog.close();
+  });
+  dialog.append(element("h2", { id: "export-batch-heading", textContent: "Export several files" }), element("p", { textContent: "One file for each part, together in one zip." }), form);
+  document2.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(choice);
+    }, { once: true });
+    dialog.showModal();
+    part.inputs[0].focus();
+  });
+}
+
+// web/app/Batch.js
+var count = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
+function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat, keepFormat, today = () => /* @__PURE__ */ new Date() }) {
+  const { log: log2 } = ctx2;
+  let lastPattern = FILE_PATTERN;
+  function possibleParts(project) {
+    const loop = loopRange(project, { requireEnabled: false });
+    const area = ctx2.arrangement.razorArea();
+    return [
+      { id: "project", name: "Whole project", number: "", range: null },
+      ...area ? [{ id: "area", name: "Razor area", number: "", range: { fromBeat: area.fromBeat, toBeat: area.toBeat } }] : [],
+      ...loop ? [{ id: "loop", name: "Time selection", number: "", range: loop }] : [],
+      ...namedRegions(project).map((r, i2) => ({ id: r.id, name: r.name, number: String(i2 + 1), range: { fromBeat: r.startBeat, toBeat: r.startBeat + r.lengthBeats } }))
+    ];
+  }
+  function possibleSources(d2) {
+    const { tracks } = d2.project;
+    return [{ id: "mix", label: "Mix", number: "" }, ...stemTracks(d2).map(({ id, label }) => ({ id, label, number: String(tracks.findIndex((t) => t.id === id) + 1) }))];
+  }
+  function pick(possible, ids, what) {
+    const refused6 = ids.find((id) => !possible.some((p) => p.id === id));
+    if (refused6 !== void 0) throw new Error(`${what}: ${refused6}`);
+    return possible.filter((p) => ids.includes(p.id));
+  }
+  function plan2(d2, { parts, sources = ["mix"], pattern = FILE_PATTERN }, { fileType }) {
+    const { project } = d2;
+    const all = possibleParts(project);
+    const ofParts = parts ? pick(all, parts, "no such region") : all.filter((p) => p.number);
+    if (ofParts.length === 0) throw new Error(parts ? "Choose at least one part of the project." : "There are no regions. Choose the whole project instead, or add a region.");
+    const ofSources = pick(possibleSources(d2), sources, "no such track, or nothing on it makes sound");
+    if (ofSources.length === 0) throw new Error("Choose the mix or at least one track.");
+    const files = ofParts.flatMap((part) => ofSources.map((source) => ({ part, source })));
+    const date = dateName(today());
+    const names = fileNames(pattern, files.map(({ part, source }) => ({
+      project: project.label ?? "jiggy",
+      region: part.name,
+      regionnumber: part.number,
+      track: source.label,
+      tracknumber: source.number,
+      date
+    })), fileType);
+    return files.map((file, i2) => ({ ...file, name: names[i2] }));
+  }
+  const exportBatch = ({ expectedRevision, format: asked = {}, by = null, ...choice } = {}) => alone(async () => {
+    const d2 = await ctx2.runtime.ensureRunning();
+    const { project } = d2;
+    const { revision } = project;
+    if (expectedRevision !== void 0 && expectedRevision !== revision) throw new Error("Stale project revision");
+    const format = exportFormat(asked);
+    const files = plan2(d2, choice, format);
+    const whole = files.some((f2) => f2.part.range === null);
+    if (!whole && asked.tailSeconds !== void 0) throw new Error("A tail is for the whole project: a time selection or region ends where it ends.");
+    const controller = new AbortController();
+    const { signal } = controller;
+    const progress = showProgress(ctx2.document, count(files.length, "file"), "Export several", { cancel: () => controller.abort(), by });
+    try {
+      const snapshot = await captureRenderSnapshot(d2, signal);
+      const timing = d2.transport();
+      const untilBeat = Math.max(...files.map((f2) => f2.part.range?.toBeat ?? 0));
+      const sources = [...new Set(files.map((f2) => f2.source))];
+      const written = /* @__PURE__ */ new Map();
+      const silent = [];
+      for (const [index, source] of sources.entries()) {
+        const mix = source.id === "mix";
+        const result = await render({
+          snapshot,
+          signal,
+          announce: false,
+          includeLoop: false,
+          untilBeat,
+          whole,
+          tailSeconds: format.tailSeconds,
+          onWaveform: (peaks, ratio, drawn = ratio) => progress.update(peaks, (index + ratio) / sources.length, drawn),
+          ...mix ? {} : { onlyTrack: source.id, directTrack: true, besideMix: true }
+        });
+        if (result.errors.length) throw new Error(`${source.label}: ${result.errors.join(". ")}`);
+        const sound = mix ? result.buffer : held(result.buffer, Math.round((result.mixLatencySeconds - result.trackLatencySeconds) * result.buffer.sampleRate));
+        for (const file of files.filter((f2) => f2.source === source)) {
+          signal.throwIfAborted();
+          const { range } = file.part;
+          const part = range ? between2(sound, timing.secondsAtBeat(range.fromBeat), timing.secondsAtBeat(range.toBeat)) : between2(sound, 0, result.projectSeconds);
+          if (part.length === 0) throw new Error(`${file.name} is shorter than one audio sample.`);
+          if (!mix && peakOf(part) < SILENT) {
+            silent.push(file.name);
+            continue;
+          }
+          try {
+            written.set(file, await fileOf(part, mix ? format : { ...format, normalize: "none" }, { signal }));
+          } catch (error2) {
+            throw new Error(`${file.name}: ${error2.message}`);
+          }
+        }
+      }
+      signal.throwIfAborted();
+      if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed while the files were made. Export them again to have the new version.");
+      if (written.size === 0) throw new Error("No track made any sound, so there are no files.");
+      const made = files.filter((f2) => written.has(f2)).map((f2) => ({ name: f2.name, ...written.get(f2) }));
+      const zip = writeZip(made);
+      const name2 = `${baseName()}-files.zip`;
+      download(zip, name2, "application/zip");
+      const cut = format.bitDepth === 32 ? [] : made.filter((f2) => f2.levels.peakDbFS > 0);
+      const short2 = made.filter((f2) => f2.shortByDb > 0.05);
+      const message = `Exported ${name2}, ${count(made.length, "file")}, ${(zip.byteLength / 1048576).toFixed(1)} MB.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "") + (short2.length ? ` Quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP: ${short2.map((f2) => `${f2.name} by ${f2.shortByDb.toFixed(1)} dB`).join(", ")}.` : "") + (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map((f2) => f2.name).join(", ")}.` : "");
+      progress.finish(message);
+      log2(by === null ? message : `${by}: ${message}`, "ok");
+      return {
+        name: name2,
+        files: made.map(({ name: name3, buffer, levels, gainDb, shortByDb }) => ({
+          name: name3,
+          seconds: buffer.length / buffer.sampleRate,
+          peakDbFS: levels.peakDbFS,
+          integratedLufs: levels.loudness.integratedLufs,
+          truePeakDbTP: levels.loudness.truePeakDbTP,
+          gainDb,
+          shortByDb
+        })),
+        ...silent.length ? { silent } : {},
+        revision
+      };
+    } catch (error2) {
+      if (signal.aborted) {
+        progress.finish("Render cancelled.");
+        return null;
+      }
+      progress.finish(`Render failed. ${error2.message}`);
+      throw error2;
+    }
+  });
+  async function chooseBatchExport({ ofArea = false } = {}) {
+    const d2 = await ctx2.runtime.ensureRunning();
+    const parts = possibleParts(d2.project);
+    const bars = barsOf(d2.project.transport);
+    const where2 = (range) => range ? ` \xB7 ${barBeat(range.fromBeat, bars)} to ${barBeat(range.toBeat, bars)}` : "";
+    const regions = parts.some((p) => p.number);
+    const tracks = ofArea ? ctx2.arrangement.razorArea().trackIds : ["mix"];
+    const sources = possibleSources(d2);
+    const starts = (id) => sources.some((s) => tracks.includes(s.id)) ? tracks.includes(id) : id === "mix";
+    const choice = await chooseBatch(ctx2.document, {
+      parts: parts.map(({ id, name: name2, number: number7, range }) => ({ id, label: name2 + where2(range), chosen: ofArea ? id === "area" : regions ? number7 !== "" : id === "project" })),
+      sources: sources.map(({ id, label }) => ({ id, label: id === "mix" ? "The mix" : label, chosen: starts(id) })),
+      format: { ...lastFormat(), projectRate: ctx2.engine.context.sampleRate },
+      pattern: lastPattern,
+      namesFor: (chosen) => plan2(d2, chosen, chosen.format).map((f2) => f2.name)
+    });
+    if (!choice) return;
+    lastPattern = choice.pattern;
+    keepFormat(choice.format);
+    return exportBatch(choice);
+  }
+  return { exportBatch, chooseBatchExport };
+}
+
+// web/app/Bounce.js
+var TAIL_SECONDS = EXPORT_FORMAT.tailSeconds;
 var RENDERS = Object.freeze({
   adjacent: "Render to audio",
   replace: "Render in place",
@@ -27892,21 +28976,12 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
   let busy = false;
   let stemming = false;
   let editing = false;
+  let lastFormat = EXPORT_FORMAT;
   function loopRange(project, { requireEnabled = true } = {}) {
     const t = project.transport;
     return (t.loopEnabled || !requireEnabled) && t.loopEnd > t.loopStart ? { fromBeat: t.loopStart, toBeat: t.loopEnd } : null;
   }
-  function from(buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
-    const start = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate));
-    const end = Math.min(buffer.length, Math.round(endSeconds * buffer.sampleRate));
-    return {
-      sampleRate: buffer.sampleRate,
-      numberOfChannels: buffer.numberOfChannels,
-      length: end - start,
-      getChannelData: (channel) => buffer.getChannelData(channel).subarray(start, end)
-    };
-  }
-  async function render({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, signal } = {}) {
+  async function render({ comparison = null, onlyTrack = null, announce = true, range = null, directTrack = false, besideMix = false, preFader = false, onWaveform = null, snapshot = null, exactRange = false, includeLoop = true, tailSeconds = TAIL_SECONDS, untilBeat = null, whole = true, signal } = {}) {
     if (busy) throw new Error("a render is already running");
     busy = true;
     try {
@@ -27918,7 +28993,8 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const sampleRate = ctx2.engine.context.sampleRate;
       const timing = Transport.fromProject(captured, sampleRate);
       const arrangement = { transport: captured.transport, arrangementClips: captured.clips.filter((c3) => c3.scene === void 0) };
-      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : TAIL_SECONDS) : bounceSeconds(arrangement, timing, { tailSeconds: TAIL_SECONDS, includeLoop });
+      const projectSeconds = whole ? bounceSeconds(arrangement, timing, { tailSeconds, includeLoop }) : 0;
+      const seconds = range ? timing.secondsAtBeat(range.toBeat) + (exactRange ? 0 : tailSeconds) : untilBeat === null ? projectSeconds : Math.max(projectSeconds, timing.secondsAtBeat(untilBeat));
       const captureRange = range && exactRange ? {
         start: Math.round(timing.secondsAtBeat(range.fromBeat) * sampleRate),
         end: Math.round(timing.secondsAtBeat(range.toBeat) * sampleRate)
@@ -27956,6 +29032,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         captureModuleUrl: preFader || comparison ? new URL("src/engine/capture-processor.js", ctx2.document.baseURI).href : void 0,
         openFrame: () => openRenderFrame(ctx2.document),
         brakeModuleUrl: new URL("src/engine/render-brake-processor.js", ctx2.document.baseURI).href,
+        echoModuleUrl: new URL("src/engine/render-echo-processor.js", ctx2.document.baseURI).href,
         captureRange,
         onWaveform,
         audition: !comparison && ctx2.engine.inputTrackIds().length === 0,
@@ -27970,33 +29047,28 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       });
       signal?.throwIfAborted();
       for (const error2 of result.errors) log2(`render: ${error2}`, "error");
-      if (!range) return result;
+      if (!range) return { ...result, projectSeconds };
       const start = timing.secondsAtBeat(range.fromBeat);
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds;
       if (comparison) return { ...result, seconds: end - start };
-      return { ...result, buffer: from(result.buffer, start, end), seconds: end - start };
+      return { ...result, buffer: between2(result.buffer, start, end), seconds: end - start };
     } finally {
       busy = false;
     }
   }
-  function held(buffer, frames) {
-    if (frames <= 0) return buffer;
-    const channels = channelsOf(buffer).map((channel) => {
-      const late = new Float32Array(channel.length);
-      late.set(channel.subarray(0, Math.max(0, channel.length - frames)), Math.min(frames, channel.length));
-      return late;
-    });
-    return { sampleRate: buffer.sampleRate, numberOfChannels: channels.length, length: buffer.length, getChannelData: (c3) => channels[c3] };
+  function razorRange() {
+    const area = ctx2.arrangement.razorArea();
+    return area && { fromBeat: area.fromBeat, toBeat: area.toBeat };
   }
-  const channelsOf = (buffer) => Array.from({ length: buffer.numberOfChannels }, (_2, i2) => buffer.getChannelData(i2));
-  const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options);
   const baseName = () => (ctx2.dispatcher.project.label ?? "jiggy").replace(/[^\w.-]+/g, "-");
   function namedRegions(project) {
     return [...project.regions].sort((a2, b2) => a2.startBeat - b2.startBeat || a2.id.localeCompare(b2.id)).map((region, index) => ({ ...region, name: region.label || `Region ${index + 1}` }));
   }
-  async function exportWav({ scope = "project", regionId, expectedRevision, by = null } = {}) {
+  async function exportWav({ scope = "project", regionId, expectedRevision, by = null, format: asked = {} } = {}) {
     if (busy || stemming || editing) throw new Error("a render is already running");
-    if (!["project", "loop", "region"].includes(scope)) throw new Error("Choose the whole project, time selection, or a region.");
+    if (!["project", "loop", "region", "area"].includes(scope)) throw new Error("Choose the whole project, time selection, a region, or the razor area.");
+    const format = exportFormat(asked);
+    if (scope !== "project" && asked.tailSeconds !== void 0) throw new Error("A tail is for the whole project: a time selection or region ends where it ends.");
     editing = true;
     let progress;
     const controller = new AbortController();
@@ -28014,6 +29086,11 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         if (!range) throw new Error("Set a time selection to render it.");
         label = "Time selection";
         suffix = "-loop";
+      } else if (scope === "area") {
+        range = razorRange();
+        if (!range) throw new Error("There is no razor area.");
+        label = "Razor area";
+        suffix = "-area";
       } else if (scope === "region") {
         const region = namedRegions(project).find((r) => r.id === regionId);
         if (!region) throw new Error("That region is no longer available.");
@@ -28022,25 +29099,24 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         const filename = label.replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "");
         suffix = `-${filename || "region"}`;
       }
-      const name2 = `${baseName()}${suffix}.wav`;
-      progress = showProgress(ctx2.document, label, "Render WAV", {
+      const name2 = `${baseName()}${suffix}.${format.fileType}`;
+      progress = showProgress(ctx2.document, label, `Render ${format.fileType.toUpperCase()}`, {
         cancel: () => controller.abort(),
         by
       });
-      const { buffer, errors } = await render({
+      const { buffer: rendered, errors } = await render({
         range,
         exactRange: Boolean(range),
         includeLoop: false,
+        tailSeconds: format.tailSeconds,
         announce: false,
         onWaveform: progress.update,
         signal
       });
       if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed during mix export");
       if (errors.length) throw new Error(errors.join(". "));
-      const levels = { ...measureStereo(buffer, 0), loudness: measureLoudness(buffer, 0) };
-      if (levels.nonFinite) throw new Error("The stereo mix contains non-finite samples");
-      const bytes = wavOf(buffer);
-      download(bytes, name2, "audio/wav");
+      const { buffer, bytes, levels, gainDb, shortByDb } = await fileOf(rendered, format, { signal });
+      download(bytes, name2, MEDIA_TYPES[format.fileType]);
       const { integratedLufs, truePeakDbTP } = levels.loudness;
       const message = [
         `Exported ${name2}`,
@@ -28048,11 +29124,12 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
         `${(bytes.byteLength / 1048576).toFixed(1)} MB`,
         // Left out for what has none: silence, and a mix shorter than 400 ms.
         ...integratedLufs === null ? [] : [`${integratedLufs.toFixed(1)} LUFS`],
-        ...truePeakDbTP === null ? [] : [`true peak ${truePeakDbTP.toFixed(1)} dBTP`]
-      ].join(", ");
+        ...truePeakDbTP === null ? [] : [`true peak ${truePeakDbTP.toFixed(1)} dBTP`],
+        ...gainDb === 0 ? [] : [`${gainDb > 0 ? "raised" : "lowered"} by ${Math.abs(gainDb).toFixed(1)} dB`]
+      ].join(", ") + (shortByDb > 0.05 ? `. That is ${shortByDb.toFixed(1)} dB quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP` : "") + (format.bitDepth !== 32 && levels.peakDbFS > 0 ? ". It is over full scale, so the loudest peaks are cut off" : "");
       progress.finish(message, buffer);
       log2(message, "ok");
-      return { bytes, name: name2, revision, frames: buffer.length, sampleRate: buffer.sampleRate, levels };
+      return { bytes, name: name2, revision, frames: buffer.length, sampleRate: buffer.sampleRate, fileType: format.fileType, bitDepth: format.bitDepth, channels: buffer.numberOfChannels, gainDb, shortByDb, levels };
     } catch (error2) {
       if (signal.aborted) {
         progress.finish("Render cancelled.");
@@ -28064,80 +29141,47 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       editing = false;
     }
   }
-  async function chooseWavExport() {
+  async function chooseWavExport({ withFormat = false } = {}) {
     if (busy || stemming || editing) throw new Error("a render is already running");
     await ctx2.runtime.ensureRunning();
     const project = ctx2.dispatcher.project;
     const canLoop = Boolean(loopRange(project, { requireEnabled: false }));
+    const canArea = razorRange() !== null;
     const bars = barsOf(project.transport);
     const regions = namedRegions(project).map((r) => ({
       id: r.id,
       label: `${r.name} \xB7 ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
     }));
-    const choice = canLoop || regions.length ? await chooseRenderRange(ctx2.document, { canLoop, regions }) : { scope: "project" };
-    if (choice) return exportWav(choice);
+    const format = withFormat ? { ...lastFormat, projectRate: ctx2.engine.context.sampleRate } : null;
+    const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx2.document, { canLoop, canArea, regions, format }) : { scope: "project" };
+    if (!choice) return;
+    if (choice.format) lastFormat = { ...lastFormat, ...choice.format };
+    return exportWav(choice);
   }
-  function stemTracks(d2) {
-    const { project } = d2;
-    const makesSound = (track2) => hasRoutedAudio(project, track2.id) || project.nodes.some((n2) => n2.track === track2.id && (d2.engineNode(n2.id)?.profile?.audioOutputs ?? 0) > 0) || project.clips.some((c3) => c3.track === track2.id && c3.kind === "audio");
-    return project.tracks.filter(makesSound).map((track2) => ({
-      id: track2.id,
-      label: ctx2.rack.trackLabel(track2, project.tracks.indexOf(track2)),
-      muted: track2.channel.muted,
-      whole: track2.output == null
-    }));
-  }
-  const wholeMix = (tracks) => tracks.filter((t) => t.whole && !t.muted);
-  async function exportStems({ expectedRevision, trackIds } = {}) {
+  async function alone(work) {
     if (stemming || busy || editing) throw new Error("a render is already running");
     stemming = true;
     try {
-      const d2 = await ctx2.runtime.ensureRunning();
-      if (expectedRevision !== void 0 && expectedRevision !== d2.project.revision) throw new Error("Stale project revision");
-      const range = loopRange(d2.project);
-      const possible = stemTracks(d2);
-      if (possible.length === 0) throw new Error("no track makes sound, so there are no stems");
-      const refused6 = (trackIds ?? []).find((id) => !possible.some((t) => t.id === id));
-      if (refused6 !== void 0) throw new Error(d2.project.track(refused6) ? `${refused6} has nothing on it that makes sound` : `no such track: ${refused6}`);
-      const chosen = trackIds ? possible.filter((t) => trackIds.includes(t.id)) : wholeMix(possible);
-      if (chosen.length === 0) throw new Error(trackIds ? "choose at least one track" : "every track that makes sound is muted, so there are no stems");
-      const snapshot = await captureRenderSnapshot(d2);
-      const entries = [];
-      const silent = [];
-      for (const [index, { id, label }] of chosen.entries()) {
-        log2(`stem ${index + 1} of ${chosen.length}: ${label}`);
-        const { buffer, errors, trackLatencySeconds, mixLatencySeconds } = await render({ onlyTrack: id, directTrack: true, besideMix: true, announce: false, range, snapshot });
-        if (errors.length) throw new Error(`${label}: ${errors.join(". ")}`);
-        const peak = Math.max(...channelsOf(buffer).map((c3) => c3.reduce((m2, v2) => Math.max(m2, Math.abs(v2)), 0)));
-        if (peak < 1e-5) {
-          log2(`${label} made no sound, so it is left out`);
-          silent.push(label);
-          continue;
-        }
-        entries.push({
-          name: `${String(entries.length + 1).padStart(2, "0")}-${label.replace(/[^\w.-]+/g, "-")}.wav`,
-          // Taken at the fader, before the delay that lines the tracks up, so it is given that delay here.
-          bytes: wavOf(held(buffer, Math.round((mixLatencySeconds - trackLatencySeconds) * buffer.sampleRate)))
-        });
-      }
-      if (entries.length === 0) throw new Error("no track made any sound, so there are no stems");
-      const zip = writeZip(entries);
-      const name2 = `${baseName()}-stems.zip`;
-      download(zip, name2, "application/zip");
-      log2(`exported ${name2}, ${entries.length} stem${entries.length === 1 ? "" : "s"}, ${(zip.byteLength / 1048576).toFixed(1)} MB`, "ok");
-      return { name: name2, entries: entries.map((e) => e.name), ...silent.length ? { silent } : {}, revision: snapshot.revision };
+      return await work();
     } finally {
       stemming = false;
     }
   }
-  async function chooseStemsExport() {
-    const d2 = await ctx2.runtime.ensureRunning();
-    const tracks = stemTracks(d2);
-    if (tracks.length < 2) return exportStems();
-    const whole = wholeMix(tracks);
-    const trackIds = await chooseStems(ctx2.document, tracks.map((t) => ({ ...t, chosen: whole.includes(t) })));
-    if (trackIds) return exportStems({ trackIds });
-  }
+  const { stemTracks, ...stems } = createStems(ctx2, { render, alone, loopRange, baseName, download, showProgress });
+  const batch = createBatch(ctx2, {
+    render,
+    alone,
+    loopRange,
+    namedRegions,
+    stemTracks,
+    baseName,
+    download,
+    showProgress,
+    lastFormat: () => lastFormat,
+    keepFormat: (format) => {
+      lastFormat = { ...lastFormat, ...format };
+    }
+  });
   async function renderTrackAs(trackId, mode, { through = ctx2.dispatcher, by = null, expectedRevision } = {}) {
     const project = through?.project;
     const track2 = project?.track(trackId);
@@ -28178,9 +29222,9 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       } else if (mode === "consolidate") {
         range = loopRange(project);
         if (!range) throw new Error("Set and enable a loop range to consolidate.");
-        const inside = clips.filter((c3) => c3.kind === "audio" && c3.startBeat < range.toBeat && c3.startBeat + c3.lengthBeats > range.fromBeat);
-        if (!inside.some((c3) => !c3.muted)) throw new Error("The range contains no unmuted audio clips.");
-        const heard = inside.filter((c3) => !c3.muted);
+        const inside2 = clips.filter((c3) => c3.kind === "audio" && c3.startBeat < range.toBeat && c3.startBeat + c3.lengthBeats > range.fromBeat);
+        if (!inside2.some((c3) => !c3.muted)) throw new Error("The range contains no unmuted audio clips.");
+        const heard = inside2.filter((c3) => !c3.muted);
         replacement = consolidateChanges(project, heard, range, timing);
         snapshot = {
           ...project.snapshot(),
@@ -28302,7 +29346,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
     }
     return actions2;
   }
-  return { render, exportWav, chooseWavExport, exportStems, chooseStemsExport, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy() {
+  return { render, exportWav, chooseWavExport, ...stems, ...batch, toggleFreeze, renderTrack, renderTrackAs, trackActions, get busy() {
     return busy || stemming || editing;
   } };
 }
@@ -29044,10 +30088,10 @@ var lava = {
         const x2 = (column / (across - 1) * 2 - 1) * pen.wide;
         let height = 0;
         for (const [bx, by, square] of places) height += square / ((x2 - bx) ** 2 + (y2 - by) ** 2 + 4e-3);
-        const inside = Math.min(1, Math.max(0, (height - 0.7) / 0.5));
+        const inside2 = Math.min(1, Math.max(0, (height - 0.7) / 0.5));
         const deep = Math.log(height + 0.01);
         const line = 0.5 + 0.5 * Math.cos(TAU * (1.3 * deep - cast.run));
-        cast.grid[g] = inside * (0.12 + 0.88 * line ** 3) + 0.05 * line * (1 - inside);
+        cast.grid[g] = inside2 * (0.12 + 0.88 * line ** 3) + 0.05 * line * (1 - inside2);
         cast.grid[g + 1] = 0.35 * deep;
       }
     }
@@ -29108,11 +30152,11 @@ function fly(b2, birds, s, wide) {
 }
 function arc(cast, a2, b2, s, wide) {
   const length = Math.hypot(b2.x - a2.x, b2.y - a2.y);
-  const count2 = Math.max(2, Math.ceil(length / 0.05));
+  const count3 = Math.max(2, Math.ceil(length / 0.05));
   const stray = Math.min(0.06, 0.02 + length * 0.05);
-  const points = Array.from({ length: count2 + 1 }, (_2, i2) => {
-    const at2 = i2 / count2;
-    const off = i2 === 0 || i2 === count2 ? 0 : stray;
+  const points = Array.from({ length: count3 + 1 }, (_2, i2) => {
+    const at2 = i2 / count3;
+    const off = i2 === 0 || i2 === count3 ? 0 : stray;
     return [a2.x + (b2.x - a2.x) * at2 + (s.random() - 0.5) * 2 * off, a2.y + (b2.y - a2.y) * at2 + (s.random() - 0.5) * 2 * off];
   });
   cast.arcs.push({ points, life: 0.25 });
@@ -29811,7 +30855,7 @@ var SHAPES = {
   square: { label: "Square", drawn: [960, 960], made: [1080, 1080] },
   upright: { label: "Upright", drawn: [720, 1280], made: [1080, 1920] }
 };
-function shaped(shape, [width, height]) {
+function shaped2(shape, [width, height]) {
   const [across, down] = SHAPES[shape].made;
   const side = Math.sqrt(width * height / (across * down));
   return [Math.round(across * side), Math.round(down * side)];
@@ -29962,7 +31006,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     own("note").hidden = canExport !== false;
   }
   function begin(after = null) {
-    const [width, height] = document2.fullscreenElement === panel ? SIZES[size] : shaped(shape(), SIZES[size]);
+    const [width, height] = document2.fullscreenElement === panel ? SIZES[size] : shaped2(shape(), SIZES[size]);
     image = drawing.createImageData(width, height);
     visualiser = createVisualiser({ width, height, look: look(), seed, after });
     spent = { frames: 0, ms: 0 };
@@ -30078,10 +31122,10 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
       log2(status.textContent, "error");
       return null;
     } finally {
-      const held = document2.activeElement === own("cancel");
+      const held2 = document2.activeElement === own("cancel");
       making = null;
       showExport();
-      if (held) own("export").focus();
+      if (held2) own("export").focus();
     }
   }
   async function follow(response, seconds) {
@@ -30385,14 +31429,14 @@ function readMidiFile(bytes) {
   if (bytes.length < 14 || r.text(4, "the header") !== "MThd") throw new Error("this is not a MIDI file: it does not start with MThd");
   const length = r.u32("the header");
   const format = r.u16("the header");
-  const count2 = r.u16("the header");
+  const count3 = r.u16("the header");
   const division = r.u16("the header");
   r.at = 8 + length;
   if (format > 1) throw new Error(`a format ${format} MIDI file is not supported; only format 0 and 1 are`);
   if (division & 32768) throw new Error("this file counts time in frames, not beats; only ticks per quarter note are supported");
   if (division === 0) throw new Error("this file has no ticks per quarter note");
   const parsed = [];
-  for (let i2 = 0; i2 < count2; i2++) {
+  for (let i2 = 0; i2 < count3; i2++) {
     if (r.at >= bytes.length) break;
     const tag = r.text(4, `track ${i2 + 1}`);
     const size = r.u32(`track ${i2 + 1}`);
@@ -30610,6 +31654,8 @@ var ICONS = Object.freeze({
   open: "M20 6h-8l-2-2H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 12H4V8h16v10z",
   zoomIn: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zm2.5-4h-2v2H9v-2H7V9h2V7h1v2h2v1z",
   zoomOut: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14zM7 9h5v1H7z",
+  // A dashed box over two lanes.
+  razor: "M4 4h4v2H6v3H4zM10 4h4v2h-4zM16 4h4v5h-2V6h-2zM4 15h2v3h2v2H4zM18 15h2v5h-4v-2h2zM10 18h4v2h-4zM2 11h20v2H2z",
   split: "M11 3h2v18h-2zM3 8l5 4-5 4zM21 8l-5 4 5 4z",
   trimStart: "M4 4h2v16H4zM8 9h12v6H8z",
   trimEnd: "M18 4h2v16h-2zM4 9h12v6H4z",
@@ -30625,6 +31671,7 @@ var ICONS = Object.freeze({
   earlier: "M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z",
   replace: "M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z",
   later: "M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
+  several: "M5 4h4v6h3l-5 5-5-5h3V4zm10 0h4v6h3l-5 5-5-5h3V4zM2 18h20v2H2v-2z",
   stems: "M15 6H3v2h12V6zm0 4H3v2h12v-2zM3 16h8v-2H3v2zM17 6v8.18c-.31-.11-.65-.18-1-.18-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3V8h3V6h-5z",
   visuals: "M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm0-13a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z",
   download: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
@@ -33908,9 +34955,9 @@ var validateMaxCount = {
   propertyValidate(context, focusNode, valueNode, constraint) {
     const { sh } = context.ns;
     const path = constraint.shape.pathObject;
-    const count2 = getPathObjects(context.$data, focusNode, path).length;
+    const count3 = getPathObjects(context.$data, focusNode, path).length;
     const maxCountNode = constraint.getParameterValue(sh.maxCount);
-    return maxCountNode && count2 <= Number(maxCountNode.value);
+    return maxCountNode && count3 <= Number(maxCountNode.value);
   },
   propertyValidationMessage: "More than {$maxCount} values"
 };
@@ -33947,9 +34994,9 @@ var validateMinCount = {
   propertyValidate(context, focusNode, valueNode, constraint) {
     const { sh } = context.ns;
     const path = constraint.pathObject;
-    const count2 = getPathObjects(context.$data, focusNode, path).length;
+    const count3 = getPathObjects(context.$data, focusNode, path).length;
     const minCountNode = constraint.getParameterValue(sh.minCount);
-    return count2 >= Number(minCountNode.value);
+    return count3 >= Number(minCountNode.value);
   },
   propertyValidationMessage: "Less than {$minCount} values"
 };
@@ -34036,18 +35083,18 @@ var validatePattern = {
 var validateQualifiedMaxCount = {
   propertyValidate(context, focusNode, valueNode, constraint) {
     const { sh } = context.ns;
-    const count2 = validateQualifiedHelper(context, focusNode, constraint);
+    const count3 = validateQualifiedHelper(context, focusNode, constraint);
     const qualifiedMaxCountNode = constraint.getParameterValue(sh.qualifiedMaxCount);
-    return qualifiedMaxCountNode.termType === "Literal" && count2 <= Number(qualifiedMaxCountNode.value);
+    return qualifiedMaxCountNode.termType === "Literal" && count3 <= Number(qualifiedMaxCountNode.value);
   },
   propertyValidationMessage: "More than {$qualifiedMaxCount} values have shape {$qualifiedValueShape}"
 };
 var validateQualifiedMinCount = {
   propertyValidate(context, focusNode, valueNode, constraint) {
     const { sh } = context.ns;
-    const count2 = validateQualifiedHelper(context, focusNode, constraint);
+    const count3 = validateQualifiedHelper(context, focusNode, constraint);
     const qualifiedMinCountNode = constraint.getParameterValue(sh.qualifiedMinCount);
-    return qualifiedMinCountNode.termType === "Literal" && count2 >= Number(qualifiedMinCountNode.value);
+    return qualifiedMinCountNode.termType === "Literal" && count3 >= Number(qualifiedMinCountNode.value);
   },
   propertyValidationMessage: "Less than {$qualifiedMinCount} values have shape {$qualifiedValueShape}"
 };
@@ -34096,9 +35143,9 @@ var validateUniqueLang = {
     const results = [];
     for (const lang in map) {
       if (Object.prototype.hasOwnProperty.call(map, lang)) {
-        const count2 = map[lang];
-        if (count2 > 1) {
-          results.push('Language "' + lang + '" has been used by ' + count2 + " values");
+        const count3 = map[lang];
+        if (count3 > 1) {
+          results.push('Language "' + lang + '" has been used by ' + count3 + " values");
         }
       }
     }
@@ -34565,11 +35612,11 @@ var Metering = class {
     const channel = this.#channels.get(id);
     const total = new Float64Array(FIELDS2);
     if (channel?.count > 0) {
-      const { reports, count: count2 } = channel;
-      const last = (count2 - 1) % this.#capacity * FIELDS2;
+      const { reports, count: count3 } = channel;
+      const last = (count3 - 1) % this.#capacity * FIELDS2;
       const end = reports[last + REPORT.start] + reports[last + REPORT.frames];
       const from = Math.max(end - seconds * sampleRate, since * sampleRate);
-      for (let n2 = count2 - 1; n2 >= Math.max(0, count2 - this.#capacity); n2--) {
+      for (let n2 = count3 - 1; n2 >= Math.max(0, count3 - this.#capacity); n2--) {
         const at2 = n2 % this.#capacity * FIELDS2;
         if (reports[at2 + REPORT.start] < from) break;
         for (let f2 = REPORT.frames; f2 <= REPORT.nonFinite; f2++) {
@@ -35075,8 +36122,8 @@ function describeTrackCopy(project, trackId, { newTrackId = project.nextId("trac
   const on = new Set(nodes.map((n2) => n2.id));
   const skipped = [];
   for (const c3 of project.connections) {
-    const inside = [c3.from.node, c3.to.node].filter((id) => on.has(id)).length;
-    if (inside === 1) skipped.push(`connection ${c3.id} joins this track to another, and is not copied`);
+    const inside2 = [c3.from.node, c3.to.node].filter((id) => on.has(id)).length;
+    if (inside2 === 1) skipped.push(`connection ${c3.id} joins this track to another, and is not copied`);
   }
   return {
     track: { op: "addTrack", id: newTrackId, label: copyLabel(track2), channel: { ...track2.channel } },
@@ -35145,10 +36192,10 @@ async function duplicateTrack(dispatcher, trackId) {
       const why = dispatcher.loadFailure(from);
       if (why !== null) {
         const id = dispatcher.project.nextId("node");
-        const held = d2.holdPlace(pluginIri, { ...rest2, id, track: newTrack, reason: why });
-        if (!held.ok) {
+        const held2 = d2.holdPlace(pluginIri, { ...rest2, id, track: newTrack, reason: why });
+        if (!held2.ok) {
           takeBack([...idMap.values()]);
-          return held;
+          return held2;
         }
         idMap.set(from, id);
         continue;
@@ -35479,6 +36526,96 @@ function arrangementTools({ dispatcher }) {
       pick: withId("regionId", [])
     })
   ];
+}
+
+// src/model/RazorEdit.js
+var NEAR2 = 1e-6;
+function checkArea(project, { fromBeat, toBeat, trackIds }) {
+  if (!Number.isFinite(fromBeat) || !Number.isFinite(toBeat) || fromBeat < 0) throw new Error("the area is from one beat to another, from zero up");
+  if (!(toBeat - fromBeat > NEAR2)) throw new Error("the area must end after it starts");
+  if (!Array.isArray(trackIds) || trackIds.length === 0) throw new Error("the area is on at least one track");
+  const missing = trackIds.find((id) => !project.track(id));
+  if (missing !== void 0) throw new Error(`no such track: ${missing}`);
+  return { fromBeat, toBeat, trackIds: [...new Set(trackIds)] };
+}
+function clipsIn(project, area) {
+  const { fromBeat, toBeat, trackIds } = checkArea(project, area);
+  return project.arrangementClips.filter((c3) => trackIds.includes(c3.track) && c3.startBeat < toBeat - NEAR2 && c3.startBeat + c3.lengthBeats > fromBeat + NEAR2).map((clip) => ({ clip, before: clip.startBeat < fromBeat - NEAR2, after: clip.startBeat + clip.lengthBeats > toBeat + NEAR2 }));
+}
+function partOf(project, clip, { from, to }, transport2) {
+  const scratch = new Project();
+  const [copy] = duplicateClip(project, clip.id, { startBeat: clip.startBeat });
+  scratch.apply([{ op: "addTrack", id: clip.track }, { ...copy, id: "part" }]);
+  if (from !== void 0 || to !== void 0) scratch.apply(trimClip(scratch, "part", { from, to }, { transport: transport2 }));
+  const first4 = Math.min(...scratch.clips.map((c3) => c3.startBeat));
+  return copyClips(scratch, scratch.clips.map((c3) => c3.id)).map((c3) => ({ ...c3, offset: first4 + c3.offset }));
+}
+var inside = (project, { clip, before, after }, { fromBeat, toBeat }, transport2) => partOf(project, clip, { ...before ? { from: fromBeat } : {}, ...after ? { to: toBeat } : {} }, transport2);
+function copyArea(project, area, { transport: transport2 }) {
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area to copy");
+  return found.flatMap((f2) => inside(project, f2, area, transport2)).map((c3) => ({ ...c3, offset: c3.offset - area.fromBeat }));
+}
+function refuseLocked(clips) {
+  const locked = clips.find((c3) => c3.locked);
+  if (locked) throw new Error(`${locked.label ?? "a clip"} is locked, so nothing was changed`);
+}
+function clearArea(project, area, { transport: transport2 }) {
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area");
+  return clear(project, area, found, transport2);
+}
+function clear(project, area, found, transport2) {
+  refuseLocked(found.map((f2) => f2.clip));
+  return found.flatMap(({ clip, before, after }) => {
+    if (!before && !after) return [{ op: "removeClip", id: clip.id }];
+    if (!before) return trimClip(project, clip.id, { from: area.toBeat }, { transport: transport2 });
+    return [
+      ...trimClip(project, clip.id, { to: area.fromBeat }, { transport: transport2 }),
+      ...after ? pasteClips(project, partOf(project, clip, { from: area.toBeat }, transport2), { startBeat: 0 }) : []
+    ];
+  });
+}
+function closeArea(project, area, { transport: transport2 }) {
+  const found = clipsIn(project, area);
+  const length = area.toBeat - area.fromBeat;
+  const isAfter = (beat) => beat >= area.toBeat - NEAR2;
+  const later = project.arrangementClips.filter((c3) => area.trackIds.includes(c3.track) && isAfter(c3.startBeat));
+  if (found.length === 0 && later.length === 0) throw new Error("there is no clip in the area or after it");
+  refuseLocked(later);
+  return [
+    // What is left of a clip after the area comes back too, whether it kept its id or is a new clip.
+    ...clear(project, area, found, transport2).map((c3) => c3.startBeat !== void 0 && isAfter(c3.startBeat) ? { ...c3, startBeat: c3.startBeat - length } : c3),
+    ...later.map((c3) => ({ op: "setClip", id: c3.id, startBeat: c3.startBeat - length }))
+  ];
+}
+function moveArea(project, area, { startBeat, trackTo = (id) => id }, { transport: transport2 }) {
+  if (!Number.isFinite(startBeat) || startBeat < 0) throw new Error("an area moves to a beat from zero up");
+  const found = clipsIn(project, area);
+  if (found.length === 0) throw new Error("there is no clip in the area");
+  const by = startBeat - area.fromBeat;
+  const across = found.filter((f2) => f2.before || f2.after);
+  const placed = across.flatMap((f2) => inside(project, f2, area, transport2)).map((c3) => ({ ...c3, track: trackTo(c3.track) }));
+  return [
+    ...clear(project, area, across, transport2),
+    ...placed.length ? pasteClips(project, placed, { startBeat: by }) : [],
+    ...found.filter((f2) => !across.includes(f2)).map(({ clip }) => ({ op: "setClip", id: clip.id, startBeat: clip.startBeat + by, track: trackTo(clip.track) }))
+  ];
+}
+function splitArea(project, area, { transport: transport2 }) {
+  const across = clipsIn(project, area).filter((f2) => f2.before || f2.after);
+  if (across.length === 0) throw new Error("no clip crosses an edge of the area");
+  refuseLocked(across.map((f2) => f2.clip));
+  return across.flatMap((f2) => {
+    const middle2 = pasteClips(project, inside(project, f2, area, transport2), { startBeat: 0 });
+    const { clip, before, after } = f2;
+    if (!before) return [...trimClip(project, clip.id, { from: area.toBeat }, { transport: transport2 }), ...middle2];
+    return [
+      ...trimClip(project, clip.id, { to: area.fromBeat }, { transport: transport2 }),
+      ...middle2,
+      ...after ? pasteClips(project, partOf(project, clip, { from: area.toBeat }, transport2), { startBeat: 0 }) : []
+    ];
+  });
 }
 
 // src/model/Scale.js
@@ -35994,6 +37131,46 @@ function clipTools({ dispatcher }) {
       }
     },
     {
+      name: "range_edit",
+      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Automation, markers and other tracks stay where they are. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          action: { type: "string", enum: ["delete", "split", "copy", "move"] },
+          fromBeat: { type: "number", minimum: 0 },
+          toBeat: { type: "number" },
+          trackIds: { type: "array", minItems: 1, items: { type: "string" }, description: "Every track when left out" },
+          startBeat: { type: "number", minimum: 0, description: "For copy and move: where the start of the stretch goes" },
+          closeGap: { type: "boolean", description: "For delete" },
+          expectedRevision: { type: "integer" }
+        },
+        required: ["action", "fromBeat", "toBeat"]
+      },
+      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, expectedRevision } = {}) {
+        const { project } = dispatcher;
+        const moves = action2 === "copy" || action2 === "move";
+        if (!moves && action2 !== "delete" && action2 !== "split") return failed(`action is delete, split, copy or move: ${action2}`, { kind: "change" });
+        if (moves && !(Number.isFinite(startBeat) && startBeat >= 0)) return failed(`${action2} needs startBeat, a beat from zero up`, { kind: "change" });
+        if (!moves && startBeat !== void 0) return failed("startBeat is for copy and move", { kind: "change" });
+        if (action2 !== "delete" && closeGap !== void 0) return failed("closeGap is for delete", { kind: "change" });
+        try {
+          const area = { fromBeat, toBeat, trackIds: trackIds ?? project.tracks.map((t) => t.id) };
+          const options = { transport: dispatcher.transport() };
+          const changes = {
+            copy: () => pasteClips(project, copyArea(project, area, options), { startBeat }),
+            move: () => moveArea(project, area, { startBeat }, options),
+            split: () => splitArea(project, area, options),
+            delete: () => (closeGap ? closeArea : clearArea)(project, area, options)
+          }[action2]();
+          const result = dispatcher.apply(changes, { expectedRevision });
+          if (!result.ok) return failed(result.message, { kind: result.kind });
+          return ok({ revision: result.revision, clipIds: result.results.filter((_2, i2) => changes[i2].op === "addClip"), removed: changes.filter((c3) => c3.op === "removeClip").map((c3) => c3.id) });
+        } catch (error2) {
+          return failed(error2.message, { kind: "change" });
+        }
+      }
+    },
+    {
       name: "clip_duplicate",
       description: "Copy a clip, by default straight after it on the same track, or at startBeat and/or on trackId. The copy is not locked. Returns the new clip id.",
       inputSchema: {
@@ -36385,7 +37562,18 @@ function graphTools({ dispatcher }) {
 // src/mcp/tools/audioTools.js
 var RENDER_MODES = Object.freeze(["freeze", "unfreeze", "replace", "adjacent", "consolidate"]);
 var LEVELS_SECONDS = Object.freeze({ usual: 3, most: 20 });
-function audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }) {
+var FORMAT_PROPERTIES = {
+  fileType: { type: "string", enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, at 16 or 24 bits` },
+  bitDepth: { type: "integer", enum: [...BIT_DEPTHS], description: `${EXPORT_FORMAT.bitDepth} when left out. 32 is float, for wav, which holds peaks above full scale` },
+  dither: { type: "boolean", description: "For 16 bits only: a faint steady hiss in place of the error of rounding" },
+  sampleRate: { type: "integer", enum: [...SAMPLE_RATES], description: "Converted after the render. The rate the project plays at when left out" },
+  channels: { type: "integer", enum: [1, 2], description: "1 is both sides averaged" },
+  normalize: { type: "string", enum: [...NORMALIZE], description: "loudness brings it to targetLufs and peak brings its true peak to ceilingDbTP, with one gain for the whole file and no limiter" },
+  targetLufs: { type: "number", minimum: -40, maximum: -5, description: `For loudness: ${EXPORT_FORMAT.targetLufs} when left out` },
+  ceilingDbTP: { type: "number", minimum: -20, maximum: 0, description: `The highest true peak that normalize may give: ${EXPORT_FORMAT.ceilingDbTP} when left out` },
+  tailSeconds: { type: "number", minimum: 0, maximum: MOST_TAIL_SECONDS, description: `For scope project: how long effects ring out after the end, ${EXPORT_FORMAT.tailSeconds} when left out` }
+};
+function audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }) {
   return [
     {
       name: "levels_read",
@@ -36520,23 +37708,65 @@ function audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix
       }
     },
     {
+      name: "stems_to_clips",
+      description: "Render tracks to audio clips in the project, each on a new track below its original, which is muted and kept. The mix sounds the same. One undo step. Without trackIds they are the tracks that play straight to the master and are not muted, as for audio_export_stems. Returns the new tracks and clips, and any track that was silent and so left out. Use track_render with freeze to save processing: the originals keep running here. Fails if the project is edited while it renders, or if a track is soloed.",
+      inputSchema: {
+        type: "object",
+        properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" } }
+      },
+      async handler({ trackIds, expectedRevision } = {}) {
+        if (!stemsToClips) return failed("Rendering stems requires the Jiggy studio");
+        try {
+          const result = await stemsToClips({ trackIds, expectedRevision, through: dispatcher, by });
+          if (!result) return failed("The person at the page cancelled the render");
+          return ok({ ...result, revision: dispatcher.revision });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
       name: "audio_export_mix",
-      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV in the paired browser. The result has its levels, with integrated loudness in LUFS and true peak.",
+      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV or FLAC in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.",
       inputSchema: {
         type: "object",
         properties: {
           scope: { type: "string", enum: ["project", "loop", "region"] },
           regionId: { type: "string" },
-          expectedRevision: { type: "integer" }
+          expectedRevision: { type: "integer" },
+          ...FORMAT_PROPERTIES
         }
       },
-      async handler(options = {}) {
+      async handler({ scope, regionId, expectedRevision, ...format } = {}) {
         if (!exportMix) return failed("Mix export requires the Jiggy studio");
         try {
-          const result = await exportMix({ ...options, by });
+          const result = await exportMix({ scope, regionId, expectedRevision, format, by });
           if (!result) return failed("Mix export cancelled");
-          const { name: name2, bytes, revision, frames, sampleRate, levels } = result;
-          return ok({ name: name2, byteLength: bytes.byteLength, revision, frames, sampleRate, levels });
+          const { bytes, ...rest } = result;
+          return ok({ ...rest, byteLength: bytes.byteLength });
+        } catch (error2) {
+          return failed(error2.message);
+        }
+      }
+    },
+    {
+      name: "audio_export_several",
+      description: "Render several WAV or FLAC files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          parts: { type: "array", minItems: 1, items: { type: "string" }, description: "Region ids, project for the whole of it and loop for the time selection. Every region when left out" },
+          sources: { type: "array", minItems: 1, items: { type: "string" }, description: "mix, and track ids. The mix when left out" },
+          pattern: { type: "string", description: `The name of each file, without its ending. A slash makes a folder. ${FILE_PATTERN} when left out. ${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(", ")}` },
+          expectedRevision: { type: "integer" },
+          ...FORMAT_PROPERTIES
+        }
+      },
+      async handler({ parts, sources, pattern, expectedRevision, ...format } = {}) {
+        if (!exportBatch) return failed("Exporting files requires the Jiggy studio");
+        try {
+          const result = await exportBatch({ parts, sources, pattern, expectedRevision, format, by });
+          return result ? ok(result) : failed("The person at the page cancelled the export");
         } catch (error2) {
           return failed(error2.message);
         }
@@ -37111,7 +38341,7 @@ function presetTools({ dispatcher, presets, by }) {
 }
 
 // src/mcp/tools.js
-function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, exportMix = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
+function createTools({ dispatcher, projectFiles = null, comparison = null, readLevels = null, missingAudio = null, exportStems = null, stemsToClips = null, exportMix = null, exportBatch = null, renderTrack = null, catalogue = null, loadPlugin = null, openCollection = null, chains = null, presets = null, onPlay = null, onStop = null, onPanic = null, launcher = null, reel = null, shared = null, by = null }) {
   if (!dispatcher) throw new Error("the tool surface needs a dispatcher");
   const revisions = revisionTools(dispatcher, shared);
   return [
@@ -37126,7 +38356,7 @@ function createTools({ dispatcher, projectFiles = null, comparison = null, readL
     ...arrangementTools({ dispatcher }),
     ...clipTools({ dispatcher }),
     ...graphTools({ dispatcher }),
-    ...audioTools({ dispatcher, comparison, readLevels, exportStems, exportMix, renderTrack, by }),
+    ...audioTools({ dispatcher, comparison, readLevels, exportStems, stemsToClips, exportMix, exportBatch, renderTrack, by }),
     ...performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel, by })
   ];
 }
@@ -37349,9 +38579,9 @@ var SharedSession = class {
     const { read } = this.#person(by);
     const theirs = this.#log.filter((e) => e.seq > read && e.by !== by);
     if (theirs.length === 0) return null;
-    const count2 = (kind) => theirs.filter((e) => e.kind === kind).length;
-    const [claims, versions] = [count2("claim"), count2("version")];
-    return { messages: count2("message"), edits: count2("edit"), ...claims > 0 ? { claims } : {}, ...versions > 0 ? { versions } : {}, readWith: "session_activity" };
+    const count3 = (kind) => theirs.filter((e) => e.kind === kind).length;
+    const [claims, versions] = [count3("claim"), count3("version")];
+    return { messages: count3("message"), edits: count3("edit"), ...claims > 0 ? { claims } : {}, ...versions > 0 ? { versions } : {}, readWith: "session_activity" };
   }
   /** Run one call by an agent, so the page and the others can see what it is doing. */
   async during(by, name2, work) {
@@ -37401,6 +38631,7 @@ var IMMEDIATE = /* @__PURE__ */ new Set([
   "launcher_launch",
   "launcher_stop",
   "audio_export_mix",
+  "audio_export_several",
   "audio_export_stems",
   "collection_open",
   "composite_pack",
@@ -37560,6 +38791,8 @@ function createRuntime(ctx2) {
         renderTrack: ({ trackId, mode, ...options }) => ctx2.bounce.renderTrackAs(trackId, mode, options),
         missingAudio: () => ctx2.sessions.missingAudio.list(),
         exportStems: (options) => ctx2.bounce.exportStems(options),
+        stemsToClips: (options) => ctx2.bounce.stemsToClips(options),
+        exportBatch: (options) => ctx2.bounce.exportBatch(options),
         exportMix: (options) => ctx2.bounce.exportWav(options),
         projectFiles: {
           open: (bytes, options) => ctx2.sessions.openBytes(bytes, options),
@@ -37762,15 +38995,15 @@ function readout(peak) {
 }
 function createPeakHold({ holdMs = 1500 } = {}) {
   if (!(holdMs >= 0)) throw new Error(`a hold time is zero or more milliseconds: ${holdMs}`);
-  let held = 0;
+  let held2 = 0;
   let heldAt = -Infinity;
   return {
     update(peak, nowMs) {
-      if (peak >= held || nowMs - heldAt > holdMs) {
-        held = peak;
+      if (peak >= held2 || nowMs - heldAt > holdMs) {
+        held2 = peak;
         heldAt = nowMs;
       }
-      return held;
+      return held2;
     }
   };
 }
@@ -38266,8 +39499,8 @@ function createRecord(ctx2, { processorUrl = null, WorkletNode = globalThis.Audi
     const { dispatcher, engine } = ctx2;
     const { takes, dropped } = await recorder.stop();
     for (const trackId of trackIds) {
-      const count2 = dropped.get(trackId) ?? 0;
-      if (count2 > 0) log2(`track ${trackId} dropped ${count2} quanta while recording`, "error");
+      const count3 = dropped.get(trackId) ?? 0;
+      if (count3 > 0) log2(`track ${trackId} dropped ${count3} quanta while recording`, "error");
     }
     const transport2 = dispatcher.transport();
     const sampleRate = engine.context.sampleRate;
@@ -38613,11 +39846,11 @@ function createMeter(document2, { label, bars = 12 } = {}) {
     element,
     set(peaks, nowMs) {
       for (const shownSide of sides) {
-        const count2 = litBars(peaks[shownSide.side], bars);
-        if (count2 === shownSide.lit) continue;
-        shownSide.lit = count2;
+        const count3 = litBars(peaks[shownSide.side], bars);
+        if (count3 === shownSide.lit) continue;
+        shownSide.lit = count3;
         shownSide.cells.forEach((cell, i2) => {
-          cell.className = i2 < count2 ? i2 >= bars - 2 ? "hot" : "on" : "";
+          cell.className = i2 < count3 ? i2 >= bars - 2 ? "hot" : "on" : "";
         });
       }
       const peak = Math.max(peaks.left, peaks.right);
@@ -39062,11 +40295,11 @@ function createSkinPanel(document2, skin, onChange, { scope, measure: measure2 =
       });
     } else if (control.kind === "selector") {
       const steps = port.scalePoints.length > 0 ? port.scalePoints.map((p) => p.value) : null;
-      const count2 = steps ? steps.length : port.maximum - port.minimum + 1;
+      const count3 = steps ? steps.length : port.maximum - port.minimum + 1;
       const input = document2.createElement("input");
       input.type = "range";
       input.min = "0";
-      input.max = String(count2 - 1);
+      input.max = String(count3 - 1);
       input.step = "1";
       input.value = "0";
       const valueOf = (index) => steps ? steps[index] : port.minimum + index;
@@ -39075,7 +40308,7 @@ function createSkinPanel(document2, skin, onChange, { scope, measure: measure2 =
       box.addEventListener("click", (event) => {
         if (event.target === input) return;
         input.focus?.();
-        input.value = String((Number(input.value) + 1) % count2);
+        input.value = String((Number(input.value) + 1) % count3);
         input.dispatchEvent(new document2.defaultView.Event("input", { bubbles: true }));
       });
       const groups = [...element.children];
@@ -39520,11 +40753,11 @@ function textControl(document2, key, asset, id, onLoadAsset, registry) {
   let loaded = "";
   const bytes = () => encoder2.encode(area.value).length;
   const limit = asset.maxBytes ?? null;
-  const count2 = () => {
+  const count3 = () => {
     hint3.textContent = limit === null ? `${bytes()} bytes` : `${bytes()} of ${limit} bytes`;
     hint3.classList.toggle("over", limit !== null && bytes() > limit);
   };
-  area.addEventListener("input", count2);
+  area.addEventListener("input", count3);
   const send = async () => {
     if (limit !== null && bytes() > limit) {
       status.textContent = `Not applied: ${bytes()} bytes is over the limit of ${limit}.`;
@@ -39556,10 +40789,10 @@ function textControl(document2, key, asset, id, onLoadAsset, registry) {
       }
       loaded = text;
       area.value = text;
-      count2();
+      count3();
     }
   });
-  count2();
+  count3();
   row.append(label, area, hint3, apply, status);
   return row;
 }
@@ -39855,16 +41088,16 @@ function frameableOrigin(location2, hostOrigin) {
 }
 function rateLimit(limit, now) {
   let windowStart = now();
-  let count2 = 0;
+  let count3 = 0;
   return {
     take() {
       const t = now();
       if (t - windowStart >= 1e3) {
         windowStart = t;
-        count2 = 0;
+        count3 = 0;
       }
-      if (count2 >= limit) return false;
-      count2 += 1;
+      if (count3 >= limit) return false;
+      count3 += 1;
       return true;
     }
   };
@@ -40185,16 +41418,16 @@ function createKeyboard(document2, { first: first4 = 48, octaves = 2, onNote } =
   root.className = "keyboard";
   root.setAttribute("role", "group");
   root.setAttribute("aria-label", "Play notes");
-  const held = /* @__PURE__ */ new Set();
+  const held2 = /* @__PURE__ */ new Set();
   const press = (note) => {
-    if (held.has(note)) return;
-    held.add(note);
+    if (held2.has(note)) return;
+    held2.add(note);
     onNote?.(noteOn(note), note);
     root.querySelector(`[data-note="${note}"]`)?.classList.add("held");
   };
   const release = (note) => {
-    if (!held.has(note)) return;
-    held.delete(note);
+    if (!held2.has(note)) return;
+    held2.delete(note);
     onNote?.(noteOff(note), note);
     root.querySelector(`[data-note="${note}"]`)?.classList.remove("held");
   };
@@ -40251,10 +41484,10 @@ function createKeyboard(document2, { first: first4 = 48, octaves = 2, onNote } =
     element: root,
     /** Release everything, for when the instrument goes away. */
     allNotesOff() {
-      for (const note of [...held]) release(note);
+      for (const note of [...held2]) release(note);
     },
     get held() {
-      return [...held];
+      return [...held2];
     }
   };
 }
@@ -40803,9 +42036,9 @@ function createRack(ctx2) {
     const names = /* @__PURE__ */ new Map();
     for (const node of nodes) {
       const base = node.label ?? node.pluginIri;
-      const count2 = (seen.get(base) ?? 0) + 1;
-      seen.set(base, count2);
-      names.set(node.id, { base, count: count2 });
+      const count3 = (seen.get(base) ?? 0) + 1;
+      seen.set(base, count3);
+      names.set(node.id, { base, count: count3 });
     }
     const labelFor = (id) => {
       const found = names.get(id);
@@ -41317,7 +42550,7 @@ function buildArtwork(doc, { document: document2, prefix: prefix2, limits = SKIN
   }
   const ids = /* @__PURE__ */ new Map();
   const elements = /* @__PURE__ */ new Map();
-  let count2 = 0;
+  let count3 = 0;
   const rename = (value2) => value2.replace(URL_REFERENCE, (all, ref) => {
     const m2 = FRAGMENT.exec(ref.replace(/^['"]|['"]$/g, ""));
     return m2 ? `url(#${prefix2}${m2[1]})` : all;
@@ -41326,7 +42559,7 @@ function buildArtwork(doc, { document: document2, prefix: prefix2, limits = SKIN
     const name2 = source.localName;
     if (source.namespaceURI !== SVG_NS3) return null;
     if (!ELEMENTS.has(name2)) throw new SkinError(`<${name2}> is not an allowed element`, pathOf(stack));
-    if (++count2 > limits.elements) throw new SkinError(`the artwork has more than ${limits.elements} elements`, pathOf(stack));
+    if (++count3 > limits.elements) throw new SkinError(`the artwork has more than ${limits.elements} elements`, pathOf(stack));
     const target2 = document2.createElementNS(SVG_NS3, name2);
     for (const attr of [...source.attributes]) {
       const attrName = attr.localName ?? attr.name;
@@ -41960,7 +43193,7 @@ function trackKind(project, track2, profileOf) {
 var TRACK_KIND_LABELS = Object.freeze({ bus: "Bus", instrument: "Instrument", midi: "MIDI", audio: "Audio" });
 
 // src/ui/TrackHeader.js
-function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, trackRenderActions = null, onDeleteTrack = null, menu = null }) {
+function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChannel, onMove, onArm, onArmSource = null, onDuplicateTrack = null, onGrip = null, onFx = null, fxDialog = false, onExpand = null, onSizeStep = null, onExtend = null, onEdit = null, trackRenderActions = null, onDeleteTrack = null, onRazor = null, hasRange = () => false, menu = null }) {
   for (const [name3, fn] of Object.entries({ onSelect, onAdd, onAddAudio, onChannel, onMove, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTrackHeader needs ${name3}`);
   }
@@ -42030,6 +43263,7 @@ function createTrackHeader(document2, { id, onSelect, onAdd, onAddAudio, onChann
         ...onSizeStep && sizeAt < LANE_SIZES.length - 1 ? [{ label: "Taller lane", hint: "Page Up", run: () => onSizeStep(id, 1) }] : [],
         ...onSizeStep && sizeAt > 0 ? [{ label: "Shorter lane", hint: "Page Down", run: () => onSizeStep(id, -1) }] : [],
         ...onDuplicateTrack ? ["-", { label: "Duplicate track", hint: "Ctrl+D", run: () => onDuplicateTrack(id) }] : [],
+        ...onRazor && hasRange() ? [{ label: "Razor area over the time selection", run: () => onRazor(id) }] : [],
         ...trackRenderActions ? trackRenderActions(id) : [],
         ...onDeleteTrack ? [{ label: "Delete track", danger: true, run: () => onDeleteTrack(id) }] : []
       ];
@@ -42384,7 +43618,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
   const fold = document2.createElement("button");
   fold.type = "button";
   fold.className = "envelope-fold";
-  let folded = false;
+  let folded2 = false;
   head.append(title, fold, add, remove);
   const body = document2.createElement("div");
   body.className = "envelope-body";
@@ -42487,13 +43721,13 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
     commit([...current.points, next]);
   });
   const showFold = () => {
-    fold.textContent = folded ? "Unfold" : "Fold";
-    fold.setAttribute("aria-label", `${folded ? "Unfold" : "Fold"} the automation lane for ${current?.label ?? ""}`);
-    body.hidden = folded;
-    add.hidden = folded;
+    fold.textContent = folded2 ? "Unfold" : "Fold";
+    fold.setAttribute("aria-label", `${folded2 ? "Unfold" : "Fold"} the automation lane for ${current?.label ?? ""}`);
+    body.hidden = folded2;
+    add.hidden = folded2;
   };
   fold.addEventListener("click", () => {
-    folded = !folded;
+    folded2 = !folded2;
     showFold();
   });
   remove.addEventListener("click", () => onRemove(current.id));
@@ -42630,14 +43864,14 @@ function createFolderBar(document2, { onToggle, onMove = null, onGrip = null }) 
   if (onMove) element.append(up, down);
   return {
     element,
-    update({ name: folder, count: count2, collapsed, canUp = false, canDown = false }) {
+    update({ name: folder, count: count3, collapsed, canUp = false, canDown = false }) {
       name2 = folder;
       up.hidden = !canUp;
       down.hidden = !canDown;
       up.setAttribute("aria-label", `Move folder ${folder} up`);
       down.setAttribute("aria-label", `Move folder ${folder} down`);
       grip.setAttribute("aria-label", `Drag to move folder ${folder}, or use its Move up and Move down buttons`);
-      const tracks = count2 === 1 ? "1 track" : `${count2} tracks`;
+      const tracks = count3 === 1 ? "1 track" : `${count3} tracks`;
       button.textContent = `${collapsed ? "\u25B8" : "\u25BE"} ${folder}, ${tracks}${collapsed ? ", hidden" : ""}`;
       button.setAttribute("aria-expanded", String(!collapsed));
       button.setAttribute("aria-label", `${collapsed ? "Show" : "Hide"} the ${tracks} in folder ${folder}`);
@@ -42742,10 +43976,10 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     let target2 = null;
     let marked = null;
     for (const id of run) rows.get(id)?.row.classList.add("dragging");
-    const clear = () => {
+    const clear2 = () => {
       document2.removeEventListener("pointermove", over);
       document2.removeEventListener("pointerup", up);
-      document2.removeEventListener("pointercancel", clear);
+      document2.removeEventListener("pointercancel", clear2);
       document2.removeEventListener("keydown", escape);
       for (const { row } of rows.values()) row.classList.remove("dragging", "drop-target");
       for (const { element } of folderBars.values()) element.classList.remove("drop-target");
@@ -42753,7 +43987,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     function escape(e) {
       if (e.key !== "Escape") return;
       e.preventDefault();
-      clear();
+      clear2();
       folderBars.get(key)?.element.querySelector(".folder-toggle")?.focus();
     }
     function over(e) {
@@ -42765,7 +43999,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
       marked.classList.add("drop-target");
     }
     function up() {
-      clear();
+      clear2();
       if (target2) {
         const order = current().tracks.map((t) => t.id);
         const at2 = order.indexOf(run[0]);
@@ -42779,7 +44013,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     }
     document2.addEventListener("pointermove", over);
     document2.addEventListener("pointerup", up);
-    document2.addEventListener("pointercancel", clear);
+    document2.addEventListener("pointercancel", clear2);
     document2.addEventListener("keydown", escape);
   }
   function dragTrack(id, event) {
@@ -42789,7 +44023,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     let target2 = id;
     let marked = null;
     rowOf(id)?.classList.add("dragging");
-    const clear = () => {
+    const clear2 = () => {
       document2.removeEventListener("pointermove", over);
       document2.removeEventListener("pointerup", up);
       document2.removeEventListener("pointercancel", cancel);
@@ -42800,7 +44034,7 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     function escape(e) {
       if (e.key !== "Escape") return;
       e.preventDefault();
-      clear();
+      clear2();
       document2.getElementById(`show-track-${id}`)?.focus();
     }
     function over(e) {
@@ -42812,14 +44046,14 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
       if (target2 !== id) marked.classList.add("drop-target");
     }
     function up() {
-      clear();
+      clear2();
       const order = current().tracks.map((t) => t.id);
       const delta = order.indexOf(target2) - order.indexOf(id);
       if (delta !== 0) moveTrack(id, delta);
       document2.getElementById(`show-track-${id}`)?.focus();
     }
     function cancel() {
-      clear();
+      clear2();
     }
     document2.addEventListener("pointermove", over);
     document2.addEventListener("pointerup", up);
@@ -43321,7 +44555,7 @@ function finite(n2, what) {
 
 // src/ui/TimelineTools.js
 var GRID_LABELS = { off: "Off", bar: "Bar", beat: "Beat" };
-function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRouting }) {
+function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, onAddTrack = null, onLoops = null, onAddMarker = null, onAddRegion = null, onRazor = null, onRouting }) {
   const element = document2.createElement("div");
   element.className = "timeline-tools";
   element.setAttribute("role", "group");
@@ -43371,6 +44605,16 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
     routingButton.setAttribute("aria-pressed", String(on));
     onRouting(on);
   };
+  let razor = false;
+  const razorButton = onRazor && iconTool("razor", "Razor", () => {
+    razor = !razor;
+    razorButton.setAttribute("aria-pressed", String(razor));
+    onRazor(razor);
+  });
+  if (razorButton) {
+    razorButton.setAttribute("aria-pressed", "false");
+    razorButton.title = "Razor: drag over the lanes to choose a stretch of several tracks";
+  }
   const seekLabel = document2.createElement("label");
   seekLabel.textContent = "Go to bar ";
   const seekInput = document2.createElement("input");
@@ -43402,6 +44646,7 @@ function createTimelineTools(document2, { view, bpb, zoom, fit, onSeek = null, o
     ...onLoops ? [iconTool("loops", "Loops", () => onLoops())] : [],
     ...markerButton ? [markerButton] : [],
     ...regionButton ? [regionButton] : [],
+    ...razorButton ? [razorButton] : [],
     followButton,
     routingButton,
     zoomStatus,
@@ -43871,9 +45116,265 @@ function createLaneResize(document2, { lane, onCommit, onReset }) {
   return grip;
 }
 
+// src/ui/RazorArea.js
+var MIN_DRAG_PX2 = 4;
+function createRazorArea(document2, { container, view, bars, step, snapBeat, rows, labelOf: labelOf2, menu, say: say2, actions: actions2 }) {
+  let area = null;
+  let tool = false;
+  const parts = /* @__PURE__ */ new Map();
+  const main = document2.createElement("button");
+  main.type = "button";
+  main.id = "razor-area";
+  main.className = "razor";
+  main.setAttribute("aria-haspopup", "menu");
+  const words2 = () => {
+    const names = area.trackIds.map(labelOf2);
+    return `Razor area, ${barBeat(area.fromBeat, bars())} to ${barBeat(area.toBeat, bars())}, on ${names.length > 4 ? `${names.length} tracks` : names.join(", ")}`;
+  };
+  const menuItems = () => [
+    { label: "Copy", hint: "Ctrl+C", run: () => actions2.onCopy(area) },
+    { label: "Cut", hint: "Ctrl+X", run: () => actions2.onCut(area) },
+    ...actions2.canPaste() ? [{ label: "Paste at the playhead", hint: "Ctrl+V", run: () => actions2.onPaste(area) }] : [],
+    { label: "Delete", hint: "Delete", run: () => actions2.onDelete(area) },
+    { label: "Delete and close the gap", hint: "Ctrl+Shift+Delete", run: () => actions2.onClose(area) },
+    { label: "Split at both edges", hint: "S", run: () => actions2.onSplit(area) },
+    "-",
+    { label: "Export", run: () => actions2.onExport(area) },
+    { label: "Clear the area", hint: "Escape", run: () => clear2() }
+  ];
+  function openMenu() {
+    if (!area || !menu) return;
+    const box = main.getBoundingClientRect();
+    menu.open(menuItems(), { x: Math.max(box.left, 0) + 8, y: box.bottom - 4, from: main });
+  }
+  main.addEventListener("click", openMenu);
+  function partFor(id) {
+    if (!parts.has(id)) {
+      const part = document2.createElement("div");
+      part.className = "razor";
+      part.setAttribute("aria-hidden", "true");
+      part.addEventListener("click", openMenu);
+      if (menu) attachMenu(part, menu, menuItems);
+      parts.set(id, part);
+    }
+    return parts.get(id);
+  }
+  if (menu) attachMenu(main, menu, menuItems);
+  function draw2() {
+    const focused = document2.activeElement === main;
+    for (const part of [main, ...parts.values()]) part.remove();
+    if (!area) {
+      parts.clear();
+      return;
+    }
+    const shown = rows();
+    const [first4] = shown.filter((r) => area.trackIds.includes(r.id));
+    for (const { id, lane } of shown) {
+      if (!area.trackIds.includes(id)) continue;
+      const part = id === first4.id ? main : partFor(id);
+      part.style.left = `${area.fromBeat * view.pixelsPerBeat}px`;
+      part.style.width = `${(area.toBeat - area.fromBeat) * view.pixelsPerBeat}px`;
+      lane.append(part);
+    }
+    main.setAttribute("aria-label", words2());
+    if (focused) main.focus({ preventScroll: true });
+  }
+  function set(next, { focus = false } = {}) {
+    area = next;
+    draw2();
+    if (area && focus) main.focus({ preventScroll: true });
+  }
+  function clear2() {
+    if (!area) return;
+    const [first4] = area.trackIds;
+    const focused = document2.activeElement === main;
+    set(null);
+    say2("Razor area cleared");
+    if (focused) document2.getElementById(`show-track-${first4}`)?.focus();
+  }
+  function change2(next) {
+    const { fromBeat, toBeat, trackIds } = { ...area, ...next };
+    if (fromBeat < 0 || !(toBeat - fromBeat > 1e-6) || trackIds.length === 0) return;
+    set({ fromBeat, toBeat, trackIds });
+    say2(words2());
+  }
+  const placesOf = (order, ids) => order.flatMap((id, i2) => ids.includes(id) ? [i2] : []);
+  function shifted(from, beats2, tracks) {
+    const order = rows().map((r) => r.id);
+    const places = placesOf(order, from.trackIds);
+    const by = places.length < from.trackIds.length ? 0 : Math.max(-places[0], Math.min(order.length - 1 - places.at(-1), tracks));
+    const trackTo = (id) => by === 0 ? id : order[order.indexOf(id) + by];
+    const fromBeat = Math.max(0, from.fromBeat + beats2);
+    return { trackTo, area: { fromBeat, toBeat: fromBeat + from.toBeat - from.fromBeat, trackIds: from.trackIds.map(trackTo) } };
+  }
+  const same4 = (a2, b2) => a2.fromBeat === b2.fromBeat && a2.trackIds.every((id, i2) => id === b2.trackIds[i2]);
+  function carry(from, { trackTo, area: to }, copy) {
+    if (same4(from, to)) {
+      set(from);
+      return;
+    }
+    if (!actions2.onMove(from, { startBeat: to.fromBeat, trackTo, copy })) {
+      set(from);
+      return;
+    }
+    set(to, { focus: true });
+    say2(`${copy ? "Copied" : "Moved"}. ${words2()}`);
+  }
+  function byTrack(delta, stretch) {
+    const order = rows().map((r) => r.id);
+    const places = placesOf(order, area.trackIds);
+    if (places.length === 0) return;
+    if (stretch) {
+      const last = places.at(-1);
+      if (delta > 0 && last + 1 < order.length) change2({ trackIds: [...area.trackIds, order[last + 1]] });
+      if (delta < 0) change2({ trackIds: area.trackIds.filter((id) => id !== order[last]) });
+    } else if (places[0] + delta >= 0 && places.at(-1) + delta < order.length) change2({ trackIds: places.map((i2) => order[i2 + delta]) });
+  }
+  main.addEventListener("keydown", (event) => {
+    const { key } = event;
+    const did = () => {
+      event.preventDefault();
+      event.stopPropagation();
+    };
+    if (event.altKey) {
+      const [beats2, tracks] = { ArrowLeft: [-step(), 0], ArrowRight: [step(), 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key] ?? [];
+      if (beats2 === void 0 || event.shiftKey || event.ctrlKey || event.metaKey) return;
+      did();
+      carry(area, shifted(area, beats2, tracks), false);
+      return;
+    }
+    if (event.ctrlKey || event.metaKey) {
+      if (event.shiftKey) {
+        if (key === "Delete" || key === "Backspace") {
+          did();
+          actions2.onClose(area);
+        }
+        return;
+      }
+      const run = { c: actions2.onCopy, x: actions2.onCut, v: actions2.onPaste }[String(key).toLowerCase()];
+      if (run) {
+        did();
+        run(area);
+      }
+      return;
+    }
+    if (key === "Delete" || key === "Backspace") {
+      did();
+      actions2.onDelete(area);
+    } else if (key === "Escape") {
+      did();
+      clear2();
+    } else if (String(key).toLowerCase() === "s" && !event.shiftKey) {
+      did();
+      actions2.onSplit(area);
+    } else if (key === "ArrowLeft" || key === "ArrowRight") {
+      did();
+      const by = step() * (key === "ArrowRight" ? 1 : -1);
+      change2(event.shiftKey ? { toBeat: area.toBeat + by } : { fromBeat: area.fromBeat + by, toBeat: area.toBeat + by });
+    } else if (key === "ArrowUp" || key === "ArrowDown") {
+      did();
+      byTrack(key === "ArrowDown" ? 1 : -1, event.shiftKey);
+    }
+  });
+  let dragged = false;
+  const laneUnder = (target2) => rows().find((r) => r.lane.contains(target2)) ?? null;
+  container.addEventListener("pointerdown", (event) => {
+    dragged = false;
+    const onArea = Boolean(event.target.closest?.(".razor"));
+    const row = (tool || onArea) && event.button === 0 ? laneUnder(event.target) : null;
+    if (!row) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const before = area;
+    const left = row.lane.getBoundingClientRect().left;
+    const beatAt = (e) => Math.max(0, snapBeat((e.clientX - row.lane.getBoundingClientRect().left) / view.pixelsPerBeat, e));
+    const from = beatAt(event);
+    const origin2 = { x: event.clientX - left, y: event.clientY };
+    const height = (e) => rows().findLastIndex(({ lane }) => lane.getBoundingClientRect().top <= e.clientY);
+    const startRow = height(event);
+    function movedBy(e) {
+      const beats2 = (e.clientX - row.lane.getBoundingClientRect().left - origin2.x) / view.pixelsPerBeat;
+      return shifted(before, Math.max(0, snapBeat(before.fromBeat + beats2, e)) - before.fromBeat, Math.max(0, height(e)) - startRow);
+    }
+    const move = (e) => {
+      if (!dragged && Math.hypot(e.clientX - left - origin2.x, e.clientY - origin2.y) < MIN_DRAG_PX2) return;
+      dragged = true;
+      if (onArea) {
+        set(movedBy(e).area);
+        return;
+      }
+      const to = beatAt(e);
+      const [top, bottom] = [origin2.y, e.clientY].sort((a2, b2) => a2 - b2);
+      const over = rows().filter(({ id, lane }) => {
+        const box = lane.getBoundingClientRect();
+        return id === row.id || box.bottom > top && box.top < bottom;
+      });
+      set(to === from ? null : { fromBeat: Math.min(from, to), toBeat: Math.max(from, to), trackIds: over.map((r) => r.id) });
+    };
+    const stop = () => {
+      document2.removeEventListener("pointermove", move);
+      document2.removeEventListener("pointerup", up);
+      document2.removeEventListener("pointercancel", cancel);
+      document2.removeEventListener("keydown", escape, true);
+    };
+    function up(e) {
+      if (dragged) move(e);
+      stop();
+      if (dragged && onArea) carry(before, movedBy(e), e.ctrlKey || e.metaKey);
+      else if (dragged && area) {
+        main.focus({ preventScroll: true });
+        say2(words2());
+      } else if (!dragged && !onArea) clear2();
+    }
+    function cancel() {
+      stop();
+      set(before);
+    }
+    function escape(e) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      dragged = true;
+      cancel();
+    }
+    document2.addEventListener("pointermove", move);
+    document2.addEventListener("pointerup", up);
+    document2.addEventListener("pointercancel", cancel);
+    document2.addEventListener("keydown", escape, true);
+  }, true);
+  for (const type of ["click", "dblclick"]) {
+    container.addEventListener(type, (event) => {
+      if (!event.detail || !laneUnder(event.target)) return;
+      if (dragged || tool && !event.target.closest?.(".razor")) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }, true);
+  }
+  return {
+    draw: draw2,
+    set,
+    clear: clear2,
+    get area() {
+      return area;
+    },
+    /** Whether a drag on the lanes draws an area. */
+    use(on) {
+      tool = on;
+      container.classList.toggle("razoring", on);
+    },
+    /** Forget the tracks for which `exists(id)` is false, and the area with the last of them. */
+    prune(exists) {
+      if (!area || area.trackIds.every(exists)) return;
+      const trackIds = area.trackIds.filter(exists);
+      area = trackIds.length ? { ...area, trackIds } : null;
+    }
+  };
+}
+
 // src/ui/Timeline.js
 var MIN_BAR_LINE_GAP_PX = 8;
-function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onLoadAgain = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, trackRenderActions = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onExportRegion = null, onRenameClip = null, onDrawCopy = null, onEditFx = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
+function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onCut, onPaste, onLock, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm, onArmSource = null, onSeek = null, onReplace = null, onLoadAgain = null, onDuplicateTrack = null, onAddTrack = null, onExpandTrack = null, onSizeStep = null, onEditTrack = null, trackRenderActions = null, onDeleteTrack = null, onRemoveNode = null, onShowNode = null, onRepeat = null, onStopRepeat = null, onLoops = null, onLaneHeight = null, onLaneReset = null, onAddMarker = null, onAddRegion = null, onRenameMarker = null, onRemoveMarker = null, onExportRegion = null, onRenameClip = null, onDrawCopy = null, onEditFx = null, razor = null, onRazorHere = null }, { view = new TimeView(), selection = new Selection(), menu = null } = {}) {
   for (const [name2, fn] of Object.entries({ onAdd, onAddAudio, onMove, onResize, onOpen, onRemove, onSplit, onDuplicate, onBypass, onMoveInChain, onEnvelope, onRemoveEnvelope, onAutomateMaster, onMute, onTrim, onCopy, onPaste, onChannel, onSetLoop, onMoveTrack, onFolderCollapse, onArm })) {
     if (typeof fn !== "function") throw new Error(`createTimeline needs ${name2}`);
   }
@@ -43894,6 +45395,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     zoom: (factor2) => zoom(factor2),
     fit: () => fit(),
     ...marking ? { onAddMarker, onAddRegion } : {},
+    ...razor ? { onRazor: (on) => razorArea.use(on) } : {},
     onRouting: (on) => {
       element.dataset.routing = on ? "on" : "off";
     }
@@ -44034,6 +45536,20 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     said.textContent = text;
   }, onMoveTrack, onFolderCollapse });
   const { withFolders, moveTrack, dragTrack, extendTrackSelection } = reorder;
+  const razorArea = razor && createRazorArea(document2, {
+    container: scroller,
+    view,
+    bars: barMap,
+    step: () => view.step(bpb()) ?? 0.25,
+    snapBeat,
+    menu,
+    actions: razor,
+    say: (text) => {
+      said.textContent = text;
+    },
+    rows: () => [...scroller.querySelectorAll(".timeline-row")].map((row) => ({ id: row.dataset.track, lane: rows.get(row.dataset.track).lane })),
+    labelOf: (id) => lastArgs.labelFor(lastArgs.tracks.find((t) => t.id === id))
+  });
   function draw2(args) {
     lastArgs = args;
     scroller.style.setProperty("--view", `${scroller.clientWidth}px`);
@@ -44082,6 +45598,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     tempoRow.draw({ marks: tempo === null ? [] : tempoMarks(tempo), width });
     scroller.style.setProperty("--marks", `${(markerRow?.height() ?? 0) + (tempo === null ? 0 : TEMPO_PX)}px`);
     tools.loopSet(Boolean(loop && loop.end > loop.start));
+    razorArea?.prune((id) => tracks.some((t) => t.id === id));
     if (tracks.length === 0) {
       rows.clear();
       const empty = document2.createElement("div");
@@ -44143,6 +45660,8 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
           onSizeStep,
           onExtend: extendTrackSelection,
           onEdit: onEditTrack,
+          onRazor: razor && onRazorHere,
+          hasRange: () => Boolean(lastArgs.loop && lastArgs.loop.end > lastArgs.loop.start),
           trackRenderActions,
           onDeleteTrack,
           menu,
@@ -44238,6 +45757,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     const expected = [head, ...tops, ruler.element, loopRow.element, ...withFolders(tracks, wanted, layoutFor), space, masterRow.element];
     const same4 = current.length === expected.length && current.every((child, k) => child === expected[k]);
     if (!same4) scroller.replaceChildren(...expected);
+    razorArea?.draw();
     head.style.height = `${scroller.scrollHeight}px`;
   }
   function playhead(beat) {
@@ -44256,7 +45776,7 @@ function createTimeline(document2, { onAdd, onAddAudio, onMove, onResize, onOpen
     if (tools.following() && !head.hidden && (programmatic === null || Math.abs(scroller.scrollLeft - programmatic) > 1)) tools.setFollow(false);
     programmatic = null;
   });
-  return { element, draw: draw2, playhead, view, zoom, fit, following: () => tools.following() };
+  return { element, draw: draw2, playhead, view, zoom, fit, following: () => tools.following(), razor: razorArea };
 }
 
 // src/ui/SendsModel.js
@@ -44342,13 +45862,13 @@ function createClipActions(document2, { onAction, onColor }) {
     button.addEventListener("click", () => onColor(color.value));
     colors.append(button);
   }
-  function draw2({ count: count2, allMuted = false, allLocked = false, canPaste = false }) {
-    element.hidden = count2 === 0;
+  function draw2({ count: count3, allMuted = false, allLocked = false, canPaste = false }) {
+    element.hidden = count3 === 0;
     setIcon(document2, buttons.get("mute").button, allMuted ? "unmute" : "mute", allMuted ? "Unmute" : "Mute");
     setIcon(document2, buttons.get("lock").button, allLocked ? "unlock" : "lock", allLocked ? "Unlock" : "Lock");
-    const wanted = BUTTONS.filter(({ one: one3, needsClipboard }) => count2 > 0 && (!one3 || count2 === 1) && (!needsClipboard || canPaste)).map(({ name: name2 }) => buttons.get(name2).button);
-    const same4 = wanted.length + (count2 > 0 ? 1 : 0) === element.children.length && wanted.every((b2, i2) => element.children[i2] === b2);
-    if (!same4) element.replaceChildren(...wanted, ...count2 > 0 ? [colors] : []);
+    const wanted = BUTTONS.filter(({ one: one3, needsClipboard }) => count3 > 0 && (!one3 || count3 === 1) && (!needsClipboard || canPaste)).map(({ name: name2 }) => buttons.get(name2).button);
+    const same4 = wanted.length + (count3 > 0 ? 1 : 0) === element.children.length && wanted.every((b2, i2) => element.children[i2] === b2);
+    if (!same4) element.replaceChildren(...wanted, ...count3 > 0 ? [colors] : []);
   }
   return { element, draw: draw2 };
 }
@@ -44844,22 +46364,22 @@ function createRollLoop(document2, { onLoop }) {
   element.setAttribute("aria-label", "Loop the clip");
   const field = createAmountField(document2, { id: "roll-loop", label: "Loop length", unit: "beats", min: 0.25, max: 256, step: 0.25, onApply: (beats2) => onLoop(beats2) });
   field.element.querySelector("button").textContent = "Loop";
-  const clear = document2.createElement("button");
-  clear.type = "button";
-  clear.id = "roll-loop-clear";
-  clear.textContent = "Clear loop";
-  clear.addEventListener("click", () => onLoop(null));
+  const clear2 = document2.createElement("button");
+  clear2.type = "button";
+  clear2.id = "roll-loop-clear";
+  clear2.textContent = "Clear loop";
+  clear2.addEventListener("click", () => onLoop(null));
   const said = document2.createElement("p");
   said.className = "note";
   said.id = "roll-loop-said";
   said.setAttribute("role", "status");
-  element.append(field.element, clear, said);
+  element.append(field.element, clear2, said);
   return {
     element,
     /** Show a clip's loop: the field holds its length, Clear is there only while it loops. */
     show(clip) {
       const loop = clip.loopBeats ?? null;
-      clear.hidden = loop === null;
+      clear2.hidden = loop === null;
       if (loop === null) {
         said.textContent = "";
         return;
@@ -45448,10 +46968,10 @@ function attachRollKeys(grid2, { g, stepInput, snap, onAudition, onClose, send, 
     } else if (key === "Delete" || key === "Backspace") {
       event.preventDefault();
       if (g.chosen.size > 0) {
-        const count2 = g.chosen.size;
+        const count3 = g.chosen.size;
         const kept = clip.notes.filter((n2) => !g.chosen.has(keyOf3(n2)));
         g.chosen = /* @__PURE__ */ new Set();
-        send(kept, `Deleted ${count2} chosen note${count2 === 1 ? "" : "s"}`);
+        send(kept, `Deleted ${count3} chosen note${count3 === 1 ? "" : "s"}`);
         return;
       }
       const note = here();
@@ -46142,6 +47662,24 @@ function createArrangement(ctx2) {
         log2(error2.message, "error");
       }
     },
+    // A stretch of several tracks, edited as one (src/model/RazorEdit.js). A copy goes on the same clipboard as a clip's.
+    razor: {
+      onCopy: (area) => copyRazor(area),
+      onCut: (area) => copyRazor(area, { cut: true }),
+      onPaste: () => handlers.onPaste(null),
+      canPaste: () => clipboard !== null,
+      onDelete: (area) => razorChange(area, clearArea),
+      onClose: (area) => razorChange(area, closeArea),
+      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => copy ? pasteClips(project, copyArea(project, from, options).map((c3) => ({ ...c3, track: to.trackTo(c3.track) })), to) : moveArea(project, from, to, options)),
+      onSplit: (area) => razorChange(area, splitArea),
+      onExport: () => ctx2.bounce.chooseBatchExport({ ofArea: true }).catch((error2) => log2(error2.message, "error"))
+    },
+    // Over the time selection, on the chosen tracks when this one is among them, and with the focus on it so that the keys reach it.
+    onRazorHere: (trackId) => {
+      const { transport: transport2, orderedTracks } = ctx2.dispatcher.project;
+      const chosen = ctx2.selection.has("track", trackId) ? orderedTracks.map((t) => t.id).filter((id) => ctx2.selection.has("track", id)) : [trackId];
+      timeline.razor.set({ fromBeat: transport2.loopStart, toBeat: transport2.loopEnd, trackIds: chosen }, { focus: true });
+    },
     onLock: (id, locked) => edit([{ op: "setClip", id, locked }]),
     onMoveInChain: (nodeId2, delta) => {
       try {
@@ -46246,6 +47784,25 @@ function createArrangement(ctx2) {
     });
   }
   ctx2.selection.subscribe(drawClipActions);
+  function razorChange(area, change2) {
+    try {
+      return edit(change2(ctx2.dispatcher.project, area, { transport: ctx2.dispatcher.transport() })).ok;
+    } catch (error2) {
+      log2(error2.message, "error");
+      return false;
+    }
+  }
+  function copyRazor(area, { cut = false } = {}) {
+    try {
+      const copied = copyArea(ctx2.dispatcher.project, area, { transport: ctx2.dispatcher.transport() });
+      if (cut && !razorChange(area, clearArea)) return;
+      clipboard = copied;
+      log2(`${cut ? "cut" : "copied"} ${copied.length} clip${copied.length === 1 ? "" : "s"} from the razor area`, "ok");
+      drawClipActions();
+    } catch (error2) {
+      log2(error2.message, "error");
+    }
+  }
   let clipboard = null;
   const playheadBeat = () => timeline.view.snap(ctx2.transport.position().beat, barsOf(ctx2.dispatcher.project.transport));
   const { pianoRoll, showInRoll } = createArrangementRoll(ctx2, edit);
@@ -46316,9 +47873,9 @@ function createArrangement(ctx2) {
       loop: project ? { start: project.transport.loopStart, end: project.transport.loopEnd, enabled: project.transport.loopEnabled } : null,
       labelFor: labelOfTrack,
       playsIntoNothing: (track2) => !track2.midiInput,
-      peaksFor: (clip, count2) => {
+      peaksFor: (clip, count3) => {
         if (!clipPlayer) return null;
-        const peaks = clipPlayer.peaks(clip.source, count2);
+        const peaks = clipPlayer.peaks(clip.source, count3);
         if (!peaks && !waveformsRequested.has(clip.source)) {
           waveformsRequested.add(clip.source);
           clipPlayer.load(clip.source).then(() => ctx2.rack.draw());
@@ -46391,10 +47948,13 @@ function createArrangement(ctx2) {
     /** Forget what was drawn for the session being replaced. */
     reset() {
       pianoRoll.hide();
+      timeline.razor.set(null);
       ctx2.selection.clear();
       waveformsRequested.clear();
       ctx2.launcher?.reset();
     },
+    /** The razor area, when there is one that this project has the tracks of. */
+    razorArea: () => timeline.razor.area,
     showInRoll,
     hideRoll: () => pianoRoll.hide(),
     get rollClipId() {
@@ -48527,7 +50087,7 @@ function createLoops(ctx2) {
 // src/ops/TrackChain.js
 var AUDIO4 = "http://purl.org/stuff/transmissions/Audio";
 var refused3 = (message) => ({ ok: false, kind: "change", message });
-var count = (n2, what) => `${n2} ${what}${n2 === 1 ? "" : "s"}`;
+var count2 = (n2, what) => `${n2} ${what}${n2 === 1 ? "" : "s"}`;
 var isEffect = (profile) => (profile?.audioInputs ?? 0) > 0 && (profile?.audioOutputs ?? 0) > 0;
 var joinsAudio = (c3) => !isMidiSignal(c3.signalKind);
 var intoMain2 = (c3, port) => joinsAudio(c3) && c3.to.portSymbol === void 0 && (c3.to.portIndex ?? 0) === port;
@@ -48539,7 +50099,7 @@ function chainOf(project, trackId, { name: name2, profileOf, states = /* @__PURE
   const nodes = effectsOnly ? all.filter((n2) => isEffect(profileOf(n2.id))) : all;
   if (nodes.length === 0) throw new Error(all.length === 0 ? "there are no plugins on this track to keep" : "there are no effects on this track to keep");
   const ids = new Map(nodes.map((n2, i2) => [n2.id, `node-${i2 + 1}`]));
-  const inside = project.connections.filter((c3) => ids.has(c3.from.node) && ids.has(c3.to.node));
+  const inside2 = project.connections.filter((c3) => ids.has(c3.from.node) && ids.has(c3.to.node));
   const { midiInput, audioInput } = inputsAt(project, trackId);
   const effects = nodes.every((n2) => isEffect(profileOf(n2.id)));
   const first4 = effects ? nodes[0].id : null;
@@ -48559,7 +50119,7 @@ function chainOf(project, trackId, { name: name2, profileOf, states = /* @__PURE
       bypassed: n2.bypassed === true
     })),
     { op: "setTrack", id: "track-1", midiInput: ids.get(midiInput) ?? null, audioInput: ids.get(audioInput) ?? ids.get(first4) ?? null },
-    ...inside.map((c3, i2) => ({
+    ...inside2.map((c3, i2) => ({
       ...c3,
       op: "addConnection",
       id: `conn-${i2 + 1}`,
@@ -48622,9 +50182,9 @@ function planJoin({ project, profileOf, isMissing, place, idOf: idOf2, contents,
     if (now.midiInput !== null && midiInput === null) notes.push("nothing on the track takes its notes now");
   }
   const automation = project.envelopes.filter((e) => gone.has(e.target.node)).length;
-  if (automation > 0) notes.push(`${count(automation, "automation lane")} went with the plugins they moved`);
+  if (automation > 0) notes.push(`${count2(automation, "automation lane")} went with the plugins they moved`);
   const away = project.connections.filter((c3) => gone.has(c3.from.node) !== gone.has(c3.to.node) && [c3.from.node, c3.to.node].some((id) => project.node(id).track !== place)).length;
-  if (away > 0) notes.push(`${count(away, "connection")} to other tracks went with the plugins they joined`);
+  if (away > 0) notes.push(`${count2(away, "connection")} to other tracks went with the plugins they joined`);
   return { changes, notes, removed: going.map((n2) => label(n2.id)) };
 }
 async function useChain(dispatcher, read, { name: name2, trackId = null, replace = false, onLoading = () => {
@@ -48702,14 +50262,14 @@ function createChainShelf(ctx2, { trackId, run }) {
   using.hidden = true;
   element.append(heading, note, saving, using);
   let listed = [];
-  let count2 = 0;
+  let count3 = 0;
   const chosen = () => listed.find((chain) => chain.name === pick.value);
   function buttons() {
     const chain = chosen();
     if (!chain) return;
-    after.textContent = count2 > 0 ? "Add after" : "Add";
-    after.title = count2 > 0 ? `Everything on this track goes through ${chain.name}` : `Put ${chain.name} on this track`;
-    instead.hidden = count2 === 0;
+    after.textContent = count3 > 0 ? "Add after" : "Add";
+    after.title = count3 > 0 ? `Everything on this track goes through ${chain.name}` : `Put ${chain.name} on this track`;
+    instead.hidden = count3 === 0;
     instead.textContent = "Use instead";
     instead.title = chain.effects && trackId !== MASTER_TRACK ? `${chain.name} takes the place of the effects on this track. An instrument stays.` : `${chain.name} takes the place of every plugin on this track`;
     for (const button of [after, instead, forget]) button.setAttribute("aria-label", `${button.textContent}: ${chain.name}`);
@@ -48723,10 +50283,10 @@ function createChainShelf(ctx2, { trackId, run }) {
     buttons();
   }
   function draw2(plugins) {
-    count2 = plugins.length;
-    saving.hidden = count2 === 0;
+    count3 = plugins.length;
+    saving.hidden = count3 === 0;
     const effects = plugins.filter((p) => isEffect(dispatcher.engineNode(p.id)?.profile)).length;
-    onlyLabel.hidden = effects === 0 || effects === count2;
+    onlyLabel.hidden = effects === 0 || effects === count3;
     if (onlyLabel.hidden) only.checked = false;
     buttons();
   }
@@ -50206,9 +51766,9 @@ function readProject(dataset2) {
     });
   }
   if (tracks.length === 0 && nodes.length > 0 && nodes.every((n2) => n2.track === null)) {
-    const folded = foldIntoTracks(nodes, connections);
-    for (const t of folded.tracks) tracks.push({ ...t, midiInput: null, audioInput: null });
-    for (const node of nodes) node.track = folded.trackOf.get(node.id);
+    const folded2 = foldIntoTracks(nodes, connections);
+    for (const t of folded2.tracks) tracks.push({ ...t, midiInput: null, audioInput: null });
+    for (const node of nodes) node.track = folded2.trackOf.get(node.id);
   } else {
     for (const node of nodes) {
       if (node.track === null) throw new Error(`node ${node.id} names no jig:onTrack, so nothing says where its sound goes`);
@@ -50532,18 +52092,18 @@ function createSessions(ctx2) {
     const savedAt = (/* @__PURE__ */ new Date()).toISOString().replace(/\.\d+Z$/, "Z");
     ctx2.script?.captureInto(dispatcher.project, savedAt);
     const turtle = writeProject(dispatcher.project, { iri: media.base, created: savedAt, states });
-    const held = media.heldUnderBase([...new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source))]);
+    const held2 = media.heldUnderBase([...new Set(dispatcher.project.clips.filter((c3) => c3.kind === "audio").map((c3) => c3.source))]);
     const packed = packSession({
       turtle,
       editor: dispatcher.project.hasEditorState ? writeEditor(dispatcher.project, { iri: media.base }) : null,
       scripts: writeScripts(dispatcher.project, { iri: media.base, savedAt }),
-      media: [...held, ...media.creditsFor(held)].map((iri5) => ({ name: iri5.slice(media.base.length), bytes: media.get(iri5).bytes }))
+      media: [...held2, ...media.creditsFor(held2)].map((iri5) => ({ name: iri5.slice(media.base.length), bytes: media.get(iri5).bytes }))
     });
     return {
       kind: packed.kind,
       bytes: packed.kind === "turtle" ? new TextEncoder().encode(packed.text) : packed.bytes,
       nodes: dispatcher.project.nodes.length,
-      audioFiles: held.length
+      audioFiles: held2.length
     };
   }
   async function saveSession({ expectedRevision, fromAgent = false } = {}) {
@@ -53383,6 +54943,7 @@ function createLayout(ctx2) {
 var KEY_SCOPES = Object.freeze({
   everywhere: "Anywhere on the page",
   clip: "With a clip focused",
+  razor: "With the razor area focused",
   track: "With a track name focused",
   chain: "With a plugin focused in the chain strip",
   point: "With an envelope point focused",
@@ -53428,6 +54989,13 @@ var KEY_ROWS = Object.freeze([
   { scope: "clip", keys: "Ctrl or Cmd + C, X, V", does: "Copy, cut, paste", press: [{ key: "c", ctrlKey: true }, { key: "x", ctrlKey: true }, { key: "v", ctrlKey: true }] },
   { scope: "clip", keys: "Delete or Backspace", does: "Delete", press: [plain2("Delete"), plain2("Backspace")] },
   { scope: "clip", keys: "F2", does: "Rename it in place; Enter keeps the name, Escape cancels, and an empty name takes it away", press: [plain2("F2")] },
+  { scope: "razor", keys: "Arrow keys", does: "Move the area one grid step, or one track up or down, without what is in it", press: [plain2("ArrowLeft"), plain2("ArrowRight"), plain2("ArrowUp"), plain2("ArrowDown")] },
+  { scope: "razor", keys: "Alt + arrow keys", does: "Move the area with what is in it, in time or to other tracks", press: [{ key: "ArrowLeft", altKey: true }, { key: "ArrowRight", altKey: true }, { key: "ArrowUp", altKey: true }, { key: "ArrowDown", altKey: true }] },
+  { scope: "razor", keys: "Ctrl or Cmd + Shift + Delete", does: "Delete what is in the area and close the gap on its tracks", press: [{ key: "Delete", ctrlKey: true, shiftKey: true }] },
+  { scope: "razor", keys: "Shift + arrow keys", does: "Move the end of the area, or take in one track more or fewer", press: [{ key: "ArrowLeft", shiftKey: true }, { key: "ArrowRight", shiftKey: true }, { key: "ArrowUp", shiftKey: true }, { key: "ArrowDown", shiftKey: true }] },
+  { scope: "razor", keys: "Ctrl or Cmd + C, X, V", does: "Copy or cut what is in the area; paste at the playhead", press: [{ key: "c", ctrlKey: true }, { key: "x", ctrlKey: true }, { key: "v", ctrlKey: true }] },
+  { scope: "razor", keys: "S", does: "Split the clips at both edges of the area", press: [plain2("s")] },
+  { scope: "razor", keys: "Delete or Backspace", does: "Delete what is in the area; Escape lets the area go", press: [plain2("Delete"), plain2("Backspace"), plain2("Escape")] },
   { scope: "marker", keys: "F2", does: "Rename it in place; Enter keeps the name, Escape cancels. Enter on the marker moves the playhead there", press: [plain2("F2")] },
   { scope: "marker", keys: "Delete or Backspace", does: "Remove it", press: [plain2("Delete"), plain2("Backspace")] },
   { scope: "marker", keys: "L", does: "Loop it: a region its own range, a marker up to the next marker", press: [plain2("l")] },
@@ -55040,7 +56608,7 @@ function makeRng(seed) {
 
 // src/reel/Planner.js
 var MAX_STATEMENTS = 500;
-function nearest(word, candidates, count2 = 3) {
+function nearest(word, candidates, count3 = 3) {
   const distance = (a2, b2) => {
     const row = Array.from({ length: b2.length + 1 }, (_2, j) => j);
     for (let i2 = 1; i2 <= a2.length; i2++) {
@@ -55054,7 +56622,7 @@ function nearest(word, candidates, count2 = 3) {
     }
     return row[b2.length];
   };
-  return [...candidates].sort((x2, y2) => distance(word, x2) - distance(word, y2)).slice(0, count2);
+  return [...candidates].sort((x2, y2) => distance(word, x2) - distance(word, y2)).slice(0, count3);
 }
 var hint2 = (word, candidates) => {
   const near = nearest(word, candidates);
@@ -55281,6 +56849,7 @@ var NOT_SCRIPTABLE = Object.freeze({
   clip_euclidean: "arrangement editing, not yet a statement",
   clip_trim: "arrangement editing, not yet a statement",
   clip_copy_to: "arrangement editing, not yet a statement",
+  range_edit: "arrangement editing, not yet a statement",
   clip_duplicate: "arrangement editing, not yet a statement",
   clip_remove: "arrangement editing, not yet a statement",
   envelope_set: "a ramp replaces an envelope through envelope_add; editing points is not a gesture",
@@ -55321,7 +56890,9 @@ var NOT_SCRIPTABLE = Object.freeze({
   audio_compare: "a query; a script cannot branch on a result",
   audio_preview: "plays a comparison, which a script does not make",
   track_render: "takes as long as the track is to render, and replaces what a script is playing",
+  stems_to_clips: "takes as long as the tracks are to render, and mutes what a script is playing",
   audio_export_mix: "a file, which is the person's to keep",
+  audio_export_several: "files, which are the person's to keep",
   audio_export_stems: "a file, which is the person's to keep",
   script_run: "a script cannot run a script, which would let one never end"
 });
@@ -55735,7 +57306,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     source.focus();
     if (typeof source.setSelectionRange === "function") source.setSelectionRange(start, start + lines[index].length);
   }
-  const clear = (node) => {
+  const clear2 = (node) => {
     while (node.firstChild) node.removeChild(node.firstChild);
   };
   return {
@@ -55773,7 +57344,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     },
     /** Problems with their lines, or nothing to take the section away. */
     problems(list) {
-      clear(problemsList);
+      clear2(problemsList);
       if (!list?.length) {
         problems.setAttribute("hidden", "");
         return;
@@ -55793,7 +57364,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     },
     /** What a checked script would do, as the plan's own description, or nothing to take it away. */
     plan(described) {
-      clear(planList);
+      clear2(planList);
       if (!described) {
         plan2.setAttribute("hidden", "");
         return;
@@ -56005,6 +57576,7 @@ var FROM = Object.freeze({
   "#visuals-open": "standard",
   // Building: the controls whose job is to put right something that went wrong, or to publish.
   "#panic": "advanced",
+  "#export-batch": "advanced",
   "#export-stems": "advanced",
   "#install": "advanced",
   // The tabs, which web/app.js builds. Simple has none: the arrangement is the whole stage.
@@ -56609,8 +58181,8 @@ function createPaletteOpener(ctx2, { actions: actions2 }) {
   function open() {
     if (palette?.element.open) return;
     palette?.close();
-    const held = document2.activeElement;
-    const focused = held?.id === "palette-open" ? last : held;
+    const held2 = document2.activeElement;
+    const focused = held2?.id === "palette-open" ? last : held2;
     palette = createPalette(document2, {
       actions: gather(focused?.isConnected ? focused : null),
       onClose: () => {
@@ -57137,7 +58709,8 @@ $2("signature").addEventListener("change", async () => {
   transport.setSignature($2("signature").value);
 });
 applyIcons(document);
-$2("export").addEventListener("click", () => ctx.bounce.chooseWavExport().catch((error2) => log(error2.message, "error")));
+$2("export").addEventListener("click", () => ctx.bounce.chooseWavExport({ withFormat: true }).catch((error2) => log(error2.message, "error")));
+$2("export-batch").addEventListener("click", () => ctx.bounce.chooseBatchExport().catch((error2) => log(error2.message, "error")));
 $2("export-stems").addEventListener("click", () => ctx.bounce.chooseStemsExport().catch((error2) => log(error2.message, "error")));
 ctx.midiExport = createMidiExport(ctx);
 $2("export-midi").addEventListener("click", () => {
