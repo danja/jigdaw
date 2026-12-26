@@ -35,7 +35,7 @@
 </p>
 <p>
   This page is generated from the vocabulary, so it cannot drift from it.
-  213 terms.
+  224 terms.
 </p>
 
 <h2>Classes</h2>
@@ -467,6 +467,28 @@
   <dd>The id of the artwork element the control moves.</dd>
   <dt id="entryPoint"><code>jig:entryPoint</code> <span class="label">entry point</span></dt>
   <dd>The path inside the container the adapter starts at, such as index.js.</dd>
+  <dt id="exportBitDepth"><code>jig:exportBitDepth</code> <span class="label">export bit depth</span></dt>
+  <dd>The bits of a sample in an exported file: 16, 24, or 32 for float. 16 when absent. Editor metadata.</dd>
+  <dt id="exportCeiling"><code>jig:exportCeiling</code> <span class="label">export ceiling</span></dt>
+  <dd>The highest true peak of a file whose level is set, in dBTP, from -20 to 0. -1 when absent. Editor metadata.</dd>
+  <dt id="exportChannels"><code>jig:exportChannels</code> <span class="label">export channels</span></dt>
+  <dd>The channels of an exported file: 1 or 2. 2 when absent. Editor metadata.</dd>
+  <dt id="exportDither"><code>jig:exportDither</code> <span class="label">export dither</span></dt>
+  <dd>Whether a 16 bit file is dithered. Absent means it is not. It may be true beside another bit depth, where it does nothing. Editor metadata.</dd>
+  <dt id="exportFileType"><code>jig:exportFileType</code> <span class="label">export file type</span></dt>
+  <dd>The type of an exported file: wav or flac. wav when absent. Editor metadata.</dd>
+  <dt id="exportLevel"><code>jig:exportLevel</code> <span class="label">export level</span></dt>
+  <dd>How the level of an exported file is set: none (as mixed), loudness or peak. none when absent. Editor metadata.</dd>
+  <dt id="exportLoudness"><code>jig:exportLoudness</code> <span class="label">export loudness</span></dt>
+  <dd>The integrated loudness to bring a file to, in LUFS, from -40 to -5, for a jig:exportLevel of loudness. -14 when absent. Editor metadata.</dd>
+  <dt id="exportNames"><code>jig:exportNames</code> <span class="label">export names</span></dt>
+  <dd>The pattern that names the files when several are exported, 1 to 200 characters. Its wildcards are the host's own. Editor metadata.</dd>
+  <dt id="exportSampleRate"><code>jig:exportSampleRate</code> <span class="label">export sample rate</span></dt>
+  <dd>The sample rate of an exported file in hertz: 44100, 48000 or 96000. Absent means the rate the session plays at. Editor metadata.</dd>
+  <dt id="exportTail"><code>jig:exportTail</code> <span class="label">export tail</span></dt>
+  <dd>The seconds after the end of the session that an export of all of it lasts, from 0 to 30. 2 when absent. Editor metadata.</dd>
+  <dt id="exportToFolder"><code>jig:exportToFolder</code> <span class="label">export to folder</span></dt>
+  <dd>Whether several files go to a folder the person chooses in place of one zip. The folder itself is never stated. Absent means a zip. Editor metadata.</dd>
   <dt id="fadeInBeats"><code>jig:fadeInBeats</code> <span class="label">fade in, in beats</span></dt>
   <dd>How long the clip takes to rise from silence to full level at its start,
         in beats of the transport. A straight line in level. Absent means no fade. A host

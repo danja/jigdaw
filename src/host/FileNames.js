@@ -13,7 +13,7 @@ export const WILDCARDS = Object.freeze({
   $date: 'today'
 })
 
-export const FILE_PATTERN = '$filenumber-$region-$track'
+export { FILE_PATTERN } from '../model/ExportOptions.js'
 
 /** Text as part of a file name on any system: letters of any alphabet, digits, dots, dashes and underlines. */
 export const cleanName = text => text.replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/-{2,}/g, '-').replace(/^[-.]+|[-.]+$/g, '')

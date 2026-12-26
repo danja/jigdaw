@@ -7,42 +7,7 @@
 // the ceiling is not reached, and the caller is told by how much.
 import { measureLoudness, measureStereo } from './AudioAnalysis.js'
 
-export const FILE_TYPES = Object.freeze(['wav', 'flac'])
-export const BIT_DEPTHS = Object.freeze([16, 24, 32])
-export const SAMPLE_RATES = Object.freeze([44100, 48000, 96000])
-export const NORMALIZE = Object.freeze(['none', 'loudness', 'peak'])
-export const MOST_TAIL_SECONDS = 30
-
-/** What Export has always written. A `sampleRate` of null is the rate the project plays at. */
-export const EXPORT_FORMAT = Object.freeze({
-  fileType: 'wav', bitDepth: 16, dither: false, sampleRate: null, channels: 2, normalize: 'none', targetLufs: -14, ceilingDbTP: -1, tailSeconds: 2
-})
-
-const between = (least, most) => value => Number.isFinite(value) && value >= least && value <= most
-const RULES = {
-  fileType: [value => FILE_TYPES.includes(value), `is one of ${FILE_TYPES.join(', ')}`],
-  bitDepth: [value => BIT_DEPTHS.includes(value), 'is 16, 24 or 32'],
-  dither: [value => typeof value === 'boolean', 'is true or false'],
-  sampleRate: [value => value === null || SAMPLE_RATES.includes(value), `is one of ${SAMPLE_RATES.join(', ')}`],
-  channels: [value => value === 1 || value === 2, 'is 1 or 2'],
-  normalize: [value => NORMALIZE.includes(value), `is one of ${NORMALIZE.join(', ')}`],
-  targetLufs: [between(-40, -5), 'is from -40 to -5 LUFS'],
-  ceilingDbTP: [between(-20, 0), 'is from -20 to 0 dBTP'],
-  tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
-}
-
-/** The whole format from the parts given. Throws for one that is not known or is out of range, naming it. */
-export function exportFormat (given = {}) {
-  for (const [name, value] of Object.entries(given)) {
-    if (!(name in RULES)) throw new Error(`no such export option: ${name}`)
-    const [allows, says] = RULES[name]
-    if (!allows(value)) throw new Error(`${name} ${says}: ${value}`)
-  }
-  const format = { ...EXPORT_FORMAT, ...given }
-  if (format.dither && format.bitDepth !== 16) throw new Error('dither is for 16 bits')
-  if (format.fileType === 'flac' && format.bitDepth === 32) throw new Error('a FLAC file is 16 or 24 bits, and 32 bit float is for WAV')
-  return format
-}
+export { BIT_DEPTHS, EXPORT_FORMAT, FILE_TYPES, MOST_TAIL_SECONDS, NORMALIZE, SAMPLE_RATES, exportFormat } from '../model/ExportOptions.js'
 
 const divisor = (a, b) => b === 0 ? a : divisor(b, a % b)
 

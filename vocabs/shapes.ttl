@@ -862,6 +862,20 @@ jig:EditorColorShape a sh:NodeShape ;
     sh:targetSubjectsOf jig:color ;
     sh:property [ sh:path jig:color ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:pattern "^#[0-9a-f]{6}$" ; sh:message "A colour is one string of the form #rrggbb in lower case." ] .
 
+jig:EditorExportShape a sh:NodeShape ;
+    sh:targetSubjectsOf jig:exportFileType , jig:exportBitDepth , jig:exportDither , jig:exportSampleRate , jig:exportChannels , jig:exportLevel , jig:exportLoudness , jig:exportCeiling , jig:exportTail , jig:exportNames , jig:exportToFolder ;
+    sh:property [ sh:path jig:exportFileType ; sh:maxCount 1 ; sh:in ( "wav" "flac" ) ; sh:message "An exported file is wav or flac." ] ;
+    sh:property [ sh:path jig:exportBitDepth ; sh:maxCount 1 ; sh:in ( 16 24 32 ) ; sh:message "An exported file has 16, 24 or 32 bits." ] ;
+    sh:property [ sh:path jig:exportDither ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "Dither is one true or false." ] ;
+    sh:property [ sh:path jig:exportSampleRate ; sh:maxCount 1 ; sh:in ( 44100 48000 96000 ) ; sh:message "An export is at 44100, 48000 or 96000 Hz." ] ;
+    sh:property [ sh:path jig:exportChannels ; sh:maxCount 1 ; sh:in ( 1 2 ) ; sh:message "An exported file has 1 or 2 channels." ] ;
+    sh:property [ sh:path jig:exportLevel ; sh:maxCount 1 ; sh:in ( "none" "loudness" "peak" ) ; sh:message "The level of an export is none, loudness or peak." ] ;
+    sh:property [ sh:path jig:exportLoudness ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive -40.0 ; sh:maxInclusive -5.0 ; sh:message "The loudness of an export is one decimal from -40 to -5 LUFS." ] ;
+    sh:property [ sh:path jig:exportCeiling ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive -20.0 ; sh:maxInclusive 0.0 ; sh:message "The ceiling of an export is one decimal from -20 to 0 dBTP." ] ;
+    sh:property [ sh:path jig:exportTail ; sh:maxCount 1 ; sh:datatype xsd:decimal ; sh:minInclusive 0.0 ; sh:maxInclusive 30.0 ; sh:message "The tail of an export is one decimal from 0 to 30 seconds." ] ;
+    sh:property [ sh:path jig:exportNames ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ; sh:maxLength 200 ; sh:pattern "\\S" ; sh:message "The pattern for names is one string of 1 to 200 characters that is not blank." ] ;
+    sh:property [ sh:path jig:exportToFolder ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "Saving to a folder is one true or false." ] .
+
 ## -- Bundles, provenance and signatures ---------------------------------------
 ##
 ## docs/plugin-bundles.md sections 5 and 6. These constrain the record a bundle

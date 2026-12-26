@@ -1,25 +1,32 @@
 // src/rdf/ProjectSidecarReader.js
 //
-// The documents saved beside a project that are not the project: the editor graph (where nodes sit, how tracks are laid out) and the scripts. Neither
+// The documents saved beside a project that are not the project: the editor graph (where nodes sit, how tracks are laid out, what was last chosen for an export) and the scripts. Neither
 // is part of what a revision covers, so neither goes through the model's changeset; each is read into plain data for the page to hand to the
 // editor and script state (docs/project-format.md, "Two graphs").
 import { vocabulary as v } from './Vocabulary.js'
+import { EXPORT_TERMS } from './ExportTerms.js'
 import { value, number, idOf } from './ReaderKit.js'
 
 const { jig } = v
 
 /**
- * The editor graph: node positions and track layout. Never part of the project
+ * The editor graph: node positions, track layout and export options. Never part of the project
  * itself. A subject that is neither a fragment of the project nor understood is
  * refused, not skipped, so a corrupt file says so.
  */
 export function readEditor (dataset, projectIri) {
   const positions = new Map()
   const tracks = new Map()
+  const exports = {}
   const layout = id => tracks.get(id) ?? tracks.set(id, {}).get(id)
   for (const quad of dataset) {
     const p = quad.predicate.value
-    if (p === jig.x || p === jig.y) {
+    const chosen = EXPORT_TERMS.find(t => t.term === p)
+    if (chosen) {
+      if (quad.subject.value !== projectIri) throw new Error(`an export option is not on the project: ${quad.subject.value}`)
+      const { option, kind } = chosen
+      exports[option] = kind === 'string' ? value(quad.object) : kind === 'boolean' ? value(quad.object) === 'true' : number(quad.object, option)
+    } else if (p === jig.x || p === jig.y) {
       const id = idOf(quad.subject.value, projectIri, 'position')
       const at = positions.get(id) ?? { x: 0, y: 0 }
       at[p === jig.x ? 'x' : 'y'] = Number(quad.object.value)
@@ -38,7 +45,7 @@ export function readEditor (dataset, projectIri) {
       layout(idOf(quad.subject.value, projectIri, 'track layout')).folderCollapsed = quad.object.value === 'true'
     }
   }
-  return { positions, tracks }
+  return { positions, tracks, exports }
 }
 
 /**

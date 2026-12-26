@@ -320,6 +320,17 @@ export const vocabulary = Object.freeze({
     laneHeight: `${JIG}laneHeight`,
     folder: `${JIG}folder`,
     folderCollapsed: `${JIG}folderCollapsed`,
+    exportFileType: `${JIG}exportFileType`,
+    exportBitDepth: `${JIG}exportBitDepth`,
+    exportDither: `${JIG}exportDither`,
+    exportSampleRate: `${JIG}exportSampleRate`,
+    exportChannels: `${JIG}exportChannels`,
+    exportLevel: `${JIG}exportLevel`,
+    exportLoudness: `${JIG}exportLoudness`,
+    exportCeiling: `${JIG}exportCeiling`,
+    exportTail: `${JIG}exportTail`,
+    exportNames: `${JIG}exportNames`,
+    exportToFolder: `${JIG}exportToFolder`,
 
     // Scripts saved with a session. docs/project-format.md.
     Script: `${JIG}Script`,

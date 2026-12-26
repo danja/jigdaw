@@ -31,8 +31,9 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   let busy = false
   let stemming = false
   let editing = false
-  // What the person chose last, offered again for as long as the page is open.
-  let lastFormat = EXPORT_FORMAT
+  // What the person chose last goes with the session and is offered again (src/model/EditorState.js).
+  const lastChoices = () => ctx.dispatcher.project.editor.exports
+  const keepChoices = choices => ctx.dispatcher.project.editor.setExports(choices)
 
   /** The loop, when it is on, as the part of the project to render; otherwise null for the whole of it. */
   function loopRange (project, { requireEnabled = true } = {}) {
@@ -213,10 +214,10 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
       id: r.id,
       label: `${r.name} · ${barBeat(r.startBeat, bars)} to ${barBeat(r.startBeat + r.lengthBeats, bars)}`
     }))
-    const format = withFormat ? { ...lastFormat, projectRate: ctx.engine.context.sampleRate } : null
+    const format = withFormat ? { ...lastChoices(), projectRate: ctx.engine.context.sampleRate } : null
     const choice = canLoop || canArea || regions.length || format ? await chooseRenderRange(ctx.document, { canLoop, canArea, regions, format }) : { scope: 'project' }
     if (!choice) return
-    if (choice.format) lastFormat = { ...lastFormat, ...choice.format }
+    if (choice.format) keepChoices(choice.format)
     return exportWav(choice)
   }
 
@@ -228,7 +229,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
   }
   const { stemTracks, ...stems } = createStems(ctx, { render, alone, loopRange, baseName, download, showProgress })
   const batch = createBatch(ctx, {
-    render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat: () => lastFormat, keepFormat: format => { lastFormat = { ...lastFormat, ...format } }
+    render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastChoices, keepChoices
   })
 
   /**

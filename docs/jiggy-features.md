@@ -265,7 +265,7 @@ starts on the simple page.
 - **Export several** (under More) puts several WAV or FLAC files in one zip, or in a folder you choose: any of the regions, the time selection, the razor area and the whole project, each of the mix and of any
   tracks. A pattern names them, with REAPER's names for the wildcards: `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`. A slash
   makes a folder. In a folder of yours they go in a new folder, so nothing there is written over, and an export that is cancelled or fails leaves none of them. Firefox and Safari
-  have no way to choose one, so there it is always a zip. The names are shown as the pattern is typed, and one name for two files is refused. The mix is rendered once and cut, so ten regions take one render,
+  have no way to choose one, so there it is always a zip. The choices are saved with the session and offered again, those of Export too; the folder itself is asked for each time. The names are shown as the pattern is typed, and one name for two files is refused. The mix is rendered once and cut, so ten regions take one render,
   and each cut is the file that exporting the region alone gives (checked byte for byte in Chrome by `npm run check:export`). The choices for the file are those of Export; a level is set for each file of the mix by itself, and never
   for a track, so the tracks still add up.
 - A session with no clips that starts with an effect gets the same repeating test burst in Play and in offline renders.

@@ -168,7 +168,7 @@ export class Project {
       if (this.#state.tracks.has(id) || !this.#state.clips.has(id)) tracks.set(id, layout)
       else clips.set(id, { color: layout.color })
     }
-    this.#editor.load({ positions: read.positions, tracks, clips })
+    this.#editor.load({ positions: read.positions, tracks, clips, exports: read.exports })
     this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()))
   }
 

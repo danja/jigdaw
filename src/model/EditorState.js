@@ -1,10 +1,12 @@
 // src/model/EditorState.js
 //
-// Editor metadata: where a node sits, and how a track is laid out. Held beside
+// Editor metadata: where a node sits, how a track is laid out, and what was last chosen for an export. Held beside
 // the project and outside the state a revision covers, so that dragging,
 // reordering or colouring never bumps the revision or invalidates anything
 // compiled. It is written to its own document (`editor.ttl`), see
 // docs/project-format.md, "Two graphs".
+
+import { EXPORT_CHOICES, patchExportChoices } from './ExportOptions.js'
 
 export const LANE_SIZES = Object.freeze(['collapsed', 'small', 'medium', 'large'])
 // The least and most a lane may be dragged to, in pixels. A lane under 24 is a bar nothing can be done on, and past 800 is more than any screen.
@@ -20,6 +22,7 @@ export class EditorState {
   #positions = new Map()
   #tracks = new Map()
   #clips = new Map()
+  #exports = EXPORT_CHOICES
   #listeners = new Set()
 
   /** Told after any change, so a view can draw again: layout is not an edit, and no revision says it moved. */
@@ -33,6 +36,13 @@ export class EditorState {
   setPosition (id, x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('a position needs finite x and y')
     this.#positions.set(id, { x, y })
+    this.#changed()
+  }
+
+  /** What the export dialogs begin at: every option, whether or not it was ever chosen. */
+  get exports () { return this.#exports }
+  setExports (patch) {
+    this.#exports = patchExportChoices(this.#exports, patch)
     this.#changed()
   }
 
@@ -98,14 +108,16 @@ export class EditorState {
   }
 
   /** Replace everything with what `readEditor` returned. Bad values throw and change nothing. */
-  load ({ positions, tracks, clips = new Map() }) {
+  load ({ positions, tracks, clips = new Map(), exports = {} }) {
     const next = new EditorState()
     for (const [id, { x, y }] of positions) next.setPosition(id, x, y)
     for (const [id, patch] of tracks) next.setTrack(id, patch)
     for (const [id, patch] of clips) next.setClip(id, patch)
+    next.setExports(exports)
     this.#positions = next.#positions
     this.#tracks = next.#tracks
     this.#clips = next.#clips
+    this.#exports = next.#exports
     this.#changed()
   }
 
@@ -130,15 +142,17 @@ export class EditorState {
     return true
   }
 
+  get #exportsAreDefault () { return Object.entries(EXPORT_CHOICES).every(([name, value]) => this.#exports[name] === value) }
+
   /** True when nothing here differs from a fresh session, so nothing needs saving. */
   get isDefault () {
-    return this.#tracks.size === 0 && this.#clips.size === 0 &&
+    return this.#exportsAreDefault && this.#tracks.size === 0 && this.#clips.size === 0 &&
       [...this.#positions.values()].every(p => p.x === 0 && p.y === 0)
   }
 
   /** Like `isDefault`, but only for the nodes and tracks that still exist. */
   isDefaultFor (nodeIds, trackIds, clipIds = new Set()) {
-    return [...this.#tracks.keys()].every(id => !trackIds.has(id)) &&
+    return this.#exportsAreDefault && [...this.#tracks.keys()].every(id => !trackIds.has(id)) &&
       [...this.#clips].every(([id, c]) => !clipIds.has(id) || c.color === null) &&
       [...this.#positions].every(([id, p]) => !nodeIds.has(id) || (p.x === 0 && p.y === 0))
   }

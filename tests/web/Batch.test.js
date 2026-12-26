@@ -41,7 +41,7 @@ function setup ({ area = null, renderFor = () => ramp(20), errors = [], during =
     namedRegions: p => [...p.regions].sort((x, y) => x.startBeat - y.startBeat).map(r => ({ ...r, name: r.label })),
     stemTracks: () => [{ id: 'a', label: 'Bass' }, { id: 'b', label: 'Pad' }], baseName: () => 'My-song',
     download: (bytes, name) => downloads.push({ bytes, name }), showProgress: (_d, _l, _a, options) => { cancel = options.cancel; return { update () {}, finish: said => finished.push(said) } },
-    lastFormat: () => EXPORT_FORMAT, keepFormat () {}
+    lastChoices: () => project.editor.exports, keepChoices: c => project.editor.setExports(c)
   })
   const wavs = async () => new Map([...await readZip(downloads[0].bytes)].map(([name, bytes]) => [name, decodeWav(bytes)]))
   return { batch, project, calls, downloads, finished, wavs }
@@ -179,6 +179,11 @@ describe('choosing several files', () => {
     const zip = ask(() => ['x.wav'], { pickFolder: () => { throw new Error('not asked for') } })
     zip.fire(zip.dialog.querySelector('form'), 'submit')
     expect((await zip.answer).place).toBe(null)
+
+    // A session that was saved to a folder, opened in a browser with none to give.
+    const elsewhere = ask(() => ['x.wav'], { toFolder: true })
+    elsewhere.fire(elsewhere.dialog.querySelector('form'), 'submit')
+    expect((await elsewhere.answer).place).toBe(null)
 
     const place = { where: 'in Mixes' }
     const replies = [async () => null, async () => { throw new Error('not allowed') }, async () => place]

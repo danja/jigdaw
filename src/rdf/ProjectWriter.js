@@ -22,6 +22,8 @@
 import { vocabulary as v, JIG, TRN } from './Vocabulary.js'
 import { MASTER_TRACK } from '../model/ArrangementOps.js'
 import { DEFAULT_LANE_SIZE } from '../model/EditorState.js'
+import { EXPORT_CHOICES } from '../model/ExportOptions.js'
+import { EXPORT_TERMS } from './ExportTerms.js'
 
 const { jig, trn } = v
 
@@ -352,7 +354,7 @@ function writeArrangement (lines, project) {
 
 /**
  * The editor's own graph: where nodes sit on screen, and how tracks are laid
- * out.
+ * out, and what was last chosen for an export.
  *
  * A separate document because it is a separate graph. Moving a node or
  * reordering a track must not bump the project's revision or invalidate
@@ -382,6 +384,9 @@ export function writeEditor (project, { iri } = {}) {
     const { color } = editor.clip(clip.id)
     if (color !== null) lines.push(`<#${clip.id}> ${term(jig.color)} ${string(color)} .`)
   }
+  const write = { string, integer, decimal, boolean: String }
+  const chosen = EXPORT_TERMS.filter(({ option }) => editor.exports[option] !== EXPORT_CHOICES[option])
+  if (chosen.length > 0) lines.push(`<> ${chosen.map(({ option, term: iri, kind }) => `${term(iri)} ${write[kind](editor.exports[option])}`).join(' ; ')} .`)
   return lines.join('\n') + '\n'
 }
 

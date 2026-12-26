@@ -27,3 +27,6 @@
 # A folder collapsed with something that is not a boolean, and with both.
 <#t11> jig:folderCollapsed "yes" .
 <#t12> jig:folderCollapsed true , false .
+# An export option of each kind that is not one it can have, and two file types.
+<> jig:exportFileType "mp3" ; jig:exportBitDepth 20 ; jig:exportDither "yes" ; jig:exportSampleRate 22050 ; jig:exportChannels 6 ; jig:exportLevel "loud" ; jig:exportLoudness -3.0 ; jig:exportCeiling 1.0 ; jig:exportTail 31.0 ; jig:exportNames " " ; jig:exportToFolder "no" .
+<#e2> jig:exportFileType "wav" , "flac" .

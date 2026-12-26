@@ -16,10 +16,8 @@ import { SILENT } from './Stems.js'
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 /** `render`, `alone` and `loopRange` are as for Stems.js, whose `stemTracks` says which tracks can be rendered. */
-export function createBatch (ctx, { render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat, keepFormat, today = () => new Date() }) {
+export function createBatch (ctx, { render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastChoices, keepChoices, today = () => new Date() }) {
   const { log } = ctx
-  let lastPattern = FILE_PATTERN
-  let lastToFolder = false
 
   /** The parts of the project a file can be of: `{ id, name, number, range }`, where a `range` of null is all of it. */
   function possibleParts (project) {
@@ -151,6 +149,7 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
   async function chooseBatchExport ({ ofArea = false } = {}) {
     const d = await ctx.runtime.ensureRunning()
     const window = ctx.document.defaultView
+    const last = lastChoices()
     const parts = possibleParts(d.project)
     const bars = barsOf(d.project.transport)
     const where = range => range ? ` · ${barBeat(range.fromBeat, bars)} to ${barBeat(range.toBeat, bars)}` : ''
@@ -162,16 +161,15 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
     const choice = await chooseBatch(ctx.document, {
       parts: parts.map(({ id, name, number, range }) => ({ id, label: name + where(range), chosen: ofArea ? id === 'area' : regions ? number !== '' : id === 'project' })),
       sources: sources.map(({ id, label }) => ({ id, label: id === 'mix' ? 'The mix' : label, chosen: starts(id) })),
-      format: { ...lastFormat(), projectRate: ctx.engine.context.sampleRate },
-      pattern: lastPattern,
+      format: { ...last, projectRate: ctx.engine.context.sampleRate },
+      pattern: last.pattern,
       pickFolder: canChooseFolder(window) ? () => choosePlace(window, { download, startIn: 'music' }) : null,
-      toFolder: lastToFolder,
+      toFolder: last.toFolder,
       namesFor: chosen => plan(d, chosen, chosen.format).map(f => f.name)
     })
     if (!choice) return
-    lastPattern = choice.pattern
-    lastToFolder = choice.place !== null
-    keepFormat(choice.format)
+    // A browser with no folders to give says nothing of what the person would choose in another.
+    keepChoices({ ...choice.format, pattern: choice.pattern, ...(canChooseFolder(window) ? { toFolder: choice.place !== null } : {}) })
     return exportBatch(choice)
   }
 

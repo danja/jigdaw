@@ -1050,6 +1050,52 @@ jig:folderCollapsed a owl:DatatypeProperty ;
         A folder is its tracks' shared name, so the state is stated on each of them and the folder is hidden when
         any of them says so. Absent means shown.""" .
 
+## What a person last chose for an export, to be offered again. Stated on the project, in the editor graph and nowhere else: it changes no sound.
+jig:exportFileType a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:string ;
+    rdfs:label "export file type" ;
+    rdfs:comment "The type of an exported file: wav or flac. wav when absent. Editor metadata." .
+jig:exportBitDepth a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:integer ;
+    rdfs:label "export bit depth" ;
+    rdfs:comment "The bits of a sample in an exported file: 16, 24, or 32 for float. 16 when absent. Editor metadata." .
+jig:exportDither a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:boolean ;
+    rdfs:label "export dither" ;
+    rdfs:comment "Whether a 16 bit file is dithered. Absent means it is not. It may be true beside another bit depth, where it does nothing. Editor metadata." .
+jig:exportSampleRate a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:integer ;
+    rdfs:label "export sample rate" ;
+    rdfs:comment "The sample rate of an exported file in hertz: 44100, 48000 or 96000. Absent means the rate the session plays at. Editor metadata." .
+jig:exportChannels a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:integer ;
+    rdfs:label "export channels" ;
+    rdfs:comment "The channels of an exported file: 1 or 2. 2 when absent. Editor metadata." .
+jig:exportLevel a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:string ;
+    rdfs:label "export level" ;
+    rdfs:comment "How the level of an exported file is set: none (as mixed), loudness or peak. none when absent. Editor metadata." .
+jig:exportLoudness a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:decimal ;
+    rdfs:label "export loudness" ;
+    rdfs:comment "The integrated loudness to bring a file to, in LUFS, from -40 to -5, for a jig:exportLevel of loudness. -14 when absent. Editor metadata." .
+jig:exportCeiling a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:decimal ;
+    rdfs:label "export ceiling" ;
+    rdfs:comment "The highest true peak of a file whose level is set, in dBTP, from -20 to 0. -1 when absent. Editor metadata." .
+jig:exportTail a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:decimal ;
+    rdfs:label "export tail" ;
+    rdfs:comment "The seconds after the end of the session that an export of all of it lasts, from 0 to 30. 2 when absent. Editor metadata." .
+jig:exportNames a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:string ;
+    rdfs:label "export names" ;
+    rdfs:comment "The pattern that names the files when several are exported, 1 to 200 characters. Its wildcards are the host's own. Editor metadata." .
+jig:exportToFolder a owl:DatatypeProperty ;
+    rdfs:domain jig:Project ; rdfs:range xsd:boolean ;
+    rdfs:label "export to folder" ;
+    rdfs:comment "Whether several files go to a folder the person chooses in place of one zip. The folder itself is never stated. Absent means a zip. Editor metadata." .
+
 ## -- Bundles and provenance --------------------------------------------------
 ##
 ## docs/plugin-bundles.md. A bundle is the same plugin as a file. These terms

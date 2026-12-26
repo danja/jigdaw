@@ -384,7 +384,7 @@ carry no type, so the shapes target by property. A graph that breaks one is left
 message, and the session opens with default layout. `examples/reference-editor.ttl` conforms and
 `examples/counterexample-editor.ttl` breaks each shape once.
 
-The subjects are fragments of the project IRI, as everywhere else. What it may state:
+The subjects are the project and fragments of its IRI, as everywhere else. What it may state:
 
 | Subject | Property | Value |
 |---|---|---|
@@ -396,6 +396,7 @@ The subjects are fragments of the project IRI, as everywhere else. What it may s
 | a track | `jig:folderCollapsed` | `true` when its folder is hidden down to its bar. A folder is its tracks' shared name, so the state is written on each of them and the folder is hidden when any of them says so; absent means shown |
 | a track | `jig:laneSize` | `small` (the default, so not written; it was `medium` until 2026-10-10), `medium`, `large`, or `collapsed`, a thin bar showing only the name |
 | a track | `jig:laneHeight` | a number of pixels from 24 to 800, set by dragging the bottom edge of the lane. It is the track's own height and wins over `jig:laneSize` until a size is chosen again, which clears it. Absent means the size sets the height |
+| the project | `jig:exportFileType`, `jig:exportBitDepth`, `jig:exportDither`, `jig:exportSampleRate`, `jig:exportChannels`, `jig:exportLevel`, `jig:exportLoudness`, `jig:exportCeiling`, `jig:exportTail`, `jig:exportNames`, `jig:exportToFolder` | what was last chosen for an export, to be offered again. The vocabulary gives the values and what each means when absent, and one that is the same as when absent is not written. A host that exports nothing ignores them. The folder itself is never stated, since a session is given to other people |
 
 A track with no `jig:order` follows the placed tracks in the order it was made. Anything
 naming a node or track the session does not hold is dropped. None of these changes the

@@ -248,6 +248,30 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   const wanted = Object.fromEntries(['Several-files', 'Several-files 2'].flatMap(f => [...several].map(([name, b]) => [`${f}/${name}`, [...createHash('sha256').update(b).digest()].join()])))
   assert.deepEqual(saved, wanted, 'the folder holds the files of the zip')
   assert.deepEqual(readdirSync(folder), [], 'and nothing is downloaded')
+  // The choices go with the session: saved, and opened in a page that knows nothing of them.
+  const offers = () => evaluate("Object.fromEntries(['saveAs', 'pattern', 'fileType', 'bitDepth'].map(n => [n, document.querySelector(`.render-options [name=${n}]`).value]))")
+  const openSeveral = async () => {
+    await evaluate("document.querySelector('#export-batch').click()", { gesture: true })
+    await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open] [name=saveAs]')"))
+  }
+  const dismiss = () => evaluate("[...document.querySelectorAll('.render-options button')].find(b => b.textContent === 'Cancel').click()")
+  await evaluate("window.__jigdaw.dispatcher.project.editor.setExports({ fileType: 'flac', bitDepth: 24 })")
+  await evaluate("document.querySelector('#save').click()", { gesture: true })
+  const kept = await newest('.zip')
+  await send('Page.navigate', { url: `${base}/?blank&studio&again` }, session)
+  await waitFor('studio', () => evaluate('!!window.jigdaw?.mcp && !window.__asked'))
+  await openSeveral()
+  assert.deepEqual(await offers(), { saveAs: 'zip', pattern: '$filenumber-$region-$track', fileType: 'wav', bitDepth: '16' }, 'a new session begins at the usual choices')
+  await dismiss()
+  await evaluate(`(() => { const input = document.querySelector('#openfile'), files = new DataTransfer()
+    files.items.add(new File([Uint8Array.from(atob('${Buffer.from(kept.bytes).toString('base64')}'), c => c.charCodeAt(0))], 'session.zip'))
+    input.files = files.files
+    input.dispatchEvent(new Event('change', { bubbles: true })) })()`)
+  await waitFor('the session', () => evaluate('window.__jigdaw?.dispatcher?.project.regions.length === 2 && !document.documentElement.dataset.opening'), 20000)
+  await waitFor('its choices', () => evaluate("window.__jigdaw.dispatcher.project.editor.exports.fileType === 'flac'"))
+  await openSeveral()
+  assert.deepEqual(await offers(), { saveAs: 'folder', pattern: '$track/$region$regionnumber', fileType: 'flac', bitDepth: '24' }, 'a saved session offers what was chosen in it')
+  await dismiss()
   const tracks = await call('audio_export_several', { sources: ['mix', trackId], bitDepth: 24 })
   assert.deepEqual(tracks.files.length, 4, 'an agent has the same')
   return { code: 0, lines: [`Export several: ${[...several.keys()].join(', ')}, each the same as exported alone`, `exported ${plain.bits} bit stereo at ${plain.wav.sampleRate} Hz, then 24 bit mono at ${wav.sampleRate} Hz and ${integratedLufs.toFixed(2)} LUFS`, chosen.said] }

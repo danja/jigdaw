@@ -13441,6 +13441,17 @@ var init_Vocabulary = __esm({
         laneHeight: `${JIG}laneHeight`,
         folder: `${JIG}folder`,
         folderCollapsed: `${JIG}folderCollapsed`,
+        exportFileType: `${JIG}exportFileType`,
+        exportBitDepth: `${JIG}exportBitDepth`,
+        exportDither: `${JIG}exportDither`,
+        exportSampleRate: `${JIG}exportSampleRate`,
+        exportChannels: `${JIG}exportChannels`,
+        exportLevel: `${JIG}exportLevel`,
+        exportLoudness: `${JIG}exportLoudness`,
+        exportCeiling: `${JIG}exportCeiling`,
+        exportTail: `${JIG}exportTail`,
+        exportNames: `${JIG}exportNames`,
+        exportToFolder: `${JIG}exportToFolder`,
         // Scripts saved with a session. docs/project-format.md.
         Script: `${JIG}Script`,
         ScriptLanguage: `${JIG}ScriptLanguage`,
@@ -22118,10 +22129,10 @@ function proofSubjects(dataset2) {
   return [...subjects];
 }
 function bundleSubjects(dataset2) {
-  const { jig: jig7, prov, rdf: rdf2 } = vocabulary;
+  const { jig: jig8, prov, rdf: rdf2 } = vocabulary;
   const subjects = /* @__PURE__ */ new Set();
   for (const quad3 of dataset2) {
-    if (quad3.predicate.value !== rdf2.type || quad3.object.value !== jig7.Bundle) continue;
+    if (quad3.predicate.value !== rdf2.type || quad3.object.value !== jig8.Bundle) continue;
     subjects.add(quad3.subject.value);
     for (const other2 of dataset2) {
       if (other2.subject.value === quad3.subject.value && other2.predicate.value === prov.wasGeneratedBy) {
@@ -23456,6 +23467,55 @@ var Engine = class {
   }
 };
 
+// src/model/ExportOptions.js
+var FILE_TYPES = Object.freeze(["wav", "flac"]);
+var BIT_DEPTHS = Object.freeze([16, 24, 32]);
+var SAMPLE_RATES = Object.freeze([44100, 48e3, 96e3]);
+var NORMALIZE = Object.freeze(["none", "loudness", "peak"]);
+var MOST_TAIL_SECONDS = 30;
+var EXPORT_FORMAT = Object.freeze({
+  fileType: "wav",
+  bitDepth: 16,
+  dither: false,
+  sampleRate: null,
+  channels: 2,
+  normalize: "none",
+  targetLufs: -14,
+  ceilingDbTP: -1,
+  tailSeconds: 2
+});
+var FILE_PATTERN = "$filenumber-$region-$track";
+var MOST_PATTERN = 200;
+var EXPORT_CHOICES = Object.freeze({ ...EXPORT_FORMAT, pattern: FILE_PATTERN, toFolder: false });
+var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
+var RULES = {
+  fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
+  bitDepth: [(value2) => BIT_DEPTHS.includes(value2), "is 16, 24 or 32"],
+  dither: [(value2) => typeof value2 === "boolean", "is true or false"],
+  sampleRate: [(value2) => value2 === null || SAMPLE_RATES.includes(value2), `is one of ${SAMPLE_RATES.join(", ")}`],
+  channels: [(value2) => value2 === 1 || value2 === 2, "is 1 or 2"],
+  normalize: [(value2) => NORMALIZE.includes(value2), `is one of ${NORMALIZE.join(", ")}`],
+  targetLufs: [between(-40, -5), "is from -40 to -5 LUFS"],
+  ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
+  tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
+};
+var CHOICE_RULES = {
+  ...RULES,
+  pattern: [(value2) => typeof value2 === "string" && value2.trim() !== "" && value2.length <= MOST_PATTERN, `is 1 to ${MOST_PATTERN} characters`],
+  toFolder: [(value2) => typeof value2 === "boolean", "is true or false"]
+};
+function check(rules, given) {
+  for (const [name, value2] of Object.entries(given)) {
+    if (!Object.hasOwn(rules, name)) throw new Error(`no such export option: ${name}`);
+    const [allows, says] = rules[name];
+    if (!allows(value2)) throw new Error(`${name} ${says}: ${value2}`);
+  }
+}
+function patchExportChoices(current2, patch) {
+  check(CHOICE_RULES, patch);
+  return { ...current2, ...patch };
+}
+
 // src/model/EditorState.js
 var LANE_SIZES = Object.freeze(["collapsed", "small", "medium", "large"]);
 var MIN_LANE_HEIGHT = 24;
@@ -23467,6 +23527,7 @@ var EditorState = class _EditorState {
   #positions = /* @__PURE__ */ new Map();
   #tracks = /* @__PURE__ */ new Map();
   #clips = /* @__PURE__ */ new Map();
+  #exports = EXPORT_CHOICES;
   #listeners = /* @__PURE__ */ new Set();
   /** Told after any change, so a view can draw again: layout is not an edit, and no revision says it moved. */
   subscribe(fn) {
@@ -23482,6 +23543,14 @@ var EditorState = class _EditorState {
   setPosition(id, x, y) {
     if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error("a position needs finite x and y");
     this.#positions.set(id, { x, y });
+    this.#changed();
+  }
+  /** What the export dialogs begin at: every option, whether or not it was ever chosen. */
+  get exports() {
+    return this.#exports;
+  }
+  setExports(patch) {
+    this.#exports = patchExportChoices(this.#exports, patch);
     this.#changed();
   }
   /** Layout of one track. `order` is null until a person has placed it. */
@@ -23546,14 +23615,16 @@ var EditorState = class _EditorState {
     return [...placed, ...rest];
   }
   /** Replace everything with what `readEditor` returned. Bad values throw and change nothing. */
-  load({ positions, tracks, clips = /* @__PURE__ */ new Map() }) {
+  load({ positions, tracks, clips = /* @__PURE__ */ new Map(), exports = {} }) {
     const next = new _EditorState();
     for (const [id, { x, y }] of positions) next.setPosition(id, x, y);
     for (const [id, patch] of tracks) next.setTrack(id, patch);
     for (const [id, patch] of clips) next.setClip(id, patch);
+    next.setExports(exports);
     this.#positions = next.#positions;
     this.#tracks = next.#tracks;
     this.#clips = next.#clips;
+    this.#exports = next.#exports;
     this.#changed();
   }
   /**
@@ -23576,13 +23647,16 @@ var EditorState = class _EditorState {
     this.#changed();
     return true;
   }
+  get #exportsAreDefault() {
+    return Object.entries(EXPORT_CHOICES).every(([name, value2]) => this.#exports[name] === value2);
+  }
   /** True when nothing here differs from a fresh session, so nothing needs saving. */
   get isDefault() {
-    return this.#tracks.size === 0 && this.#clips.size === 0 && [...this.#positions.values()].every((p) => p.x === 0 && p.y === 0);
+    return this.#exportsAreDefault && this.#tracks.size === 0 && this.#clips.size === 0 && [...this.#positions.values()].every((p) => p.x === 0 && p.y === 0);
   }
   /** Like `isDefault`, but only for the nodes and tracks that still exist. */
   isDefaultFor(nodeIds, trackIds, clipIds = /* @__PURE__ */ new Set()) {
-    return [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
+    return this.#exportsAreDefault && [...this.#tracks.keys()].every((id) => !trackIds.has(id)) && [...this.#clips].every(([id, c3]) => !clipIds.has(id) || c3.color === null) && [...this.#positions].every(([id, p]) => !nodeIds.has(id) || p.x === 0 && p.y === 0);
   }
   /** Forget whatever names something that no longer exists. */
   prune(nodeIds, trackIds, clipIds = null) {
@@ -24634,7 +24708,7 @@ var Project = class {
       if (this.#state.tracks.has(id) || !this.#state.clips.has(id)) tracks.set(id, layout);
       else clips.set(id, { color: layout.color });
     }
-    this.#editor.load({ positions: read.positions, tracks, clips });
+    this.#editor.load({ positions: read.positions, tracks, clips, exports: read.exports });
     this.#editor.prune(new Set(this.#state.nodes.keys()), new Set(this.#state.tracks.keys()), new Set(this.#state.clips.keys()));
   }
   /** Move a track up (-1) or down (+1) in the arrangement. Editor metadata: no revision, no undo. */
@@ -25663,7 +25737,7 @@ function planSwap({ project, nodeId: nodeId2, oldProfile, newProfile }) {
     const checks = [];
     if (outgoing) checks.push(findPort(newProfile, swapped.from, "from", c3.signalKind));
     if (incoming) checks.push(findPort(newProfile, swapped.to, "to", c3.signalKind));
-    const refused3 = checks.find((check) => !check.ok);
+    const refused3 = checks.find((check2) => !check2.ok);
     if (refused3) {
       const other2 = project.node(outgoing ? c3.to.node : c3.from.node);
       dropped.push(`the ${isMidi(c3.signalKind) ? "MIDI" : "audio"} join ${outgoing ? "to" : "from"} ${other2?.label ?? (outgoing ? c3.to.node : c3.from.node)} was not carried: ${refused3.message}`);
@@ -29398,7 +29472,7 @@ function createAudioComparison(ctx2, dispatcher) {
       stop();
       previews = null;
     }
-    function check() {
+    function check2() {
       signal.throwIfAborted();
       if (dispatcher.project !== project || project.revision !== revision || dispatcher.alignTracks !== align || ctx2.engine.context !== context) throw new Error("Project or render settings changed during comparison");
     }
@@ -29408,7 +29482,7 @@ function createAudioComparison(ctx2, dispatcher) {
       let reference;
       let variation;
       async function pass(name, comparison) {
-        check();
+        check2();
         const { buffer, errors } = await ctx2.bounce.render({
           snapshot,
           comparison,
@@ -29417,7 +29491,7 @@ function createAudioComparison(ctx2, dispatcher) {
           exactRange: true,
           announce: false
         });
-        check();
+        check2();
         if (errors.length) throw new Error(errors.join("; "));
         if (buffer.numberOfChannels !== 2 * signals || buffer.length !== frames || buffer.sampleRate !== sampleRate) {
           throw new Error("Incomplete track or master capture");
@@ -29425,7 +29499,7 @@ function createAudioComparison(ctx2, dispatcher) {
         const master = await measure(buffer, 0);
         const tracks = [];
         for (let i2 = 0; i2 < ids.length; i2++) tracks.push(await measure(buffer, 2 * (i2 + 1)));
-        check();
+        check2();
         const [track] = tracks;
         if (name === "before") {
           reference = Array.from({ length: 4 }, (_, i2) => buffer.getChannelData(i2));
@@ -29453,10 +29527,10 @@ function createAudioComparison(ctx2, dispatcher) {
       const before = await pass("before", { trackIds: ids });
       const repeat = await pass("repeat", { trackIds: ids });
       const after = await pass("after", { trackIds: ids, changes: edits });
-      check();
+      check2();
       const previewId = audio.before && audio.after && !repeat.track.nonFinite && !repeat.master.nonFinite ? crypto.randomUUID() : null;
       const matchGainDb = previewId ? loudnessMatch(before.master, after.master) : null;
-      if (previewId) previews = { previewId, audio, matchGainDb, check };
+      if (previewId) previews = { previewId, audio, matchGainDb, check: check2 };
       return {
         revision,
         trackId,
@@ -30328,7 +30402,7 @@ function automationBetween(transport, points, segments2, start, end) {
 // src/ops/AreaAutomation.js
 var EDGE = 1 / 1024;
 var PIECES = 16;
-function between(points, from, to, transport) {
+function between2(points, from, to, transport) {
   const timed = points.map((p) => ({ t: transport.secondsAtBeat(p.atBeat), value: p.value, curve: p.curve }));
   const valueAt = (beat) => valueAtSeconds(timed, transport.secondsAtBeat(beat));
   const start = from ?? points[0].atBeat;
@@ -30389,7 +30463,7 @@ function changed(envelope, points) {
 function copyAutomation(project, { fromBeat, toBeat, trackIds }, { transport }) {
   return {
     lengthBeats: toBeat - fromBeat,
-    envelopes: envelopesOn(project, trackIds).map((e) => ({ id: e.id, track: e.track, points: moved(between(e.points, fromBeat, toBeat, transport), -fromBeat) }))
+    envelopes: envelopesOn(project, trackIds).map((e) => ({ id: e.id, track: e.track, points: moved(between2(e.points, fromBeat, toBeat, transport), -fromBeat) }))
   };
 }
 function pasteAutomation(project, { lengthBeats, envelopes }, { startBeat, goes = () => true }, { transport }) {
@@ -30397,8 +30471,8 @@ function pasteAutomation(project, { lengthBeats, envelopes }, { startBeat, goes 
     const envelope = envelopesOn(project, [track]).find((e) => e.id === id);
     if (!envelope || !goes(track)) return [];
     const end = startBeat + lengthBeats;
-    const before = startBeat > envelope.points[0].atBeat ? between(envelope.points, null, startBeat, transport) : startBeat > 0 ? [{ atBeat: 0, value: envelope.points[0].value, curve: "step", made: false }] : [];
-    return changed(envelope, joined(before, moved(points, startBeat), between(envelope.points, end, null, transport)));
+    const before = startBeat > envelope.points[0].atBeat ? between2(envelope.points, null, startBeat, transport) : startBeat > 0 ? [{ atBeat: 0, value: envelope.points[0].value, curve: "step", made: false }] : [];
+    return changed(envelope, joined(before, moved(points, startBeat), between2(envelope.points, end, null, transport)));
   });
 }
 function closeAutomation(project, { fromBeat, toBeat, trackIds }, { transport }) {
@@ -30406,8 +30480,8 @@ function closeAutomation(project, { fromBeat, toBeat, trackIds }, { transport })
     const { points } = envelope;
     const first2 = points[0].atBeat;
     if (toBeat <= first2) return changed(envelope, moved(points, fromBeat - toBeat));
-    const before = fromBeat > first2 ? between(points, null, fromBeat, transport) : fromBeat > 0 ? [{ atBeat: 0, value: points[0].value, curve: "step", made: true }] : [];
-    return changed(envelope, joined(before, moved(between(points, toBeat, null, transport), fromBeat - toBeat)));
+    const before = fromBeat > first2 ? between2(points, null, fromBeat, transport) : fromBeat > 0 ? [{ atBeat: 0, value: points[0].value, curve: "step", made: true }] : [];
+    return changed(envelope, joined(before, moved(between2(points, toBeat, null, transport), fromBeat - toBeat)));
   });
 }
 
@@ -31362,37 +31436,6 @@ var WILDCARDS = Object.freeze({
   $filenumber: "the number of the file",
   $date: "today"
 });
-var FILE_PATTERN = "$filenumber-$region-$track";
-
-// src/engine/ExportFormat.js
-var FILE_TYPES = Object.freeze(["wav", "flac"]);
-var BIT_DEPTHS = Object.freeze([16, 24, 32]);
-var SAMPLE_RATES = Object.freeze([44100, 48e3, 96e3]);
-var NORMALIZE = Object.freeze(["none", "loudness", "peak"]);
-var MOST_TAIL_SECONDS = 30;
-var EXPORT_FORMAT = Object.freeze({
-  fileType: "wav",
-  bitDepth: 16,
-  dither: false,
-  sampleRate: null,
-  channels: 2,
-  normalize: "none",
-  targetLufs: -14,
-  ceilingDbTP: -1,
-  tailSeconds: 2
-});
-var between2 = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
-var RULES = {
-  fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
-  bitDepth: [(value2) => BIT_DEPTHS.includes(value2), "is 16, 24 or 32"],
-  dither: [(value2) => typeof value2 === "boolean", "is true or false"],
-  sampleRate: [(value2) => value2 === null || SAMPLE_RATES.includes(value2), `is one of ${SAMPLE_RATES.join(", ")}`],
-  channels: [(value2) => value2 === 1 || value2 === 2, "is 1 or 2"],
-  normalize: [(value2) => NORMALIZE.includes(value2), `is one of ${NORMALIZE.join(", ")}`],
-  targetLufs: [between2(-40, -5), "is from -40 to -5 LUFS"],
-  ceilingDbTP: [between2(-20, 0), "is from -20 to 0 dBTP"],
-  tailSeconds: [between2(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
-};
 
 // src/mcp/tools/audioTools.js
 var RENDER_MODES = Object.freeze(["freeze", "unfreeze", "replace", "adjacent", "consolidate"]);
@@ -33595,7 +33638,26 @@ init_parse();
 
 // src/rdf/ProjectWriter.js
 init_Vocabulary();
-var { jig: jig4, trn: trn5 } = vocabulary;
+
+// src/rdf/ExportTerms.js
+init_Vocabulary();
+var { jig: jig4 } = vocabulary;
+var EXPORT_TERMS = Object.freeze([
+  { option: "fileType", term: jig4.exportFileType, kind: "string" },
+  { option: "bitDepth", term: jig4.exportBitDepth, kind: "integer" },
+  { option: "dither", term: jig4.exportDither, kind: "boolean" },
+  { option: "sampleRate", term: jig4.exportSampleRate, kind: "integer" },
+  { option: "channels", term: jig4.exportChannels, kind: "integer" },
+  { option: "normalize", term: jig4.exportLevel, kind: "string" },
+  { option: "targetLufs", term: jig4.exportLoudness, kind: "decimal" },
+  { option: "ceilingDbTP", term: jig4.exportCeiling, kind: "decimal" },
+  { option: "tailSeconds", term: jig4.exportTail, kind: "decimal" },
+  { option: "pattern", term: jig4.exportNames, kind: "string" },
+  { option: "toFolder", term: jig4.exportToFolder, kind: "boolean" }
+]);
+
+// src/rdf/ProjectWriter.js
+var { jig: jig5, trn: trn5 } = vocabulary;
 var PREFIXES2 = [
   ["jig", JIG],
   ["trn", TRN],
@@ -33634,8 +33696,8 @@ function endpoint(lines, base, id, e) {
   if (hasIndex === hasSymbol) {
     throw new Error(`endpoint ${id} must give exactly one of portIndex or portSymbol`);
   }
-  const port = hasIndex ? `${term3(jig4.portIndex)} ${integer(e.portIndex)}` : `${term3(jig4.portSymbol)} ${string(e.portSymbol)}`;
-  lines.push(`<#${id}> a ${term3(jig4.Endpoint)} ; ${term3(jig4.endpointNode)} <#${e.node}> ; ${port} .`);
+  const port = hasIndex ? `${term3(jig5.portIndex)} ${integer(e.portIndex)}` : `${term3(jig5.portSymbol)} ${string(e.portSymbol)}`;
+  lines.push(`<#${id}> a ${term3(jig5.Endpoint)} ; ${term3(jig5.endpointNode)} <#${e.node}> ; ${port} .`);
 }
 function writeProject(project, { iri: iri3, created = null, states = /* @__PURE__ */ new Map() } = {}) {
   if (!iri3) throw new Error("writeProject needs the project IRI, which becomes the @base");
@@ -33649,109 +33711,109 @@ function writeProject(project, { iri: iri3, created = null, states = /* @__PURE_
   for (const [prefix, namespace2] of PREFIXES2) lines.push(`@prefix ${prefix}: <${namespace2}> .`);
   lines.push("");
   lines.push("<>");
-  lines.push(`    a ${term3(jig4.Project)} ;`);
+  lines.push(`    a ${term3(jig5.Project)} ;`);
   const { title, author, notes } = project.info;
   if (title) lines.push(`    rdfs:label ${string(title)} ;`);
   if (author) lines.push(`    dcterms:creator ${string(author)} ;`);
   if (notes) lines.push(`    rdfs:comment ${string(notes)} ;`);
-  if (project.settings.alignTracks !== null) lines.push(`    ${term3(jig4.alignTracks)} ${project.settings.alignTracks ? "true" : "false"} ;`);
+  if (project.settings.alignTracks !== null) lines.push(`    ${term3(jig5.alignTracks)} ${project.settings.alignTracks ? "true" : "false"} ;`);
   if (created) lines.push(`    dcterms:created ${string(created)}^^xsd:dateTime ;`);
-  lines.push(`    ${term3(jig4.revision)} ${integer(project.revision)} ;`);
+  lines.push(`    ${term3(jig5.revision)} ${integer(project.revision)} ;`);
   if (tracks.length > 0) {
-    lines.push(`    ${term3(jig4.track)} ${tracks.map((t) => `<#${t.id}>`).join(" , ")} ;`);
+    lines.push(`    ${term3(jig5.track)} ${tracks.map((t) => `<#${t.id}>`).join(" , ")} ;`);
   }
   if (nodes.length > 0) {
-    lines.push(`    ${term3(jig4.node)} ${nodes.map((n2) => `<#${n2.id}>`).join(" , ")} ;`);
+    lines.push(`    ${term3(jig5.node)} ${nodes.map((n2) => `<#${n2.id}>`).join(" , ")} ;`);
   }
   if (connections.length > 0) {
-    lines.push(`    ${term3(jig4.connection)} ${connections.map((c3) => `<#${c3.id}>`).join(" , ")} ;`);
+    lines.push(`    ${term3(jig5.connection)} ${connections.map((c3) => `<#${c3.id}>`).join(" , ")} ;`);
   }
-  if (masterIsUsed(project)) lines.push(`    ${term3(jig4.master)} <#master> ;`);
+  if (masterIsUsed(project)) lines.push(`    ${term3(jig5.master)} <#master> ;`);
   for (const [property, items] of [
-    [jig4.send, project.sends],
-    [jig4.marker, project.markers],
-    [jig4.region, project.regions],
-    [jig4.envelope, project.envelopes]
+    [jig5.send, project.sends],
+    [jig5.marker, project.markers],
+    [jig5.region, project.regions],
+    [jig5.envelope, project.envelopes]
   ]) {
     if (items.length > 0) lines.push(`    ${term3(property)} ${[...items].sort(byId2).map((x) => `<#${x.id}>`).join(" , ")} ;`);
   }
-  lines.push(`    ${term3(jig4.transport)} <#transport> .`);
+  lines.push(`    ${term3(jig5.transport)} <#transport> .`);
   for (const track of tracks) {
     lines.push("");
     lines.push(`<#${track.id}>`);
-    const statements = [`a ${term3(jig4.Track)}`];
+    const statements = [`a ${term3(jig5.Track)}`];
     if (track.label) statements.push(`rdfs:label ${string(track.label)}`);
     const channel = track.channel;
-    if (channel.gain !== 1) statements.push(`${term3(jig4.gain)} ${decimal(channel.gain)}`);
-    if (channel.pan !== 0) statements.push(`${term3(jig4.pan)} ${decimal(channel.pan)}`);
-    if (channel.muted) statements.push(`${term3(jig4.muted)} true`);
-    if (channel.soloed) statements.push(`${term3(jig4.soloed)} true`);
-    if (track.midiInput) statements.push(`${term3(jig4.midiInput)} <#${track.midiInput}>`);
-    if (track.audioInput) statements.push(`${term3(jig4.audioInput)} <#${track.audioInput}>`);
-    if (track.output) statements.push(`${term3(jig4.output)} <#${track.output}>`);
-    if (track.armed) statements.push(`${term3(jig4.armed)} true`);
-    if (track.routedAudioMuted) statements.push(`${term3(jig4.routedAudioMuted)} true`);
-    if (track.renderLatencySeconds) statements.push(`${term3(jig4.renderLatencySeconds)} ${decimal(track.renderLatencySeconds)}`);
-    if (track.freezeState) statements.push(`${term3(jig4.freezeState)} ${string(track.freezeState)}`);
-    if (track.recordSource) statements.push(`${term3(jig4.recordSource)} ${string(track.recordSource)}`);
+    if (channel.gain !== 1) statements.push(`${term3(jig5.gain)} ${decimal(channel.gain)}`);
+    if (channel.pan !== 0) statements.push(`${term3(jig5.pan)} ${decimal(channel.pan)}`);
+    if (channel.muted) statements.push(`${term3(jig5.muted)} true`);
+    if (channel.soloed) statements.push(`${term3(jig5.soloed)} true`);
+    if (track.midiInput) statements.push(`${term3(jig5.midiInput)} <#${track.midiInput}>`);
+    if (track.audioInput) statements.push(`${term3(jig5.audioInput)} <#${track.audioInput}>`);
+    if (track.output) statements.push(`${term3(jig5.output)} <#${track.output}>`);
+    if (track.armed) statements.push(`${term3(jig5.armed)} true`);
+    if (track.routedAudioMuted) statements.push(`${term3(jig5.routedAudioMuted)} true`);
+    if (track.renderLatencySeconds) statements.push(`${term3(jig5.renderLatencySeconds)} ${decimal(track.renderLatencySeconds)}`);
+    if (track.freezeState) statements.push(`${term3(jig5.freezeState)} ${string(track.freezeState)}`);
+    if (track.recordSource) statements.push(`${term3(jig5.recordSource)} ${string(track.recordSource)}`);
     const clips = (project.clips ?? []).filter((c3) => c3.track === track.id).sort(byId2);
-    if (clips.length > 0) statements.push(`${term3(jig4.clip)} ${clips.map((c3) => `<#${c3.id}>`).join(" , ")}`);
+    if (clips.length > 0) statements.push(`${term3(jig5.clip)} ${clips.map((c3) => `<#${c3.id}>`).join(" , ")}`);
     lines.push(statements.map((st) => `    ${st}`).join(" ;\n") + " .");
   }
   for (const clip of [...project.clips ?? []].sort(byId2)) {
     lines.push("");
     lines.push(`<#${clip.id}>`);
     const statements = [
-      `a ${term3(clip.kind === "midi" ? jig4.MidiClip : jig4.AudioClip)}`,
+      `a ${term3(clip.kind === "midi" ? jig5.MidiClip : jig5.AudioClip)}`,
       `${term3(trn5.startBeat)} ${decimal(clip.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(clip.lengthBeats)}`
     ];
     if (clip.label) statements.push(`rdfs:label ${string(clip.label)}`);
-    if (clip.muted) statements.push(`${term3(jig4.muted)} true`);
-    if (clip.locked) statements.push(`${term3(jig4.locked)} true`);
-    if (clip.loopBeats) statements.push(`${term3(jig4.loopBeats)} ${decimal(clip.loopBeats)}`);
+    if (clip.muted) statements.push(`${term3(jig5.muted)} true`);
+    if (clip.locked) statements.push(`${term3(jig5.locked)} true`);
+    if (clip.loopBeats) statements.push(`${term3(jig5.loopBeats)} ${decimal(clip.loopBeats)}`);
     if (clip.kind === "audio") {
-      statements.push(`${term3(jig4.source)} <${relativeTo(clip.source, iri3)}>`);
-      if (clip.offsetSeconds !== 0) statements.push(`${term3(jig4.offsetSeconds)} ${decimal(clip.offsetSeconds)}`);
-      if (clip.fadeInBeats > 0) statements.push(`${term3(jig4.fadeInBeats)} ${decimal(clip.fadeInBeats)}`);
-      if (clip.fadeOutBeats > 0) statements.push(`${term3(jig4.fadeOutBeats)} ${decimal(clip.fadeOutBeats)}`);
+      statements.push(`${term3(jig5.source)} <${relativeTo(clip.source, iri3)}>`);
+      if (clip.offsetSeconds !== 0) statements.push(`${term3(jig5.offsetSeconds)} ${decimal(clip.offsetSeconds)}`);
+      if (clip.fadeInBeats > 0) statements.push(`${term3(jig5.fadeInBeats)} ${decimal(clip.fadeInBeats)}`);
+      if (clip.fadeOutBeats > 0) statements.push(`${term3(jig5.fadeOutBeats)} ${decimal(clip.fadeOutBeats)}`);
     } else {
-      if (clip.scene !== void 0) statements.push(`${term3(jig4.scene)} ${clip.scene}`);
-      if (clip.notes.length > 0) statements.push(`${term3(jig4.note)} ${clip.notes.map((_, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
+      if (clip.scene !== void 0) statements.push(`${term3(jig5.scene)} ${clip.scene}`);
+      if (clip.notes.length > 0) statements.push(`${term3(jig5.note)} ${clip.notes.map((_, i2) => `<#${clip.id}-n${i2 + 1}>`).join(" , ")}`);
       const events = clip.controllers ?? [];
-      if (events.length > 0) statements.push(`${term3(jig4.controllerEvent)} ${events.map((_, i2) => `<#${clip.id}-e${i2 + 1}>`).join(" , ")}`);
+      if (events.length > 0) statements.push(`${term3(jig5.controllerEvent)} ${events.map((_, i2) => `<#${clip.id}-e${i2 + 1}>`).join(" , ")}`);
     }
     lines.push(statements.map((st) => `    ${st}`).join(" ;\n") + " .");
     clip.notes.forEach((note, i2) => {
-      lines.push(`<#${clip.id}-n${i2 + 1}> a ${term3(jig4.Note)} ; ${term3(trn5.startBeat)} ${decimal(note.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(note.lengthBeats)} ; ${term3(trn5.pitch)} ${integer(note.pitch)} ; ${term3(trn5.velocity)} ${integer(note.velocity)}${note.chance === void 0 ? "" : ` ; ${term3(jig4.chance)} ${decimal(note.chance)}`} .`);
+      lines.push(`<#${clip.id}-n${i2 + 1}> a ${term3(jig5.Note)} ; ${term3(trn5.startBeat)} ${decimal(note.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(note.lengthBeats)} ; ${term3(trn5.pitch)} ${integer(note.pitch)} ; ${term3(trn5.velocity)} ${integer(note.velocity)}${note.chance === void 0 ? "" : ` ; ${term3(jig5.chance)} ${decimal(note.chance)}`} .`);
     });
     (clip.controllers ?? []).forEach((event, i2) => {
-      lines.push(event.controller === "pitchBend" ? `<#${clip.id}-e${i2 + 1}> a ${term3(jig4.PitchBendEvent)} ; ${term3(trn5.startBeat)} ${decimal(event.atBeat)} ; ${term3(jig4.bend)} ${integer(event.value)} .` : `<#${clip.id}-e${i2 + 1}> a ${term3(jig4.ControllerEvent)} ; ${term3(trn5.startBeat)} ${decimal(event.atBeat)} ; ${term3(jig4.controller)} ${integer(event.controller)} ; ${term3(jig4.value)} ${integer(event.value)} .`);
+      lines.push(event.controller === "pitchBend" ? `<#${clip.id}-e${i2 + 1}> a ${term3(jig5.PitchBendEvent)} ; ${term3(trn5.startBeat)} ${decimal(event.atBeat)} ; ${term3(jig5.bend)} ${integer(event.value)} .` : `<#${clip.id}-e${i2 + 1}> a ${term3(jig5.ControllerEvent)} ; ${term3(trn5.startBeat)} ${decimal(event.atBeat)} ; ${term3(jig5.controller)} ${integer(event.controller)} ; ${term3(jig5.value)} ${integer(event.value)} .`);
     });
   }
   for (const node of nodes) {
     lines.push("");
     lines.push(`<#${node.id}>`);
-    lines.push(`    a ${term3(jig4.Node)} ;`);
+    lines.push(`    a ${term3(jig5.Node)} ;`);
     if (node.label) lines.push(`    rdfs:label ${string(node.label)} ;`);
-    lines.push(`    ${term3(jig4.onTrack)} <#${node.track}> ;`);
+    lines.push(`    ${term3(jig5.onTrack)} <#${node.track}> ;`);
     const settings = [...node.settings.keys()].sort();
     if (settings.length > 0) {
-      lines.push(`    ${term3(jig4.setting)} ` + settings.map((s) => `<#${node.id}-${s}>`).join(" , ") + " ;");
+      lines.push(`    ${term3(jig5.setting)} ` + settings.map((s) => `<#${node.id}-${s}>`).join(" , ") + " ;");
     }
-    if (node.bypassed) lines.push(`    ${term3(jig4.bypassed)} true ;`);
+    if (node.bypassed) lines.push(`    ${term3(jig5.bypassed)} true ;`);
     const state = states.get(node.id) ?? node.state;
-    if (state) lines.push(`    ${term3(jig4.nodeState)} ${string(state)} ;`);
-    lines.push(`    ${term3(jig4.plugin)} <${node.pluginIri}> .`);
+    if (state) lines.push(`    ${term3(jig5.nodeState)} ${string(state)} ;`);
+    lines.push(`    ${term3(jig5.plugin)} <${node.pluginIri}> .`);
     for (const symbol of settings) {
-      lines.push(`<#${node.id}-${symbol}> a ${term3(jig4.ParameterSetting)} ; ${term3(jig4.symbol)} ${string(symbol)} ; ${term3(jig4.value)} ${decimal(node.settings.get(symbol))} .`);
+      lines.push(`<#${node.id}-${symbol}> a ${term3(jig5.ParameterSetting)} ; ${term3(jig5.symbol)} ${string(symbol)} ; ${term3(jig5.value)} ${decimal(node.settings.get(symbol))} .`);
     }
   }
   for (const c3 of connections) {
     lines.push("");
     lines.push(`<#${c3.id}>`);
-    lines.push(`    a ${term3(jig4.Connection)} ;`);
-    lines.push(`    ${term3(jig4.from)} <#${c3.id}-from> ; ${term3(jig4.to)} <#${c3.id}-to> ;`);
-    lines.push(`    ${term3(jig4.signalKind)} ${term3(c3.signalKind)}${noteRange(c3)} .`);
+    lines.push(`    a ${term3(jig5.Connection)} ;`);
+    lines.push(`    ${term3(jig5.from)} <#${c3.id}-from> ; ${term3(jig5.to)} <#${c3.id}-to> ;`);
+    lines.push(`    ${term3(jig5.signalKind)} ${term3(c3.signalKind)}${noteRange(c3)} .`);
     endpoint(lines, iri3, `${c3.id}-from`, c3.from);
     endpoint(lines, iri3, `${c3.id}-to`, c3.to);
   }
@@ -33759,28 +33821,28 @@ function writeProject(project, { iri: iri3, created = null, states = /* @__PURE_
   const points = [...transport.tempoPoints ?? []].sort((a2, b) => a2.atBeat - b.atBeat);
   lines.push("");
   lines.push("<#transport>");
-  lines.push(`    a ${term3(jig4.Transport)} ;`);
-  lines.push(`    ${term3(jig4.beatsPerBar)} ${integer(transport.beatsPerBar)} ; ${term3(jig4.beatUnit)} ${integer(transport.beatUnit)} ;`);
-  const loop = transport.loopEnd > transport.loopStart ? `${term3(jig4.loopStart)} ${decimal(transport.loopStart)} ; ${term3(jig4.loopEnd)} ${decimal(transport.loopEnd)} ; ` : "";
-  lines.push(`    ${loop}${term3(jig4.loopEnabled)} ${transport.loopEnabled ? "true" : "false"} ;`);
-  if (transport.launchQuantise && transport.launchQuantise !== "bar") lines.push(`    ${term3(jig4.launchQuantise)} "${transport.launchQuantise}" ;`);
+  lines.push(`    a ${term3(jig5.Transport)} ;`);
+  lines.push(`    ${term3(jig5.beatsPerBar)} ${integer(transport.beatsPerBar)} ; ${term3(jig5.beatUnit)} ${integer(transport.beatUnit)} ;`);
+  const loop = transport.loopEnd > transport.loopStart ? `${term3(jig5.loopStart)} ${decimal(transport.loopStart)} ; ${term3(jig5.loopEnd)} ${decimal(transport.loopEnd)} ; ` : "";
+  lines.push(`    ${loop}${term3(jig5.loopEnabled)} ${transport.loopEnabled ? "true" : "false"} ;`);
+  if (transport.launchQuantise && transport.launchQuantise !== "bar") lines.push(`    ${term3(jig5.launchQuantise)} "${transport.launchQuantise}" ;`);
   const signatures = [...transport.signaturePoints ?? []].sort((a2, b) => a2.atBeat - b.atBeat);
   if (signatures.length > 0) {
-    lines.push(`    ${term3(jig4.signaturePoint)} ${signatures.map((_, i2) => `<#s${i2}>`).join(" , ")} ;`);
+    lines.push(`    ${term3(jig5.signaturePoint)} ${signatures.map((_, i2) => `<#s${i2}>`).join(" , ")} ;`);
   }
-  lines.push(`    ${term3(jig4.tempoPoint)} ` + points.map((_, i2) => `<#t${i2}>`).join(" , ") + " .");
+  lines.push(`    ${term3(jig5.tempoPoint)} ` + points.map((_, i2) => `<#t${i2}>`).join(" , ") + " .");
   signatures.forEach((point, i2) => {
-    lines.push(`<#s${i2}> a ${term3(jig4.SignaturePoint)} ; ${term3(jig4.atBeat)} ${decimal(point.atBeat)} ; ${term3(jig4.beatsPerBar)} ${integer(point.beatsPerBar)} ; ${term3(jig4.beatUnit)} ${integer(point.beatUnit)} .`);
+    lines.push(`<#s${i2}> a ${term3(jig5.SignaturePoint)} ; ${term3(jig5.atBeat)} ${decimal(point.atBeat)} ; ${term3(jig5.beatsPerBar)} ${integer(point.beatsPerBar)} ; ${term3(jig5.beatUnit)} ${integer(point.beatUnit)} .`);
   });
   points.forEach((point, i2) => {
-    lines.push(`<#t${i2}> a ${term3(jig4.TempoPoint)} ; ${term3(jig4.atBeat)} ${decimal(point.atBeat)} ; ${term3(jig4.bpm)} ${decimal(point.bpm)} .`);
+    lines.push(`<#t${i2}> a ${term3(jig5.TempoPoint)} ; ${term3(jig5.atBeat)} ${decimal(point.atBeat)} ; ${term3(jig5.bpm)} ${decimal(point.bpm)} .`);
   });
   return lines.join("\n") + "\n";
 }
 var TAP_TERM = { pre: "PreFader", post: "PostFader" };
 var CURVE_TERM = { step: "Step", linear: "Linear", smooth: "Smooth" };
 function noteRange({ lowNote, highNote }) {
-  return `${lowNote === void 0 ? "" : ` ; ${term3(jig4.lowNote)} ${integer(lowNote)}`}${highNote === void 0 ? "" : ` ; ${term3(jig4.highNote)} ${integer(highNote)}`}`;
+  return `${lowNote === void 0 ? "" : ` ; ${term3(jig5.lowNote)} ${integer(lowNote)}`}${highNote === void 0 ? "" : ` ; ${term3(jig5.highNote)} ${integer(highNote)}`}`;
 }
 function masterIsUsed(project) {
   const master = project.master;
@@ -33790,29 +33852,29 @@ var KIND_TERM = { masterGain: "MasterGain", masterPan: "MasterPan", tempo: "Temp
 function writeArrangement(lines, project) {
   const master = project.master;
   if (masterIsUsed(project)) {
-    const st = [`a ${term3(jig4.Master)}`];
-    if (master.audioInput) st.push(`${term3(jig4.audioInput)} <#${master.audioInput}>`);
-    if (master.gain !== 1) st.push(`${term3(jig4.gain)} ${decimal(master.gain)}`);
-    if (master.pan !== 0) st.push(`${term3(jig4.pan)} ${decimal(master.pan)}`);
-    if (master.muted) st.push(`${term3(jig4.muted)} true`);
+    const st = [`a ${term3(jig5.Master)}`];
+    if (master.audioInput) st.push(`${term3(jig5.audioInput)} <#${master.audioInput}>`);
+    if (master.gain !== 1) st.push(`${term3(jig5.gain)} ${decimal(master.gain)}`);
+    if (master.pan !== 0) st.push(`${term3(jig5.pan)} ${decimal(master.pan)}`);
+    if (master.muted) st.push(`${term3(jig5.muted)} true`);
     lines.push("", `<#master> ${st.join(" ; ")} .`);
   }
   for (const s of [...project.sends].sort(byId2)) {
-    const ends = `<#${s.id}> a ${term3(jig4.Send)} ; ${term3(jig4.sendFrom)} <#${s.from}> ; ${term3(jig4.sendTo)} <#${s.to}>`;
-    lines.push("", s.kind === "midi" ? `${ends} ; ${term3(jig4.signalKind)} ${term3(trn5.Midi)}${noteRange(s)} .` : `${ends} ; ${term3(jig4.level)} ${decimal(s.level)} ; ${term3(jig4.tap)} ${term3(jig4[TAP_TERM[s.tap]])} .`);
+    const ends = `<#${s.id}> a ${term3(jig5.Send)} ; ${term3(jig5.sendFrom)} <#${s.from}> ; ${term3(jig5.sendTo)} <#${s.to}>`;
+    lines.push("", s.kind === "midi" ? `${ends} ; ${term3(jig5.signalKind)} ${term3(trn5.Midi)}${noteRange(s)} .` : `${ends} ; ${term3(jig5.level)} ${decimal(s.level)} ; ${term3(jig5.tap)} ${term3(jig5[TAP_TERM[s.tap]])} .`);
   }
   for (const m of [...project.markers].sort(byId2)) {
-    lines.push("", `<#${m.id}> a ${term3(jig4.Marker)} ; ${term3(jig4.atBeat)} ${decimal(m.atBeat)}${m.label ? ` ; rdfs:label ${string(m.label)}` : ""} .`);
+    lines.push("", `<#${m.id}> a ${term3(jig5.Marker)} ; ${term3(jig5.atBeat)} ${decimal(m.atBeat)}${m.label ? ` ; rdfs:label ${string(m.label)}` : ""} .`);
   }
   for (const r of [...project.regions].sort(byId2)) {
-    lines.push("", `<#${r.id}> a ${term3(jig4.Region)} ; ${term3(trn5.startBeat)} ${decimal(r.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(r.lengthBeats)}${r.label ? ` ; rdfs:label ${string(r.label)}` : ""} .`);
+    lines.push("", `<#${r.id}> a ${term3(jig5.Region)} ; ${term3(trn5.startBeat)} ${decimal(r.startBeat)} ; ${term3(trn5.lengthBeats)} ${decimal(r.lengthBeats)}${r.label ? ` ; rdfs:label ${string(r.label)}` : ""} .`);
   }
   for (const e of [...project.envelopes].sort(byId2)) {
-    const target2 = e.target.kind ? `${term3(jig4.targetKind)} ${term3(jig4[KIND_TERM[e.target.kind]])}` : `${term3(jig4.targetNode)} <#${e.target.node}> ; ${term3(jig4.targetSymbol)} ${string(e.target.symbol)}`;
+    const target2 = e.target.kind ? `${term3(jig5.targetKind)} ${term3(jig5[KIND_TERM[e.target.kind]])}` : `${term3(jig5.targetNode)} <#${e.target.node}> ; ${term3(jig5.targetSymbol)} ${string(e.target.symbol)}`;
     const points = e.points;
-    lines.push("", `<#${e.id}> a ${term3(jig4.Envelope)} ; ${target2}${points.length > 0 ? ` ; ${term3(jig4.envelopePoint)} ${points.map((_, i2) => `<#${e.id}-p${i2}>`).join(" , ")}` : ""} .`);
+    lines.push("", `<#${e.id}> a ${term3(jig5.Envelope)} ; ${target2}${points.length > 0 ? ` ; ${term3(jig5.envelopePoint)} ${points.map((_, i2) => `<#${e.id}-p${i2}>`).join(" , ")}` : ""} .`);
     points.forEach((p, i2) => {
-      lines.push(`<#${e.id}-p${i2}> a ${term3(jig4.EnvelopePoint)} ; ${term3(jig4.atBeat)} ${decimal(p.atBeat)} ; ${term3(jig4.pointValue)} ${decimal(p.value)} ; ${term3(jig4.curve)} ${term3(jig4[CURVE_TERM[p.curve]])} .`);
+      lines.push(`<#${e.id}-p${i2}> a ${term3(jig5.EnvelopePoint)} ; ${term3(jig5.atBeat)} ${decimal(p.atBeat)} ; ${term3(jig5.pointValue)} ${decimal(p.value)} ; ${term3(jig5.curve)} ${term3(jig5[CURVE_TERM[p.curve]])} .`);
     });
   }
 }
@@ -33823,23 +33885,26 @@ function writeEditor(project, { iri: iri3 } = {}) {
   for (const node of [...project.nodes].sort(byId2)) {
     const { x, y } = editor.position(node.id);
     if (x === 0 && y === 0) continue;
-    lines.push(`<#${node.id}> ${term3(jig4.x)} ${decimal(x)} ; ${term3(jig4.y)} ${decimal(y)} .`);
+    lines.push(`<#${node.id}> ${term3(jig5.x)} ${decimal(x)} ; ${term3(jig5.y)} ${decimal(y)} .`);
   }
   for (const track of [...project.tracks].sort(byId2)) {
     const { order, color, laneSize, laneHeight, folder, folderCollapsed } = editor.track(track.id);
     const parts = [];
-    if (order !== null) parts.push(`${term3(jig4.order)} ${integer(order)}`);
-    if (color !== null) parts.push(`${term3(jig4.color)} ${string(color)}`);
-    if (laneSize !== DEFAULT_LANE_SIZE) parts.push(`${term3(jig4.laneSize)} ${string(laneSize)}`);
-    if (laneHeight !== null) parts.push(`${term3(jig4.laneHeight)} ${integer(laneHeight)}`);
-    if (folder !== null) parts.push(`${term3(jig4.folder)} ${string(folder)}`);
-    if (folderCollapsed) parts.push(`${term3(jig4.folderCollapsed)} true`);
+    if (order !== null) parts.push(`${term3(jig5.order)} ${integer(order)}`);
+    if (color !== null) parts.push(`${term3(jig5.color)} ${string(color)}`);
+    if (laneSize !== DEFAULT_LANE_SIZE) parts.push(`${term3(jig5.laneSize)} ${string(laneSize)}`);
+    if (laneHeight !== null) parts.push(`${term3(jig5.laneHeight)} ${integer(laneHeight)}`);
+    if (folder !== null) parts.push(`${term3(jig5.folder)} ${string(folder)}`);
+    if (folderCollapsed) parts.push(`${term3(jig5.folderCollapsed)} true`);
     if (parts.length > 0) lines.push(`<#${track.id}> ${parts.join(" ; ")} .`);
   }
   for (const clip of [...project.clips].sort(byId2)) {
     const { color } = editor.clip(clip.id);
-    if (color !== null) lines.push(`<#${clip.id}> ${term3(jig4.color)} ${string(color)} .`);
+    if (color !== null) lines.push(`<#${clip.id}> ${term3(jig5.color)} ${string(color)} .`);
   }
+  const write = { string, integer, decimal, boolean: String };
+  const chosen = EXPORT_TERMS.filter(({ option }) => editor.exports[option] !== EXPORT_CHOICES[option]);
+  if (chosen.length > 0) lines.push(`<> ${chosen.map(({ option, term: iri4, kind }) => `${term3(iri4)} ${write[kind](editor.exports[option])}`).join(" ; ")} .`);
   return lines.join("\n") + "\n";
 }
 function writeScripts(project, { iri: iri3, savedAt = null } = {}) {
@@ -33856,10 +33921,10 @@ function writeScripts(project, { iri: iri3, savedAt = null } = {}) {
     ""
   ];
   for (const s of scripts) {
-    const parts = [`a ${term3(jig4.Script)}`];
+    const parts = [`a ${term3(jig5.Script)}`];
     if (s.label) parts.push(`rdfs:label ${string(s.label)}`);
-    parts.push(`${term3(jig4.scriptLanguage)} ${term3(s.language)}`);
-    parts.push(`${term3(jig4.scriptSource)} ${string(s.source)}`);
+    parts.push(`${term3(jig5.scriptLanguage)} ${term3(s.language)}`);
+    parts.push(`${term3(jig5.scriptSource)} ${string(s.source)}`);
     const when = s.savedAt ?? savedAt;
     if (when) parts.push(`dcterms:modified ${string(when)}^^xsd:dateTime`);
     lines.push(`<#${s.id}> ${parts.join(" ;\n    ")} .`, "");
@@ -33909,43 +33974,49 @@ function idOf(iri3, projectIri, what) {
 
 // src/rdf/ProjectSidecarReader.js
 init_Vocabulary();
-var { jig: jig5 } = vocabulary;
+var { jig: jig6 } = vocabulary;
 function readEditor(dataset2, projectIri) {
   const positions = /* @__PURE__ */ new Map();
   const tracks = /* @__PURE__ */ new Map();
+  const exports = {};
   const layout = (id) => tracks.get(id) ?? tracks.set(id, {}).get(id);
   for (const quad3 of dataset2) {
     const p = quad3.predicate.value;
-    if (p === jig5.x || p === jig5.y) {
+    const chosen = EXPORT_TERMS.find((t) => t.term === p);
+    if (chosen) {
+      if (quad3.subject.value !== projectIri) throw new Error(`an export option is not on the project: ${quad3.subject.value}`);
+      const { option, kind } = chosen;
+      exports[option] = kind === "string" ? value(quad3.object) : kind === "boolean" ? value(quad3.object) === "true" : number3(quad3.object, option);
+    } else if (p === jig6.x || p === jig6.y) {
       const id = idOf(quad3.subject.value, projectIri, "position");
       const at = positions.get(id) ?? { x: 0, y: 0 };
-      at[p === jig5.x ? "x" : "y"] = Number(quad3.object.value);
+      at[p === jig6.x ? "x" : "y"] = Number(quad3.object.value);
       positions.set(id, at);
-    } else if (p === jig5.order) {
+    } else if (p === jig6.order) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).order = number3(quad3.object, "order");
-    } else if (p === jig5.color) {
+    } else if (p === jig6.color) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).color = quad3.object.value;
-    } else if (p === jig5.laneSize) {
+    } else if (p === jig6.laneSize) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).laneSize = quad3.object.value;
-    } else if (p === jig5.laneHeight) {
+    } else if (p === jig6.laneHeight) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).laneHeight = number3(quad3.object, "laneHeight");
-    } else if (p === jig5.folder) {
+    } else if (p === jig6.folder) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).folder = quad3.object.value;
-    } else if (p === jig5.folderCollapsed) {
+    } else if (p === jig6.folderCollapsed) {
       layout(idOf(quad3.subject.value, projectIri, "track layout")).folderCollapsed = quad3.object.value === "true";
     }
   }
-  return { positions, tracks };
+  return { positions, tracks, exports };
 }
 function readScripts(dataset2, projectIri) {
   const found = /* @__PURE__ */ new Map();
   const at = (id) => found.get(id) ?? found.set(id, { id, label: null, language: null, source: null, savedAt: null }).get(id);
   for (const quad3 of dataset2) {
     const p = quad3.predicate.value;
-    if (p === jig5.scriptSource || p === jig5.scriptLanguage || p === vocabulary.rdfs.label || p === vocabulary.dcterms.modified) {
+    if (p === jig6.scriptSource || p === jig6.scriptLanguage || p === vocabulary.rdfs.label || p === vocabulary.dcterms.modified) {
       const script = at(idOf(quad3.subject.value, projectIri, "script"));
-      if (p === jig5.scriptSource) script.source = quad3.object.value;
-      else if (p === jig5.scriptLanguage) script.language = quad3.object.value;
+      if (p === jig6.scriptSource) script.source = quad3.object.value;
+      else if (p === jig6.scriptLanguage) script.language = quad3.object.value;
       else if (p === vocabulary.dcterms.modified) script.savedAt = quad3.object.value;
       else script.label = quad3.object.value;
     }
@@ -33959,7 +34030,7 @@ function readScripts(dataset2, projectIri) {
 }
 
 // src/rdf/ProjectReader.js
-var { jig: jig6, trn: trn6 } = vocabulary;
+var { jig: jig7, trn: trn6 } = vocabulary;
 var RDF_TYPE = "http://www.w3.org/1999/02/22-rdf-syntax-ns#type";
 var RDFS_LABEL = "http://www.w3.org/2000/01/rdf-schema#label";
 function readBoolean(term5, what = "alignTracks") {
@@ -33971,7 +34042,7 @@ function readBoolean(term5, what = "alignTracks") {
 function findProject(dataset2) {
   const found = [];
   for (const quad3 of dataset2) {
-    if (quad3.predicate.value === RDF_TYPE && quad3.object.value === jig6.Project) {
+    if (quad3.predicate.value === RDF_TYPE && quad3.object.value === jig7.Project) {
       found.push(quad3.subject.value);
     }
   }
@@ -33983,10 +34054,10 @@ function findProject(dataset2) {
 }
 function readEndpoint2(dataset2, iri3, projectIri, what) {
   if (!iri3) throw new Error(`${what} is missing`);
-  const node = value(one2(dataset2, iri3, jig6.endpointNode));
+  const node = value(one2(dataset2, iri3, jig7.endpointNode));
   if (!node) throw new Error(`${what} names no jig:endpointNode`);
-  const index = one2(dataset2, iri3, jig6.portIndex);
-  const symbol = one2(dataset2, iri3, jig6.portSymbol);
+  const index = one2(dataset2, iri3, jig7.portIndex);
+  const symbol = one2(dataset2, iri3, jig7.portSymbol);
   if (index === null === (symbol === null)) {
     throw new Error(`${what} must give exactly one of jig:portIndex or jig:portSymbol`);
   }
@@ -34006,10 +34077,10 @@ function mintedOrder(a2, b) {
 }
 function readChannel(dataset2, subject, id) {
   const channel = {};
-  const gain = number3(one2(dataset2, subject, jig6.gain), `gain on ${id}`);
-  const pan = number3(one2(dataset2, subject, jig6.pan), `pan on ${id}`);
-  const muted = one2(dataset2, subject, jig6.muted);
-  const soloed = one2(dataset2, subject, jig6.soloed);
+  const gain = number3(one2(dataset2, subject, jig7.gain), `gain on ${id}`);
+  const pan = number3(one2(dataset2, subject, jig7.pan), `pan on ${id}`);
+  const muted = one2(dataset2, subject, jig7.muted);
+  const soloed = one2(dataset2, subject, jig7.soloed);
   if (gain !== null) channel.gain = gain;
   if (pan !== null) channel.pan = pan;
   if (muted !== null) channel.muted = muted.value === "true";
@@ -34045,9 +34116,9 @@ function foldIntoTracks(nodes, connections) {
   }
   return { tracks, trackOf };
 }
-var TAP_OF = { [jig6.PreFader]: "pre", [jig6.PostFader]: "post" };
-var CURVE_OF = { [jig6.Step]: "step", [jig6.Linear]: "linear", [jig6.Smooth]: "smooth" };
-var KIND_OF = { [jig6.MasterGain]: "masterGain", [jig6.MasterPan]: "masterPan", [jig6.Tempo]: "tempo" };
+var TAP_OF = { [jig7.PreFader]: "pre", [jig7.PostFader]: "post" };
+var CURVE_OF = { [jig7.Step]: "step", [jig7.Linear]: "linear", [jig7.Smooth]: "smooth" };
+var KIND_OF = { [jig7.MasterGain]: "masterGain", [jig7.MasterPan]: "masterPan", [jig7.Tempo]: "tempo" };
 function named(table, iri3, what) {
   if (iri3 === null) throw new Error(`${what} is missing`);
   if (!(iri3 in table)) throw new Error(`${what} is not one this format defines: ${iri3}`);
@@ -34058,14 +34129,14 @@ function readNoteRange(dataset2, subject, id) {
     const term5 = one2(dataset2, subject, property);
     return term5 === null ? {} : { [name]: number3(term5, `${name} of ${id}`) };
   };
-  return { ...end(jig6.lowNote, "lowNote"), ...end(jig6.highNote, "highNote") };
+  return { ...end(jig7.lowNote, "lowNote"), ...end(jig7.highNote, "highNote") };
 }
 function readArrangement(dataset2, iri3, tracks) {
   const changes = [];
-  const masterIri = value(one2(dataset2, iri3, jig6.master));
+  const masterIri = value(one2(dataset2, iri3, jig7.master));
   if (masterIri) {
     const channel = readChannel(dataset2, masterIri, "master");
-    const input = value(one2(dataset2, masterIri, jig6.audioInput));
+    const input = value(one2(dataset2, masterIri, jig7.audioInput));
     changes.push({
       op: "setMaster",
       ...channel.gain !== void 0 ? { gain: channel.gain } : {},
@@ -34078,10 +34149,10 @@ function readArrangement(dataset2, iri3, tracks) {
     if (t.output) changes.push({ op: "setTrack", id: t.id, output: idOf(t.output, iri3, `output of track ${t.id}`) });
   }
   const each = (property, what) => objects3(dataset2, iri3, property).map((x) => x.value).map((subject) => ({ subject, id: idOf(subject, iri3, what) })).sort((a2, b) => mintedOrder(a2.id, b.id));
-  for (const { subject, id } of each(jig6.send, "send")) {
-    const from = idOf(value(one2(dataset2, subject, jig6.sendFrom)), iri3, `sendFrom of ${id}`);
-    const to = idOf(value(one2(dataset2, subject, jig6.sendTo)), iri3, `sendTo of ${id}`);
-    const kind = value(one2(dataset2, subject, jig6.signalKind));
+  for (const { subject, id } of each(jig7.send, "send")) {
+    const from = idOf(value(one2(dataset2, subject, jig7.sendFrom)), iri3, `sendFrom of ${id}`);
+    const to = idOf(value(one2(dataset2, subject, jig7.sendTo)), iri3, `sendTo of ${id}`);
+    const kind = value(one2(dataset2, subject, jig7.signalKind));
     if (kind === trn6.Midi) {
       changes.push({ op: "addSend", id, from, to, kind: "midi", ...readNoteRange(dataset2, subject, id) });
       continue;
@@ -34091,14 +34162,14 @@ function readArrangement(dataset2, iri3, tracks) {
       id,
       from,
       to,
-      level: number3(one2(dataset2, subject, jig6.level), `level of ${id}`) ?? 1,
-      tap: named(TAP_OF, value(one2(dataset2, subject, jig6.tap)), `tap of ${id}`)
+      level: number3(one2(dataset2, subject, jig7.level), `level of ${id}`) ?? 1,
+      tap: named(TAP_OF, value(one2(dataset2, subject, jig7.tap)), `tap of ${id}`)
     });
   }
-  for (const { subject, id } of each(jig6.marker, "marker")) {
-    changes.push({ op: "addMarker", id, atBeat: number3(one2(dataset2, subject, jig6.atBeat), `atBeat of ${id}`), label: value(one2(dataset2, subject, RDFS_LABEL)) });
+  for (const { subject, id } of each(jig7.marker, "marker")) {
+    changes.push({ op: "addMarker", id, atBeat: number3(one2(dataset2, subject, jig7.atBeat), `atBeat of ${id}`), label: value(one2(dataset2, subject, RDFS_LABEL)) });
   }
-  for (const { subject, id } of each(jig6.region, "region")) {
+  for (const { subject, id } of each(jig7.region, "region")) {
     changes.push({
       op: "addRegion",
       id,
@@ -34107,14 +34178,14 @@ function readArrangement(dataset2, iri3, tracks) {
       label: value(one2(dataset2, subject, RDFS_LABEL))
     });
   }
-  for (const { subject, id } of each(jig6.envelope, "envelope")) {
-    const kind = value(one2(dataset2, subject, jig6.targetKind));
-    const targetNode = value(one2(dataset2, subject, jig6.targetNode));
-    const target2 = kind !== null ? { kind: named(KIND_OF, kind, `targetKind of ${id}`) } : { node: idOf(targetNode, iri3, `targetNode of ${id}`), symbol: value(one2(dataset2, subject, jig6.targetSymbol)) };
-    const points = objects3(dataset2, subject, jig6.envelopePoint).map((x) => x.value).map((pointIri) => ({
-      atBeat: number3(one2(dataset2, pointIri, jig6.atBeat), `atBeat of a point in ${id}`),
-      value: number3(one2(dataset2, pointIri, jig6.pointValue), `pointValue of a point in ${id}`),
-      curve: named(CURVE_OF, value(one2(dataset2, pointIri, jig6.curve)), `curve of a point in ${id}`)
+  for (const { subject, id } of each(jig7.envelope, "envelope")) {
+    const kind = value(one2(dataset2, subject, jig7.targetKind));
+    const targetNode = value(one2(dataset2, subject, jig7.targetNode));
+    const target2 = kind !== null ? { kind: named(KIND_OF, kind, `targetKind of ${id}`) } : { node: idOf(targetNode, iri3, `targetNode of ${id}`), symbol: value(one2(dataset2, subject, jig7.targetSymbol)) };
+    const points = objects3(dataset2, subject, jig7.envelopePoint).map((x) => x.value).map((pointIri) => ({
+      atBeat: number3(one2(dataset2, pointIri, jig7.atBeat), `atBeat of a point in ${id}`),
+      value: number3(one2(dataset2, pointIri, jig7.pointValue), `pointValue of a point in ${id}`),
+      curve: named(CURVE_OF, value(one2(dataset2, pointIri, jig7.curve)), `curve of a point in ${id}`)
     })).sort((a2, b) => a2.atBeat - b.atBeat);
     changes.push({ op: "addEnvelope", id, target: target2, points });
   }
@@ -34123,27 +34194,27 @@ function readArrangement(dataset2, iri3, tracks) {
 function readProject(dataset2) {
   const iri3 = findProject(dataset2);
   const changes = [];
-  const trackIris = objects3(dataset2, iri3, jig6.track).map((t) => t.value);
+  const trackIris = objects3(dataset2, iri3, jig7.track).map((t) => t.value);
   const tracks = trackIris.map((trackIri) => ({ trackIri, id: idOf(trackIri, iri3, "track") })).sort((a2, b) => mintedOrder(a2.id, b.id)).map(({ trackIri, id }) => ({
     id,
     label: value(one2(dataset2, trackIri, RDFS_LABEL)),
     channel: readChannel(dataset2, trackIri, id),
-    midiInput: value(one2(dataset2, trackIri, jig6.midiInput)),
-    audioInput: value(one2(dataset2, trackIri, jig6.audioInput)),
-    output: value(one2(dataset2, trackIri, jig6.output)),
-    armed: value(one2(dataset2, trackIri, jig6.armed)) === "true",
-    routedAudioMuted: readBoolean(one2(dataset2, trackIri, jig6.routedAudioMuted), jig6.routedAudioMuted),
-    renderLatencySeconds: number3(one2(dataset2, trackIri, jig6.renderLatencySeconds), jig6.renderLatencySeconds),
-    freezeState: value(one2(dataset2, trackIri, jig6.freezeState)),
-    recordSource: value(one2(dataset2, trackIri, jig6.recordSource))
+    midiInput: value(one2(dataset2, trackIri, jig7.midiInput)),
+    audioInput: value(one2(dataset2, trackIri, jig7.audioInput)),
+    output: value(one2(dataset2, trackIri, jig7.output)),
+    armed: value(one2(dataset2, trackIri, jig7.armed)) === "true",
+    routedAudioMuted: readBoolean(one2(dataset2, trackIri, jig7.routedAudioMuted), jig7.routedAudioMuted),
+    renderLatencySeconds: number3(one2(dataset2, trackIri, jig7.renderLatencySeconds), jig7.renderLatencySeconds),
+    freezeState: value(one2(dataset2, trackIri, jig7.freezeState)),
+    recordSource: value(one2(dataset2, trackIri, jig7.recordSource))
   }));
   const clips = [];
   for (const trackIri of trackIris) {
     const track = idOf(trackIri, iri3, "track");
-    for (const clipIri of objects3(dataset2, trackIri, jig6.clip).map((t) => t.value)) {
+    for (const clipIri of objects3(dataset2, trackIri, jig7.clip).map((t) => t.value)) {
       const id = idOf(clipIri, iri3, `clip of track ${track}`);
       const types = objects3(dataset2, clipIri, RDF_TYPE).map((t) => t.value);
-      const kind = types.includes(jig6.MidiClip) ? "midi" : types.includes(jig6.AudioClip) ? "audio" : null;
+      const kind = types.includes(jig7.MidiClip) ? "midi" : types.includes(jig7.AudioClip) ? "audio" : null;
       if (!kind) throw new Error(`clip ${id} is neither a jig:MidiClip nor a jig:AudioClip`);
       const clip = {
         op: "addClip",
@@ -34155,69 +34226,69 @@ function readProject(dataset2) {
       };
       const label = value(one2(dataset2, clipIri, RDFS_LABEL));
       if (label) clip.label = label;
-      const muted = one2(dataset2, clipIri, jig6.muted);
+      const muted = one2(dataset2, clipIri, jig7.muted);
       if (muted !== null) clip.muted = muted.value === "true";
-      const locked = one2(dataset2, clipIri, jig6.locked);
+      const locked = one2(dataset2, clipIri, jig7.locked);
       if (locked !== null) clip.locked = locked.value === "true";
-      const loopBeats = number3(one2(dataset2, clipIri, jig6.loopBeats), `loopBeats of clip ${id}`);
+      const loopBeats = number3(one2(dataset2, clipIri, jig7.loopBeats), `loopBeats of clip ${id}`);
       if (loopBeats !== null) clip.loopBeats = loopBeats;
       if (kind === "midi") {
-        const scene = number3(one2(dataset2, clipIri, jig6.scene), `scene of clip ${id}`);
+        const scene = number3(one2(dataset2, clipIri, jig7.scene), `scene of clip ${id}`);
         if (scene !== null) clip.scene = scene;
-        clip.notes = objects3(dataset2, clipIri, jig6.note).map((t) => t.value).map((noteIri) => ({
-          ...one2(dataset2, noteIri, jig6.chance) ? { chance: number3(one2(dataset2, noteIri, jig6.chance), `chance of a note in ${id}`) } : {},
+        clip.notes = objects3(dataset2, clipIri, jig7.note).map((t) => t.value).map((noteIri) => ({
+          ...one2(dataset2, noteIri, jig7.chance) ? { chance: number3(one2(dataset2, noteIri, jig7.chance), `chance of a note in ${id}`) } : {},
           startBeat: number3(one2(dataset2, noteIri, trn6.startBeat), `startBeat of a note in ${id}`),
           lengthBeats: number3(one2(dataset2, noteIri, trn6.lengthBeats), `lengthBeats of a note in ${id}`),
           pitch: number3(one2(dataset2, noteIri, trn6.pitch), `pitch of a note in ${id}`),
           velocity: number3(one2(dataset2, noteIri, trn6.velocity), `velocity of a note in ${id}`)
         }));
-        clip.controllers = objects3(dataset2, clipIri, jig6.controllerEvent).map((t) => t.value).map((eventIri) => {
+        clip.controllers = objects3(dataset2, clipIri, jig7.controllerEvent).map((t) => t.value).map((eventIri) => {
           const atBeat = number3(one2(dataset2, eventIri, trn6.startBeat), `startBeat of an event in ${id}`);
-          return objects3(dataset2, eventIri, RDF_TYPE).some((t) => t.value === jig6.PitchBendEvent) ? { atBeat, controller: "pitchBend", value: number3(one2(dataset2, eventIri, jig6.bend), `bend of an event in ${id}`) } : { atBeat, controller: number3(one2(dataset2, eventIri, jig6.controller), `controller of an event in ${id}`), value: number3(one2(dataset2, eventIri, jig6.value), `value of an event in ${id}`) };
+          return objects3(dataset2, eventIri, RDF_TYPE).some((t) => t.value === jig7.PitchBendEvent) ? { atBeat, controller: "pitchBend", value: number3(one2(dataset2, eventIri, jig7.bend), `bend of an event in ${id}`) } : { atBeat, controller: number3(one2(dataset2, eventIri, jig7.controller), `controller of an event in ${id}`), value: number3(one2(dataset2, eventIri, jig7.value), `value of an event in ${id}`) };
         });
       } else {
-        const source = value(one2(dataset2, clipIri, jig6.source));
+        const source = value(one2(dataset2, clipIri, jig7.source));
         if (!source) throw new Error(`audio clip ${id} names no jig:source, so there is nothing to play`);
         clip.source = source;
-        clip.offsetSeconds = number3(one2(dataset2, clipIri, jig6.offsetSeconds), `offsetSeconds of clip ${id}`) ?? 0;
-        clip.fadeInBeats = number3(one2(dataset2, clipIri, jig6.fadeInBeats), `fadeInBeats of clip ${id}`) ?? 0;
-        clip.fadeOutBeats = number3(one2(dataset2, clipIri, jig6.fadeOutBeats), `fadeOutBeats of clip ${id}`) ?? 0;
+        clip.offsetSeconds = number3(one2(dataset2, clipIri, jig7.offsetSeconds), `offsetSeconds of clip ${id}`) ?? 0;
+        clip.fadeInBeats = number3(one2(dataset2, clipIri, jig7.fadeInBeats), `fadeInBeats of clip ${id}`) ?? 0;
+        clip.fadeOutBeats = number3(one2(dataset2, clipIri, jig7.fadeOutBeats), `fadeOutBeats of clip ${id}`) ?? 0;
       }
       clips.push(clip);
     }
   }
   clips.sort((a2, b) => mintedOrder(a2.id, b.id));
   const nodes = [];
-  const nodeIris = objects3(dataset2, iri3, jig6.node).map((t) => t.value).sort();
+  const nodeIris = objects3(dataset2, iri3, jig7.node).map((t) => t.value).sort();
   for (const nodeIri of nodeIris) {
     const id = idOf(nodeIri, iri3, "node");
-    const pluginIri = value(one2(dataset2, nodeIri, jig6.plugin));
+    const pluginIri = value(one2(dataset2, nodeIri, jig7.plugin));
     if (!pluginIri) throw new Error(`node ${id} names no jig:plugin, so nothing says what to load`);
     const settings = {};
-    for (const settingIri of objects3(dataset2, nodeIri, jig6.setting).map((t) => t.value).sort()) {
-      const symbol = value(one2(dataset2, settingIri, jig6.symbol));
-      const setting = one2(dataset2, settingIri, jig6.value);
+    for (const settingIri of objects3(dataset2, nodeIri, jig7.setting).map((t) => t.value).sort()) {
+      const symbol = value(one2(dataset2, settingIri, jig7.symbol));
+      const setting = one2(dataset2, settingIri, jig7.value);
       if (!symbol) throw new Error(`a setting on ${id} names no jig:symbol`);
       if (setting === null) throw new Error(`setting ${symbol} on ${id} has no jig:value`);
       settings[symbol] = number3(setting, `setting ${symbol} on ${id}`);
     }
-    const onTrack = value(one2(dataset2, nodeIri, jig6.onTrack));
+    const onTrack = value(one2(dataset2, nodeIri, jig7.onTrack));
     nodes.push({
       id,
       pluginIri,
       label: value(one2(dataset2, nodeIri, RDFS_LABEL)),
       track: onTrack === null ? null : idOf(onTrack, iri3, `track of node ${id}`),
       settings,
-      state: value(one2(dataset2, nodeIri, jig6.nodeState)),
-      ...one2(dataset2, nodeIri, jig6.bypassed)?.value === "true" ? { bypassed: true } : {},
+      state: value(one2(dataset2, nodeIri, jig7.nodeState)),
+      ...one2(dataset2, nodeIri, jig7.bypassed)?.value === "true" ? { bypassed: true } : {},
       // Only read to fold a session from before tracks, below.
       channel: readChannel(dataset2, nodeIri, id)
     });
   }
   const connections = [];
-  for (const connIri of objects3(dataset2, iri3, jig6.connection).map((t) => t.value).sort()) {
+  for (const connIri of objects3(dataset2, iri3, jig7.connection).map((t) => t.value).sort()) {
     const id = idOf(connIri, iri3, "connection");
-    const signalKind = value(one2(dataset2, connIri, jig6.signalKind));
+    const signalKind = value(one2(dataset2, connIri, jig7.signalKind));
     if (!signalKind) {
       throw new Error(`connection ${id} names no jig:signalKind, and it cannot be inferred from the endpoints: an audio edge and a host-routed MIDI edge look identical here`);
     }
@@ -34225,8 +34296,8 @@ function readProject(dataset2) {
       op: "addConnection",
       ...readNoteRange(dataset2, connIri, id),
       id,
-      from: readEndpoint2(dataset2, value(one2(dataset2, connIri, jig6.from)), iri3, `connection ${id} from`),
-      to: readEndpoint2(dataset2, value(one2(dataset2, connIri, jig6.to)), iri3, `connection ${id} to`),
+      from: readEndpoint2(dataset2, value(one2(dataset2, connIri, jig7.from)), iri3, `connection ${id} from`),
+      to: readEndpoint2(dataset2, value(one2(dataset2, connIri, jig7.to)), iri3, `connection ${id} to`),
       signalKind
     });
   }
@@ -34262,30 +34333,30 @@ function readProject(dataset2) {
   changes.push(...connections);
   changes.push(...clips);
   changes.push(...readArrangement(dataset2, iri3, tracks));
-  const transportIri = value(one2(dataset2, iri3, jig6.transport));
+  const transportIri = value(one2(dataset2, iri3, jig7.transport));
   if (transportIri) {
-    const points = objects3(dataset2, transportIri, jig6.tempoPoint).map((t) => t.value).map((pointIri) => ({
-      atBeat: number3(one2(dataset2, pointIri, jig6.atBeat), "atBeat") ?? 0,
-      bpm: number3(one2(dataset2, pointIri, jig6.bpm), "bpm") ?? 120
+    const points = objects3(dataset2, transportIri, jig7.tempoPoint).map((t) => t.value).map((pointIri) => ({
+      atBeat: number3(one2(dataset2, pointIri, jig7.atBeat), "atBeat") ?? 0,
+      bpm: number3(one2(dataset2, pointIri, jig7.bpm), "bpm") ?? 120
     })).sort((a2, b) => a2.atBeat - b.atBeat);
     const transport = {};
-    const beatsPerBar = number3(one2(dataset2, transportIri, jig6.beatsPerBar), "beatsPerBar");
-    const beatUnit = number3(one2(dataset2, transportIri, jig6.beatUnit), "beatUnit");
-    const loopStart = number3(one2(dataset2, transportIri, jig6.loopStart), "loopStart");
-    const loopEnd = number3(one2(dataset2, transportIri, jig6.loopEnd), "loopEnd");
-    const loopEnabled = one2(dataset2, transportIri, jig6.loopEnabled);
+    const beatsPerBar = number3(one2(dataset2, transportIri, jig7.beatsPerBar), "beatsPerBar");
+    const beatUnit = number3(one2(dataset2, transportIri, jig7.beatUnit), "beatUnit");
+    const loopStart = number3(one2(dataset2, transportIri, jig7.loopStart), "loopStart");
+    const loopEnd = number3(one2(dataset2, transportIri, jig7.loopEnd), "loopEnd");
+    const loopEnabled = one2(dataset2, transportIri, jig7.loopEnabled);
     if (beatsPerBar !== null) transport.beatsPerBar = beatsPerBar;
     if (beatUnit !== null) transport.beatUnit = beatUnit;
     if (loopStart !== null) transport.loopStart = loopStart;
     if (loopEnd !== null) transport.loopEnd = loopEnd;
     if (loopEnabled !== null) transport.loopEnabled = loopEnabled.value === "true";
-    const launchQuantise = one2(dataset2, transportIri, jig6.launchQuantise);
+    const launchQuantise = one2(dataset2, transportIri, jig7.launchQuantise);
     if (launchQuantise !== null) transport.launchQuantise = launchQuantise.value;
     if (points.length > 0) transport.tempoPoints = points;
-    const signatures = objects3(dataset2, transportIri, jig6.signaturePoint).map((t) => t.value).map((pointIri) => ({
-      atBeat: number3(one2(dataset2, pointIri, jig6.atBeat), "atBeat of a signature point"),
-      beatsPerBar: number3(one2(dataset2, pointIri, jig6.beatsPerBar), "beatsPerBar of a signature point"),
-      beatUnit: number3(one2(dataset2, pointIri, jig6.beatUnit), "beatUnit of a signature point")
+    const signatures = objects3(dataset2, transportIri, jig7.signaturePoint).map((t) => t.value).map((pointIri) => ({
+      atBeat: number3(one2(dataset2, pointIri, jig7.atBeat), "atBeat of a signature point"),
+      beatsPerBar: number3(one2(dataset2, pointIri, jig7.beatsPerBar), "beatsPerBar of a signature point"),
+      beatUnit: number3(one2(dataset2, pointIri, jig7.beatUnit), "beatUnit of a signature point")
     }));
     if (signatures.length > 0) transport.signaturePoints = signatures.sort((a2, b) => a2.atBeat - b.atBeat);
     if (Object.keys(transport).length > 0) changes.push({ op: "setTransport", ...transport });
@@ -34298,8 +34369,8 @@ function readProject(dataset2) {
       author: value(one2(dataset2, iri3, vocabulary.dcterms.creator)),
       notes: value(one2(dataset2, iri3, vocabulary.rdfs.comment))
     },
-    settings: { alignTracks: readBoolean(one2(dataset2, iri3, jig6.alignTracks)) },
-    revision: number3(one2(dataset2, iri3, jig6.revision), "revision") ?? 0,
+    settings: { alignTracks: readBoolean(one2(dataset2, iri3, jig7.alignTracks)) },
+    revision: number3(one2(dataset2, iri3, jig7.revision), "revision") ?? 0,
     changes
   };
 }
@@ -34462,7 +34533,7 @@ function createMissingAudio(ctx2, { show }) {
     const missing = list();
     show(missing.length === 0 ? null : {
       names: missing.map((m) => `${m.name} on ${m.tracks.map(labelOf).join(" and ")}`),
-      retry: check,
+      retry: check2,
       find: () => choose()
     });
     return missing;
@@ -34471,7 +34542,7 @@ function createMissingAudio(ctx2, { show }) {
     ctx2.rack.draw();
     ctx2.dock?.update();
   }
-  async function check() {
+  async function check2() {
     const { base } = ctx2.media;
     await Promise.all([...new Set(audioClips().map((c3) => c3.source))].map((iri3) => ctx2.clipPlayer.load(iri3)));
     if (ctx2.media.base !== base) return;
@@ -34532,7 +34603,7 @@ function createMissingAudio(ctx2, { show }) {
     picker.multiple = clipId === null;
     picker.click();
   }
-  return { list, check, supply, choose };
+  return { list, check: check2, supply, choose };
 }
 
 // src/host/Zip.js
@@ -35612,7 +35683,7 @@ async function plan(statements, context) {
     }
     return port;
   };
-  const check = (expr, port, name, line) => {
+  const check2 = (expr, port, name, line) => {
     let b;
     try {
       b = bounds(expr, lets);
@@ -35670,15 +35741,15 @@ async function plan(statements, context) {
       return;
     }
     if (a2.type === "set") {
-      const meta = check(a2.expr, port, name, line);
+      const meta = check2(a2.expr, port, name, line);
       if (meta) out.steps.push({ line, when, action: { type: "set", node: name, symbol, expr: a2.expr, port: meta } });
     } else {
       if (when.kind === "every") {
         fail(line, "a ramp cannot be repeated by every; use at to place it", a2.column);
         return;
       }
-      const from = check(a2.from, port, name, line);
-      const to = check(a2.to, port, name, line);
+      const from = check2(a2.from, port, name, line);
+      const to = check2(a2.to, port, name, line);
       if (from && to) {
         out.steps.push({ line, when, action: { type: "ramp", node: name, symbol, from: a2.from, to: a2.to, lengthBeats: lengthBeats(a2.length), port: from } });
       }
@@ -36051,7 +36122,7 @@ function createReel({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, cu
     currentBeat,
     unrecorded: (fn) => dispatcher.withoutRecording((quiet) => fn(toolsOn(quiet)))
   });
-  async function check(source) {
+  async function check2(source) {
     const parsed = parse(source);
     if (parsed.errors.length) return { ok: false, stage: "parse", errors: parsed.errors };
     const { existing, ids } = existingPlugins(dispatcher, session);
@@ -36082,7 +36153,7 @@ function createReel({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, cu
   }
   async function run(source, { now = false, by } = {}) {
     onPhase("checking");
-    const checked = await check(source);
+    const checked = await check2(source);
     if (!checked.ok) return checked;
     if (pending) {
       pending.cancel();
@@ -36113,7 +36184,7 @@ function createReel({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, cu
     current2 = null;
   }
   return {
-    check,
+    check: check2,
     run,
     stop,
     describe: describePlan,
@@ -36190,9 +36261,9 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
   const label = el("label", { for: "script-source", class: "script-label" }, "Reel script");
   const run = button("script-run", "Run at the next bar", { "aria-keyshortcuts": "Control+Enter" });
   const runNow = button("script-run-now", "Run now", { "aria-keyshortcuts": "Control+Shift+Enter" });
-  const check = button("script-check", "Check only");
+  const check2 = button("script-check", "Check only");
   const stop = button("script-stop", "Stop script", { hidden: true });
-  const actions = el("div", { class: "script-actions", role: "group", "aria-label": "Script actions" }, run, runNow, check, stop);
+  const actions = el("div", { class: "script-actions", role: "group", "aria-label": "Script actions" }, run, runNow, check2, stop);
   const status = el("p", { id: "script-status", class: "script-status", role: "status" });
   const problemsHeading = el("h3", { id: "script-problems-heading" }, "Problems");
   const problemsList = el("ol", { class: "script-problems-list" });
@@ -36228,7 +36299,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
   const text = () => source.value;
   run.addEventListener("click", () => onRun(text(), { now: false }));
   runNow.addEventListener("click", () => onRun(text(), { now: true }));
-  check.addEventListener("click", () => onCheck(text()));
+  check2.addEventListener("click", () => onCheck(text()));
   stop.addEventListener("click", () => onStop());
   source.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
@@ -36320,7 +36391,7 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     focus() {
       source.focus();
     },
-    elements: { source, run, runNow, check, stop, status, problems, plan: plan2, logList }
+    elements: { source, run, runNow, check: check2, stop, status, problems, plan: plan2, logList }
   };
 }
 var REEL_EXAMPLE = EXAMPLE;
@@ -36342,7 +36413,7 @@ function createScript(ctx2) {
     mount: $2("script-mount"),
     storage,
     onRun: (source, options) => run(source, options),
-    onCheck: (source) => check(source),
+    onCheck: (source) => check2(source),
     onStop: () => stop()
   });
   const need2 = () => {
@@ -36392,7 +36463,7 @@ function createScript(ctx2) {
     clock?.stop();
   }
   const problemsSentence = (n2) => `The script has ${n2} problem${n2 === 1 ? "" : "s"}, so nothing was changed.`;
-  async function check(source) {
+  async function check2(source) {
     panel2.problems(null);
     panel2.plan(null);
     try {
@@ -36464,7 +36535,7 @@ function createScript(ctx2) {
     panel2.status("Stopped.");
     panel2.log("stopped");
   }
-  return { panel: panel2, attach, agentReel, clockStart, clockTick, clockStop, captureInto, restore, stop, run, check };
+  return { panel: panel2, attach, agentReel, clockStart, clockTick, clockStop, captureInto, restore, stop, run, check: check2 };
 }
 
 // src/ui/Tabs.js

@@ -1,5 +1,6 @@
 // web/app/BatchDialog.js
 import { WILDCARDS } from '../../src/host/FileNames.js'
+import { MOST_PATTERN } from '../../src/model/ExportOptions.js'
 import { formatFields } from './RenderProgress.js'
 
 /**
@@ -31,7 +32,7 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   const fields = formatFields(document, format)
   fields.element.append(element('p', { textContent: 'Level is for files of the mix. A track is as it leaves its fader, so the tracks still add up.' }))
 
-  const typed = element('input', { type: 'text', name: 'pattern', required: true, value: pattern, autocomplete: 'off', spellcheck: false })
+  const typed = element('input', { type: 'text', name: 'pattern', required: true, maxLength: MOST_PATTERN, value: pattern, autocomplete: 'off', spellcheck: false })
   const wildcards = element('p', { id: 'export-batch-wildcards', textContent: `${Object.entries(WILDCARDS).map(([w, means]) => `${w} is ${means}`).join(', ')}. A slash makes a folder.` })
   const preview = element('p', { id: 'export-batch-names' })
   typed.setAttribute('aria-describedby', 'export-batch-names export-batch-wildcards')
@@ -73,7 +74,7 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
     if (refused) { status.textContent = refused; return }
     const answer = chosen()
     let place = null
-    if (saveAs.value === 'folder') {
+    if (pickFolder && saveAs.value === 'folder') {
       submit.disabled = true
       try {
         // The first thing that is waited for, since the browser only opens its explorer straight from a press.
