@@ -61,7 +61,8 @@ export class MissingPlugins {
 
   /**
    * Try missing plugins again: `nodeIds`, or all of them. Not an edit, since the project says the same before and after.
-   * Returns `{ ok, loaded, missing, notSet }`: the ids that loaded, those that still have not with the reason, and any setting the
+   * Returns `{ ok, loaded, missing, notSet }`: the ids that loaded, those that still have not with the reason (and, for a foreign
+   * plugin nobody has agreed to, the `request` to put to a person), and any setting the
    * plugin would not take. `ok` is false only for a node that is not there or is not missing, and then nothing is tried.
    */
   async loadAgain ({ nodeIds = this.missing().map(m => m.nodeId), onLoading = () => {} } = {}) {
@@ -82,7 +83,7 @@ export class MissingPlugins {
       // Two people asking at once are asking for one load.
       failure.trying ??= this.#tryOne(id, failure, quiet).finally(() => { failure.trying = null })
       const result = await failure.trying
-      if (result.ok) { loaded.push(id); notSet.push(...result.notSet) } else missing.push({ nodeId: id, why: result.message })
+      if (result.ok) { loaded.push(id); notSet.push(...result.notSet) } else missing.push({ nodeId: id, why: result.message, ...(result.request ? { request: result.request } : {}) })
     }
     return { ok: true, loaded, missing, notSet }
   }
@@ -103,7 +104,7 @@ export class MissingPlugins {
       if (found.ok) this.#host.release(found.entry)
       failure.message = refused
       this.#host.changed()
-      return { ok: false, message: refused }
+      return { ok: false, message: refused, request: found.request }
     }
 
     failures.delete(id)

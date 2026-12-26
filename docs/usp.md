@@ -127,7 +127,7 @@ plan in TODO.md, and none is a difference in Jiggy's favour.
 - Folders and groups of tracks (Phase T2), and takes and comping (Phase A).
 - A metronome and count-in, and signature changes drawn on the ruler.
 - A clip launcher, a sample browser, DAWproject import and export, live collaboration.
-- Export to MP3, OGG and AIFF: the page exports WAV and FLAC.
+- Export to MP3 and OGG: the page exports WAV, FLAC and AIFF.
 
 ## Keeping this true
 

@@ -1055,7 +1055,7 @@ jig:folderCollapsed a owl:DatatypeProperty ;
 jig:exportFileType a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
     rdfs:label "export file type" ;
-    rdfs:comment "The type of an exported file: wav or flac. wav when absent. Editor metadata." .
+    rdfs:comment "The type of an exported file: wav, flac or aiff. wav when absent. Editor metadata." .
 jig:exportBitDepth a owl:DatatypeProperty ;
     rdfs:range xsd:integer ;
     rdfs:label "export bit depth" ;

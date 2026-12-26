@@ -6,10 +6,10 @@
 // the same loader run against a real AudioContext in a browser and against
 // fakes in a suite, so the ordering this file exists to enforce is actually
 // exercised rather than asserted about.
-import { readProfile } from '../rdf/ProfileReader.js'
+import { kindOf, readProfile } from '../rdf/ProfileReader.js'
 import { verifyIntegrity } from './Integrity.js'
 import { negotiate, explainMissing, detectCapabilities } from './Capabilities.js'
-import { LoadError, CompositeFound, STEPS } from './LoadError.js'
+import { LoadError, CompositeFound, ForeignFound, STEPS } from './LoadError.js'
 import { isComposite, readComposite, compositeProfile } from '../rdf/CompositeReader.js'
 import { instantiate } from './Instantiate.js'
 
@@ -146,6 +146,8 @@ export class PluginLoader {
 
   /** Read a fetched profile and check its capabilities before any code is fetched. Contract section 2.1. */
   profileFrom (dataset, iri) {
+    if (kindOf(dataset) === 'foreign') throw new ForeignFound(iri)
+
     let profile
     try {
       profile = readProfile(dataset, { baseIRI: iri })

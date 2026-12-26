@@ -66,6 +66,7 @@
     "rdf-validate-shacl": "^0.6.5"
   },
   "devDependencies": {
+    "@webaudiomodules/sdk": "0.0.12",
     "esbuild": "^0.28.2",
     "highlight.js": "^11.12.0",
     "linkedom": "^0.18.15",

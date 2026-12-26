@@ -144,6 +144,16 @@ describe('export', () => {
     expect(logs.at(-1).message).toMatch(/Exported My-song\.flac/)
   })
 
+  it('hands over an AIFF with the samples of the WAV', async () => {
+    const { bounce, downloads } = setup()
+    const { bytes: wav } = await bounce.exportWav({ format: { bitDepth: 24 } })
+    const { bytes, name } = await bounce.exportWav({ format: { fileType: 'aiff', bitDepth: 24 } })
+    expect([name, downloads[1].type]).toEqual(['My-song.aiff', 'audio/aiff'])
+    const [little, big] = [Buffer.from(wav.buffer, 44), Buffer.from(bytes.buffer, 54)]
+    expect(big.length).toBe(little.length)
+    expect(Array.from({ length: big.length / 3 }, (_, i) => big.readIntBE(i * 3, 3) - little.readIntLE(i * 3, 3)).every(d => d === 0)).toBe(true)
+  })
+
   it('exports the time of the razor area, and says so when there is none', async () => {
     const { bounce } = setup({ area: { fromBeat: 2, toBeat: 6, trackIds: ['t1'] } })
     expect(await bounce.exportWav({ scope: 'area' })).toMatchObject({ name: 'My-song-area.wav', frames: 96000 })

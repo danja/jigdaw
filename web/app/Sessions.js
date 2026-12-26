@@ -16,6 +16,7 @@ import { vocabulary } from '../../src/rdf/Vocabulary.js'
 import { openProject } from '../../src/ops/OpenProject.js'
 import { listPresets, fetchPreset } from '../../src/ui/Presets.js'
 import { encodeState } from '../../src/host/StateCodec.js'
+import { askConsent } from './Consent.js'
 import { createLoadProgress, pluginName } from './LoadProgress.js'
 import { createMissingAudio } from './MissingAudio.js'
 import { readZip } from '../../src/host/Zip.js'
@@ -217,13 +218,36 @@ export function createSessions (ctx) {
   /** What the bar needs to say which plugins are missing and to try them again. */
   const stillMissing = nodeIds => (nodeIds.length > 0 ? { missing: nodeIds.map(nameOf), retry: () => loadAgain(nodeIds) } : {})
 
+  /** Ask about each foreign plugin among those missing, once for each, and give the nodes of those that were agreed to. */
+  async function agree (d, missing) {
+    const answers = new Map()
+    for (const { request } of missing) {
+      if (!request || answers.has(request.iri)) continue
+      answers.set(request.iri, await askConsent(document, request))
+      if (answers.get(request.iri)) d.foreignTrust.consent(request.iri, request.digest)
+    }
+    return missing.filter(m => m.request && answers.get(m.request.iri)).map(m => m.nodeId)
+  }
+
   /** Try plugins that could not be loaded again, with the same bar as opening a session and the reasons in the log. */
   async function loadAgain (nodeIds) {
     const d = ctx.dispatcher
     const names = new Map(nodeIds.map(id => [id, nameOf(id)]))
     // The button pressed goes when its plugin arrives; the focus then goes to what is still there for that plugin.
     const pressed = document.activeElement
-    const result = await d.loadAgain({ nodeIds, onLoading: progress.loading })
+    let result = await d.loadAgain({ nodeIds, onLoading: progress.loading })
+    const agreed = result.ok ? await agree(d, result.missing) : []
+    if (agreed.length > 0) {
+      const more = await d.loadAgain({ nodeIds: agreed, onLoading: progress.loading })
+      result = more.ok
+        ? {
+            ...more,
+            loaded: [...result.loaded, ...more.loaded],
+            missing: [...result.missing.filter(m => !agreed.includes(m.nodeId)), ...more.missing],
+            notSet: [...result.notSet, ...more.notSet]
+          }
+        : more
+    }
     if (!result.ok) {
       log(result.message, 'error')
       progress.finished({ loaded: new Set(), total: nodeIds.length, errors: [result.message] })

@@ -280,6 +280,7 @@ describe('audio clips', () => {
 describe('automation through the scheduler', () => {
   it('gives each instruction to the host on the audio clock, and stops with the scheduler', () => {
     const applied = []
+    const reached = []
     let stopped = 0
     let now = 10
     const transport = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000 })
@@ -288,6 +289,7 @@ describe('automation through the scheduler', () => {
       automation: {
         envelopes: () => [{ id: 'e', target: { node: 'n', symbol: 'cutoff' }, points: [{ atBeat: 0, value: 100, curve: 'linear' }, { atBeat: 4, value: 500, curve: 'linear' }] }],
         apply: (envelope, instruction) => applied.push([envelope.id, instruction]),
+        advance: until => reached.push(until),
         stop: () => { stopped += 1 }
       }
     })
@@ -299,11 +301,13 @@ describe('automation through the scheduler', () => {
     scheduler.tick()
     expect(applied.map(([, i]) => i.kind)).toEqual(['set', 'ramp', 'set'])
     expect(applied[2][1].at).toBe(12)
+    // How far each tick reached, on the audio clock, for a parameter that has to be fed.
+    expect(reached).toEqual([10.5, 12.1])
     scheduler.stop()
     expect(stopped).toBe(1)
   })
 
-  it('refuses an automation host that is not all three of envelopes, apply and stop', () => {
+  it('refuses an automation host that is not all four of envelopes, apply, advance and stop', () => {
     expect(() => new Scheduler({ now: () => 0, sampleRate: 48000, lookahead: 0.5, notes: () => new Map(), transport: () => ({}), send: () => {}, automation: { envelopes () {} } })).toThrow(/automation/)
   })
 })
@@ -368,7 +372,7 @@ describe('envelopes when starting part way in', () => {
     const transport = new Transport({ tempoPoints: [{ atBeat: 0, bpm: 120 }], sampleRate: 48000, loopStart: loop.start ?? 0, loopEnd: loop.end ?? 0, loopEnabled: loop.enabled })
     const scheduler = new Scheduler({
       now: () => 10, sampleRate: 48000, lookahead: 0.5, notes: () => new Map(), transport: () => transport, send: () => {},
-      automation: { envelopes: () => [env], apply: (e, i) => applied.push(i), stop: () => {} }
+      automation: { envelopes: () => [env], apply: (e, i) => applied.push(i), advance: () => {}, stop: () => {} }
     })
     scheduler.start(10 - from, { from })
     scheduler.tick()

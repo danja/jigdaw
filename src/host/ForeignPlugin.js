@@ -64,10 +64,16 @@ const ADAPTER_MODULES = Object.freeze({
  * everything needed to ask. It is not asked for here: a module that could
  * summon a dialog is a module that can be called from anywhere, and section
  * 12.4 wants the asking to happen where a person is.
+ *
+ * `place` is `{ importModule, AudioWorkletNode }` of the document that made `context`: a
+ * plugin asks whether what it is given is an AudioParam, and one from another document is
+ * not. `state` is what the plugin was holding when the project was saved, or null.
  */
 export async function loadForeignPlugin (profile, context, {
   trust = new ForeignTrust(),
   origin = null,
+  place,
+  state = null,
   fetch: fetchImpl = (...args) => globalThis.fetch(...args),
   adapters = ADAPTER_MODULES
 } = {}) {
@@ -93,7 +99,7 @@ export async function loadForeignPlugin (profile, context, {
   let module
   try {
     module = await stage(`importing ${opened.entryPoint}`, STEPS.registerProcessor,
-      import(/* @vite-ignore */ `${base}${opened.entryPoint}`))
+      place.importModule(`${base}${opened.entryPoint}`))
   } catch (cause) {
     if (cause instanceof LoadError) throw cause
     throw new LoadError(STEPS.registerProcessor,
@@ -111,11 +117,11 @@ export async function loadForeignPlugin (profile, context, {
   // in this context. Contract section 12.3a: it is the host's code, it is in no
   // container, and a plugin may not supply it.
   const groupId = await stage('installing the WAM runtime in the host worklet',
-    STEPS.registerProcessor, hostGroupFor(context, served))
+    STEPS.registerProcessor, hostGroupFor(context, served, place))
 
   const wam = await stage(`constructing ${profile.label ?? profile.iri}`, STEPS.constructNode,
     Constructor.createInstance(groupId, context))
-  const node = await stage('adapting it to a node', STEPS.constructNode, adoptWamNode(wam))
+  const node = await stage('adapting it to a node', STEPS.constructNode, adoptWamNode(wam, { state, place }))
 
   return {
     kind: 'foreign',
@@ -124,7 +130,7 @@ export async function loadForeignPlugin (profile, context, {
     node,
     origin: served,
     digest: opened.digest,
-    ready: { latencyFrames: await node.getCompensationDelay?.() ?? 0 }
+    ready: { latencyFrames: await wam.audioNode.getCompensationDelay() ?? 0 }
   }
 }
 
@@ -136,11 +142,16 @@ export async function loadForeignPlugin (profile, context, {
  */
 const GROUP = Symbol.for('jigdaw.wamHostGroup')
 
-async function hostGroupFor (context, origin) {
-  if (context[GROUP]) return context[GROUP]
-  const { default: initializeWamHost } = await import(
-    /* @vite-ignore */ `${origin.runtimeURL ?? '/foreign/wam-host.js'}`)
+function hostGroupFor (context, origin, place) {
+  // The promise and not its answer, so that two plugins loading at once share one group. One that fails is asked for again.
+  context[GROUP] ??= startGroup(context, origin, place).catch(error => { delete context[GROUP]; throw error })
+  return context[GROUP]
+}
+
+async function startGroup (context, origin, place) {
+  // Built by bin/build-web.js from the pinned SDK, and beside the containers so that it is found under any path.
+  const { default: initializeWamHost } = await place.importModule(`${origin.scope}wam-host.js`)
   const [groupId] = await initializeWamHost(context)
-  context[GROUP] = groupId
+  await context.audioWorklet.addModule(`${origin.scope}wam-events.js`)
   return groupId
 }

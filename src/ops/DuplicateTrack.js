@@ -58,7 +58,7 @@ export async function duplicateTrack (dispatcher, trackId) {
 
     const rest = finishTrackCopy(dispatcher.project, trackId, newTrack, idMap)
     if (rest.length > 0) {
-      const applied = d.apply(rest)
+      const applied = d.apply(rest, { restoring: true })
       if (!applied.ok) {
         takeBack([...idMap.values()])
         return applied

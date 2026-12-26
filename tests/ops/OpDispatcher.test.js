@@ -198,10 +198,6 @@ describe('apply', () => {
     expect(dispatcher.project.connections).toHaveLength(0)
   })
 
-  it('accepts that same loop once it carries a quantum of delay', () => {
-    addTwo()
-    expect(dispatcher.apply([edge('a', 'b'), edge('b', 'a', { delayFrames: 128 })]).ok).toBe(true)
-  })
 
   it('reports a bad change as a change failure, naming its index', () => {
     addTwo()
@@ -982,6 +978,13 @@ describe('rebuilding the audio links', () => {
     expect(delayed).toHaveLength(1)
     expect(delayed[0].delayFrames).toBe(512)
     expect(delayed[0].from).toBe(d.engineNode(fast).id)
+  })
+
+  it('puts a quantum of delay in a loop it accepts', async () => {
+    const engine = fakeEngine({ latency: 256 })
+    const { d, a, b } = await twoLoaded(engine)
+    expect(d.apply([edge(a, b), edge(b, a)]).ok).toBe(true)
+    expect(between(engine).map(l => [l.from, l.delayFrames])).toEqual([['engine-1', 0], ['engine-2', 128]])
   })
 
   it('tears down every link before rebuilding, leaving nothing stale', async () => {

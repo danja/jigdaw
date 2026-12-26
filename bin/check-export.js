@@ -7,6 +7,7 @@
 //
 //   npm run check:export     exit 0 all of that holds, 1 it does not or the page failed, 3 Chrome is not available
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -151,6 +152,19 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   })()`)
   assert.ok(read.loud && read.frames[0] === read.frames[1] && read.different === 0, `Chrome reads the same sound from the FLAC as from the WAV: ${JSON.stringify(read)}`)
   assert.ok(asFlac.bytes.length < asWav.length * 0.9, 'and it is smaller')
+
+  // Chrome reads no AIFF, so another program is asked.
+  await call('audio_export_mix', { fileType: 'aiff', bitDepth: 24 })
+  const asAiff = (await newest('.aiff')).bytes
+  await evaluate("[...document.querySelectorAll('.render-progress button')].filter(b => b.textContent === 'Done').forEach(b => b.click())")
+  const samples24 = bytes => spawnSync('ffmpeg', ['-v', 'error', '-i', 'pipe:0', '-f', 's24le', 'pipe:1'], { input: bytes, maxBuffer: 2 ** 28 })
+  const [wavRead, aiffRead] = [asWav, asAiff].map(samples24)
+  if (wavRead.error?.code === 'ENOENT') console.log('There is no FFmpeg here, so the AIFF was not read by another program')
+  else {
+    assert.equal(aiffRead.stderr.toString(), '', 'FFmpeg has nothing to say about the AIFF')
+    assert.ok(wavRead.stdout.length > 10000 && wavRead.stdout.equals(aiffRead.stdout), 'FFmpeg reads the same samples from the AIFF as from the WAV')
+    console.log('FFmpeg reads the same samples from an AIFF as from the WAV')
+  }
 
   // The first note is at beat zero, where it once arrived some blocks late in one render and not in another.
   const renders = await evaluate(`(async () => {

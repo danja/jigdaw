@@ -7,7 +7,7 @@
 //
 // The destinations offered are only those that can take the chosen output, the
 // same `compatible` the dispatcher checks, so it does not offer what would be
-// refused. A connection that would make a feedback loop with no declared delay
+// refused. A connection that would make a feedback loop with too little latency in it
 // is still refused by the dispatcher, and that reason is shown, not hidden.
 import { outputsOf, inputsOf, compatible } from '../model/Endpoints.js'
 import { createConnectionList } from './Routing.js'

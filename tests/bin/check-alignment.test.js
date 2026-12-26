@@ -6,7 +6,7 @@
 import { describe, it, expect } from 'vitest'
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
-import { judge, SCENARIOS, LATENCY_FRAMES, BUS_FRAMES } from '../../bin/check-alignment.js'
+import { judge, SCENARIOS, LATENCY_FRAMES, BUS_FRAMES, ROUNDS } from '../../bin/check-alignment.js'
 
 const root = resolve(import.meta.dirname, '../..')
 const START = 24000
@@ -78,7 +78,7 @@ describe('the alignment check', () => {
   })
 
   it('knows two scenarios, parallel tracks and through a bus, and that a bus adds its own latency to the meeting point', () => {
-    expect(SCENARIOS.map(s => s.name)).toEqual(['parallel tracks', 'through a bus'])
+    expect(SCENARIOS.map(s => s.name)).toEqual(['parallel tracks', 'through a bus', 'round a loop'])
     expect(SCENARIOS[1].offsets).toEqual({ aligned: [LATENCY_FRAMES + BUS_FRAMES], unaligned: [0, BUS_FRAMES, LATENCY_FRAMES + BUS_FRAMES] })
   })
 })
@@ -111,5 +111,21 @@ describe('the alignment verdict through a bus', () => {
 
   it('is judged against the offsets it is given: the parallel verdict rejects a bus render', () => {
     expect(judge(bus()).code).toBe(1)
+  })
+})
+
+describe('the verdict on a loop', () => {
+  const { offsets, first } = SCENARIOS[2]
+  const both = clicks => ({ startFrame: START, aligned: { clicks: [clicks, clicks], errors: [] }, unaligned: { clicks: [clicks, clicks], errors: [] } })
+  const round = ROUNDS.map(o => START + o)
+
+  it('passes when the click comes back on time, however often it goes on to', () => {
+    expect(judge(both([...round, round.at(-1) + 768]), offsets, { first }).code).toBe(0)
+  })
+
+  it('fails for a loop that is silent, that plays once, or that comes round a quantum early', () => {
+    for (const clicks of [[], round.slice(0, 1), round.map((at, n) => at - n * 128)]) {
+      expect(judge(both(clicks), offsets, { first }).code).toBe(1)
+    }
   })
 })

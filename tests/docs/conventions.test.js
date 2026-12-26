@@ -39,7 +39,8 @@ const read = p => readFileSync(join(root, p), 'utf8')
 // there is still a deliberate act, and a stray file matching *.bundle.js does not
 // exempt itself from every rule below.
 const BUNDLES = [...read('bin/build-web.js').matchAll(/'([\w-]+\.bundle)':/g)].map(m => m[1])
-const GENERATED = new Set(BUNDLES.flatMap(name => [`web/${name}.js`, `web/${name}.js.map`]))
+// The Web Audio Modules runtime is the other thing that file builds, from the pinned SDK and with its licence at its head.
+const GENERATED = new Set([...BUNDLES.flatMap(name => [`web/${name}.js`, `web/${name}.js.map`]), 'web/foreign/wam-host.js'])
 
 const byExt = (...exts) =>
   tracked.filter(f => exts.includes(extname(f)) && !GENERATED.has(f))
@@ -323,9 +324,9 @@ describe('the foreign plugin probe', () => {
   it('keeps those inputs out of the repository', () => {
     // If either is ever committed, it is a vendored third-party build artefact
     // that will go stale silently, and the licence question becomes real.
-    const ignored = execFileSync('git', ['check-ignore', 'web/foreign/pingpongdelay.wam', 'web/foreign/wam-host.js'],
+    const ignored = execFileSync('git', ['check-ignore', 'web/foreign/pingpongdelay.wam'],
       { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
-    expect(ignored).toHaveLength(2)
+    expect(ignored).toHaveLength(1)
   })
 
   it('has a module script that parses', async () => {
@@ -458,8 +459,10 @@ describe('a foreign plugin is marked wherever it appears', () => {
   it('asks before running one, and renders the words it was given', () => {
     // Section 12.4. The statements are frozen data from ForeignTrust precisely
     // so the page cannot reword the thing being agreed to.
-    const page = read('web/app/Loading.js')
-    expect(page).toMatch(/askConsent/)
+    const page = read('web/app/Consent.js')
+    // Both ways one gets to run: loaded by a person, and loaded again in a session they opened.
+    expect(read('web/app/Loading.js')).toMatch(/withConsent\(/)
+    expect(read('web/app/Sessions.js')).toMatch(/askConsent\(/)
     expect(page).toMatch(/request\.statements/)
     expect(page, 'a dismissed dialog must count as a refusal').toMatch(/'cancel'/)
   })

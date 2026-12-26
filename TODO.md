@@ -520,14 +520,21 @@ the page, it is research, not committed.
 
 ### Phase E. Render, export and delivery
 
-- [ ] **Bounce.** Support foreign (WAM) plugins in the offline host.
-- [ ] **Stems.** Foreign (WAM) plugins, as for the bounce.
-- [ ] **Formats: what is left.** FLAC is built (`src/host/Flac.js`), in Export and Export several. AIFF, MP3 and OGG only if the encoder runs in the page (WebCodecs does not encode MP3 in
-      every browser, so a WASM encoder may be needed). No FFmpeg dependency: a page cannot shell out.
+- [ ] **WAM plugins do not load at all yet, so exports and stems wait for that.** Read in the code on 2026-12-26, in the order it has to be done:
+      1. The runtime every WAM needs, `web/foreign/wam-host.js`, is third party (MIT) and is not in the repository: `bin/wam-fixtures.js` builds it from a checkout of
+         `wam-examples`. Shipping it is the maintainer's decision. `ForeignPlugin.js` also asks for it at `/foreign/`, which is wrong for a page under a path.
+      2. Only the Load button passes `foreign: true`. Opening a session, undo, duplicating a track, a chain and Load again do not, so a WAM would come back as a missing plugin.
+      3. What a WAM holds is asked for at a save and never given back (`ForeignSupport.add` takes no state).
+      4. `WamAdapter.js` sends notes at the time now and not at their own frame, and drops the time of automation. In an export every note of a tick would be wrong.
+      5. Then the export: the same consent, and the runtime in the offline context.
+- [ ] **Formats: what is left.** WAV, FLAC (`src/host/Flac.js`) and AIFF (`src/host/Aiff.js`, 2026-12-26) are in every export. MP3 and OGG only if the encoder runs in the page (WebCodecs does
+      not encode MP3 in every browser, so a WASM encoder may be needed). No FFmpeg dependency: a page cannot shell out. Chrome does not decode AIFF, so an exported one cannot be put back on a track there.
 - [x] **Render queue.** Export several is built (`web/app/Batch.js`, `src/host/FileNames.js`): regions, the time selection and the whole project, of the
       mix and of tracks, named by a pattern, in one zip or a folder, with the choices kept in the session (`editor.ttl`). Any file can have a format of its own (`web/app/OwnFormats.js`, 2026-12-26).
-- [ ] **A connection's `delayFrames` is in the model and nowhere else.** The compiler counts it towards the delay a feedback loop needs, but no control or tool sets it, the
-      engine does not apply it, and a saved session does not carry it. Either give it a term, a control and a delay node, or take it out.
+- [x] **A connection's `delayFrames` is gone (2026-12-26).** Nothing could set it. A feedback loop takes its delay from the plugins in it, and the engine adds one quantum
+      to each loop, without which Firefox is silent (`loopDelays` in `src/compiler/GraphCompiler.js`; `npm run check:alignment` has a loop in Chrome, Firefox was measured by hand).
+- [ ] **Feedback loops, what is left.** A loop is refused unless its plugins hold 128 frames, though the engine's own delay would now be enough. Kept
+      (2026-12-26), because a loop made by accident can be at full volume at once. A setting that allows them would be the way, if anybody wants one. A loop that feeds nothing outside itself makes no sound, and nothing says so.
 - [x] **Session archive, compare.** Comparing with a saved file and with a kept version is built (`web/app/Compare.js`, Versions section), the latter also for agents (`version_compare`; `audio_list` is the audio files for them). Save keeps all audio (maintainer's decision 2026-12-26); the Audio files dialog (`web/app/AudioFiles.js`) lists it, puts it back and exports without what no clip plays. The archive stays the
       zip `src/host/Zip.js` writes.
 

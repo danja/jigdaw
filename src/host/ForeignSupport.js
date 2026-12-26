@@ -17,7 +17,14 @@ import { LoadError, STEPS } from './LoadError.js'
 
 const PROFILE_ACCEPT = 'text/turtle, application/ld+json;q=0.9, */*;q=0.1'
 
+/** The document a plugin is run in: what imports a module there, and the class its worklet nodes are made with. */
+const THIS_PAGE = {
+  importModule: url => import(/* @vite-ignore */ url),
+  get AudioWorkletNode () { return globalThis.AudioWorkletNode }
+}
+
 export class ForeignSupport {
+  #place
   #fetch
   #validator
   #origin
@@ -26,12 +33,19 @@ export class ForeignSupport {
     fetch = (...args) => globalThis.fetch(...args),
     validator = null,
     trust = new ForeignTrust(),
-    origin = null
+    origin = null,
+    place = THIS_PAGE
   } = {}) {
     this.#fetch = fetch
     this.#validator = validator
     this.#origin = origin
+    this.#place = place
     this.trust = trust
+  }
+
+  /** The same support, with what has been agreed to, for a render that runs in a document of its own (src/engine/RenderFrame.js). */
+  within (place) {
+    return new ForeignSupport({ fetch: this.#fetch, validator: this.#validator, origin: this.#origin, trust: this.trust, place })
   }
 
   /**
@@ -70,14 +84,17 @@ export class ForeignSupport {
    * Everything the engine needs to adopt one.
    *
    * Throws ConsentRequired when this container has not been agreed to, which
-   * the dispatcher turns into a result a surface can act on.
+   * the dispatcher turns into a result a surface can act on. `state` is what
+   * the plugin was holding when it was saved, or null.
    */
-  async add (iri, context) {
+  async add (iri, context, { state = null } = {}) {
     const profile = await this.profileOf(iri)
     return loadForeignPlugin(profile, context, {
       trust: this.trust,
       origin: this.#origin,
-      fetch: this.#fetch
+      fetch: this.#fetch,
+      place: this.#place,
+      state
     })
   }
 }

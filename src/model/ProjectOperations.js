@@ -344,7 +344,6 @@ export const OPERATIONS = {
       from: { ...change.from },
       to: { ...change.to },
       signalKind: change.signalKind,
-      delayFrames: change.delayFrames ?? 0,
       ...checkNoteRange(change, 'a MIDI connection')
     })
     return id

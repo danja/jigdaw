@@ -9029,12 +9029,12 @@ var require_NQuads = __commonJS({
         const graphs = {};
         const lines = input.split(REGEX.eoln);
         let lineNumber = 0;
-        for (const line of lines) {
+        for (const line2 of lines) {
           lineNumber++;
-          if (REGEX.empty.test(line)) {
+          if (REGEX.empty.test(line2)) {
             continue;
           }
-          const match = line.match(REGEX.quad);
+          const match = line2.match(REGEX.quad);
           if (match === null) {
             throw new Error("N-Quads parse error on line " + lineNumber + ".");
           }
@@ -13847,7 +13847,7 @@ var init_Integrity = __esm({
 });
 
 // src/host/LoadError.js
-var LoadError, CompositeFound, STEPS;
+var LoadError, CompositeFound, ForeignFound, STEPS;
 var init_LoadError = __esm({
   "src/host/LoadError.js"() {
     LoadError = class extends Error {
@@ -13866,6 +13866,12 @@ var init_LoadError = __esm({
         super("composite", `${iri4} is a composite plugin, which is resolved as a tree and not read as one plugin`, { iri: iri4 });
         this.name = "CompositeFound";
         this.dataset = dataset2;
+      }
+    };
+    ForeignFound = class extends LoadError {
+      constructor(iri4) {
+        super("parse-profile", `${iri4} is a foreign plugin (contract section 12). It runs with this page's privileges, and is loaded only by a host that supports it and once a person has agreed.`, { iri: iri4 });
+        this.name = "ForeignFound";
       }
     };
     STEPS = Object.freeze({
@@ -14083,7 +14089,7 @@ var init_N3Lexer = __esm({
             this._linePosition = currentLineLength;
             return this._input = input;
           }
-          const line = this._line, firstChar = input[0];
+          const line2 = this._line, firstChar = input[0];
           let type = "", value2 = "", prefix = "", match = null, matchLength = 0, lexicalLength = 0, finalLineLength = 0, inconclusive = false;
           switch (firstChar) {
             case "^":
@@ -14333,35 +14339,35 @@ var init_N3Lexer = __esm({
               type,
               value: value2,
               prefix,
-              line,
+              line: line2,
               start: currentLineLength - input.length,
               end: finalLineLength,
               endLine: this._line
             };
             callback(null, token);
           } else
-            token = emitToken(type, value2, prefix, line, lexicalLength || length);
+            token = emitToken(type, value2, prefix, line2, lexicalLength || length);
           this.previousToken = token;
           this._previousMarker = type;
           input = input.slice(length);
           if (finalLineLength)
             currentLineLength = input.length + finalLineLength;
         }
-        function emitComment(value2, line, offset) {
+        function emitComment(value2, line2, offset) {
           const start = currentLineLength - input.length + offset;
           callback(null, {
             type: "comment",
             value: value2,
             prefix: "",
-            line,
+            line: line2,
             start,
             end: start + value2.length + 1
           });
         }
-        function emitToken(type, value2, prefix, line, length) {
+        function emitToken(type, value2, prefix, line2, length) {
           const start = input ? currentLineLength - input.length : currentLineLength;
           const end = start + length;
-          const token = { type, value: value2, prefix, line, start, end };
+          const token = { type, value: value2, prefix, line: line2, start, end };
           callback(null, token);
           return token;
         }
@@ -17419,7 +17425,7 @@ function unpackMidi(packed) {
 }
 function decodeOutgoing(message) {
   const rows = message?.rows;
-  if (!(rows instanceof Float64Array)) return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 };
+  if (Object.prototype.toString.call(rows) !== "[object Float64Array]") return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 };
   const capacity = Math.floor(rows.length / ROW_WIDTH);
   const declared = Number.isInteger(message.count) && message.count >= 0 ? message.count : 0;
   const count2 = Math.min(declared, capacity);
@@ -17808,16 +17814,51 @@ __export(WamAdapter_exports, {
   adoptWamNode: () => adoptWamNode,
   foreignProfile: () => foreignProfile
 });
-async function adoptWamNode(wam) {
-  const node = wam.audioNode;
-  const info = await node.getParameterInfo();
-  const parameters = /* @__PURE__ */ new Map();
-  for (const [id, one3] of Object.entries(info)) {
-    parameters.set(id, new ForeignParam(node, id, one3));
+function listenForNotes(node, { AudioWorkletNode }, heard) {
+  const { context } = node;
+  const instanceId = `jiggy-events-${crypto.randomUUID()}`;
+  const listener = new AudioWorkletNode(context, "jiggy-wam-events", { numberOfInputs: 0, processorOptions: { groupId: node.groupId, instanceId } });
+  listener.port.onmessage = ({ data }) => {
+    if (data.type === "events") {
+      heard(data);
+      return;
+    }
+    try {
+      node.connectEvents(instanceId);
+    } catch {
+      node.addEventListener("wam-midi", ({ detail }) => {
+        const frame = Math.round((detail.time ?? context.currentTime) * context.sampleRate);
+        heard(encodeOutgoing([{ frame, bytes: Uint8Array.from(detail.data.bytes) }]));
+      });
+    }
+  };
+  return () => listener.port.postMessage({ type: "dispose" });
+}
+async function adoptWamNode(wam, { state = null, place }) {
+  const inner = wam.audioNode;
+  const { context } = inner;
+  if (state !== null) await inner.setState(state);
+  const node = context.createGain();
+  const out = context.createGain();
+  const { audioInputs, audioOutputs } = ends(wam);
+  node.channelCount = 2;
+  node.channelCountMode = "explicit";
+  if (inner.numberOfInputs > 0) node.connect(inner);
+  if (inner.numberOfOutputs > 0) inner.connect(out);
+  if (audioOutputs === 0) {
+    out.gain.value = 0;
+    out.connect(context.destination);
   }
-  node.parameters = parameters;
-  node.port = new ForeignPort(node, wam);
-  node.jigdawNeedsDriving = wam.descriptor?.hasAudioOutput === false && wam.descriptor?.hasAudioInput === false;
+  const infos = await inner.getParameterInfo();
+  const values2 = await inner.getParameterValues();
+  Object.defineProperties(node, {
+    connect: { value: (...args) => out.connect(...args) },
+    disconnect: { value: (...args) => out.disconnect(...args) },
+    numberOfOutputs: { value: audioOutputs },
+    parameters: { value: new Map(Object.entries(infos).map(([id, info]) => [id, new ForeignParam(inner, id, info, values2[id].value)])) },
+    port: { value: new ForeignPort(inner, place) }
+  });
+  node.jigdawNeedsDriving = audioInputs === 0 && audioOutputs === 0;
   return node;
 }
 async function foreignProfile(declared, wam) {
@@ -17845,8 +17886,7 @@ async function foreignProfile(declared, wam) {
     label: wam.descriptor?.name ?? declared.label,
     comment: wam.descriptor?.description ?? declared.comment,
     vendor: wam.descriptor?.vendor ?? declared.vendor,
-    audioInputs: wam.descriptor?.hasAudioInput ? 1 : 0,
-    audioOutputs: wam.descriptor?.hasAudioOutput ? 1 : 0,
+    ...ends(wam),
     outputChannels: 2,
     // A WAM reports a compensation delay in samples, and reports it after
     // instantiating rather than in a manifest, which is why this is read here
@@ -17855,91 +17895,131 @@ async function foreignProfile(declared, wam) {
     ports
   };
 }
-var ForeignParam, ForeignPort;
+var RAMP_STEP_SECONDS, line, ForeignParam, ForeignPort, ends;
 var init_WamAdapter = __esm({
   "src/wam/WamAdapter.js"() {
     init_OutgoingEvents();
+    RAMP_STEP_SECONDS = 0.01;
+    line = (from, to, steps) => ({
+      steps,
+      next: 1,
+      at: (i2) => ({ value: from.value + (to.value - from.value) * i2 / steps, time: from.time + (to.time - from.time) * i2 / steps })
+    });
     ForeignParam = class {
       #node;
       #id;
-      #info;
-      constructor(node, id, info) {
+      // Lines still to be sent, in time order, and the value and time the last of them ends at.
+      #plan = [];
+      #end = { value: 0, time: -Infinity };
+      // The time of the last point sent, and whether it has been cancelled since.
+      #sent = -Infinity;
+      #overruled = false;
+      constructor(node, id, info, value2) {
         this.#node = node;
         this.#id = id;
-        this.#info = info;
-        this.value = info.defaultValue ?? 0;
+        this.value = value2;
         this.defaultValue = info.defaultValue ?? 0;
         this.minValue = info.minValue ?? 0;
         this.maxValue = info.maxValue ?? 1;
         this.automationRate = "k-rate";
       }
-      setValueAtTime(value2) {
+      #send({ value: value2, time }) {
+        this.#node.scheduleEvents({ type: "wam-automation", time, data: { id: this.#id, value: value2, normalized: false } });
+        this.#sent = time;
+      }
+      #add(from, to, steps) {
+        this.#plan.push(line(from, to, steps));
+        this.#end = to;
+        this.value = to.value;
+        return this;
+      }
+      /** The value and time a change starts from. */
+      #from() {
+        const now = this.#node.context.currentTime;
+        return this.#end.time > now ? this.#end : { value: this.value, time: now };
+      }
+      setValueAtTime(value2, time) {
+        const { currentTime, sampleRate } = this.#node.context;
+        if (time > currentTime) {
+          const from = this.#from();
+          const before = { value: from.value, time: Math.max(from.time, time - 1 / sampleRate) };
+          return this.#add(from, before, 1).#add(before, { value: value2, time }, 1);
+        }
         this.value = value2;
         this.#node.setParameterValues({ [this.#id]: { id: this.#id, value: value2, normalized: false } }).catch((error2) => console.error(`foreign parameter ${this.#id}:`, error2));
+        if (this.#overruled) this.#send({ value: value2, time: this.#sent });
+        this.#overruled = false;
         return this;
       }
-      // Enough of the AudioParam surface that ordinary automation calls do not
-      // throw. None of them can be honoured with timing, so they all land now.
-      linearRampToValueAtTime(value2) {
-        return this.setValueAtTime(value2);
+      linearRampToValueAtTime(value2, end) {
+        const from = this.#from();
+        const length = end - from.time;
+        if (!(length > 0)) return this.setValueAtTime(value2, end);
+        return this.#add(from, { value: value2, time: end }, Math.max(1, Math.round(length / RAMP_STEP_SECONDS)));
       }
-      exponentialRampToValueAtTime(value2) {
-        return this.setValueAtTime(value2);
-      }
-      setTargetAtTime(value2) {
-        return this.setValueAtTime(value2);
+      setValueCurveAtTime(values2, start, duration2) {
+        this.setValueAtTime(values2[0], start);
+        for (let i2 = 1; i2 < values2.length; i2++) this.linearRampToValueAtTime(values2[i2], start + duration2 * i2 / (values2.length - 1));
+        return this;
       }
       cancelScheduledValues() {
+        this.#plan = [];
+        this.#end = { value: this.value, time: -Infinity };
+        this.#overruled = this.#sent > this.#node.context.currentTime;
         return this;
+      }
+      /** Send what has been asked for up to `time`, on the context's clock. */
+      sendUntil(time) {
+        while (this.#plan.length > 0) {
+          const [first3] = this.#plan;
+          for (; first3.next <= first3.steps; first3.next++) {
+            const point = first3.at(first3.next);
+            if (point.time > time) return;
+            this.#send(point);
+          }
+          this.#plan.shift();
+        }
       }
     };
     ForeignPort = class {
       #node;
-      #wam;
-      #onmessage = null;
-      constructor(node, wam) {
+      #stopListening;
+      constructor(node, place) {
         this.#node = node;
-        this.#wam = wam;
-      }
-      set onmessage(handler2) {
-        this.#onmessage = handler2;
-        if (!handler2) return;
-        this.#node.addEventListener?.("wam-midi", (event) => {
-          const bytes = event?.detail?.data?.bytes ?? event?.data?.bytes;
-          if (!bytes) return;
-          this.#deliver(encodeOutgoing([{ frame: 0, bytes: Uint8Array.from(bytes) }]));
-        });
-      }
-      get onmessage() {
-        return this.#onmessage;
+        this.onmessage = null;
+        this.#stopListening = listenForNotes(node, place, (message) => this.#deliver(message));
       }
       #deliver(message) {
-        this.#onmessage?.({ data: message });
+        this.onmessage?.({ data: message });
       }
       postMessage(message) {
+        const { sampleRate } = this.#node.context;
         switch (message?.type) {
           case "events":
-            for (const event of message.events ?? []) {
-              this.#node.scheduleEvents({
-                type: "wam-midi",
-                time: this.#node.context.currentTime,
-                data: { bytes: [...event.bytes] }
-              });
-            }
+            this.#node.scheduleEvents(...(message.events ?? []).map((event) => ({
+              type: "wam-midi",
+              time: event.frame / sampleRate,
+              data: { bytes: [...event.bytes] }
+            })));
             return;
-          case "transport":
+          case "transport": {
+            const { tempo, timeSignature: { beatsPerBar, beatUnit } } = message;
+            const time = message.frame / sampleRate;
+            const currentBar = Math.floor(message.beat / beatsPerBar);
             this.#node.scheduleEvents({
               type: "wam-transport",
+              time,
               data: {
-                currentBar: Math.floor(message.beat / (message.timeSignature?.[0] ?? 4)),
-                currentBarStarted: this.#node.context.currentTime,
-                tempo: message.tempo ?? 120,
-                timeSigNumerator: message.timeSignature?.[0] ?? 4,
-                timeSigDenominator: message.timeSignature?.[1] ?? 4,
+                currentBar,
+                currentBarStarted: time - (message.beat - currentBar * beatsPerBar) * 60 / tempo,
+                tempo,
+                timeSigNumerator: beatsPerBar,
+                timeSigDenominator: beatUnit,
                 playing: !!message.playing
               }
             });
             return;
+          }
           case "stateRequest":
             this.#node.getState().then((state) => this.#deliver({ type: "state", token: message.token, state })).catch((error2) => this.#deliver({
               type: "error",
@@ -17949,6 +18029,7 @@ var init_WamAdapter = __esm({
             }));
             return;
           case "dispose":
+            this.#stopListening();
             try {
               this.#node.destroy?.();
             } catch {
@@ -17972,6 +18053,10 @@ var init_WamAdapter = __esm({
       close() {
       }
     };
+    ends = ({ audioNode, descriptor }) => ({
+      audioInputs: descriptor?.hasAudioInput && audioNode.numberOfInputs > 0 ? 1 : 0,
+      audioOutputs: descriptor?.hasAudioOutput && audioNode.numberOfOutputs > 0 ? 1 : 0
+    });
   }
 });
 
@@ -17995,6 +18080,8 @@ async function stage(name, step, work, ms = 2e4) {
 async function loadForeignPlugin(profile, context, {
   trust = new ForeignTrust(),
   origin = null,
+  place,
+  state = null,
   fetch: fetchImpl = (...args) => globalThis.fetch(...args),
   adapters = ADAPTER_MODULES
 } = {}) {
@@ -18026,10 +18113,7 @@ async function loadForeignPlugin(profile, context, {
     module = await stage(
       `importing ${opened.entryPoint}`,
       STEPS.registerProcessor,
-      import(
-        /* @vite-ignore */
-        `${base}${opened.entryPoint}`
-      )
+      place.importModule(`${base}${opened.entryPoint}`)
     );
   } catch (cause) {
     if (cause instanceof LoadError) throw cause;
@@ -18049,14 +18133,14 @@ async function loadForeignPlugin(profile, context, {
   const groupId = await stage(
     "installing the WAM runtime in the host worklet",
     STEPS.registerProcessor,
-    hostGroupFor(context, served)
+    hostGroupFor(context, served, place)
   );
   const wam = await stage(
     `constructing ${profile.label ?? profile.iri}`,
     STEPS.constructNode,
     Constructor.createInstance(groupId, context)
   );
-  const node = await stage("adapting it to a node", STEPS.constructNode, adoptWamNode2(wam));
+  const node = await stage("adapting it to a node", STEPS.constructNode, adoptWamNode2(wam, { state, place }));
   return {
     kind: "foreign",
     iri: profile.iri,
@@ -18064,17 +18148,20 @@ async function loadForeignPlugin(profile, context, {
     node,
     origin: served,
     digest: opened.digest,
-    ready: { latencyFrames: await node.getCompensationDelay?.() ?? 0 }
+    ready: { latencyFrames: await wam.audioNode.getCompensationDelay() ?? 0 }
   };
 }
-async function hostGroupFor(context, origin) {
-  if (context[GROUP]) return context[GROUP];
-  const { default: initializeWamHost } = await import(
-    /* @vite-ignore */
-    `${origin.runtimeURL ?? "/foreign/wam-host.js"}`
-  );
+function hostGroupFor(context, origin, place) {
+  context[GROUP] ??= startGroup(context, origin, place).catch((error2) => {
+    delete context[GROUP];
+    throw error2;
+  });
+  return context[GROUP];
+}
+async function startGroup(context, origin, place) {
+  const { default: initializeWamHost } = await place.importModule(`${origin.scope}wam-host.js`);
   const [groupId] = await initializeWamHost(context);
-  context[GROUP] = groupId;
+  await context.audioWorklet.addModule(`${origin.scope}wam-events.js`);
   return groupId;
 }
 var ADAPTER_MODULES, GROUP;
@@ -18096,7 +18183,7 @@ var ForeignSupport_exports = {};
 __export(ForeignSupport_exports, {
   ForeignSupport: () => ForeignSupport
 });
-var PROFILE_ACCEPT2, ForeignSupport;
+var PROFILE_ACCEPT2, THIS_PAGE, ForeignSupport;
 var init_ForeignSupport = __esm({
   "src/host/ForeignSupport.js"() {
     init_parse();
@@ -18105,7 +18192,17 @@ var init_ForeignSupport = __esm({
     init_ForeignPlugin();
     init_LoadError();
     PROFILE_ACCEPT2 = "text/turtle, application/ld+json;q=0.9, */*;q=0.1";
-    ForeignSupport = class {
+    THIS_PAGE = {
+      importModule: (url) => import(
+        /* @vite-ignore */
+        url
+      ),
+      get AudioWorkletNode() {
+        return globalThis.AudioWorkletNode;
+      }
+    };
+    ForeignSupport = class _ForeignSupport {
+      #place;
       #fetch;
       #validator;
       #origin;
@@ -18113,12 +18210,18 @@ var init_ForeignSupport = __esm({
         fetch: fetch2 = (...args) => globalThis.fetch(...args),
         validator = null,
         trust = new ForeignTrust(),
-        origin = null
+        origin = null,
+        place = THIS_PAGE
       } = {}) {
         this.#fetch = fetch2;
         this.#validator = validator;
         this.#origin = origin;
+        this.#place = place;
         this.trust = trust;
+      }
+      /** The same support, with what has been agreed to, for a render that runs in a document of its own (src/engine/RenderFrame.js). */
+      within(place) {
+        return new _ForeignSupport({ fetch: this.#fetch, validator: this.#validator, origin: this.#origin, trust: this.trust, place });
       }
       /**
        * Fetch a profile and say which kind it is, without loading anything.
@@ -18157,14 +18260,17 @@ var init_ForeignSupport = __esm({
        * Everything the engine needs to adopt one.
        *
        * Throws ConsentRequired when this container has not been agreed to, which
-       * the dispatcher turns into a result a surface can act on.
+       * the dispatcher turns into a result a surface can act on. `state` is what
+       * the plugin was holding when it was saved, or null.
        */
-      async add(iri4, context) {
+      async add(iri4, context, { state = null } = {}) {
         const profile = await this.profileOf(iri4);
         return loadForeignPlugin(profile, context, {
           trust: this.trust,
           origin: this.#origin,
-          fetch: this.#fetch
+          fetch: this.#fetch,
+          place: this.#place,
+          state
         });
       }
     };
@@ -18900,6 +19006,7 @@ var PluginLoader = class {
   }
   /** Read a fetched profile and check its capabilities before any code is fetched. Contract section 2.1. */
   profileFrom(dataset2, iri4) {
+    if (kindOf(dataset2) === "foreign") throw new ForeignFound(iri4);
     let profile;
     try {
       profile = readProfile(dataset2, { baseIRI: iri4 });
@@ -23569,7 +23676,7 @@ var Engine = class {
 };
 
 // src/model/ExportOptions.js
-var FILE_TYPES = Object.freeze(["wav", "flac"]);
+var FILE_TYPES = Object.freeze(["wav", "flac", "aiff"]);
 var BIT_DEPTHS = Object.freeze([16, 24, 32]);
 var SAMPLE_RATES = Object.freeze([44100, 48e3, 96e3]);
 var NORMALIZE = Object.freeze(["none", "loudness", "peak"]);
@@ -23639,7 +23746,7 @@ function exportFormat(given = {}) {
   check(RULES, given);
   const format = { ...EXPORT_FORMAT, ...given };
   if (format.dither && format.bitDepth !== 16) throw new Error("dither is for 16 bits");
-  if (format.fileType === "flac" && format.bitDepth === 32) throw new Error("a FLAC file is 16 or 24 bits, and 32 bit float is for WAV");
+  if (format.fileType !== "wav" && format.bitDepth === 32) throw new Error(`${format.fileType === "flac" ? "a FLAC" : "an AIFF"} file is 16 or 24 bits, and 32 bit float is for WAV`);
   return format;
 }
 
@@ -24106,6 +24213,7 @@ function inputsOf(profile) {
   }
   for (const port of profile?.ports ?? []) {
     if (port.trigger) continue;
+    if (profile.kind === "foreign") continue;
     found.push({
       kind: AUDIO_SIGNAL,
       portSymbol: port.symbol,
@@ -24579,7 +24687,6 @@ var OPERATIONS = {
       from: { ...change2.from },
       to: { ...change2.to },
       signalKind: change2.signalKind,
-      delayFrames: change2.delayFrames ?? 0,
       ...checkNoteRange(change2, "a MIDI connection")
     });
     return id;
@@ -24712,7 +24819,6 @@ function changesFor(snapshot) {
       from: c3.from,
       to: c3.to,
       signalKind: c3.signalKind,
-      delayFrames: c3.delayFrames,
       ...c3.lowNote === void 0 ? {} : { lowNote: c3.lowNote },
       ...c3.highNote === void 0 ? {} : { highNote: c3.highNote }
     })),
@@ -25012,6 +25118,34 @@ function stronglyConnected(nodeIds, edgesFrom) {
   }
   return components;
 }
+function closing(nodeIds, edgesFrom) {
+  const found = [];
+  const open = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
+  for (const start of nodeIds) {
+    if (seen.has(start)) continue;
+    const work = [{ node: start, edges: edgesFrom(start), next: 0 }];
+    seen.add(start);
+    open.add(start);
+    while (work.length > 0) {
+      const frame = work[work.length - 1];
+      if (frame.next === frame.edges.length) {
+        open.delete(frame.node);
+        work.pop();
+        continue;
+      }
+      const connection = frame.edges[frame.next++];
+      const target2 = connection.to.node;
+      if (open.has(target2)) found.push(connection);
+      else if (!seen.has(target2)) {
+        seen.add(target2);
+        open.add(target2);
+        work.push({ node: target2, edges: edgesFrom(target2), next: 0 });
+      }
+    }
+  }
+  return found;
+}
 function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
   const nodes = project.nodes.map((n2) => n2.id);
   const connections = project.connections.filter(isAudio);
@@ -25023,10 +25157,6 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
   }
   const components = stronglyConnected(nodes, (id) => (outgoing.get(id) ?? []).map((c3) => c3.to.node));
   const cycles = components.filter((component) => component.length > 1 || (outgoing.get(component[0]) ?? []).some((c3) => c3.to.node === component[0]));
-  const componentOf = /* @__PURE__ */ new Map();
-  for (const component of components) for (const id of component) componentOf.set(id, component);
-  const inCycle = new Set(cycles.flat());
-  const onCycle = (connection) => inCycle.has(connection.from.node) && componentOf.get(connection.from.node) === componentOf.get(connection.to.node);
   const errors = [];
   const midi2 = project.connections.filter((c3) => !isAudio(c3));
   const midiOut = new Map(nodes.map((id) => [id, []]));
@@ -25041,14 +25171,12 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
     }
   }
   for (const cycle of cycles) {
-    const members = new Set(cycle);
-    const nodeDelay = cycle.reduce((total, id) => total + latencyOf(id), 0);
-    const edgeDelay = connections.filter((c3) => members.has(c3.from.node) && members.has(c3.to.node)).reduce((total, c3) => total + (c3.delayFrames ?? 0), 0);
-    if (nodeDelay + edgeDelay < quantum) {
+    const delay = cycle.reduce((total, id) => total + latencyOf(id), 0);
+    if (delay < quantum) {
       errors.push({
         kind: "undelayed-cycle",
         nodes: [...cycle],
-        message: `feedback loop through ${cycle.join(", ")} carries ${nodeDelay + edgeDelay} frames of delay and needs at least ${quantum}. Web Audio outputs silence for a cycle with no delay in it, so this is refused rather than left to go quiet.`
+        message: `feedback loop through ${cycle.join(", ")} carries ${delay} frames of delay and needs at least ${quantum}. Web Audio outputs silence for a cycle with no delay in it, so this is refused rather than left to go quiet. Take out one of the connections, or put a plugin with at least that much latency in the loop.`
       });
     }
   }
@@ -25081,7 +25209,7 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
     let latest = 0;
     for (const connection of compIncoming[i2]) {
       const source = componentIndex.get(connection.from.node);
-      latest = Math.max(latest, componentArrival[source] + componentLatency[source] + (connection.delayFrames ?? 0));
+      latest = Math.max(latest, componentArrival[source] + componentLatency[source]);
     }
     componentArrival[i2] = latest;
   }
@@ -25089,11 +25217,12 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
   for (const i2 of componentOrder) {
     for (const connection of compIncoming[i2]) {
       const source = componentIndex.get(connection.from.node);
-      const path = componentArrival[source] + componentLatency[source] + (connection.delayFrames ?? 0);
+      const path = componentArrival[source] + componentLatency[source];
       const needed = componentArrival[i2] - path;
       if (needed > 0) compensation.push({ connection: connection.id, delayFrames: needed });
     }
   }
+  const loopDelays = closing(nodes, (id) => outgoing.get(id) ?? []).map((c3) => ({ connection: c3.id, delayFrames: quantum }));
   const arrival = new Map(nodes.map((id) => [id, componentArrival[componentIndex.get(id)]]));
   const order = componentOrder.flatMap((i2) => components[i2]);
   const sinks = componentOrder.filter((i2) => compOutgoing[i2].length === 0);
@@ -25105,6 +25234,7 @@ function compileGraph(project, { latencyOf = () => 0, quantum = 128 } = {}) {
     ok: errors.length === 0,
     arrival,
     compensation,
+    loopDelays,
     totalLatency
   };
 }
@@ -25435,6 +25565,7 @@ var EngineWiring = class {
     if (!this.#host.engine) return;
     const delayFor = new Map(compiled.compensation.map((c3) => [c3.connection, c3.delayFrames]));
     this.#host.setCompensation(delayFor);
+    const loopDelayFor = new Map(compiled.loopDelays.map((c3) => [c3.connection, c3.delayFrames]));
     this.#host.engine.clearLinks();
     this.#syncTracks();
     this.#applyRouting();
@@ -25451,7 +25582,7 @@ var EngineWiring = class {
         fromOutput: connection.from.portIndex ?? 0,
         toInput: connection.to.portIndex ?? 0,
         toParameter: connection.to.portSymbol ?? null,
-        delayFrames: delayFor.get(connection.id) ?? 0,
+        delayFrames: delayFor.get(connection.id) ?? loopDelayFor.get(connection.id) ?? 0,
         connection: connection.id
       });
     }
@@ -26065,11 +26196,11 @@ var number2 = (value2) => {
 var compact2 = (iri4) => String(iri4).startsWith("http://purl.org/stuff/transmissions/") ? `${TRN2}${String(iri4).slice("http://purl.org/stuff/transmissions/".length)}` : `<${iri4}>`;
 function writeComposite(spec) {
   const out = [];
-  const line = (text) => out.push(text);
+  const line2 = (text) => out.push(text);
   const frag = (id) => `<#${id}>`;
   const end = (e) => e.node === null ? BOUNDARY : frag(e.node);
-  line(`@base <${spec.iri}> .`);
-  line("");
+  line2(`@base <${spec.iri}> .`);
+  line2("");
   for (const [prefix, iri4] of [
     ["jig", "http://purl.org/stuff/jigdaw/"],
     ["trn", "http://purl.org/stuff/transmissions/"],
@@ -26077,9 +26208,9 @@ function writeComposite(spec) {
     ["rdfs", "http://www.w3.org/2000/01/rdf-schema#"],
     ["foaf", "http://xmlns.com/foaf/0.1/"]
   ]) {
-    line(`@prefix ${`${prefix}:`.padEnd(6)} <${iri4}> .`);
+    line2(`@prefix ${`${prefix}:`.padEnd(6)} <${iri4}> .`);
   }
-  line("");
+  line2("");
   const connectionIds = spec.connections.map((_, i2) => `c${i2 + 1}`);
   const head = [
     "a jig:CompositePlugin , trn:PluginProfile",
@@ -26100,38 +26231,38 @@ function writeComposite(spec) {
     `jig:connection ${connectionIds.map(frag).join(" , ")}`,
     ...spec.ports.length > 0 ? [`lv2:port ${spec.ports.map((p) => frag(p.symbol)).join(" , ")}`] : []
   ];
-  line("<>");
-  head.forEach((statement2, i2) => line(`    ${statement2}${i2 === head.length - 1 ? " ." : " ;"}`));
-  line("");
+  line2("<>");
+  head.forEach((statement2, i2) => line2(`    ${statement2}${i2 === head.length - 1 ? " ." : " ;"}`));
+  line2("");
   for (const member of spec.members) {
     const statements = ["a jig:Member", `jig:plugin <${member.plugin}>`];
     if (member.pinnedDigest) statements.push(`jig:pinnedDigest ${literal4(member.pinnedDigest)}`);
     const settings = member.settings ?? [];
     if (settings.length > 0) statements.push(`jig:setting ${settings.map((s) => frag(`${member.id}-${s.symbol}`)).join(" , ")}`);
-    line(`${frag(member.id)} ${statements.join(" ;\n    ")} .`);
+    line2(`${frag(member.id)} ${statements.join(" ;\n    ")} .`);
     for (const s of settings) {
-      line(`${frag(`${member.id}-${s.symbol}`)} a jig:ParameterSetting ; jig:symbol ${literal4(s.symbol)} ; jig:value ${number2(s.value)} .`);
+      line2(`${frag(`${member.id}-${s.symbol}`)} a jig:ParameterSetting ; jig:symbol ${literal4(s.symbol)} ; jig:value ${number2(s.value)} .`);
     }
-    line("");
+    line2("");
   }
   spec.connections.forEach((c3, i2) => {
     const id = connectionIds[i2];
     const port = (e) => e.portSymbol !== void 0 ? `jig:portSymbol ${literal4(e.portSymbol)}` : `jig:portIndex ${e.portIndex}`;
-    line(`${frag(id)} a jig:Connection ; jig:from ${frag(`${id}-from`)} ; jig:to ${frag(`${id}-to`)} ; jig:signalKind ${compact2(c3.signalKind)} .`);
-    line(`${frag(`${id}-from`)} a jig:Endpoint ; jig:endpointNode ${end(c3.from)} ; ${port(c3.from)} .`);
-    line(`${frag(`${id}-to`)} a jig:Endpoint ; jig:endpointNode ${end(c3.to)} ; ${port(c3.to)} .`);
+    line2(`${frag(id)} a jig:Connection ; jig:from ${frag(`${id}-from`)} ; jig:to ${frag(`${id}-to`)} ; jig:signalKind ${compact2(c3.signalKind)} .`);
+    line2(`${frag(`${id}-from`)} a jig:Endpoint ; jig:endpointNode ${end(c3.from)} ; ${port(c3.from)} .`);
+    line2(`${frag(`${id}-to`)} a jig:Endpoint ; jig:endpointNode ${end(c3.to)} ; ${port(c3.to)} .`);
   });
-  line("");
+  line2("");
   for (const port of spec.ports) {
-    line(`${frag(port.symbol)}`);
-    line("    a lv2:InputPort , lv2:ControlPort ;");
-    line(`    lv2:symbol ${literal4(port.symbol)} ; lv2:name ${literal4(port.name)} ;`);
-    line(`    lv2:default ${number2(port.defaultValue)} ; lv2:minimum ${number2(port.minimum)} ; lv2:maximum ${number2(port.maximum)} ;`);
-    line(`    jig:drives ${port.drives.map((_, k) => frag(`${port.symbol}-target-${k + 1}`)).join(" , ")} .`);
+    line2(`${frag(port.symbol)}`);
+    line2("    a lv2:InputPort , lv2:ControlPort ;");
+    line2(`    lv2:symbol ${literal4(port.symbol)} ; lv2:name ${literal4(port.name)} ;`);
+    line2(`    lv2:default ${number2(port.defaultValue)} ; lv2:minimum ${number2(port.minimum)} ; lv2:maximum ${number2(port.maximum)} ;`);
+    line2(`    jig:drives ${port.drives.map((_, k) => frag(`${port.symbol}-target-${k + 1}`)).join(" , ")} .`);
     port.drives.forEach((d, k) => {
-      line(`${frag(`${port.symbol}-target-${k + 1}`)} a jig:Endpoint ; jig:endpointNode ${frag(d.member)} ; jig:portSymbol ${literal4(d.symbol)} .`);
+      line2(`${frag(`${port.symbol}-target-${k + 1}`)} a jig:Endpoint ; jig:endpointNode ${frag(d.member)} ; jig:portSymbol ${literal4(d.symbol)} .`);
     });
-    line("");
+    line2("");
   }
   return `${out.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd()}
 `;
@@ -26344,7 +26475,8 @@ var MissingPlugins = class {
   }
   /**
    * Try missing plugins again: `nodeIds`, or all of them. Not an edit, since the project says the same before and after.
-   * Returns `{ ok, loaded, missing, notSet }`: the ids that loaded, those that still have not with the reason, and any setting the
+   * Returns `{ ok, loaded, missing, notSet }`: the ids that loaded, those that still have not with the reason (and, for a foreign
+   * plugin nobody has agreed to, the `request` to put to a person), and any setting the
    * plugin would not take. `ok` is false only for a node that is not there or is not missing, and then nothing is tried.
    */
   async loadAgain({ nodeIds = this.missing().map((m) => m.nodeId), onLoading = () => {
@@ -26369,7 +26501,7 @@ var MissingPlugins = class {
       if (result.ok) {
         loaded.push(id);
         notSet.push(...result.notSet);
-      } else missing.push({ nodeId: id, why: result.message });
+      } else missing.push({ nodeId: id, why: result.message, ...result.request ? { request: result.request } : {} });
     }
     return { ok: true, loaded, missing, notSet };
   }
@@ -26388,7 +26520,7 @@ var MissingPlugins = class {
       if (found.ok) this.#host.release(found.entry);
       failure.message = refused3;
       this.#host.changed();
-      return { ok: false, message: refused3 };
+      return { ok: false, message: refused3, request: found.request };
     }
     failures.delete(id);
     this.#host.take(id, found.entry);
@@ -26501,7 +26633,7 @@ async function loadProject(dispatcher, read, { onLoading = () => {
   }
   const rest = read.changes.filter((c3) => c3.op !== "addNode" && c3.op !== "addTrack");
   if (rest.length > 0) {
-    const applied = dispatcher.apply(rest);
+    const applied = dispatcher.apply(rest, { restoring: true });
     if (!applied.ok) errors.push(applied.message);
   }
   return { ok: true, loaded, missing: dispatcher.missing().map((m) => m.nodeId), total: additions.length, errors };
@@ -26538,10 +26670,10 @@ var PluginLoading = class {
    * and an agent doing the same both mean. Without it the caller joins it, as
    * reopening a session does.
    */
-  async addPlugin(iri4, { position: position2, foreign = false, append = false, by, group, ...node } = {}) {
+  async addPlugin(iri4, { position: position2, append = false, by, group, ...node } = {}) {
     const refused3 = node.track ? this.#host.claimRefusal([node.track], { by }) : null;
     if (refused3) return { ok: false, kind: "claimed", message: refused3 };
-    const found = await this.load(iri4, { state: node.state, foreign });
+    const found = await this.load(iri4, { state: node.state });
     if (!found.ok) return found;
     const { entry } = found;
     const label = node.label ?? entry.profile.label;
@@ -26562,7 +26694,7 @@ var PluginLoading = class {
       this.release(entry);
       return result;
     }
-    this.take(nodeId2, entry, { foreign });
+    this.take(nodeId2, entry);
     if (position2) this.#host.project.moveNode(nodeId2, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId: nodeId2, trackId, entry });
@@ -26596,10 +26728,14 @@ var PluginLoading = class {
    * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
    * was given up because its host stopped answering.
    */
-  async load(iri4, { state = null, foreign = false } = {}) {
+  async load(iri4, { state = null } = {}) {
     if (!this.#host.engine) throw new Error("no engine: this dispatcher can edit a project but not play it");
     try {
-      const entry = foreign ? await this.addForeign(iri4) : await this.#host.engine.addPlugin(iri4, { state: decodeState(state) });
+      const held2 = decodeState(state);
+      const entry = await this.#host.engine.addPlugin(iri4, { state: held2 }).catch((error2) => {
+        if (error2.name !== "ForeignFound" || !this.#host.foreign) throw error2;
+        return this.#addForeign(iri4, held2);
+      });
       this.#host.inspections.record({ iri: iri4, outcome: "loaded" });
       return { ok: true, entry };
     } catch (error2) {
@@ -26621,7 +26757,7 @@ var PluginLoading = class {
     for (const id of entry.composite ? entry.members.map((m) => m.entry.id) : [entry.id]) this.#host.engine.remove(id);
   }
   /** Put a loaded plugin behind the model node it is for, and wire it in. */
-  take(nodeId2, entry, { foreign = false } = {}) {
+  take(nodeId2, entry) {
     if (entry.composite) {
       this.adoptComposite(nodeId2, entry);
       return;
@@ -26629,7 +26765,7 @@ var PluginLoading = class {
     this.#host.nodeIds.set(nodeId2, entry.id);
     this.#host.rebuildLinks();
     this.#host.router?.observe(entry.id);
-    if (!foreign) {
+    if (entry.profile.kind !== "foreign") {
       this.#host.engine.onMessage(entry.id, (message) => {
         if (message?.type === "latency") this.#host.onLatency(nodeId2, entry.id, message);
       });
@@ -26660,15 +26796,10 @@ var PluginLoading = class {
    * Fetch a foreign profile, load it through its adapter, and adopt it.
    *
    * Private because there must be exactly one way into running foreign code,
-   * and it is the branch in addPlugin above.
+   * and it is the branch in load above.
    */
-  async addForeign(iri4) {
-    if (!this.#host.foreign) {
-      throw new Error(
-        "this host does not load foreign plugins. Contract section 12 is optional and supporting none of it conforms."
-      );
-    }
-    const loaded = await this.#host.foreign.add(iri4, this.#host.engine.context);
+  async #addForeign(iri4, state) {
+    const loaded = await this.#host.foreign.add(iri4, this.#host.engine.context, { state });
     return this.#host.engine.adopt({
       iri: iri4,
       profile: loaded.profile,
@@ -26802,8 +26933,7 @@ var LatencyOps = class {
   /** Turn alignment on or off, and give every track the delay that now applies. */
   setAlignTracks(on) {
     this.#alignTracks = Boolean(on);
-    const compiled = this.#host.compile();
-    if (compiled.ok) this.applyTrackDelays(compiled);
+    this.applyTrackDelays(this.#host.compile());
   }
   /**
    * How late each track's signal is, in frames: the longest declared latency
@@ -26814,7 +26944,7 @@ var LatencyOps = class {
    */
   trackLatencies() {
     const compiled = this.#host.compile();
-    const own = compiled.ok ? this.#trackFrames(compiled) : new Map(this.#host.project.tracks.map((t) => [t.id, 0]));
+    const own = this.#trackFrames(compiled);
     const delays = trackDelays(this.#host.project.tracks, own, this.#alignTracks);
     return this.#host.project.tracks.map((track) => ({
       trackId: track.id,
@@ -26824,7 +26954,6 @@ var LatencyOps = class {
   }
   trackArrivalFrames(trackId) {
     const compiled = this.#host.compile();
-    if (!compiled.ok) throw new Error(compiled.errors[0].message);
     return trackArrivals(this.#host.project.tracks, this.#trackFrames(compiled)).get(trackId);
   }
   #trackFrames(compiled) {
@@ -27284,12 +27413,12 @@ function mergeStep(from, to, now) {
   for (const [key, id] of left) target2[key] = target2[key].filter((entity) => entity.id !== id);
   const [tracks, nodes] = [target2.tracks, target2.nodes].map((list) => new Set(list.map((e) => e.id)));
   const current2 = new Map(now.tracks.map((t) => [t.id, t]));
-  const rerouted = (entity, was, key, ends) => {
-    if (entity[key] == null || ends.has(entity[key])) return entity;
+  const rerouted = (entity, was, key, ends2) => {
+    if (entity[key] == null || ends2.has(entity[key])) return entity;
     if (was?.[key] !== entity[key]) left.push(["routes", entity[key]]);
     return { ...entity, [key]: null };
   };
-  target2.tracks = target2.tracks.map((track) => [["output", tracks], ["midiInput", nodes], ["audioInput", nodes]].reduce((t, [key, ends]) => rerouted(t, current2.get(t.id), key, ends), track));
+  target2.tracks = target2.tracks.map((track) => [["output", tracks], ["midiInput", nodes], ["audioInput", nodes]].reduce((t, [key, ends2]) => rerouted(t, current2.get(t.id), key, ends2), track));
   target2.master = rerouted(target2.master, now.master, "audioInput", nodes);
   return { target: target2, conflicts: [.../* @__PURE__ */ new Set([...paths.map((path) => path[0]), ...left.map(([, id]) => id)])] };
 }
@@ -27519,11 +27648,10 @@ var UndoHistory = class {
       }
     }
     const liveIds = new Set(dispatcher.project.nodes.map((n2) => n2.id));
-    const joins = (c3) => `${connectionKey(c3)} ${c3.delayFrames}`;
     const targetConns = new Map(target2.connections.map((c3) => [c3.id, c3]));
     const currentConnIds = new Set(dispatcher.project.connections.filter((c3) => {
       const t = targetConns.get(c3.id);
-      return t && joins(t) === joins(c3);
+      return t && connectionKey(t) === connectionKey(c3);
     }).map((c3) => c3.id));
     for (const { id } of dispatcher.project.connections) {
       if (!currentConnIds.has(id)) reconcile.push({ op: "removeConnection", id });
@@ -27544,7 +27672,6 @@ var UndoHistory = class {
         from: connection.from,
         to: connection.to,
         signalKind: connection.signalKind,
-        delayFrames: connection.delayFrames,
         ...connection.lowNote === void 0 ? {} : { lowNote: connection.lowNote },
         ...connection.highNote === void 0 ? {} : { highNote: connection.highNote }
       });
@@ -27567,7 +27694,7 @@ var UndoHistory = class {
     for (const { id } of dispatcher.project.tracks) {
       if (!keepTracks.has(id)) reconcile.push({ op: "removeTrack", id });
     }
-    return dispatcher.apply(reconcile);
+    return dispatcher.apply(reconcile, { restoring: true });
   }
 };
 
@@ -28260,6 +28387,21 @@ var OpDispatcher = class {
     return compileGraph({ nodes: flat.nodes, connections: flat.connections }, { latencyOf: (id) => this.#latency.latencyOf(id) });
   }
   /**
+   * What is wrong with a compiled graph that this edit is to blame for.
+   *
+   * A loop is refused when it is made, if its plugins hold less than a quantum. One that is there already is not a reason to
+   * refuse anything else, and one being put back is not refused at all: a plugin says its latency only once it runs, so
+   * just after loading it has none, and in an offline render not before the render starts. The engine puts a delay in every
+   * loop (GraphCompiler, `loopDelays`), so none of these is silent meanwhile.
+   */
+  #newProblems(compiled, { restoring }) {
+    if (compiled.ok) return [];
+    const lasting = compiled.errors.filter((e) => e.kind !== "undelayed-cycle");
+    if (restoring) return lasting;
+    const already = this.compile().errors.filter((e) => e.kind === "undelayed-cycle").map((e) => new Set(e.nodes));
+    return compiled.errors.filter((e) => e.kind !== "undelayed-cycle" || !already.some((loop) => e.nodes.every((id) => loop.has(id))));
+  }
+  /**
    * Apply a changeset.
    *
    * Compilation happens against the result before it is committed, so a
@@ -28267,9 +28409,10 @@ var OpDispatcher = class {
    * is why this is the only way in.
    *
    * `by` is the agent making the edit, null for the person at the page (Attribution.js). `group` is the open step it belongs
-   * to, which only grouped() and undo hand out.
+   * to, which only grouped() and undo hand out. `restoring` is for putting back what was accepted before (a saved session, a
+   * render's copy, an undone step): see #newProblems.
    */
-  apply(changes, { expectedRevision, dryRun = false, by = null, group = null } = {}) {
+  apply(changes, { expectedRevision, dryRun = false, by = null, group = null, restoring = false } = {}) {
     if (by !== null && this.#guard) {
       const refused3 = this.#guard(by, touchedTracks(this.#project, changes).map((t) => t.id));
       if (refused3) return { ok: false, kind: "claimed", revision: this.#project.revision, message: refused3 };
@@ -28286,13 +28429,14 @@ var OpDispatcher = class {
     const trial = this.#clone();
     trial.apply(changes);
     const compiled = this.#compileProject(trial);
-    if (!compiled.ok) {
+    const problems = this.#newProblems(compiled, { restoring });
+    if (problems.length > 0) {
       return {
         ok: false,
         kind: "compile",
         revision: this.#project.revision,
-        errors: compiled.errors,
-        message: compiled.errors[0].message
+        errors: problems,
+        message: problems[0].message
       };
     }
     if (dryRun) {
@@ -30233,7 +30377,7 @@ async function duplicateTrack(dispatcher, trackId) {
     }
     const rest = finishTrackCopy(dispatcher.project, trackId, newTrack, idMap);
     if (rest.length > 0) {
-      const applied = d.apply(rest);
+      const applied = d.apply(rest, { restoring: true });
       if (!applied.ok) {
         takeBack([...idMap.values()]);
         return applied;
@@ -30806,13 +30950,13 @@ function snapPitch(pitch, root, scale) {
 }
 
 // src/model/NoteTransform.js
-function quantize(notes, { grid: grid2, strength = 1, ends = false } = {}) {
+function quantize(notes, { grid: grid2, strength = 1, ends: ends2 = false } = {}) {
   if (!(Number.isFinite(grid2) && grid2 > 0)) throw new Error(`grid must be a number of beats above zero: ${grid2}`);
   if (!(Number.isFinite(strength) && strength >= 0 && strength <= 1)) throw new Error(`strength must be from 0 to 1: ${strength}`);
   return notes.map((note) => {
     const target2 = Math.round(note.startBeat / grid2) * grid2;
     const startBeat = Math.max(0, note.startBeat + (target2 - note.startBeat) * strength);
-    if (!ends) return { ...note, startBeat };
+    if (!ends2) return { ...note, startBeat };
     const end = note.startBeat + note.lengthBeats;
     const endTarget = Math.round(end / grid2) * grid2;
     const raw = end + (endTarget - end) * strength - startBeat;
@@ -31826,7 +31970,7 @@ function prepareExport(rendered, format) {
 var RENDER_MODES = Object.freeze(["freeze", "unfreeze", "replace", "adjacent", "consolidate"]);
 var LEVELS_SECONDS = Object.freeze({ usual: 3, most: 20 });
 var FORMAT_PROPERTIES = {
-  fileType: { type: "string", enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, at 16 or 24 bits` },
+  fileType: { type: "string", enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, and aiff the same ones for a program that wants it, both at 16 or 24 bits` },
   bitDepth: { type: "integer", enum: [...BIT_DEPTHS], description: `${EXPORT_FORMAT.bitDepth} when left out. 32 is float, for wav, which holds peaks above full scale` },
   dither: { type: "boolean", description: "For 16 bits only: a faint steady hiss in place of the error of rounding" },
   sampleRate: { type: "integer", enum: [...SAMPLE_RATES], description: "Converted after the render. The rate the project plays at when left out" },
@@ -32005,7 +32149,7 @@ function audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems
     },
     {
       name: "audio_export_mix",
-      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV or FLAC in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.",
+      description: "Render the stereo mix of the whole project, time selection, or a named region and download a WAV, FLAC or AIFF in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.",
       inputSchema: {
         type: "object",
         properties: {
@@ -32029,7 +32173,7 @@ function audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems
     },
     {
       name: "audio_export_several",
-      description: "Render several WAV or FLAC files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.",
+      description: "Render several WAV, FLAC or AIFF files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.",
       inputSchema: {
         type: "object",
         properties: {
@@ -32062,7 +32206,7 @@ function audioTools({ dispatcher, comparison, readLevels, listAudio, exportStems
     },
     {
       name: "audio_export_stems",
-      description: "Render tracks to a ZIP of stems, a WAV or FLAC each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.",
+      description: "Render tracks to a ZIP of stems, a WAV, FLAC or AIFF each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.",
       inputSchema: {
         type: "object",
         properties: { trackIds: { type: "array", minItems: 1, items: { type: "string" } }, expectedRevision: { type: "integer" }, ...STEM_FORMAT }
@@ -32277,6 +32421,7 @@ function performanceTools({ dispatcher, onPlay, onStop, onPanic, launcher, reel,
           cycles: compiled.cycles,
           errors: compiled.errors,
           compensation: compiled.compensation,
+          loopDelays: compiled.loopDelays,
           totalLatencyFrames: compiled.totalLatency,
           nodes: dispatcher.project.nodes.map((n2) => {
             const entry = dispatcher.engineNode(n2.id);
@@ -33198,6 +33343,13 @@ function createAutomationHost(ctx2) {
         }
       }
     },
+    /**
+     * The scheduler has asked for everything up to `until`, on the audio clock. An AudioParam has it already; a foreign plugin's
+     * parameter (src/wam/WamAdapter.js) cannot take back what it has sent, so it sends no further than this.
+     */
+    advance(until) {
+      for (const param of touched.keys()) param.sendUntil?.(until);
+    },
     /** A parameter was changed by hand (or by an agent, or by undo): it takes over from its envelope until Stop. */
     edited(nodeId2, symbol, value2) {
       const target2 = { node: nodeId2, symbol };
@@ -33437,7 +33589,7 @@ var Scheduler = class {
    * - `audio()`, `playAudio(clip, { when, offset, duration, fadeIn, fadeOut, part })` (audioBetween, `when` on the audio clock) and
    *   `stopAudio()`: the audio clips, from clipAudio, and how to start and
    *   stop them. All three or none; a host that plays no audio clips gives none.
-   * - `automation`: `{ envelopes(), apply(envelope, instruction), stop() }`, or nothing for a host that
+   * - `automation`: `{ envelopes(), apply(envelope, instruction), advance(until), stop() }`, or nothing for a host that
    *   moves no parameters. `envelopes()` is `[{ id, target, points }]` as the project holds them; `apply`
    *   gets each instruction of Automation.js with its times on the audio clock.
    * - `launcher()`: the plays of the clip launcher as they are now (LauncherPlays.js), or nothing for a host without one. While a
@@ -33464,8 +33616,8 @@ var Scheduler = class {
     this.#audio = audio ?? null;
     this.#playAudio = playAudio ?? null;
     this.#stopAudio = stopAudio ?? null;
-    if (automation !== void 0 && ["envelopes", "apply", "stop"].some((k) => typeof automation[k] !== "function")) {
-      throw new Error("Scheduler needs automation as { envelopes, apply, stop }, or none");
+    if (automation !== void 0 && ["envelopes", "apply", "advance", "stop"].some((k) => typeof automation[k] !== "function")) {
+      throw new Error("Scheduler needs automation as { envelopes, apply, advance, stop }, or none");
     }
     this.#automation = automation ?? null;
     if (launcher !== void 0 && typeof launcher !== "function") throw new Error("Scheduler needs launcher as a function, or none");
@@ -33565,6 +33717,7 @@ var Scheduler = class {
           this.#automation.apply(envelope, onClock(instruction, this.#origin));
         }
       }
+      this.#automation.advance(this.#origin + end);
     }
     this.#seed = null;
     this.#sounding = this.#sounding.filter((s) => {
@@ -34292,8 +34445,8 @@ function writeArrangement(lines, project) {
     lines.push("", `<#master> ${st.join(" ; ")} .`);
   }
   for (const s of [...project.sends].sort(byId2)) {
-    const ends = `<#${s.id}> a ${term3(jig5.Send)} ; ${term3(jig5.sendFrom)} <#${s.from}> ; ${term3(jig5.sendTo)} <#${s.to}>`;
-    lines.push("", s.kind === "midi" ? `${ends} ; ${term3(jig5.signalKind)} ${term3(trn5.Midi)}${noteRange(s)} .` : `${ends} ; ${term3(jig5.level)} ${decimal(s.level)} ; ${term3(jig5.tap)} ${term3(jig5[TAP_TERM[s.tap]])} .`);
+    const ends2 = `<#${s.id}> a ${term3(jig5.Send)} ; ${term3(jig5.sendFrom)} <#${s.from}> ; ${term3(jig5.sendTo)} <#${s.to}>`;
+    lines.push("", s.kind === "midi" ? `${ends2} ; ${term3(jig5.signalKind)} ${term3(trn5.Midi)}${noteRange(s)} .` : `${ends2} ; ${term3(jig5.level)} ${decimal(s.level)} ; ${term3(jig5.tap)} ${term3(jig5[TAP_TERM[s.tap]])} .`);
   }
   for (const m of [...project.markers].sort(byId2)) {
     lines.push("", `<#${m.id}> a ${term3(jig5.Marker)} ; ${term3(jig5.atBeat)} ${decimal(m.atBeat)}${m.label ? ` ; rdfs:label ${string(m.label)}` : ""} .`);
@@ -34849,6 +35002,50 @@ async function fetchPreset({ fetch: fetch2, url }) {
   return (await fetchOk(fetch2, url)).text();
 }
 
+// web/app/Consent.js
+function askConsent(document2, request) {
+  return new Promise((resolve) => {
+    const dialog = document2.createElement("dialog");
+    dialog.className = "consent";
+    const heading = document2.createElement("h2");
+    heading.textContent = `Run ${request.label}?`;
+    dialog.append(heading);
+    const list = document2.createElement("ul");
+    for (const statement2 of request.statements) {
+      const item = document2.createElement("li");
+      item.textContent = statement2;
+      list.append(item);
+    }
+    dialog.append(list);
+    const buttons = document2.createElement("div");
+    buttons.className = "consent-buttons";
+    const no = document2.createElement("button");
+    no.type = "button";
+    no.textContent = "Do not run it";
+    const yes = document2.createElement("button");
+    yes.type = "button";
+    yes.className = "danger";
+    yes.textContent = "Run it with full access";
+    buttons.append(no, yes);
+    dialog.append(buttons);
+    let answered = false;
+    const done = (answer4) => {
+      if (answered) return;
+      answered = true;
+      dialog.close();
+      dialog.remove();
+      resolve(answer4);
+    };
+    no.addEventListener("click", () => done(false));
+    yes.addEventListener("click", () => done(true));
+    dialog.addEventListener("cancel", () => done(false));
+    dialog.addEventListener("close", () => done(false));
+    document2.body.append(dialog);
+    dialog.showModal();
+    no.focus();
+  });
+}
+
 // web/app/LoadProgress.js
 function pluginName(iri4) {
   try {
@@ -35392,11 +35589,30 @@ function createSessions(ctx2) {
     return n2?.label ?? (n2 ? pluginName(n2.pluginIri) : id);
   };
   const stillMissing = (nodeIds) => nodeIds.length > 0 ? { missing: nodeIds.map(nameOf), retry: () => loadAgain(nodeIds) } : {};
+  async function agree(d, missing) {
+    const answers = /* @__PURE__ */ new Map();
+    for (const { request } of missing) {
+      if (!request || answers.has(request.iri)) continue;
+      answers.set(request.iri, await askConsent(document2, request));
+      if (answers.get(request.iri)) d.foreignTrust.consent(request.iri, request.digest);
+    }
+    return missing.filter((m) => m.request && answers.get(m.request.iri)).map((m) => m.nodeId);
+  }
   async function loadAgain(nodeIds) {
     const d = ctx2.dispatcher;
     const names = new Map(nodeIds.map((id) => [id, nameOf(id)]));
     const pressed = document2.activeElement;
-    const result = await d.loadAgain({ nodeIds, onLoading: progress.loading });
+    let result = await d.loadAgain({ nodeIds, onLoading: progress.loading });
+    const agreed = result.ok ? await agree(d, result.missing) : [];
+    if (agreed.length > 0) {
+      const more = await d.loadAgain({ nodeIds: agreed, onLoading: progress.loading });
+      result = more.ok ? {
+        ...more,
+        loaded: [...result.loaded, ...more.loaded],
+        missing: [...result.missing.filter((m) => !agreed.includes(m.nodeId)), ...more.missing],
+        notSet: [...result.notSet, ...more.notSet]
+      } : more;
+    }
     if (!result.ok) {
       log2(result.message, "error");
       progress.finished({ loaded: /* @__PURE__ */ new Set(), total: nodeIds.length, errors: [result.message] });
@@ -36046,6 +36262,7 @@ async function bounce({
   alignTracks = true,
   besideMix = false,
   missing = /* @__PURE__ */ new Map(),
+  foreign = null,
   openFrame,
   onProgress = () => {
   }
@@ -36061,7 +36278,7 @@ async function bounce({
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error("Compare levels on the full mix");
   if (comparison && !(captureRange && captureModuleUrl)) throw new Error("Comparing levels needs a range and a capture module");
   const numberOfChannels = comparison ? 1 : preFader ? 3 : 2;
-  const { OfflineContext, AudioWorkletNode, close } = await openFrame();
+  const { OfflineContext, AudioWorkletNode, importModule, close } = await openFrame();
   try {
     signal?.throwIfAborted();
     if (typeof OfflineContext !== "function") throw new Error("this browser has no OfflineAudioContext to render with");
@@ -36086,7 +36303,8 @@ async function bounce({
       besideMix,
       missing,
       onProgress,
-      frames
+      frames,
+      foreign: foreign && foreign.within({ importModule, AudioWorkletNode })
     });
   } finally {
     close();
@@ -36112,12 +36330,13 @@ async function renderIn(context, AudioWorkletNode, {
   alignTracks,
   besideMix,
   missing,
+  foreign,
   onProgress,
   frames
 }) {
   const output = directTrack || comparison ? context.createGain() : null;
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1e3 });
-  const dispatcher = new OpDispatcher({ engine, alignTracks });
+  const dispatcher = new OpDispatcher({ engine, alignTracks, foreign });
   try {
     return await renderGraph();
   } finally {
@@ -36312,12 +36531,12 @@ async function openRenderFrame(document2) {
   const frame = document2.createElement("iframe");
   frame.hidden = true;
   frame.setAttribute("aria-hidden", "true");
-  frame.srcdoc = "<!doctype html><title>Render</title>";
+  frame.srcdoc = "<!doctype html><title>Render</title><script>window.importModule = url => import(url)<\/script>";
   const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));
   document2.body.append(frame);
   await loaded;
-  const { OfflineAudioContext, AudioWorkletNode } = frame.contentWindow;
-  return { OfflineContext: OfflineAudioContext, AudioWorkletNode, close: () => frame.remove() };
+  const { OfflineAudioContext, AudioWorkletNode, importModule } = frame.contentWindow;
+  return { OfflineContext: OfflineAudioContext, AudioWorkletNode, importModule, close: () => frame.remove() };
 }
 
 // src/ui/TrackPanel.js
@@ -36337,6 +36556,50 @@ function barBeat(beat, bars) {
   const at = typeof bars === "number" ? { bar: Math.floor(beat / bars), start: Math.floor(beat / bars) * bars } : bars.at(beat);
   const within = beat - at.start + 1;
   return `bar ${at.bar + 1} beat ${Number.isInteger(within) ? within : within.toFixed(2).replace(/0+$/, "")}`;
+}
+
+// src/host/Aiff.js
+var HEADER_BYTES = 54;
+function setExtended(view, offset, value2) {
+  const exponent = Math.floor(Math.log2(value2));
+  view.setUint16(offset, 16383 + exponent);
+  view.setBigUint64(offset + 2, BigInt(value2) << BigInt(63 - exponent));
+}
+function encodeAiff(channels, sampleRate, { bits = 16, dither = false } = {}) {
+  if (channels.length === 0) throw new Error("encodeAiff needs at least one channel");
+  if (!Number.isInteger(sampleRate) || sampleRate <= 0) throw new Error(`an AIFF file needs a whole sample rate: ${sampleRate}`);
+  const round2 = rounding({ bits, dither });
+  const frames = channels[0].length;
+  if (channels.some((channel) => channel.length !== frames)) throw new Error("every channel must be the same length");
+  const width = bits / 8;
+  const dataBytes = frames * channels.length * width;
+  const bytes = new Uint8Array(HEADER_BYTES + dataBytes + dataBytes % 2);
+  const view = new DataView(bytes.buffer);
+  const ascii = (offset, text) => {
+    for (let i2 = 0; i2 < text.length; i2++) bytes[offset + i2] = text.charCodeAt(i2);
+  };
+  ascii(0, "FORM");
+  view.setUint32(4, bytes.length - 8);
+  ascii(8, "AIFFCOMM");
+  view.setUint32(16, 18);
+  view.setUint16(20, channels.length);
+  view.setUint32(22, frames);
+  view.setUint16(26, bits);
+  setExtended(view, 28, sampleRate);
+  ascii(38, "SSND");
+  view.setUint32(42, 8 + dataBytes);
+  let at = HEADER_BYTES;
+  for (let frame = 0; frame < frames; frame++) {
+    for (const channel of channels) {
+      const whole = round2(channel[frame]);
+      if (bits === 24) {
+        view.setInt16(at, whole >> 8);
+        view.setUint8(at + 2, whole & 255);
+      } else view.setInt16(at, whole);
+      at += width;
+    }
+  }
+  return bytes;
 }
 
 // src/host/Md5.js
@@ -36713,12 +36976,17 @@ async function encodeFlac(channels, sampleRate, { bits = 16, dither = false, sig
 // web/app/RenderedAudio.js
 var channelsOf = (buffer) => Array.from({ length: buffer.numberOfChannels }, (_, i2) => buffer.getChannelData(i2));
 var wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options);
-var MEDIA_TYPES2 = Object.freeze({ wav: "audio/wav", flac: "audio/flac" });
+var MEDIA_TYPES2 = Object.freeze({ wav: "audio/wav", flac: "audio/flac", aiff: "audio/aiff" });
 async function fileOf(rendered, format, { signal } = {}) {
   const prepared = prepareExport(rendered, format);
   if (prepared.levels.nonFinite) throw new Error("The render contains non-finite samples");
   const { bitDepth: bits, dither } = format;
-  const bytes = format.fileType === "flac" ? await encodeFlac(channelsOf(prepared.buffer), prepared.buffer.sampleRate, { bits, dither, signal }) : wavOf(prepared.buffer, { float: bits === 32, bits, dither });
+  const { buffer } = prepared;
+  const bytes = await {
+    wav: () => wavOf(buffer, { float: bits === 32, bits, dither }),
+    flac: () => encodeFlac(channelsOf(buffer), buffer.sampleRate, { bits, dither, signal }),
+    aiff: () => encodeAiff(channelsOf(buffer), buffer.sampleRate, { bits, dither })
+  }[format.fileType]();
   return { ...prepared, bytes };
 }
 function between3(buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
@@ -36878,7 +37146,7 @@ function formatFields(document2, format, { withLevel = true, legend: words = "Fi
     for (const [key, x] of Object.entries({ min, max, step, value: value2 })) input.setAttribute(key, x);
     return row(words2, input);
   };
-  const type = choice("fileType", "Type", FILE_TYPES.map((t) => [t, { wav: "WAV", flac: "FLAC, the same sound in a smaller file" }[t]]), format.fileType);
+  const type = choice("fileType", "Type", FILE_TYPES.map((t) => [t, { wav: "WAV", flac: "FLAC, the same sound in a smaller file", aiff: "AIFF, for programs that want one" }[t]]), format.fileType);
   const bits = choice("bitDepth", "Bit depth", BIT_DEPTHS.map((n2) => [String(n2), n2 === 32 ? "32 bit float" : `${n2} bit`]), String(format.bitDepth));
   const box = document2.createElement("input");
   Object.assign(box, { type: "checkbox", name: "dither", checked: format.dither });
@@ -36901,7 +37169,7 @@ function formatFields(document2, format, { withLevel = true, legend: words = "Fi
   const [most, float] = ["24", "32"].map((n2) => [...bits.control.options].find((o2) => o2.value === n2));
   const typed = ({ control }) => control.value.trim() === "" ? NaN : Number(control.value);
   const update = () => {
-    float.hidden = float.disabled = type.control.value === "flac";
+    float.hidden = float.disabled = type.control.value !== "wav";
     if (float.disabled && bits.control.value === "32") most.selected = true;
     show(level, withLevel);
     show(dither, bits.control.value === "16");
@@ -37731,6 +37999,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
             fetch: (input, init2) => fetch(input, signal ? { ...init2, signal: AbortSignal.any([signal, init2.signal]) } : init2)
           })
         }),
+        foreign: d.foreignSupport ?? null,
         // What the page is playing without, a render does without too, and says so.
         missing: new Map(d.missing().map((m) => [
           m.nodeId,
@@ -38364,8 +38633,8 @@ var lava = {
         for (const [bx, by, square] of places) height += square / ((x - bx) ** 2 + (y - by) ** 2 + 4e-3);
         const inside2 = Math.min(1, Math.max(0, (height - 0.7) / 0.5));
         const deep = Math.log(height + 0.01);
-        const line = 0.5 + 0.5 * Math.cos(TAU * (1.3 * deep - cast.run));
-        cast.grid[g] = inside2 * (0.12 + 0.88 * line ** 3) + 0.05 * line * (1 - inside2);
+        const line2 = 0.5 + 0.5 * Math.cos(TAU * (1.3 * deep - cast.run));
+        cast.grid[g] = inside2 * (0.12 + 0.88 * line2 ** 3) + 0.05 * line2 * (1 - inside2);
         cast.grid[g + 1] = 0.35 * deep;
       }
     }
@@ -38723,8 +38992,8 @@ var LOOKS = {
       for (const side of [-1, 1]) {
         for (let i2 = 0; i2 < n2; i2++) {
           const x = (i2 / (n2 - 1) * 2 - 1) * pen.wide;
-          const ends = Math.cos(x / pen.wide * Math.PI / 2);
-          pen.to(x, side * (0.28 + 0.2 * Math.sin(x * 1.3 + s.time * 0.5 + side)) + s.wave[i2] * 0.22 * ends, i2 / n2 + (side > 0 ? 0.4 : 0), ends, i2 === 0);
+          const ends2 = Math.cos(x / pen.wide * Math.PI / 2);
+          pen.to(x, side * (0.28 + 0.2 * Math.sin(x * 1.3 + s.time * 0.5 + side)) + s.wave[i2] * 0.22 * ends2, i2 / n2 + (side > 0 ? 0.4 : 0), ends2, i2 === 0);
         }
       }
     }
@@ -38884,7 +39153,7 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
     }
     const right = width - 1.001;
     const bottom = height - 1.001;
-    const line = width * 3;
+    const line2 = width * 3;
     for (let y = 0, to = 0; y < height; y++) {
       const row = y / CELL | 0;
       const down = y / CELL - row;
@@ -38904,7 +39173,7 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
           const fx = px - ix;
           const fy = py - iy;
           const p = (iy * width + ix) * 3;
-          const q2 = p + line;
+          const q2 = p + line2;
           const w11 = fx * fy * fade;
           const w10 = fx * fade - w11;
           const w01 = fy * fade - w11;
@@ -39349,8 +39618,8 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
       text += value2;
       const lines = text.split("\n");
       text = lines.pop();
-      for (const line of lines) {
-        const told = JSON.parse(line);
+      for (const line2 of lines) {
+        const told = JSON.parse(line2);
         if (told.error) throw new Error(told.error);
         if (told.id) return told.id;
         const percent = Math.min(100, Math.floor(told.seconds / seconds * 10) * 10);
@@ -39909,12 +40178,12 @@ function parse(source) {
   String(source).split(/\r?\n/).forEach((raw, index) => {
     const text = stripComment(raw);
     if (text.trim() === "") return;
-    const line = index + 1;
+    const line2 = index + 1;
     try {
-      statements.push({ ...statement(text), line });
+      statements.push({ ...statement(text), line: line2 });
     } catch (error2) {
       if (!(error2 instanceof LineError)) throw error2;
-      errors.push({ line, column: error2.column, message: error2.message });
+      errors.push({ line: line2, column: error2.column, message: error2.message });
     }
   });
   return { statements, errors };
@@ -39922,9 +40191,9 @@ function parse(source) {
 
 // src/reel/Values.js
 var ReelError = class extends Error {
-  constructor(message, line = null, column = null) {
+  constructor(message, line2 = null, column = null) {
     super(message);
-    this.line = line;
+    this.line = line2;
     this.column = column;
   }
 };
@@ -40094,7 +40363,7 @@ var hint2 = (word, candidates) => {
 async function plan(statements, context) {
   const { beatsPerBar, existing = /* @__PURE__ */ new Map(), resolvePlugin } = context;
   const errors = [];
-  const fail = (line, message, column = null) => errors.push({ line, column, message });
+  const fail = (line2, message, column = null) => errors.push({ line: line2, column, message });
   if (statements.length > MAX_STATEMENTS) {
     return { ok: false, errors: [{ line: null, column: null, message: `a script is limited to ${MAX_STATEMENTS} statements, this has ${statements.length}` }] };
   }
@@ -40124,38 +40393,38 @@ async function plan(statements, context) {
     }
   }
   const lets = /* @__PURE__ */ new Map();
-  const out = { seed: 1, loads: loads.map(({ name, iri: iri4, line }) => ({ name, iri: iri4, line })), lets: [], steps: [] };
-  const portOf = (name, symbol, line, column) => {
+  const out = { seed: 1, loads: loads.map(({ name, iri: iri4, line: line2 }) => ({ name, iri: iri4, line: line2 })), lets: [], steps: [] };
+  const portOf = (name, symbol, line2, column) => {
     if (!scope.has(name)) {
-      fail(line, `no plugin called "${name}"${hint2(name, scope.keys())}`, column);
+      fail(line2, `no plugin called "${name}"${hint2(name, scope.keys())}`, column);
       return null;
     }
     const ports = scope.get(name);
     if (!ports) return null;
     const port = ports.find((p) => p.symbol === symbol);
     if (!port) {
-      fail(line, `${name} has no parameter "${symbol}"${hint2(symbol, ports.map((p) => p.symbol))}`, column);
+      fail(line2, `${name} has no parameter "${symbol}"${hint2(symbol, ports.map((p) => p.symbol))}`, column);
       return null;
     }
     return port;
   };
-  const check2 = (expr, port, name, line) => {
+  const check2 = (expr, port, name, line2) => {
     let b;
     try {
       b = bounds(expr, lets);
     } catch (error2) {
       if (!(error2 instanceof ReelError)) throw error2;
-      fail(line, error2.message, error2.column);
+      fail(line2, error2.message, error2.column);
       return null;
     }
     const unit = portDimension(port.unit);
     if (b.dim !== null) {
       if (!unit?.dim) {
-        fail(line, `${name}.${port.symbol} takes ${unit ? `${unit.name}` : "a plain number"}, not a ${b.dim} quantity`, expr.column);
+        fail(line2, `${name}.${port.symbol} takes ${unit ? `${unit.name}` : "a plain number"}, not a ${b.dim} quantity`, expr.column);
         return null;
       }
       if (unit.dim !== b.dim) {
-        fail(line, `${name}.${port.symbol} is in ${unit.name}, and this value is ${b.dim}`, expr.column);
+        fail(line2, `${name}.${port.symbol} is in ${unit.name}, and this value is ${b.dim}`, expr.column);
         return null;
       }
     }
@@ -40165,49 +40434,49 @@ async function plan(statements, context) {
     const { minimum, maximum } = port;
     if (lo < minimum - 1e-9 || hi > maximum + 1e-9) {
       const reach = lo === hi ? `${lo}` : `${lo} to ${hi}`;
-      fail(line, `${name}.${port.symbol} can be set to ${reach}, outside its range ${minimum} to ${maximum}`, expr.column);
+      fail(line2, `${name}.${port.symbol} can be set to ${reach}, outside its range ${minimum} to ${maximum}`, expr.column);
       return null;
     }
     return { unit: port.unit ?? null, factor: factor2, minimum, maximum };
   };
   const beatOf = (pos) => (pos.bar - 1) * beatsPerBar + (pos.beat - 1);
   const lengthBeats = (length) => length.unit === "bars" ? length.n * beatsPerBar : length.n;
-  const action2 = (a2, when, line) => {
+  const action2 = (a2, when, line2) => {
     if (a2.type === "launch" || a2.type === "stop") {
       if (a2.name !== null && !scope.has(a2.name)) {
-        fail(line, `no plugin called "${a2.name}"${hint2(a2.name, scope.keys())}`, a2.column);
+        fail(line2, `no plugin called "${a2.name}"${hint2(a2.name, scope.keys())}`, a2.column);
         return;
       }
-      out.steps.push({ line, when, action: { type: a2.type, node: a2.name, scene: a2.scene ?? null } });
+      out.steps.push({ line: line2, when, action: { type: a2.type, node: a2.name, scene: a2.scene ?? null } });
       return;
     }
     const { name, symbol, column } = a2.target;
-    const port = portOf(name, symbol, line, column);
+    const port = portOf(name, symbol, line2, column);
     if (!port) return;
     if (a2.type === "press") {
       if (!port.trigger) {
-        fail(line, `${name}.${symbol} is a setting, not a trigger: set it with =`, column);
+        fail(line2, `${name}.${symbol} is a setting, not a trigger: set it with =`, column);
         return;
       }
-      out.steps.push({ line, when, action: { type: "press", node: name, symbol } });
+      out.steps.push({ line: line2, when, action: { type: "press", node: name, symbol } });
       return;
     }
     if (port.trigger) {
-      fail(line, `${name}.${symbol} is a trigger, an action with no value to hold: press it with press ${name}.${symbol}`, column);
+      fail(line2, `${name}.${symbol} is a trigger, an action with no value to hold: press it with press ${name}.${symbol}`, column);
       return;
     }
     if (a2.type === "set") {
-      const meta = check2(a2.expr, port, name, line);
-      if (meta) out.steps.push({ line, when, action: { type: "set", node: name, symbol, expr: a2.expr, port: meta } });
+      const meta = check2(a2.expr, port, name, line2);
+      if (meta) out.steps.push({ line: line2, when, action: { type: "set", node: name, symbol, expr: a2.expr, port: meta } });
     } else {
       if (when.kind === "every") {
-        fail(line, "a ramp cannot be repeated by every; use at to place it", a2.column);
+        fail(line2, "a ramp cannot be repeated by every; use at to place it", a2.column);
         return;
       }
-      const from = check2(a2.from, port, name, line);
-      const to = check2(a2.to, port, name, line);
+      const from = check2(a2.from, port, name, line2);
+      const to = check2(a2.to, port, name, line2);
       if (from && to) {
-        out.steps.push({ line, when, action: { type: "ramp", node: name, symbol, from: a2.from, to: a2.to, lengthBeats: lengthBeats(a2.length), port: from } });
+        out.steps.push({ line: line2, when, action: { type: "ramp", node: name, symbol, from: a2.from, to: a2.to, lengthBeats: lengthBeats(a2.length), port: from } });
       }
     }
   };
@@ -40371,8 +40640,8 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
   async function run(plan2, { onError = () => {
   }, since = null } = {}) {
     const errors = [];
-    const report = (line, message) => {
-      const e = { line, message };
+    const report = (line2, message) => {
+      const e = { line: line2, message };
       errors.push(e);
       onError(e);
     };
@@ -40395,9 +40664,9 @@ function createRunner({ tools, scheduler, session, beatsPerBar, currentBeat = ()
       }
       session.names.set(load.name, result.nodeId);
     }
-    const idOf2 = (name, line) => {
+    const idOf2 = (name, line2) => {
       const id = session.names.get(name);
-      if (!id) report(line, `${name} is not loaded`);
+      if (!id) report(line2, `${name} is not loaded`);
       return id;
     };
     const value2 = (expr, port) => {
@@ -40658,7 +40927,7 @@ function createReel({ dispatcher, toolsOn, clock, resolvePlugin, beatsPerBar, cu
 function describePlan(plan2) {
   return {
     seed: plan2.seed,
-    loads: plan2.loads.map(({ name, iri: iri4, line }) => ({ name, iri: iri4, line })),
+    loads: plan2.loads.map(({ name, iri: iri4, line: line2 }) => ({ name, iri: iri4, line: line2 })),
     steps: plan2.steps.map((s) => ({
       line: s.line,
       when: s.when.kind === "now" ? "now" : s.when.kind === "at" ? `at beat ${s.when.beat}` : `every ${s.when.beats} beats`,
@@ -40764,9 +41033,9 @@ function createScriptPanel(document2, { mount, onRun, onCheck, onStop, storage =
     event.preventDefault();
     onRun(text(), { now: event.shiftKey === true });
   });
-  function goToLine(line) {
+  function goToLine(line2) {
     const lines = source.value.split("\n");
-    const index = Math.min(Math.max(line, 1), lines.length) - 1;
+    const index = Math.min(Math.max(line2, 1), lines.length) - 1;
     const start = lines.slice(0, index).reduce((n2, l) => n2 + l.length + 1, 0);
     source.focus();
     if (typeof source.setSelectionRange === "function") source.setSelectionRange(start, start + lines[index].length);
@@ -42231,14 +42500,14 @@ function createHtmlSkinPanel(document2, skin, ports, onChange, { scope, onTrigge
   let focused = null;
   const lines = skin.help.length ? skin.help : [Object.assign(document2.createElement("p"), { className: "control-help" })];
   if (!skin.help.length) skin.root.append(lines[0]);
-  for (const line of lines) line.setAttribute("aria-hidden", "true");
+  for (const line2 of lines) line2.setAttribute("aria-hidden", "true");
   const showHelp = (port) => {
-    for (const line of lines) {
-      line.replaceChildren();
+    for (const line2 of lines) {
+      line2.replaceChildren();
       if (!port?.comment) continue;
       const name = document2.createElement("b");
       name.textContent = port.name ?? port.symbol;
-      line.append(name, document2.createTextNode(` ${port.comment}`));
+      line2.append(name, document2.createTextNode(` ${port.comment}`));
     }
   };
   for (const { element, symbol } of skin.names) element.textContent = bySymbol.get(symbol)?.name ?? symbol;

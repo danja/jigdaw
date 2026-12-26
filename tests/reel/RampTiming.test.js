@@ -54,6 +54,7 @@ async function played (script, { step, until, bpm = null }) {
     automation: {
       envelopes: () => dispatcher.project.envelopes.filter(e => e.target.node !== undefined && e.points.length > 0),
       apply: (envelope, instruction) => applied.push({ symbol: envelope.target.symbol, ...instruction }),
+      advance: () => {},
       stop: () => {}
     }
   })

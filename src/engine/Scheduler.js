@@ -270,7 +270,7 @@ export class Scheduler {
    * - `audio()`, `playAudio(clip, { when, offset, duration, fadeIn, fadeOut, part })` (audioBetween, `when` on the audio clock) and
    *   `stopAudio()`: the audio clips, from clipAudio, and how to start and
    *   stop them. All three or none; a host that plays no audio clips gives none.
-   * - `automation`: `{ envelopes(), apply(envelope, instruction), stop() }`, or nothing for a host that
+   * - `automation`: `{ envelopes(), apply(envelope, instruction), advance(until), stop() }`, or nothing for a host that
    *   moves no parameters. `envelopes()` is `[{ id, target, points }]` as the project holds them; `apply`
    *   gets each instruction of Automation.js with its times on the audio clock.
    * - `launcher()`: the plays of the clip launcher as they are now (LauncherPlays.js), or nothing for a host without one. While a
@@ -297,8 +297,8 @@ export class Scheduler {
     this.#audio = audio ?? null
     this.#playAudio = playAudio ?? null
     this.#stopAudio = stopAudio ?? null
-    if (automation !== undefined && ['envelopes', 'apply', 'stop'].some(k => typeof automation[k] !== 'function')) {
-      throw new Error('Scheduler needs automation as { envelopes, apply, stop }, or none')
+    if (automation !== undefined && ['envelopes', 'apply', 'advance', 'stop'].some(k => typeof automation[k] !== 'function')) {
+      throw new Error('Scheduler needs automation as { envelopes, apply, advance, stop }, or none')
     }
     this.#automation = automation ?? null
     if (launcher !== undefined && typeof launcher !== 'function') throw new Error('Scheduler needs launcher as a function, or none')
@@ -416,6 +416,7 @@ export class Scheduler {
           this.#automation.apply(envelope, onClock(instruction, this.#origin))
         }
       }
+      this.#automation.advance(this.#origin + end)
     }
     this.#seed = null
     this.#sounding = this.#sounding.filter(s => {

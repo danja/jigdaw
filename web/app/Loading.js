@@ -4,64 +4,7 @@
 // collection, onto the track the Load onto menu names. A foreign plugin is
 // asked about first (contract section 12.4).
 
-/**
- * Ask about a foreign plugin. Contract section 12.4.
- *
- * A dialog rather than confirm(), because the statements are four lines and the
- * decision is whether to run somebody else's code in this page. Modal, focus
- * moved into it, Escape and the backdrop both count as no, and the default
- * button is the refusal: a person who presses Enter without reading has
- * declined, which is the way round that costs least when it is wrong.
- */
-export function askConsent (document, request) {
-  return new Promise(resolve => {
-    const dialog = document.createElement('dialog')
-    dialog.className = 'consent'
-
-    const heading = document.createElement('h2')
-    heading.textContent = `Run ${request.label}?`
-    dialog.append(heading)
-
-    const list = document.createElement('ul')
-    for (const statement of request.statements) {
-      const item = document.createElement('li')
-      item.textContent = statement
-      list.append(item)
-    }
-    dialog.append(list)
-
-    const buttons = document.createElement('div')
-    buttons.className = 'consent-buttons'
-    const no = document.createElement('button')
-    no.type = 'button'
-    no.textContent = 'Do not run it'
-    const yes = document.createElement('button')
-    yes.type = 'button'
-    yes.className = 'danger'
-    yes.textContent = 'Run it with full access'
-    buttons.append(no, yes)
-    dialog.append(buttons)
-
-    let answered = false
-    const done = answer => {
-      if (answered) return
-      answered = true
-      dialog.close()
-      dialog.remove()
-      resolve(answer)
-    }
-    no.addEventListener('click', () => done(false))
-    yes.addEventListener('click', () => done(true))
-    // Escape fires cancel, and a dialog dismissed any other way is still a no.
-    dialog.addEventListener('cancel', () => done(false))
-    dialog.addEventListener('close', () => done(false))
-
-    document.body.append(dialog)
-    dialog.showModal()
-    no.focus()
-  })
-}
-
+import { withConsent } from './Consent.js'
 
 export function createLoading (ctx) {
   const { document, log } = ctx
@@ -78,17 +21,6 @@ export function createLoading (ctx) {
     const iri = new URL(input, document.baseURI).href
     log(`GET ${iri}`)
 
-    // Contract section 12.4: a foreign plugin is never loaded without being asked
-    // for, so which kind this is has to be known before anything is loaded. The
-    // classification costs one fetch of the profile, and only on a host that
-    // supports foreign plugins at all.
-    let foreign = false
-    const support = d.foreignSupport
-    if (support && !await ctx.browser?.directory?.pinned?.(iri)) {
-      const seen = await support.classify(iri).catch(() => null)
-      foreign = seen?.kind === 'foreign'
-    }
-
     // The Load onto menu. Read before anything is awaited, so a second Load
     // pressed while this one fetches does not change where this one lands.
     const track = newTrack ? null : (onto ?? ctx.rack.targetTrack())
@@ -96,7 +28,7 @@ export function createLoading (ctx) {
     const replacing = replace ?? (newTrack || onto ? null : ctx.swap.target())
     if (replacing) {
       if (!replace) ctx.swap.end()
-      const swapped = await d.swapPlugin(replacing, iri)
+      const swapped = await withConsent(document, d, () => d.swapPlugin(replacing, iri))
       if (!swapped.ok) { onError?.(swapped.message); log(`${swapped.step ? `[${swapped.step}] ` : ''}${swapped.message}`, 'error'); return }
       log(`replaced with ${d.engineNode(swapped.nodeId)?.profile?.label ?? iri}`, 'ok')
       for (const note of swapped.dropped) log(note, 'info')
@@ -104,21 +36,7 @@ export function createLoading (ctx) {
       ctx.expose()
       return { nodeId: swapped.nodeId, trackId: track, dropped: swapped.dropped }
     }
-    const where = { ...(foreign ? { foreign: true } : {}), ...(track ? { track, append: true } : {}) }
-    let result = await d.addPlugin(iri, where)
-
-    // The dispatcher refuses until this container has been consented to and hands
-    // back what a person must be asked. This is the only place in the application
-    // that asks, and it renders the statements it was given rather than wording
-    // them again, because they are the thing being agreed to.
-    if (!result.ok && result.kind === 'consent') {
-      if (!await askConsent(document, result.request)) {
-        log(`${result.request.label}: not loaded`, 'error')
-        return
-      }
-      d.foreignTrust?.consent(result.request.iri, result.request.digest)
-      result = await d.addPlugin(iri, { ...where, foreign: true })
-    }
+    const result = await withConsent(document, d, () => d.addPlugin(iri, track ? { track, append: true } : {}))
 
     if (!result.ok) {
       onError?.(result.message)

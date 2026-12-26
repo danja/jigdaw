@@ -184,7 +184,7 @@ export function projectDifferences (was, now, { pluginName, parameter }) {
   for (const [before, after] of wires.both) {
     const lines = []
     const other = () => `was ${wire(was, before)}`
-    fields(lines, before, after, { ...ends, from: other, to: other, signalKind: () => 'carries another kind of signal', delayFrames: change('delay', n => plural(n, 'frame')) }, wire(now, after))
+    fields(lines, before, after, { ...ends, from: other, to: other, signalKind: () => 'carries another kind of signal' }, wire(now, after))
     if (range(before) !== range(after)) lines.push(`${wire(now, after)}: ${range(after)}, was ${range(before)}`)
     if (lines.length > 0) onTrack(home(now, after)).push(...lines)
   }

@@ -183,7 +183,7 @@ export async function useChain (dispatcher, read, { name, trackId = null, replac
     try {
       plan = planJoin({ project, place, idOf, contents, replace, profileOf: id => d.engineNode(id)?.profile, isMissing: id => d.loadFailure(id) !== null })
     } catch (error) { return takeBack(refused(error.message)) }
-    const joined = d.apply(plan.changes)
+    const joined = d.apply(plan.changes, { restoring: true })
     if (!joined.ok) return takeBack(joined)
     return { ok: true, trackId: place, nodeIds: [...idOf.values()], removed: plan.removed, notes: [...notes, ...plan.notes] }
   }, { label: `${replace ? 'Change to' : 'Add'} chain "${name}"` })

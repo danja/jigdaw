@@ -18,8 +18,8 @@ describe('exportFormat', () => {
     [{ bitDepth: 8 }, /bitDepth is 16, 24 or 32: 8/], [{ sampleRate: 22050 }, /sampleRate is one of/], [{ channels: 3 }, /channels is 1 or 2/],
     [{ normalize: 'loud' }, /normalize is one of/], [{ targetLufs: 0 }, /targetLufs is from -40/], [{ ceilingDbTP: 1 }, /ceilingDbTP is from -20/],
     [{ ceilingDbTP: NaN }, /ceilingDbTP/], [{ tailSeconds: -1 }, /tailSeconds is from 0/], [{ dither: 'yes' }, /dither is true or false/],
-    [{ bitDepth: 24, dither: true }, /dither is for 16 bits/], [{ fileType: 'mp3' }, /fileType is one of wav, flac: mp3/],
-    [{ fileType: 'flac', bitDepth: 32 }, /a FLAC file is 16 or 24 bits/], [{ bitdepth: 24 }, /no such export option: bitdepth/]
+    [{ bitDepth: 24, dither: true }, /dither is for 16 bits/], [{ fileType: 'mp3' }, /fileType is one of wav, flac, aiff: mp3/],
+    [{ fileType: 'flac', bitDepth: 32 }, /a FLAC file is 16 or 24 bits/], [{ fileType: 'aiff', bitDepth: 32 }, /an AIFF file is 16 or 24 bits/], [{ bitdepth: 24 }, /no such export option: bitdepth/]
   ])('refuses %o and says why', (given, says) => { expect(() => exportFormat(given)).toThrow(says) })
 })
 

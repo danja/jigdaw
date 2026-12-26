@@ -54,6 +54,14 @@ describe('duplicateTrack', () => {
     expect(d.canUndo()).toBe(false)
   })
 
+  it('copies a feedback loop, though the copies have not said their latency yet', async () => {
+    d.engineNode('a').ready.latencyFrames = 256
+    expect(d.apply([{ op: 'addConnection', from: { node: 'b', portIndex: 0 }, to: { node: 'a', portIndex: 0 }, signalKind: AUDIO }]).ok).toBe(true)
+    const result = await duplicateTrack(d, trackOfA())
+    expect(result.ok).toBe(true)
+    expect(d.project.connections).toHaveLength(4)
+  })
+
   it('takes back everything, and leaves nothing to undo, when a plugin will not load', async () => {
     d.apply([{ op: 'addNode', id: 'gone', track: trackOfA(), pluginIri: `${SITE}plugins/nosuch/` }])
     d.clearHistory()

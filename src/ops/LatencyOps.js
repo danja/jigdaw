@@ -34,8 +34,7 @@ export class LatencyOps {
   /** Turn alignment on or off, and give every track the delay that now applies. */
   setAlignTracks (on) {
     this.#alignTracks = Boolean(on)
-    const compiled = this.#host.compile()
-    if (compiled.ok) this.applyTrackDelays(compiled)
+    this.applyTrackDelays(this.#host.compile())
   }
 
   /**
@@ -47,7 +46,7 @@ export class LatencyOps {
    */
   trackLatencies () {
     const compiled = this.#host.compile()
-    const own = compiled.ok ? this.#trackFrames(compiled) : new Map(this.#host.project.tracks.map(t => [t.id, 0]))
+    const own = this.#trackFrames(compiled)
     const delays = trackDelays(this.#host.project.tracks, own, this.#alignTracks)
     return this.#host.project.tracks.map(track => ({
       trackId: track.id,
@@ -58,7 +57,6 @@ export class LatencyOps {
 
   trackArrivalFrames (trackId) {
     const compiled = this.#host.compile()
-    if (!compiled.ok) throw new Error(compiled.errors[0].message)
     return trackArrivals(this.#host.project.tracks, this.#trackFrames(compiled)).get(trackId)
   }
 

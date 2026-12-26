@@ -57,6 +57,8 @@ export function inputsOf (profile) {
   for (const port of profile?.ports ?? []) {
     // A trigger is pressed, and a signal into it would be a stream of presses nothing asked for (contract section 5.6).
     if (port.trigger) continue
+    // A parameter of a foreign plugin is not an AudioParam, so no signal can be joined to it.
+    if (profile.kind === 'foreign') continue
     found.push({
       kind: AUDIO_SIGNAL,
       portSymbol: port.symbol,

@@ -163,6 +163,8 @@ export class EngineWiring {
 
     const delayFor = new Map(compiled.compensation.map(c => [c.connection, c.delayFrames]))
     this.#host.setCompensation(delayFor)
+    // Apart from the compensation, which is retimed when a plugin's latency changes. These are not.
+    const loopDelayFor = new Map(compiled.loopDelays.map(c => [c.connection, c.delayFrames]))
     this.#host.engine.clearLinks()
     this.#syncTracks()
     this.#applyRouting()
@@ -191,7 +193,7 @@ export class EngineWiring {
         fromOutput: connection.from.portIndex ?? 0,
         toInput: connection.to.portIndex ?? 0,
         toParameter: connection.to.portSymbol ?? null,
-        delayFrames: delayFor.get(connection.id) ?? 0,
+        delayFrames: delayFor.get(connection.id) ?? loopDelayFor.get(connection.id) ?? 0,
         connection: connection.id
       })
     }

@@ -124,6 +124,13 @@ cycle only if a `DelayNode` lies within it; a cycle without one outputs silence.
 that violates this rule does not fail loudly, it simply stops making sound, which is the
 worst available outcome. Refusing it and naming the cycle is strictly better.
 
+A plugin's own latency can make up the quantum, but it is not a `DelayNode`, and the browser cannot
+see it. Measured on 2026-12-26 with an AudioWorklet holding 1024 frames in a loop: with no `DelayNode`
+Chrome plays the loop and Firefox is silent, the sound that never went round included; with one of 128
+frames both play it. So a host using Web Audio that accepts a loop on the strength of a plugin's latency
+MUST also put a `DelayNode` of at least one render quantum in it. The loop is that much longer, and
+Chrome adds one quantum more of its own, so the time round a loop differs by a quantum between the two.
+
 valis reaches the same rule from the other direction: a feedback path must pass through a
 `val:UnitDelay` or the circuit is rejected, and a circuit that will not compile leaves the
 previous one playing.

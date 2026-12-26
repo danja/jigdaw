@@ -250,10 +250,10 @@ starts on the simple page.
 
 ## Rendering
 
-- **Export** renders the whole arrangement to a stereo WAV or FLAC, including audio after an enabled playback loop.
+- **Export** renders the whole arrangement to a stereo WAV, FLAC or AIFF, including audio after an enabled playback loop.
   The output runs from the start through the final bar and gives effects two more seconds to ring out.
   Choose **Time selection** to export the loop range, **Razor area** for the time it covers, or **Named region** to export a saved section of the arrangement.
-  In the studio the dialog also says how the file is written: a WAV, or a FLAC, which holds the same samples in fewer bytes; 16 bit, with or without dither, 24 bit or, in a WAV, 32 bit float; 44.1, 48 or 96 kHz; stereo or mono; the
+  In the studio the dialog also says how the file is written: a WAV, a FLAC, which holds the same samples in fewer bytes, or an AIFF, for a program that wants one; 16 bit, with or without dither, 24 bit or, in a WAV, 32 bit float; 44.1, 48 or 96 kHz; stereo or mono; the
   level as mixed, or set to a loudness in LUFS or a true peak; and how long effects ring out at the end. It is one gain and no limiter, so
   a loudness that would take the peak over the ceiling is not reached, and the result says by how much. The choices are saved with the session.
   The menu on a region also offers **Export region**, which opens the same dialog with that region chosen. These exports end at the selected boundary.
@@ -262,7 +262,7 @@ starts on the simple page.
   Jiggy asks plugins for their current state, so an asset replaced during the session can be rendered before saving.
   The offline mix matched the live master sample for sample in Chromium with faded audio clips, a bus and a send.
   A separate check matched on Pulse with MIDI notes, automated cutoff and automated master level.
-- **Export several** (under More) puts several WAV or FLAC files in one zip, or in a folder you choose: any of the regions, the time selection, the razor area and the whole project, each of the mix and of any
+- **Export several** (under More) puts several WAV, FLAC or AIFF files in one zip, or in a folder you choose: any of the regions, the time selection, the razor area and the whole project, each of the mix and of any
   tracks. A pattern names them, with REAPER's names for the wildcards: `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`. A slash
   makes a folder. In a folder of yours they go in a new folder, so nothing there is written over, and an export that is cancelled or fails leaves none of them. Firefox and Safari
   have no way to choose one, so there it is always a zip. The choices are saved with the session and offered again, those of Export too; the folder itself is asked for each time. The names are shown as the pattern is typed, and one name for two files is refused. The mix is rendered once and cut, so ten regions take one render,
@@ -280,7 +280,7 @@ starts on the simple page.
 - **Compare with a saved file** (Versions) lists what is different between the open project and a session on disk, track by track and in words: levels, plugins and
   their settings, clips, notes, automation, routing, tempo and markers, each with what it was. The file is read and not opened. Layout is not compared.
   **Compare** beside a version kept there does the same with that version, and an agent has it as `version_compare`, also between two versions.
-- **Stems** render tracks to a WAV or FLAC each in one zip, with the options of Export except the level, taken at the fader and lined up as they are in the mix. The tracks that play straight to
+- **Stems** render tracks to a WAV, FLAC or AIFF each in one zip, with the options of Export except the level, taken at the fader and lined up as they are in the mix. The tracks that play straight to
   the master are chosen to start with, which add up to the mix (checked sample by sample in Chrome by `npm run check:stems`); any others can be chosen.
   They can go into this project instead: each stem is an audio clip on a new track below its original, which is kept and muted, in one undo step. The new tracks play into the same bus and have
   the same sends, so the mix sounds the same (checked sample by sample by the same command). The originals keep running; Freeze is what saves processing.

@@ -4,6 +4,9 @@
 // plugin again, so a piece of 25 plugins once failed at its fourth. A plugin that was removed kept its memory too, so the 125th
 // one loaded failed. Only a real browser has the limit.
 //
+// A render runs in a frame of its own, whose classes are not the page's, so a piece one of our generators plays is rendered too: its
+// notes come back to the page, and for a day every one was thrown away there.
+//
 //   npm run check:renders     exit 0 every render was made, 1 one failed, 3 Chrome is not available
 import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -50,7 +53,13 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
     const { nodeId: swapped } = await call('plugin_load', { iri: `${base}/plugins/${WITH_MODULE[i % WITH_MODULE.length]}/`, track: trackId })
     await call('node_remove', { nodeId: swapped })
   }
-  return { code: 0, lines: [`${RENDERS + 2} renders of ${PLUGINS} plugins in one page, all alike`, `${SWAPS} plugins added and removed, of ${WITH_MODULE.length} kinds`] }
+  const generator = await call('plugin_load', { iri: `${base}/plugins/melgen/` })
+  const voice = await call('plugin_load', { iri: `${base}/plugins/pulse/`, track: generator.trackId })
+  await call('connection_add', { from: generator.nodeId, to: voice.nodeId, signalKind: 'Midi' })
+  await call('track_set_channel', { trackId, muted: true })
+  const played = (await call('audio_measure', { fromBeat: 0, toBeat: 8 })).master.rmsDbFS
+  assert.ok(played > -50, `what a generator plays is in the render: ${played} dB`)
+  return { code: 0, lines: [`what a generator plays is in the render, at ${played.toFixed(1)} dB`, `${RENDERS + 2} renders of ${PLUGINS} plugins in one page, all alike`, `${SWAPS} plugins added and removed, of ${WITH_MODULE.length} kinds`] }
 }, { flags: ['--autoplay-policy=no-user-gesture-required'] })
 console.log(result.lines.join('\n'))
 process.exitCode = result.code

@@ -290,6 +290,22 @@ export class OpDispatcher {
   }
 
   /**
+   * What is wrong with a compiled graph that this edit is to blame for.
+   *
+   * A loop is refused when it is made, if its plugins hold less than a quantum. One that is there already is not a reason to
+   * refuse anything else, and one being put back is not refused at all: a plugin says its latency only once it runs, so
+   * just after loading it has none, and in an offline render not before the render starts. The engine puts a delay in every
+   * loop (GraphCompiler, `loopDelays`), so none of these is silent meanwhile.
+   */
+  #newProblems (compiled, { restoring }) {
+    if (compiled.ok) return []
+    const lasting = compiled.errors.filter(e => e.kind !== 'undelayed-cycle')
+    if (restoring) return lasting
+    const already = this.compile().errors.filter(e => e.kind === 'undelayed-cycle').map(e => new Set(e.nodes))
+    return compiled.errors.filter(e => e.kind !== 'undelayed-cycle' || !already.some(loop => e.nodes.every(id => loop.has(id))))
+  }
+
+  /**
    * Apply a changeset.
    *
    * Compilation happens against the result before it is committed, so a
@@ -297,9 +313,10 @@ export class OpDispatcher {
    * is why this is the only way in.
    *
    * `by` is the agent making the edit, null for the person at the page (Attribution.js). `group` is the open step it belongs
-   * to, which only grouped() and undo hand out.
+   * to, which only grouped() and undo hand out. `restoring` is for putting back what was accepted before (a saved session, a
+   * render's copy, an undone step): see #newProblems.
    */
-  apply (changes, { expectedRevision, dryRun = false, by = null, group = null } = {}) {
+  apply (changes, { expectedRevision, dryRun = false, by = null, group = null, restoring = false } = {}) {
     // The person's edits have no name and are never asked about.
     if (by !== null && this.#guard) {
       const refused = this.#guard(by, touchedTracks(this.#project, changes).map(t => t.id))
@@ -332,13 +349,14 @@ export class OpDispatcher {
     trial.apply(changes)
     const compiled = this.#compileProject(trial)
 
-    if (!compiled.ok) {
+    const problems = this.#newProblems(compiled, { restoring })
+    if (problems.length > 0) {
       return {
         ok: false,
         kind: 'compile',
         revision: this.#project.revision,
-        errors: compiled.errors,
-        message: compiled.errors[0].message
+        errors: problems,
+        message: problems[0].message
       }
     }
 

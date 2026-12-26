@@ -34,6 +34,17 @@ export class CompositeFound extends LoadError {
   }
 }
 
+/**
+ * Thrown by PluginLoader.loadProfile for a foreign plugin (contract section 12), which is loaded by an adapter and only once a person
+ * has agreed to it. A host with no adapters shows the message.
+ */
+export class ForeignFound extends LoadError {
+  constructor (iri) {
+    super('parse-profile', `${iri} is a foreign plugin (contract section 12). It runs with this page's privileges, and is loaded only by a host that supports it and once a person has agreed.`, { iri })
+    this.name = 'ForeignFound'
+  }
+}
+
 export const STEPS = Object.freeze({
   fetchProfile: 'fetch-profile',
   parseProfile: 'parse-profile',

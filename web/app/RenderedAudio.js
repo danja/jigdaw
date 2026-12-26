@@ -2,6 +2,7 @@
 //
 // What is done to the samples of a finished render before they are a file. A "buffer" is an AudioBuffer, or anything with the same
 // `sampleRate`, `numberOfChannels`, `length` and `getChannelData`.
+import { encodeAiff } from '../../src/host/Aiff.js'
 import { encodeFlac } from '../../src/host/Flac.js'
 import { encodeWav } from '../../src/host/Wav.js'
 import { prepareExport } from '../../src/engine/ExportFormat.js'
@@ -11,16 +12,19 @@ export const channelsOf = buffer => Array.from({ length: buffer.numberOfChannels
 export const wavOf = (buffer, options) => encodeWav(channelsOf(buffer), buffer.sampleRate, options)
 
 /** What a browser is told a file is. */
-export const MEDIA_TYPES = Object.freeze({ wav: 'audio/wav', flac: 'audio/flac' })
+export const MEDIA_TYPES = Object.freeze({ wav: 'audio/wav', flac: 'audio/flac', aiff: 'audio/aiff' })
 
 /** A render as the bytes of a file in `format`, with what `prepareExport` says of it. */
 export async function fileOf (rendered, format, { signal } = {}) {
   const prepared = prepareExport(rendered, format)
   if (prepared.levels.nonFinite) throw new Error('The render contains non-finite samples')
   const { bitDepth: bits, dither } = format
-  const bytes = format.fileType === 'flac'
-    ? await encodeFlac(channelsOf(prepared.buffer), prepared.buffer.sampleRate, { bits, dither, signal })
-    : wavOf(prepared.buffer, { float: bits === 32, bits, dither })
+  const { buffer } = prepared
+  const bytes = await {
+    wav: () => wavOf(buffer, { float: bits === 32, bits, dither }),
+    flac: () => encodeFlac(channelsOf(buffer), buffer.sampleRate, { bits, dither, signal }),
+    aiff: () => encodeAiff(channelsOf(buffer), buffer.sampleRate, { bits, dither })
+  }[format.fileType]()
   return { ...prepared, bytes }
 }
 

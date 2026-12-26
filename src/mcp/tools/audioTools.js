@@ -11,7 +11,7 @@ export const LEVELS_SECONDS = Object.freeze({ usual: 3, most: 20 })
 
 /** How a file is written, as the options of a tool (src/engine/ExportFormat.js). */
 const FORMAT_PROPERTIES = {
-  fileType: { type: 'string', enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, at 16 or 24 bits` },
+  fileType: { type: 'string', enum: [...FILE_TYPES], description: `${EXPORT_FORMAT.fileType} when left out. flac holds the same samples in fewer bytes, and aiff the same ones for a program that wants it, both at 16 or 24 bits` },
   bitDepth: { type: 'integer', enum: [...BIT_DEPTHS], description: `${EXPORT_FORMAT.bitDepth} when left out. 32 is float, for wav, which holds peaks above full scale` },
   dither: { type: 'boolean', description: 'For 16 bits only: a faint steady hiss in place of the error of rounding' },
   sampleRate: { type: 'integer', enum: [...SAMPLE_RATES], description: 'Converted after the render. The rate the project plays at when left out' },
@@ -177,7 +177,7 @@ export function audioTools ({ dispatcher, comparison, readLevels, listAudio, exp
     },
     {
       name: 'audio_export_mix',
-      description: 'Render the stereo mix of the whole project, time selection, or a named region and download a WAV or FLAC in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, ' +
+      description: 'Render the stereo mix of the whole project, time selection, or a named region and download a WAV, FLAC or AIFF in the paired browser. Without options it is a 16 bit stereo WAV at the level of the mix. The result has the levels of the file, with integrated loudness in LUFS and true peak, ' +
         'the gainDb that normalize gave it, and shortByDb, how far under targetLufs the peak ceiling kept it.',
       inputSchema: {
         type: 'object',
@@ -200,7 +200,7 @@ export function audioTools ({ dispatcher, comparison, readLevels, listAudio, exp
     },
     {
       name: 'audio_export_several',
-      description: 'Render several WAV or FLAC files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. ' +
+      description: 'Render several WAV, FLAC or AIFF files and download them in one ZIP in the paired browser: each of parts, of each of sources, named by pattern. Quicker than one export each, since every source is rendered once and cut. ' +
         'The options for the file are those of audio_export_mix. normalize sets each file of the mix by itself and leaves tracks as they leave their faders. Returns each file with its length and levels, and in silent the names of those of a track with no sound there, which are left out.',
       inputSchema: {
         type: 'object',
@@ -230,7 +230,7 @@ export function audioTools ({ dispatcher, comparison, readLevels, listAudio, exp
     },
     {
       name: 'audio_export_stems',
-      description: 'Render tracks to a ZIP of stems, a WAV or FLAC each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks ' +
+      description: 'Render tracks to a ZIP of stems, a WAV, FLAC or AIFF each, taken at the fader and before the master, and request a download in the paired browser. Without trackIds they are the tracks ' +
         'that play straight to the master and are not muted, which add up to the mix: a bus holds what feeds it. Returns the filename, the entry names, any track that was silent and so left out, the revision, and in overFullScale the files whose loudest peaks are cut off, which bitDepth 32 avoids.',
       inputSchema: {
         type: 'object',

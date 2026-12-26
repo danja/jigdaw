@@ -86,6 +86,28 @@ describe('openProject', () => {
     expect(t1.midiInput).toBe('a')
   })
 
+  it('opens a session with a feedback loop whole, though its plugin has not said its latency yet', async () => {
+    // Refused, the loop took every connection, clip and marker with it, since they arrive as one change.
+    const text = `
+@prefix jig:  <http://purl.org/stuff/jigdaw/> .
+@prefix trn:  <http://purl.org/stuff/transmissions/> .
+<> a jig:Project ; jig:revision 1 ; jig:track <#t1> ; jig:node <#a> ; jig:connection <#c1> ;
+   jig:envelope <#envelope-1> .
+<#t1> a jig:Track ; jig:midiInput <#a> .
+<#a> a jig:Node ; jig:plugin <../../plugins/lookahead/> ; jig:onTrack <#t1> ; jig:setting <#a-p> .
+<#a-p> a jig:ParameterSetting ; jig:symbol "position" ; jig:value 512 .
+<#c1> a jig:Connection ; jig:from <#c1-f> ; jig:to <#c1-t> ; jig:signalKind trn:Audio .
+<#c1-f> a jig:Endpoint ; jig:endpointNode <#a> ; jig:portIndex 0 .
+<#c1-t> a jig:Endpoint ; jig:endpointNode <#a> ; jig:portIndex 0 .
+<#envelope-1> a jig:Envelope ; jig:targetNode <#a> ; jig:targetSymbol "position" .
+`
+    const opened = await openProject(dispatcher, readProject(await parseText(text, `${SITE}sessions/loop/`)))
+    expect(opened.errors).toEqual([])
+    expect(dispatcher.engineNode('a').ready.latencyFrames).toBe(0)
+    expect(dispatcher.project.connections).toHaveLength(1)
+    expect(dispatcher.project.envelopes).toHaveLength(1)
+  })
+
   it('replaces what was open rather than adding to it, and leaves nothing to undo', async () => {
     const cleared = []
     const opened = await openProject(dispatcher, read, { onCleared: () => cleared.push(dispatcher.project.nodes.length) })

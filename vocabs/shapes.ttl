@@ -864,7 +864,7 @@ jig:EditorColorShape a sh:NodeShape ;
 
 jig:EditorExportShape a sh:NodeShape ;
     sh:targetSubjectsOf jig:exportFileType , jig:exportBitDepth , jig:exportDither , jig:exportSampleRate , jig:exportChannels , jig:exportLevel , jig:exportLoudness , jig:exportCeiling , jig:exportTail , jig:exportNames , jig:exportToFolder ;
-    sh:property [ sh:path jig:exportFileType ; sh:maxCount 1 ; sh:in ( "wav" "flac" ) ; sh:message "An exported file is wav or flac." ] ;
+    sh:property [ sh:path jig:exportFileType ; sh:maxCount 1 ; sh:in ( "wav" "flac" "aiff" ) ; sh:message "An exported file is wav, flac or aiff." ] ;
     sh:property [ sh:path jig:exportBitDepth ; sh:maxCount 1 ; sh:in ( 16 24 32 ) ; sh:message "An exported file has 16, 24 or 32 bits." ] ;
     sh:property [ sh:path jig:exportDither ; sh:maxCount 1 ; sh:datatype xsd:boolean ; sh:message "Dither is one true or false." ] ;
     sh:property [ sh:path jig:exportSampleRate ; sh:maxCount 1 ; sh:in ( 44100 48000 96000 ) ; sh:message "An export is at 44100, 48000 or 96000 Hz." ] ;

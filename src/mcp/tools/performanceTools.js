@@ -240,6 +240,7 @@ export function performanceTools ({ dispatcher, onPlay, onStop, onPanic, launche
           cycles: compiled.cycles,
           errors: compiled.errors,
           compensation: compiled.compensation,
+          loopDelays: compiled.loopDelays,
           totalLatencyFrames: compiled.totalLatency,
           nodes: dispatcher.project.nodes.map(n => {
             const entry = dispatcher.engineNode(n.id)

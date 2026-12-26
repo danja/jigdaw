@@ -37,6 +37,9 @@ export function shellFiles () {
     web('host.json'),
     web('manifest.webmanifest'),
     ['vocabs/shapes.ttl', 'vocabs/shapes.ttl'],
+    // The runtime of a foreign plugin, whose own files the page keeps nowhere.
+    web('foreign/wam-events.js'),
+    web('foreign/wam-host.js'),
     ['src/engine/capture-processor.js', 'src/engine/capture-processor.js'],
     // What the meter's processor imports, which a page offline needs as much as the processor.
     ['src/engine/Loudness.js', 'src/engine/Loudness.js'],

@@ -135,7 +135,7 @@ export function formatFields (document, format, { withLevel = true, legend: word
     for (const [key, x] of Object.entries({ min, max, step, value })) input.setAttribute(key, x)
     return row(words, input)
   }
-  const type = choice('fileType', 'Type', FILE_TYPES.map(t => [t, { wav: 'WAV', flac: 'FLAC, the same sound in a smaller file' }[t]]), format.fileType)
+  const type = choice('fileType', 'Type', FILE_TYPES.map(t => [t, { wav: 'WAV', flac: 'FLAC, the same sound in a smaller file', aiff: 'AIFF, for programs that want one' }[t]]), format.fileType)
   const bits = choice('bitDepth', 'Bit depth', BIT_DEPTHS.map(n => [String(n), n === 32 ? '32 bit float' : `${n} bit`]), String(format.bitDepth))
   const box = document.createElement('input')
   Object.assign(box, { type: 'checkbox', name: 'dither', checked: format.dither })
@@ -155,8 +155,8 @@ export function formatFields (document, format, { withLevel = true, legend: word
   // An empty field is no number, where Number('') is 0, which may be allowed.
   const typed = ({ control }) => control.value.trim() === '' ? NaN : Number(control.value)
   const update = () => {
-    // FLAC has no float, so the most it holds stands in for it, where the person can see it.
-    float.hidden = float.disabled = type.control.value === 'flac'
+    // Only a WAV has float, so the most the others hold stands in for it, where the person can see it.
+    float.hidden = float.disabled = type.control.value !== 'wav'
     if (float.disabled && bits.control.value === '32') most.selected = true
     show(level, withLevel)
     show(dither, bits.control.value === '16')

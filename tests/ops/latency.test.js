@@ -105,6 +105,66 @@ async function parallel () {
 }
 
 describe('a latency message', () => {
+  it('is not waited for by a loop that is put back, or by edits beside one', async () => {
+    // As a saved session opens, and as an export is made: the plugins are in and none has said its latency yet.
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const a = (await d.addPlugin(IRI)).nodeId
+    const b = (await d.addPlugin(IRI)).nodeId
+    const c = (await d.addPlugin(IRI)).nodeId
+    const loop = [edge(a, b), edge(b, a)]
+    expect(d.apply(loop)).toMatchObject({ ok: false, kind: 'compile' })
+    expect(d.apply(loop, { restoring: true }).ok).toBe(true)
+    expect(engine.links.filter(l => l.connection).map(l => l.delayFrames)).toEqual([0, 128])
+
+    // Something else is still allowed, and a second loop is refused for itself.
+    expect(d.apply([{ op: 'addTrack', id: 'later' }]).ok).toBe(true)
+    const second = d.apply([edge(c, c)])
+    expect(second.ok).toBe(false)
+    expect(second.errors.map(e => e.nodes)).toEqual([[c]])
+    // So is making the loop longer, since the longer one is new.
+    expect(d.apply([edge(b, c), edge(c, a)]).ok).toBe(false)
+    expect(d.trackLatencies().every(t => t.frames === 0)).toBe(true)
+  })
+
+  it('is not waited for when undo brings a plugin back into its loop', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const a = await d.addPlugin(IRI)
+    const b = await d.addPlugin(IRI)
+    engine.fire(a.entry.id, { type: 'latency', latencyFrames: 256, fromFrame: 0 })
+    d.apply([edge(a.nodeId, b.nodeId), edge(b.nodeId, a.nodeId)])
+    d.apply([{ op: 'removeNode', id: a.nodeId }])
+    expect(d.project.connections).toHaveLength(0)
+    expect((await d.undo()).ok).toBe(true)
+    expect(d.engineNode(a.nodeId).ready.latencyFrames).toBe(0)
+    expect(d.project.connections).toHaveLength(2)
+  })
+
+  it('puts back a loop of MIDI connections for nobody', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    for (const id of ['a', 'b']) d.apply([{ op: 'addTrack', id: `t-${id}` }, { op: 'addNode', id, track: `t-${id}`, pluginIri: IRI }])
+    const midi = (from, to) => ({ ...edge(from, to), signalKind: 'http://purl.org/stuff/transmissions/Midi' })
+    expect(d.apply([midi('a', 'b'), midi('b', 'a')], { restoring: true }).errors[0].kind).toBe('midi-cycle')
+  })
+
+  it('leaves the delay that closes a loop alone, since a loop without one is silent in Firefox', async () => {
+    const engine = fakeEngine()
+    const d = new OpDispatcher({ engine })
+    const a = await d.addPlugin(IRI)
+    const b = await d.addPlugin(IRI)
+    engine.fire(a.entry.id, { type: 'latency', latencyFrames: 256, fromFrame: 0 })
+    expect(d.apply([edge(a.nodeId, b.nodeId), edge(b.nodeId, a.nodeId)]).ok).toBe(true)
+    const delays = () => engine.links.filter(l => l.connection).map(l => l.delayFrames)
+    expect(delays()).toEqual([0, 128])
+
+    engine.fire(a.entry.id, { type: 'latency', latencyFrames: 512, fromFrame: 96000 })
+    expect(engine.get(a.entry.id).ready.latencyFrames).toBe(512)
+    expect(engine.retimed).toEqual([])
+    expect(delays()).toEqual([0, 128])
+  })
+
   it('updates the node and realigns the parallel path', async () => {
     const { engine, d, a, connB } = await parallel()
     expect(d.compile().compensation).toEqual([])

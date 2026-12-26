@@ -78,6 +78,7 @@ export function createBounce (ctx, { download = defaultDownload, bounceFn = boun
             fetch: (input, init) => fetch(input, signal ? { ...init, signal: AbortSignal.any([signal, init.signal]) } : init)
           })
         }),
+        foreign: d.foreignSupport ?? null,
         // What the page is playing without, a render does without too, and says so.
         missing: new Map(d.missing().map(m => [m.nodeId,
           `${m.label ?? m.plugin} is not loaded, so this is not the whole sound. Load it again or remove it. ${m.why}`])),

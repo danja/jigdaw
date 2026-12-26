@@ -13657,6 +13657,17 @@ function findSubject(dataset2) {
   }
   return subjects[0];
 }
+function kindOf(dataset2) {
+  const has = (type) => [...dataset2.match(null, iri(rdfTerms.type), iri(type))].length > 0;
+  const native = has(jig.WebPlugin);
+  const foreign = has(jig.ForeignPlugin);
+  if (native && foreign) {
+    throw new Error(
+      "this document declares both jig:WebPlugin and jig:ForeignPlugin. They are disjoint: a native plugin cannot reach the host document and a foreign one can, so a profile claiming both is claiming a guarantee it does not have. Contract section 12.2."
+    );
+  }
+  return native ? "native" : foreign ? "foreign" : "neither";
+}
 function readProfile(dataset2, { baseIRI } = {}) {
   const subject = findSubject(dataset2);
   const base = baseIRI ?? subject.value;
@@ -13951,6 +13962,12 @@ var CompositeFound = class extends LoadError {
     super("composite", `${iri4} is a composite plugin, which is resolved as a tree and not read as one plugin`, { iri: iri4 });
     this.name = "CompositeFound";
     this.dataset = dataset2;
+  }
+};
+var ForeignFound = class extends LoadError {
+  constructor(iri4) {
+    super("parse-profile", `${iri4} is a foreign plugin (contract section 12). It runs with this page's privileges, and is loaded only by a host that supports it and once a person has agreed.`, { iri: iri4 });
+    this.name = "ForeignFound";
   }
 };
 var STEPS = Object.freeze({
@@ -14343,6 +14360,7 @@ var PluginLoader = class {
   }
   /** Read a fetched profile and check its capabilities before any code is fetched. Contract section 2.1. */
   profileFrom(dataset2, iri4) {
+    if (kindOf(dataset2) === "foreign") throw new ForeignFound(iri4);
     let profile;
     try {
       profile = readProfile(dataset2, { baseIRI: iri4 });
@@ -14972,7 +14990,7 @@ function where(el) {
   }
   return path.join(" > ") || "body";
 }
-function kindOf(el) {
+function kindOf2(el) {
   const tag = el.tagName.toLowerCase();
   if (tag === "select") return "select";
   if (tag === "button") return "button";
@@ -15022,7 +15040,7 @@ function checkHtmlSkin(doc, ports, { prefix = "" } = {}) {
         continue;
       }
       if (attribute === "data-param") {
-        const kind = kindOf(el);
+        const kind = kindOf2(el);
         if (KIND[kind] && KIND[kind] !== port.widget) omitted.push({ element: at, reason: `a ${kind} cannot set ${symbol}, which is a ${port.widget}` });
       }
     }
@@ -15069,7 +15087,7 @@ function buildHtmlSkin(doc, profile, { document: document2, prefix, size = 0 }) 
       if (dropped.has(at)) for (const a2 of BOUND) made.removeAttribute(a2);
       into.append(made);
       const symbol = child.getAttribute("data-param");
-      if (symbol !== null && bySymbol.has(symbol)) controls.push({ element: made, port: bySymbol.get(symbol), kind: kindOf(child) });
+      if (symbol !== null && bySymbol.has(symbol)) controls.push({ element: made, port: bySymbol.get(symbol), kind: kindOf2(child) });
       if (child.hasAttribute("data-param-text") && !dropped.has(at)) texts.push({ element: made, symbol: child.getAttribute("data-param-text") });
       if (child.hasAttribute("data-param-name") && !dropped.has(at)) names.push({ element: made, symbol: child.getAttribute("data-param-name") });
       if (child.hasAttribute("data-param-help")) help.push(made);

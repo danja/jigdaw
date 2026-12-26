@@ -46,11 +46,11 @@ export class PluginLoading {
    * and an agent doing the same both mean. Without it the caller joins it, as
    * reopening a session does.
    */
-  async addPlugin (iri, { position, foreign = false, append = false, by, group, ...node } = {}) {
+  async addPlugin (iri, { position, append = false, by, group, ...node } = {}) {
     // Asked before the fetch, which can take many seconds, and again by the edit after it.
     const refused = node.track ? this.#host.claimRefusal([node.track], { by }) : null
     if (refused) return { ok: false, kind: 'claimed', message: refused }
-    const found = await this.load(iri, { state: node.state, foreign })
+    const found = await this.load(iri, { state: node.state })
     if (!found.ok) return found
     const { entry } = found
 
@@ -75,7 +75,7 @@ export class PluginLoading {
       return result
     }
 
-    this.take(nodeId, entry, { foreign })
+    this.take(nodeId, entry)
     if (position) this.#host.project.moveNode(nodeId, position.x, position.y)
     const trackId = node.track ?? newTrack
     this.#host.emit({ type: 'plugin-added', nodeId, trackId, entry })
@@ -121,13 +121,15 @@ export class PluginLoading {
    * Fetch and instantiate one plugin, for a node to be put in front of. `{ ok: true, entry }`, or why not, with `quietUrl` when it
    * was given up because its host stopped answering.
    */
-  async load (iri, { state = null, foreign = false } = {}) {
+  async load (iri, { state = null } = {}) {
     if (!this.#host.engine) throw new Error('no engine: this dispatcher can edit a project but not play it')
     try {
       // One dispatcher, two load paths, and the branch is here rather than in
-      // two callers. A foreign plugin is instantiated by its own adapter and
-      // handed to the engine already built; everything after that, including
-      // the model edit and the links below, is identical.
+      // the callers, none of whom need to know which kind they have: a person
+      // loading one, a session opening, undo, a copy of a track, a render. A
+      // foreign plugin is instantiated by its own adapter, once it has been
+      // agreed to, and handed to the engine already built; everything after
+      // that is identical.
       // The state, if this node came from a reopened session, is the
       // string jig:nodeState holds; the engine wants the real
       // structured-cloneable value a stateful plugin's own processor reads,
@@ -135,9 +137,11 @@ export class PluginLoading {
       // The model, just below, keeps the string form: writing it back out
       // unchanged is what makes a session that is never touched again save
       // byte for byte the same.
-      const entry = foreign
-        ? await this.addForeign(iri)
-        : await this.#host.engine.addPlugin(iri, { state: decodeState(state) })
+      const held = decodeState(state)
+      const entry = await this.#host.engine.addPlugin(iri, { state: held }).catch(error => {
+        if (error.name !== 'ForeignFound' || !this.#host.foreign) throw error
+        return this.#addForeign(iri, held)
+      })
       this.#host.inspections.record({ iri, outcome: 'loaded' })
       return { ok: true, entry }
     } catch (error) {
@@ -164,7 +168,7 @@ export class PluginLoading {
   }
 
   /** Put a loaded plugin behind the model node it is for, and wire it in. */
-  take (nodeId, entry, { foreign = false } = {}) {
+  take (nodeId, entry) {
     if (entry.composite) { this.adoptComposite(nodeId, entry); return }
     this.#host.nodeIds.set(nodeId, entry.id)
     // The links were rebuilt inside that apply, when this node was in the model
@@ -178,7 +182,7 @@ export class PluginLoading {
     // Hear latency changes the same way. Foreign nodes are excluded: a WAM
     // speaks its own latency protocol over the same port (no fromFrame), and
     // WamModule already consumes it.
-    if (!foreign) {
+    if (entry.profile.kind !== 'foreign') {
       this.#host.engine.onMessage(entry.id, message => {
         if (message?.type === 'latency') this.#host.onLatency(nodeId, entry.id, message)
       })
@@ -211,15 +215,10 @@ export class PluginLoading {
    * Fetch a foreign profile, load it through its adapter, and adopt it.
    *
    * Private because there must be exactly one way into running foreign code,
-   * and it is the branch in addPlugin above.
+   * and it is the branch in load above.
    */
-  async addForeign (iri) {
-    if (!this.#host.foreign) {
-      throw new Error(
-        'this host does not load foreign plugins. Contract section 12 is optional and ' +
-        'supporting none of it conforms.')
-    }
-    const loaded = await this.#host.foreign.add(iri, this.#host.engine.context)
+  async #addForeign (iri, state) {
+    const loaded = await this.#host.foreign.add(iri, this.#host.engine.context, { state })
     return this.#host.engine.adopt({
       iri,
       profile: loaded.profile,

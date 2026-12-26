@@ -67,6 +67,14 @@ export function createAutomationHost (ctx) {
       }
     },
 
+    /**
+     * The scheduler has asked for everything up to `until`, on the audio clock. An AudioParam has it already; a foreign plugin's
+     * parameter (src/wam/WamAdapter.js) cannot take back what it has sent, so it sends no further than this.
+     */
+    advance (until) {
+      for (const param of touched.keys()) param.sendUntil?.(until)
+    },
+
     /** A parameter was changed by hand (or by an agent, or by undo): it takes over from its envelope until Stop. */
     edited (nodeId, symbol, value) {
       const target = { node: nodeId, symbol }

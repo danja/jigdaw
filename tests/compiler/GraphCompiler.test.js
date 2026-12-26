@@ -16,8 +16,7 @@ function graph (ids, edges) {
       op: 'addConnection',
       from: { node: from, portIndex: 0 },
       to: { node: to, portIndex: over.toPort ?? 0 },
-      signalKind: over.kind ?? AUDIO,
-      delayFrames: over.delayFrames ?? 0
+      signalKind: over.kind ?? AUDIO
     })))
   }
   return project
@@ -107,21 +106,50 @@ describe('feedback', () => {
     expect(compileGraph(graph(['a'], [['a', 'a']])).ok).toBe(false)
   })
 
-  it('accepts a cycle once a full quantum of delay is in it', () => {
-    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a', { delayFrames: 128 }]])
-    const result = compileGraph(project, { quantum: 128 })
+  it('accepts a cycle once a full quantum of latency is in it', () => {
+    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a']])
+    const result = compileGraph(project, { quantum: 128, latencyOf: latencies({ a: 64, b: 64 }) })
     expect(result.ok).toBe(true)
     expect(result.cycles).toHaveLength(1)
   })
 
-  it('counts a plugin own latency towards the delay in a loop', () => {
-    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a']])
-    expect(compileGraph(project, { latencyOf: latencies({ a: 256 }) }).ok).toBe(true)
+  it('takes no delay from a connection, which has none', () => {
+    const project = graph(['a', 'b'], [['a', 'b']])
+    project.apply([{ op: 'addConnection', from: { node: 'b', portIndex: 0 }, to: { node: 'a', portIndex: 0 }, signalKind: AUDIO, delayFrames: 4096 }])
+    expect(project.connections.some(c => 'delayFrames' in c)).toBe(false)
+    expect(compileGraph(project).errors[0].kind).toBe('undelayed-cycle')
+  })
+
+  it('names one connection of a loop to carry a quantum of delay, since latency in a plugin is no DelayNode', () => {
+    // Firefox is silent for a loop without a DelayNode, however late its plugins are.
+    const project = graph(['src', 'a', 'b'], [['src', 'a'], ['a', 'b'], ['b', 'a']])
+    const result = compileGraph(project, { quantum: 128, latencyOf: latencies({ a: 256 }) })
+    expect(result.loopDelays).toEqual([{ connection: project.connections[2].id, delayFrames: 128 }])
+  })
+
+  it('leaves no loop without a delay when loops share plugins, and delays nothing outside them', () => {
+    const edges = [['a', 'b'], ['b', 'c'], ['c', 'a'], ['b', 'a'], ['c', 'c'], ['c', 'out'], ['a', 'out', { toPort: 1 }]]
+    // Every order the nodes can come in, since the walk starts from the first.
+    for (const ids of [['a', 'b', 'c', 'out'], ['c', 'a', 'out', 'b'], ['out', 'b', 'c', 'a']]) {
+      const project = graph(ids, edges)
+      const result = compileGraph(project, { latencyOf: latencies({ a: 128, b: 128, c: 128 }) })
+      const delayed = new Set(result.loopDelays.map(l => l.connection))
+      const open = project.connections.filter(c => !delayed.has(c.id))
+      const left = stronglyConnected(ids, id => open.filter(c => c.from.node === id).map(c => c.to.node))
+      expect(left.every(component => component.length === 1)).toBe(true)
+      expect(open.some(c => c.from.node === c.to.node)).toBe(false)
+      expect(open.filter(c => c.to.node === 'out')).toHaveLength(2)
+    }
+  })
+
+  it('names nothing in a graph with no loop, even where paths join', () => {
+    const project = graph(['s', 'a', 'b', 'm'], [['s', 'a'], ['s', 'b'], ['a', 'm'], ['b', 'm', { toPort: 1 }]])
+    expect(compileGraph(project).loopDelays).toEqual([])
   })
 
   it('refuses a cycle carrying some delay but less than a quantum', () => {
-    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a', { delayFrames: 64 }]])
-    const result = compileGraph(project, { quantum: 128 })
+    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a']])
+    const result = compileGraph(project, { quantum: 128, latencyOf: latencies({ a: 64 }) })
     expect(result.ok).toBe(false)
     expect(result.errors[0].message).toContain('64 frames')
   })
@@ -129,15 +157,15 @@ describe('feedback', () => {
   it('never compensates an edge inside a cycle', () => {
     // The delay in a feedback loop is the effect the user asked for. To align
     // a cycle with itself is to ask for the signal before it exists.
-    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a', { delayFrames: 256 }]])
-    const result = compileGraph(project, { latencyOf: latencies({ a: 64 }) })
+    const project = graph(['a', 'b'], [['a', 'b'], ['b', 'a']])
+    const result = compileGraph(project, { latencyOf: latencies({ a: 64, b: 256 }) })
     expect(result.ok).toBe(true)
     expect(result.compensation).toEqual([])
   })
 
   it('still compensates the acyclic part of a graph that contains a loop', () => {
     const project = graph(['src', 'loopA', 'loopB', 'dry', 'mix'], [
-      ['loopA', 'loopB'], ['loopB', 'loopA', { delayFrames: 256 }],
+      ['loopA', 'loopB'], ['loopB', 'loopA'],
       ['src', 'loopA'], ['loopB', 'mix'], ['src', 'dry'], ['dry', 'mix', { toPort: 1 }]
     ])
     const result = compileGraph(project, { latencyOf: latencies({ loopA: 512 }) })

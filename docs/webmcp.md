@@ -251,14 +251,14 @@ masking one another there. That is a reason to listen, not a finding. A band is 
 
 ## Export audio from the paired browser
 
-Call `audio_export_mix` to download a stereo WAV or FLAC. The default scope is the whole
+Call `audio_export_mix` to download a stereo WAV, FLAC or AIFF. The default scope is the whole
 project. Use `scope: "loop"` for the time selection or `scope: "region"` with a
 `regionId` for one region. Supply `expectedRevision` to guard the export. The
 response includes the filename, frame count, sample rate, byte count and revision,
 plus `levels`: sample peak, RMS, silence and full-scale counts, and `loudness` as `audio_measure` gives it, all
 from the samples of the file before they are rounded. A 16 or 24 bit file holds nothing above full scale, so a mix whose peak is above 0 dBFS is clipped in it.
 
-Without more options it is a 16 bit stereo WAV at the rate and level of the mix. `fileType: "flac"` writes the same samples in fewer bytes, at 16 or 24 bits. `bitDepth` is 16, 24 or, in a WAV, 32 (float), and `dither` is for 16 bits.
+Without more options it is a 16 bit stereo WAV at the rate and level of the mix. `fileType: "flac"` writes the same samples in fewer bytes, and `"aiff"` the same ones for a program that wants it, both at 16 or 24 bits. `bitDepth` is 16, 24 or, in a WAV, 32 (float), and `dither` is for 16 bits.
 `sampleRate` (44100, 48000 or 96000) converts the finished mix and does not run the plugins at that rate. `channels: 1` averages the two sides, and
 its levels are those of the file played from both speakers. `tailSeconds` is for the whole project. `normalize: "loudness"` brings the integrated loudness to
 `targetLufs`, and `normalize: "peak"` the true peak to `ceilingDbTP`, with one gain and no limiter, returned as `gainDb`. Where the loudness

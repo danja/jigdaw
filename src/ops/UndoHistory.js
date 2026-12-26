@@ -238,10 +238,9 @@ export class UndoHistory {
     // project's history whether or not the connection itself survives, so
     // diffing by id is exact rather than a comparison of shape.
     const liveIds = new Set(dispatcher.project.nodes.map(n => n.id))
-    const joins = c => `${connectionKey(c)} ${c.delayFrames}`
     const targetConns = new Map(target.connections.map(c => [c.id, c]))
     // One whose id has since been given to another edge is that other edge, and goes.
-    const currentConnIds = new Set(dispatcher.project.connections.filter(c => { const t = targetConns.get(c.id); return t && joins(t) === joins(c) }).map(c => c.id))
+    const currentConnIds = new Set(dispatcher.project.connections.filter(c => { const t = targetConns.get(c.id); return t && connectionKey(t) === connectionKey(c) }).map(c => c.id))
     for (const { id } of dispatcher.project.connections) {
       if (!currentConnIds.has(id)) reconcile.push({ op: 'removeConnection', id })
     }
@@ -265,7 +264,6 @@ export class UndoHistory {
         from: connection.from,
         to: connection.to,
         signalKind: connection.signalKind,
-        delayFrames: connection.delayFrames,
         ...(connection.lowNote === undefined ? {} : { lowNote: connection.lowNote }),
         ...(connection.highNote === undefined ? {} : { highNote: connection.highNote })
       })
@@ -304,6 +302,6 @@ export class UndoHistory {
     // difference already handled by setParameter above) still commits,
     // recompiles and emits 'changed': the UI redraws from this, not from
     // undo()/redo() themselves.
-    return dispatcher.apply(reconcile)
+    return dispatcher.apply(reconcile, { restoring: true })
   }
 }

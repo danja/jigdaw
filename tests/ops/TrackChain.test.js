@@ -125,6 +125,15 @@ describe('using a chain', () => {
     expect(plain()).toEqual(before)
   })
 
+  it('brings a feedback loop, though its plugins have not said their latency yet', async () => {
+    const { trackId } = await load('wobble', TREMOLO)
+    d.engineNode('wobble').ready.latencyFrames = 256
+    join('wobble', 'wobble')
+    did(await chains.keep(d, trackId, { name: 'Round' }))
+    const { trackId: copy } = did(await chains.use(d, 'Round'))
+    expect(wires(copy)).toEqual(['tremolo>tremolo'])
+  })
+
   it('brings what a plugin held for itself, as it was when it was kept', async () => {
     const { trackId } = await load('sam', SAM)
     const words = async id => new TextDecoder().decode((await d.getNodeState(id)).text)

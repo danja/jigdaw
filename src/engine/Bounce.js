@@ -12,7 +12,7 @@
 // without it every track plays through the master and the result is the mix. A plugin that cannot load is left out and reported, as opening a
 // session does, rather than failing the render.
 //
-// Foreign (WAM) plugins are not loaded. The caller supplies the state to restore in the snapshot.
+// Foreign (WAM) plugins are loaded where the caller gives the page's own support for them, with what a person has agreed to. The caller supplies the state to restore in the snapshot.
 import { Engine } from './Engine.js'
 import { Scheduler, clipNotes, clipControllers, clipAudio } from './Scheduler.js'
 import { ClipPlayer } from './ClipPlayer.js'
@@ -49,6 +49,7 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
  * - `hostConfig`: `{ schedulerLookaheadMs, schedulerTickMs, maxTrackDelayMs }`, from web/host.json.
  * - `besideMix`: with `directTrack`, run the rest of the mix unheard, so the result can say how late it is (`mixLatencySeconds`).
  * - `missing`: node id -> why its plugin is not there. It is left out of the render and said in `errors`, and not asked for again.
+ * - `foreign`: the page's ForeignSupport, or null to load no foreign plugin.
  * - `seconds`: how long to render. `onlyTrack`: a track id, or nothing for the mix.
  * - `preFader`: preserve the track's channel layout before the fader. Requires `captureModuleUrl`.
  *   `captureRange` limits the waveform preview and channel layout check to the frames the caller will keep.
@@ -60,7 +61,7 @@ export function suspendTimes (seconds, tickSeconds, sampleRate) {
 export async function bounce ({
   snapshot, makeLoader, fetchBytes, hostConfig, seconds, sampleRate = 48000, onlyTrack = null,
   comparison = null, directTrack = false, preFader = false, captureModuleUrl, brakeModuleUrl, echoModuleUrl, captureRange = null, onWaveform = null, signal, audition = true,
-  alignTracks = true, besideMix = false, missing = new Map(), openFrame, onProgress = () => {}
+  alignTracks = true, besideMix = false, missing = new Map(), foreign = null, openFrame, onProgress = () => {}
 }) {
   signal?.throwIfAborted()
   if (!(seconds > 0)) throw new Error('a bounce needs a length above zero')
@@ -74,13 +75,14 @@ export async function bounce ({
   if (comparison && (directTrack || onlyTrack !== null)) throw new Error('Compare levels on the full mix')
   if (comparison && !(captureRange && captureModuleUrl)) throw new Error('Comparing levels needs a range and a capture module')
   const numberOfChannels = comparison ? 1 : preFader ? 3 : 2
-  const { OfflineContext, AudioWorkletNode, close } = await openFrame()
+  const { OfflineContext, AudioWorkletNode, importModule, close } = await openFrame()
   try {
     signal?.throwIfAborted()
     if (typeof OfflineContext !== 'function') throw new Error('this browser has no OfflineAudioContext to render with')
     return await renderIn(new OfflineContext({ numberOfChannels, length: frames, sampleRate }), AudioWorkletNode, {
       snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl, echoModuleUrl,
-      captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
+      captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames,
+      foreign: foreign && foreign.within({ importModule, AudioWorkletNode })
     })
   } finally { close() }
 }
@@ -88,11 +90,11 @@ export async function bounce ({
 /** The render itself, in a context made for it. The options are bounce's, checked. */
 async function renderIn (context, AudioWorkletNode, {
   snapshot, makeLoader, fetchBytes, hostConfig, sampleRate, onlyTrack, comparison, directTrack, preFader, captureModuleUrl, brakeModuleUrl, echoModuleUrl,
-  captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, onProgress, frames
+  captureRange, onWaveform, signal, audition, alignTracks, besideMix, missing, foreign, onProgress, frames
 }) {
   const output = directTrack || comparison ? context.createGain() : null
   const engine = new Engine({ context, output, loader: makeLoader(), AudioWorkletNode, maxTrackDelaySeconds: hostConfig.maxTrackDelayMs / 1000 })
-  const dispatcher = new OpDispatcher({ engine, alignTracks })
+  const dispatcher = new OpDispatcher({ engine, alignTracks, foreign })
 
   try {
     return await renderGraph()

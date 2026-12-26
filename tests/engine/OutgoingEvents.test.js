@@ -1,6 +1,7 @@
 // tests/engine/OutgoingEvents.test.js
 import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync } from 'node:fs'
+import { runInNewContext } from 'node:vm'
 import { join, resolve } from 'node:path'
 import { packMidi, unpackMidi, decodeOutgoing, encodeOutgoing, ROW_WIDTH } from '../../src/engine/OutgoingEvents.js'
 
@@ -42,6 +43,13 @@ describe('outgoing events', () => {
     expect(events).toHaveLength(1)
     // Five bad rows, and two the count claimed that the rows cannot hold.
     expect(invalid).toBe(7)
+  })
+
+  it('reads rows made in another document, as those of a render are', () => {
+    const { count, rows } = encodeOutgoing([{ frame: 5, bytes: [0x90, 60, 100] }])
+    const theirs = runInNewContext('new Float64Array(rows)', { rows: [...rows] })
+    expect(theirs instanceof Float64Array, 'it is not an array of this document').toBe(false)
+    expect(decodeOutgoing({ type: 'events', count, rows: theirs })).toMatchObject({ events: [{ frame: 5 }], invalid: 0 })
   })
 
   it('refuses the earlier array form rather than reading it', () => {

@@ -75,7 +75,7 @@ export function changesFor (snapshot) {
       .filter(t => t.midiInput !== null || t.audioInput !== null)
       .map(t => ({ op: 'setTrack', id: t.id, midiInput: t.midiInput, audioInput: t.audioInput })),
     ...snapshot.connections.map(c => ({
-      op: 'addConnection', id: c.id, from: c.from, to: c.to, signalKind: c.signalKind, delayFrames: c.delayFrames,
+      op: 'addConnection', id: c.id, from: c.from, to: c.to, signalKind: c.signalKind,
       ...(c.lowNote === undefined ? {} : { lowNote: c.lowNote }), ...(c.highNote === undefined ? {} : { highNote: c.highNote })
     })),
     ...snapshot.clips.map(clipChange),

@@ -5,6 +5,14 @@ instance is promoted to [CLAUDE.md](CLAUDE.md) ("Lessons kept from the mistakes 
 entry is removed from here; a fix held by a test alone is dropped. Cleared on 2026-10-12 from a
 346 line file, and everything it held is in CLAUDE.md.
 
+## 2026-12-26: A feedback loop that played could not be exported or opened again, and was silent in Firefox
+
+A loop was accepted when its plugins said they held at least 128 frames. Three things were wrong with that. Latency inside a plugin is not a `DelayNode`, and Firefox is silent for
+a loop without one, as the standard says; Chrome plays it, and only Chrome was ever tried. A plugin says a latency that depends on its settings only once it runs, so the copy an export
+is made from, and a session just opened, had none yet and the loop was refused. And the refusal took every connection, clip and marker with it, since they are applied as one change.
+The tests set the latency by hand before making the loop, which no real plugin does. Prevention: the engine puts a delay in every loop, what was accepted before is not judged again
+when it is put back (`restoring` in `src/ops/OpDispatcher.js`), and `npm run check:alignment` exports a loop through a real plugin. A rule quoted from a standard is tried in more than one browser.
+
 ## 2026-12-26: A button half as tall as a thumb needs, reported as finished
 
 Compare with a saved file was put in the Versions section 21 pixels high on a phone, where 44 is the rule, and `npm run check:versions`, which measures every button there, was

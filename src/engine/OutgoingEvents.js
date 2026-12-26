@@ -56,7 +56,9 @@ export function unpackMidi (packed) {
  */
 export function decodeOutgoing (message) {
   const rows = message?.rows
-  if (!(rows instanceof Float64Array)) return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 }
+  // Asked of the value and not with instanceof: a render's processors post to the frame it runs in (RenderFrame.js), and an array made
+  // there is not an instance of this document's class. Every generator was silent in every export while it was.
+  if (Object.prototype.toString.call(rows) !== '[object Float64Array]') return { events: [], invalid: Number.isInteger(message?.count) ? message.count : 0 }
   const capacity = Math.floor(rows.length / ROW_WIDTH)
   const declared = Number.isInteger(message.count) && message.count >= 0 ? message.count : 0
   const count = Math.min(declared, capacity)

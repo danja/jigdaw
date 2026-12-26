@@ -13,6 +13,11 @@
 // silence. Refusing the graph and naming the cycle is strictly better than the
 // platform's own failure mode, which is to go quiet.
 //
+// The delay comes from the plugins in the loop: a connection has none of its
+// own. A plugin's latency is not a DelayNode though, and a loop closed without
+// one is silent in Firefox while Chrome plays it, so `loopDelays` names the
+// connections that close each loop and the engine puts one quantum in each.
+//
 // Latency inside a cycle is never compensated. The delay in a feedback loop is
 // the effect the user asked for: it is the delay time, the comb filter, the
 // resonator. To align a cycle with itself is to ask for the signal before it
@@ -86,6 +91,40 @@ export function stronglyConnected (nodeIds, edgesFrom) {
 }
 
 /**
+ * The connections that close a loop: taking them out leaves no cycle, so every
+ * cycle holds at least one of them. Found by a depth first walk in the order
+ * the nodes are given, so one graph always gives the same answer.
+ */
+function closing (nodeIds, edgesFrom) {
+  const found = []
+  const open = new Set()
+  const seen = new Set()
+  for (const start of nodeIds) {
+    if (seen.has(start)) continue
+    const work = [{ node: start, edges: edgesFrom(start), next: 0 }]
+    seen.add(start)
+    open.add(start)
+    while (work.length > 0) {
+      const frame = work[work.length - 1]
+      if (frame.next === frame.edges.length) {
+        open.delete(frame.node)
+        work.pop()
+        continue
+      }
+      const connection = frame.edges[frame.next++]
+      const target = connection.to.node
+      if (open.has(target)) found.push(connection)
+      else if (!seen.has(target)) {
+        seen.add(target)
+        open.add(target)
+        work.push({ node: target, edges: edgesFrom(target), next: 0 })
+      }
+    }
+  }
+  return found
+}
+
+/**
  * Analyse a project.
  *
  * `latencyOf(nodeId)` reports a node's declared latency in frames, normally
@@ -112,15 +151,6 @@ export function compileGraph (project, { latencyOf = () => 0, quantum = 128 } = 
     component.length > 1 ||
     (outgoing.get(component[0]) ?? []).some(c => c.to.node === component[0]))
 
-  const componentOf = new Map()
-  for (const component of components) for (const id of component) componentOf.set(id, component)
-
-  const inCycle = new Set(cycles.flat())
-  /** An edge lies on a cycle when both ends are in the same component. */
-  const onCycle = connection =>
-    inCycle.has(connection.from.node) &&
-    componentOf.get(connection.from.node) === componentOf.get(connection.to.node)
-
   const errors = []
 
   // A loop of MIDI connections. The checks below are about audio, where a cycle
@@ -141,17 +171,12 @@ export function compileGraph (project, { latencyOf = () => 0, quantum = 128 } = 
   }
 
   for (const cycle of cycles) {
-    const members = new Set(cycle)
-    const nodeDelay = cycle.reduce((total, id) => total + latencyOf(id), 0)
-    const edgeDelay = connections
-      .filter(c => members.has(c.from.node) && members.has(c.to.node))
-      .reduce((total, c) => total + (c.delayFrames ?? 0), 0)
-
-    if (nodeDelay + edgeDelay < quantum) {
+    const delay = cycle.reduce((total, id) => total + latencyOf(id), 0)
+    if (delay < quantum) {
       errors.push({
         kind: 'undelayed-cycle',
         nodes: [...cycle],
-        message: `feedback loop through ${cycle.join(', ')} carries ${nodeDelay + edgeDelay} frames of delay and needs at least ${quantum}. Web Audio outputs silence for a cycle with no delay in it, so this is refused rather than left to go quiet.`
+        message: `feedback loop through ${cycle.join(', ')} carries ${delay} frames of delay and needs at least ${quantum}. Web Audio outputs silence for a cycle with no delay in it, so this is refused rather than left to go quiet. Take out one of the connections, or put a plugin with at least that much latency in the loop.`
       })
     }
   }
@@ -206,7 +231,7 @@ export function compileGraph (project, { latencyOf = () => 0, quantum = 128 } = 
     let latest = 0
     for (const connection of compIncoming[i]) {
       const source = componentIndex.get(connection.from.node)
-      latest = Math.max(latest, componentArrival[source] + componentLatency[source] + (connection.delayFrames ?? 0))
+      latest = Math.max(latest, componentArrival[source] + componentLatency[source])
     }
     componentArrival[i] = latest
   }
@@ -218,11 +243,13 @@ export function compileGraph (project, { latencyOf = () => 0, quantum = 128 } = 
   for (const i of componentOrder) {
     for (const connection of compIncoming[i]) {
       const source = componentIndex.get(connection.from.node)
-      const path = componentArrival[source] + componentLatency[source] + (connection.delayFrames ?? 0)
+      const path = componentArrival[source] + componentLatency[source]
       const needed = componentArrival[i] - path
       if (needed > 0) compensation.push({ connection: connection.id, delayFrames: needed })
     }
   }
+
+  const loopDelays = closing(nodes, id => outgoing.get(id) ?? []).map(c => ({ connection: c.id, delayFrames: quantum }))
 
   const arrival = new Map(nodes.map(id => [id, componentArrival[componentIndex.get(id)]]))
   const order = componentOrder.flatMap(i => components[i])
@@ -237,6 +264,7 @@ export function compileGraph (project, { latencyOf = () => 0, quantum = 128 } = 
     ok: errors.length === 0,
     arrival,
     compensation,
+    loopDelays,
     totalLatency
   }
 }

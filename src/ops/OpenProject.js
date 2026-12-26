@@ -136,7 +136,7 @@ async function loadProject (dispatcher, read, { onLoading = () => {}, onCleared 
 
   const rest = read.changes.filter(c => c.op !== 'addNode' && c.op !== 'addTrack')
   if (rest.length > 0) {
-    const applied = dispatcher.apply(rest)
+    const applied = dispatcher.apply(rest, { restoring: true })
     if (!applied.ok) errors.push(applied.message)
   }
 

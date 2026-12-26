@@ -127,7 +127,9 @@ really has.
 could relax: the Web Audio API permits a cycle only if a `DelayNode` lies within it, and a
 cycle without one outputs silence. Refusing the graph and naming the cycle is strictly
 better than the platform's own failure, which is to go quiet. And never compensate an edge
-inside a cycle: the delay in a feedback loop is the effect the user asked for.
+inside a cycle: the delay in a feedback loop is the effect the user asked for. A plugin's
+latency does not count as a `DelayNode`: Firefox is silent for a loop that has only that, and
+Chrome is not, so put a `DelayNode` in any loop you accept.
 
 ## Composite plugins (optional)
 

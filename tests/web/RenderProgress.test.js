@@ -84,17 +84,17 @@ describe('choosing what to export', () => {
     for (const control of dialog.querySelectorAll('fieldset [name]')) expect(control.closest('label').textContent.trim()).not.toBe('')
   })
 
-  it('offers a FLAC, which has no float, and puts 24 bits in its place', async () => {
+  it.each(['flac', 'aiff'])('offers %s, which has no float, and puts 24 bits in its place', async fileType => {
     const { answer, dialog, event } = ask({ canLoop: false, regions: [], format: { ...format, bitDepth: 32 } })
     const float = [...field(dialog, 'bitDepth').options].find(o => o.value === '32')
     expect(float.hidden).toBeFalsy()
-    const [wav, flac] = field(dialog, 'fileType').options
+    const [wav, ...others] = field(dialog, 'fileType').options
     wav.removeAttribute('selected')
-    flac.setAttribute('selected', '')
+    others.find(o => o.value === fileType).setAttribute('selected', '')
     event(field(dialog, 'fileType'), 'change')
     expect([float.hidden, float.disabled]).toEqual([true, true])
     event(dialog.querySelector('form'), 'submit')
-    expect((await answer).format).toMatchObject({ fileType: 'flac', bitDepth: 24, dither: false })
+    expect((await answer).format).toMatchObject({ fileType, bitDepth: 24, dither: false })
   })
 
   it('has a tail for the whole project and not for a region, which ends where it ends', () => {

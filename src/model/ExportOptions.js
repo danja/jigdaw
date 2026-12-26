@@ -2,7 +2,7 @@
 //
 // What may be chosen for an exported file, and the choices a session keeps. What is done with them is in src/engine/ExportFormat.js.
 
-export const FILE_TYPES = Object.freeze(['wav', 'flac'])
+export const FILE_TYPES = Object.freeze(['wav', 'flac', 'aiff'])
 export const BIT_DEPTHS = Object.freeze([16, 24, 32])
 export const SAMPLE_RATES = Object.freeze([44100, 48000, 96000])
 export const NORMALIZE = Object.freeze(['none', 'loudness', 'peak'])
@@ -94,6 +94,6 @@ export function exportFormat (given = {}) {
   check(RULES, given)
   const format = { ...EXPORT_FORMAT, ...given }
   if (format.dither && format.bitDepth !== 16) throw new Error('dither is for 16 bits')
-  if (format.fileType === 'flac' && format.bitDepth === 32) throw new Error('a FLAC file is 16 or 24 bits, and 32 bit float is for WAV')
+  if (format.fileType !== 'wav' && format.bitDepth === 32) throw new Error(`${format.fileType === 'flac' ? 'a FLAC' : 'an AIFF'} file is 16 or 24 bits, and 32 bit float is for WAV`)
   return format
 }
