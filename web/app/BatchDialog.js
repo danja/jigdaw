@@ -5,9 +5,11 @@ import { formatFields } from './RenderProgress.js'
 /**
  * What to export as several files. `parts` and `sources` are `{ id, label, chosen }`, `format` is as for the export dialog, and
  * `namesFor({ parts, sources, pattern, format })` gives the names of the files or throws with why there are none, which is shown as it is typed.
- * Resolves to `{ parts, sources, pattern, format }`, or null when dismissed.
+ * `pickFolder` asks the person for a folder and resolves to it (SavePlace.js), or to null when they chose none; it is null itself where the browser has
+ * no folders to give, and then nothing is said of them. `toFolder` is whether a folder is what is offered first.
+ * Resolves to `{ parts, sources, pattern, format, place }`, `place` being the folder or null for a zip, or to null when dismissed.
  */
-export function chooseBatch (document, { parts, sources, format, pattern, namesFor }) {
+export function chooseBatch (document, { parts, sources, format, pattern, namesFor, pickFolder, toFolder }) {
   const element = (tag, properties = {}, ...children) => {
     const made = Object.assign(document.createElement(tag), properties)
     made.append(...children)
@@ -35,10 +37,15 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   typed.setAttribute('aria-describedby', 'export-batch-names export-batch-wildcards')
   const naming = element('fieldset', { className: 'render-format render-names' }, element('legend', { textContent: 'Names' }), element('label', {}, 'Pattern', typed), preview, wildcards)
 
+  const saveAs = element('select', { name: 'saveAs' }, ...[['zip', 'One zip'], ['folder', 'A folder']].map(([value, textContent]) =>
+    element('option', { value, textContent, selected: (value === 'folder') === toFolder })))
+  const saving = pickFolder ? [element('fieldset', { className: 'render-format' }, element('legend', { textContent: 'Save' }), element('label', {}, 'As', saveAs),
+    element('p', { textContent: 'A folder is asked for next, and the files go in a new folder inside it.' }))] : []
   const status = element('p')
   status.setAttribute('role', 'status')
+  const submit = element('button', { type: 'submit', textContent: 'Export files' })
   const cancel = element('button', { type: 'button', textContent: 'Cancel', onclick: () => dialog.close() })
-  const form = element('form', { method: 'dialog' }, part.group, source.group, naming, fields.element, element('button', { type: 'submit', textContent: 'Export files' }), cancel, status)
+  const form = element('form', { method: 'dialog' }, part.group, source.group, naming, fields.element, ...saving, submit, cancel, status)
 
   const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() })
   /** Show the names, or why there are none, and give back the latter. */
@@ -60,14 +67,27 @@ export function chooseBatch (document, { parts, sources, format, pattern, namesF
   check()
 
   let choice = null
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault()
     const refused = check()
     if (refused) { status.textContent = refused; return }
-    choice = chosen()
+    const answer = chosen()
+    let place = null
+    if (saveAs.value === 'folder') {
+      submit.disabled = true
+      try {
+        // The first thing that is waited for, since the browser only opens its explorer straight from a press.
+        place = await pickFolder()
+      } catch (error) {
+        status.textContent = `The folder cannot be used: ${error.message}`
+        return
+      } finally { submit.disabled = false }
+      if (!place) return
+    }
+    choice = { ...answer, place }
     dialog.close()
   })
-  dialog.append(element('h2', { id: 'export-batch-heading', textContent: 'Export several files' }), element('p', { textContent: 'One file for each part, together in one zip.' }), form)
+  dialog.append(element('h2', { id: 'export-batch-heading', textContent: 'Export several files' }), element('p', { textContent: 'One file for each part.' }), form)
   document.body.append(dialog)
   return new Promise(resolve => {
     dialog.addEventListener('close', () => { dialog.remove(); resolve(choice) }, { once: true })

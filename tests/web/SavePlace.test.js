@@ -7,13 +7,19 @@ import { choosePlace } from '../../web/app/SavePlace.js'
 
 const named = name => Object.assign(new Error(name), { name })
 
-function folderOf (entries = {}) {
+function folderOf (entries = {}, name = 'Mixes') {
   const files = new Map(Object.entries(entries))
   return {
-    name: 'Mixes',
+    name,
     files,
+    async getDirectoryHandle (name, { create = false } = {}) {
+      if (files.has(name) && !files.get(name).files) throw named('TypeMismatchError')
+      if (!files.has(name) && !create) throw named('NotFoundError')
+      if (!files.has(name)) files.set(name, folderOf({}, name))
+      return files.get(name)
+    },
     async getFileHandle (name, { create = false } = {}) {
-      if (files.get(name) === 'folder') throw named('TypeMismatchError')
+      if (files.get(name) === 'folder' || files.get(name)?.files) throw named('TypeMismatchError')
       if (!files.has(name) && !create) throw named('NotFoundError')
       if (!files.has(name)) files.set(name, '')
       return {
@@ -23,7 +29,10 @@ function folderOf (entries = {}) {
         }
       }
     },
-    async removeEntry (name) { if (!files.delete(name)) throw named('NotFoundError') }
+    async removeEntry (name, { recursive = false } = {}) {
+      if (files.get(name)?.files?.size && !recursive) throw named('InvalidModificationError')
+      if (!files.delete(name)) throw named('NotFoundError')
+    }
   }
 }
 const chosen = folder => choosePlace({ showDirectoryPicker: async () => folder }, {})
@@ -32,8 +41,8 @@ const live = new AbortController().signal
 describe('a folder the person chose', () => {
   it('is asked for where it can be written to, and nothing comes of closing the explorer', async () => {
     const asked = []
-    const place = await choosePlace({ showDirectoryPicker: async options => { asked.push(options); return folderOf() } }, {})
-    expect(asked).toEqual([{ id: 'jiggy-export', mode: 'readwrite', startIn: 'videos' }])
+    const place = await choosePlace({ showDirectoryPicker: async options => { asked.push(options); return folderOf() } }, { startIn: 'music' })
+    expect(asked).toEqual([{ id: 'jiggy-export', mode: 'readwrite', startIn: 'music' }])
     expect(place.where).toBe('in Mixes')
     expect(await choosePlace({ showDirectoryPicker: async () => { throw named('AbortError') } }, {})).toBe(null)
     await expect(choosePlace({ showDirectoryPicker: async () => { throw named('SecurityError') } }, {})).rejects.toThrow('SecurityError')
@@ -53,6 +62,27 @@ describe('a folder the person chose', () => {
     const folder = folderOf()
     expect(await (await chosen(folder)).save('a.wav', new Blob(['the ', 'mix']).stream(), 'audio/wav', live)).toBe(7)
     expect([...folder.files]).toEqual([['a.wav', 'the mix']])
+  })
+
+  const bytes = text => new TextEncoder().encode(text)
+  const tree = folder => Object.fromEntries([...folder.files].map(([name, held]) => [name, held.files ? tree(held) : held]))
+
+  it('saves several files in a new folder, with the folders in their names, and never in one that is there', async () => {
+    const folder = folderOf()
+    const place = await chosen(folder)
+    const files = [{ name: 'Mix/a.wav', bytes: bytes('one') }, { name: 'Mix/b.wav', bytes: bytes('two') }, { name: 'c.wav', bytes: bytes('three') }]
+    expect(await place.saveAll('tune', files, 'audio/wav', live)).toBe('tune')
+    expect(await place.saveAll('tune', files.slice(2), 'audio/wav', live)).toBe('tune 2')
+    expect(tree(folder)).toEqual({ tune: { Mix: { 'a.wav': 'one', 'b.wav': 'two' }, 'c.wav': 'three' }, 'tune 2': { 'c.wav': 'three' } })
+  })
+
+  it('leaves none of several files when one cannot be saved or it is cancelled', async () => {
+    const folder = folderOf({ tune: 'mine' })
+    const place = await chosen(folder)
+    // The second needs a folder where the first is a file.
+    await expect(place.saveAll('tune', [{ name: 'a', bytes: bytes('1') }, { name: 'a/b.wav', bytes: bytes('2') }], '', live)).rejects.toThrow('TypeMismatchError')
+    await expect(place.saveAll('tune', [{ name: 'a.wav', bytes: bytes('1') }], '', AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
+    expect(tree(folder)).toEqual({ tune: 'mine' })
   })
 
   it('leaves no half of a file when it is cancelled or breaks off', async () => {

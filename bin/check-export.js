@@ -7,6 +7,7 @@
 //
 //   npm run check:export     exit 0 all of that holds, 1 it does not or the page failed, 3 Chrome is not available
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -208,6 +209,45 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   cuts.forEach((cut, i) => assert.ok(Buffer.from(cut).equals(Buffer.from(alone[i])), `region ${i + 1} is byte for byte what exporting it gives`))
   // Export ends on the block of 128 frames its render ended on.
   assert.ok(alone[2].length - whole.length < 128 * 4 && Buffer.from(whole.subarray(44)).equals(Buffer.from(alone[2].subarray(44, whole.length))), 'the whole project is what Export gives')
+  // To a folder, a real one of the browser's own, since its explorer cannot be pressed from here. The page must still be answering a press when it asks.
+  await evaluate(`(() => {
+    window.showDirectoryPicker = async options => {
+      window.__asked = { ...options, active: navigator.userActivation.isActive }
+      return (await navigator.storage.getDirectory()).getDirectoryHandle('Mixes', { create: true })
+    }
+    // The panels of the exports so far.
+    for (const b of document.querySelectorAll('.render-progress button')) if (b.textContent === 'Done') b.click()
+  })()`)
+  const toFolder = async () => {
+    await evaluate("document.querySelector('#export-batch').click()", { gesture: true })
+    await waitFor('the dialog', () => evaluate("!!document.querySelector('.render-options[open] [name=saveAs]')"))
+    const first = await evaluate("document.querySelector('.render-options [name=saveAs]').value")
+    await choose('saveAs', 'folder')
+    await evaluate("document.querySelector('.render-options [name=batch-part][value=project]').click()")
+    await press('.render-options button[type=submit]')
+    await waitFor('the end of the export', () => evaluate("[...document.querySelectorAll('.render-progress button')].some(b => b.textContent === 'Done' && !b.hidden)"), 40000)
+    const said = await evaluate("document.querySelector('.render-progress [role=status]').textContent")
+    await evaluate("[...document.querySelectorAll('.render-progress button')].find(b => b.textContent === 'Done').click()")
+    return { first, said }
+  }
+  const once = await toFolder()
+  assert.match(once.said, /^Exported Several-files in Mixes, 3 files, /)
+  assert.deepEqual(await evaluate('window.__asked'), { id: 'jiggy-export', mode: 'readwrite', startIn: 'music', active: true })
+  const again = await toFolder()
+  assert.match(again.said, /^Exported Several-files 2 in Mixes, 3 files, /, 'a second time is beside the first')
+  assert.deepEqual([once.first, again.first], ['zip', 'folder'], 'the last choice is offered again')
+  const saved = await evaluate(`(async () => {
+    const found = {}
+    const walk = async (folder, path) => { for await (const [name, entry] of folder.entries()) {
+      if (entry.kind === 'directory') await walk(entry, path + name + '/')
+      else found[path + name] = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await (await entry.getFile()).arrayBuffer()))].join()
+    } }
+    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('Mixes'), '')
+    return found
+  })()`)
+  const wanted = Object.fromEntries(['Several-files', 'Several-files 2'].flatMap(f => [...several].map(([name, b]) => [`${f}/${name}`, [...createHash('sha256').update(b).digest()].join()])))
+  assert.deepEqual(saved, wanted, 'the folder holds the files of the zip')
+  assert.deepEqual(readdirSync(folder), [], 'and nothing is downloaded')
   const tracks = await call('audio_export_several', { sources: ['mix', trackId], bitDepth: 24 })
   assert.deepEqual(tracks.files.length, 4, 'an agent has the same')
   return { code: 0, lines: [`Export several: ${[...several.keys()].join(', ')}, each the same as exported alone`, `exported ${plain.bits} bit stereo at ${plain.wav.sampleRate} Hz, then 24 bit mono at ${wav.sampleRate} Hz and ${integratedLufs.toFixed(2)} LUFS`, chosen.said] }

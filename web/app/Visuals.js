@@ -142,7 +142,7 @@ export function createVisuals (ctx, { download, fetch = (...args) => globalThis.
     const megabytes = bytes => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`
     const soFar = () => (saved.length > 0 ? ` ${saved[0]} is ${place.where}.` : '')
     try {
-      place = await choosePlace(window, { download })
+      place = await choosePlace(window, { download, startIn: 'videos' })
       if (!place) return null
       showExport()
       own('cancel').focus()

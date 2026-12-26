@@ -1,15 +1,16 @@
 // web/app/Batch.js
 //
 // Several files from one press: any of the regions, the time selection and the whole project, of the mix and of any tracks, named by a pattern
-// and put in one zip. The mix, and each track, is rendered once from the start and cut, so ten regions take no longer than the last one.
+// and put in one zip, or in a folder the person chooses. The mix, and each track, is rendered once from the start and cut, so ten regions take no longer than the last one.
 import { exportFormat } from '../../src/engine/ExportFormat.js'
 import { FILE_PATTERN, dateName, fileNames } from '../../src/host/FileNames.js'
 import { barsOf } from '../../src/model/Bars.js'
 import { barBeat } from '../../src/ui/ClipText.js'
 import { writeZip } from '../../src/host/Zip.js'
 import { captureRenderSnapshot } from './TrackRender.js'
-import { between, fileOf, held, peakOf } from './RenderedAudio.js'
+import { MEDIA_TYPES, between, fileOf, held, peakOf } from './RenderedAudio.js'
 import { chooseBatch } from './BatchDialog.js'
+import { canChooseFolder, choosePlace } from './SavePlace.js'
 import { SILENT } from './Stems.js'
 
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -18,6 +19,7 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function createBatch (ctx, { render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat, keepFormat, today = () => new Date() }) {
   const { log } = ctx
   let lastPattern = FILE_PATTERN
+  let lastToFolder = false
 
   /** The parts of the project a file can be of: `{ id, name, number, range }`, where a `range` of null is all of it. */
   function possibleParts (project) {
@@ -61,9 +63,10 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
   /**
    * `parts` are region ids, 'project' and 'loop', and every region when left out. `sources` are track ids and 'mix', and the mix when left out.
    * `format` is as for the mix (src/engine/ExportFormat.js), but its level is only for files of the mix: a track is as it leaves its fader, so
-   * that the tracks still add up. A track that is silent in a part gets no file there, and is named in `silent`. Resolves to null when cancelled.
+   * that the tracks still add up. A track that is silent in a part gets no file there, and is named in `silent`.
+   * `place` is a folder from SavePlace.js, and without one the files are downloaded in a zip. `name` is then the zip or the new folder. Resolves to null when cancelled.
    */
-  const exportBatch = ({ expectedRevision, format: asked = {}, by = null, ...choice } = {}) => alone(async () => {
+  const exportBatch = ({ expectedRevision, format: asked = {}, by = null, place = null, ...choice } = {}) => alone(async () => {
     const d = await ctx.runtime.ensureRunning()
     const { project } = d
     const { revision } = project
@@ -107,12 +110,17 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
       if (ctx.dispatcher.project !== project || project.revision !== revision) throw new Error('The project changed while the files were made. Export them again to have the new version.')
       if (written.size === 0) throw new Error('No track made any sound, so there are no files.')
       const made = files.filter(f => written.has(f)).map(f => ({ name: f.name, ...written.get(f) }))
-      const zip = writeZip(made)
-      const name = `${baseName()}-files.zip`
-      download(zip, name, 'application/zip')
+      const base = `${baseName()}-files`
+      let name
+      if (place) name = await place.saveAll(base, made, MEDIA_TYPES[format.fileType], signal)
+      else {
+        name = `${base}.zip`
+        download(writeZip(made), name, 'application/zip')
+      }
+      const megabytes = made.reduce((n, f) => n + f.bytes.byteLength, 0) / 1048576
       const cut = format.bitDepth === 32 ? [] : made.filter(f => f.levels.peakDbFS > 0)
       const short = made.filter(f => f.shortByDb > 0.05)
-      const message = `Exported ${name}, ${count(made.length, 'file')}, ${(zip.byteLength / 1048576).toFixed(1)} MB.` +
+      const message = `Exported ${name}${place ? ` ${place.where}` : ''}, ${count(made.length, 'file')}, ${megabytes.toFixed(1)} MB.` +
         (silent.length ? ` Left out for making no sound: ${silent.join(', ')}.` : '') +
         (short.length ? ` Quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP: ${short.map(f => `${f.name} by ${f.shortByDb.toFixed(1)} dB`).join(', ')}.` : '') +
         (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map(f => f.name).join(', ')}.` : '')
@@ -142,6 +150,7 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
    */
   async function chooseBatchExport ({ ofArea = false } = {}) {
     const d = await ctx.runtime.ensureRunning()
+    const window = ctx.document.defaultView
     const parts = possibleParts(d.project)
     const bars = barsOf(d.project.transport)
     const where = range => range ? ` · ${barBeat(range.fromBeat, bars)} to ${barBeat(range.toBeat, bars)}` : ''
@@ -155,10 +164,13 @@ export function createBatch (ctx, { render, alone, loopRange, namedRegions, stem
       sources: sources.map(({ id, label }) => ({ id, label: id === 'mix' ? 'The mix' : label, chosen: starts(id) })),
       format: { ...lastFormat(), projectRate: ctx.engine.context.sampleRate },
       pattern: lastPattern,
+      pickFolder: canChooseFolder(window) ? () => choosePlace(window, { download, startIn: 'music' }) : null,
+      toFolder: lastToFolder,
       namesFor: chosen => plan(d, chosen, chosen.format).map(f => f.name)
     })
     if (!choice) return
     lastPattern = choice.pattern
+    lastToFolder = choice.place !== null
     keepFormat(choice.format)
     return exportBatch(choice)
   }

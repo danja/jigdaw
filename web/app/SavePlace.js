@@ -18,7 +18,7 @@ async function holds (folder, name) {
 }
 
 function folderPlace (folder) {
-  return {
+  const place = {
     where: `in ${folder.name}`,
     /** `base`, or `base 2` and so on, whichever is free for every one of `endings`. */
     async free (base, endings) {
@@ -40,8 +40,30 @@ function folderPlace (folder) {
         await folder.removeEntry(name)
         throw error
       }
+    },
+    /**
+     * Write `files`, each `{ name, bytes }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
+     * given back. All of them or none: when one cannot be written the new folder goes again.
+     */
+    async saveAll (base, files, type, signal) {
+      const name = await place.free(base, [''])
+      const made = await folder.getDirectoryHandle(name, { create: true })
+      try {
+        for (const file of files) {
+          const path = file.name.split('/')
+          const leaf = path.pop()
+          let into = made
+          for (const part of path) into = await into.getDirectoryHandle(part, { create: true })
+          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), type, signal)
+        }
+        return name
+      } catch (error) {
+        await folder.removeEntry(name, { recursive: true })
+        throw error
+      }
     }
   }
+  return place
 }
 
 function downloadPlace (download) {
@@ -58,14 +80,17 @@ function downloadPlace (download) {
   }
 }
 
+/** Whether this browser lets a page write to a folder that the person chooses. */
+export const canChooseFolder = window => Boolean(window.showDirectoryPicker)
+
 /**
- * Ask where to save. Called straight from a press, before anything slow, since the browser opens its file explorer for nothing else.
+ * Ask where to save. `startIn` is the folder the explorer opens on the first time: 'music', 'videos'. Called straight from a press, before anything slow, since the browser opens its file explorer for nothing else.
  * Resolves with the place, or null when the person closed the explorer without choosing.
  */
-export async function choosePlace (window, { download }) {
-  if (!window.showDirectoryPicker) return downloadPlace(download)
+export async function choosePlace (window, { download, startIn }) {
+  if (!canChooseFolder(window)) return downloadPlace(download)
   try {
-    return folderPlace(await window.showDirectoryPicker({ id: 'jiggy-export', mode: 'readwrite', startIn: 'videos' }))
+    return folderPlace(await window.showDirectoryPicker({ id: 'jiggy-export', mode: 'readwrite', startIn }))
   } catch (error) {
     if (error.name === 'AbortError') return null
     throw error

@@ -109,6 +109,17 @@ describe('Export several', () => {
     for (const bytes of (await readZip(downloads[0].bytes)).values()) expect(readFlac(bytes).frames).toBeGreaterThan(0)
   })
 
+  it('saves to a folder in place of a zip, and says where', async () => {
+    const { batch, downloads, finished } = setup()
+    const saved = []
+    const place = { where: 'in Mixes', saveAll: async (base, files, type) => { saved.push([base, files.map(f => f.name), type]); return `${base} 2` } }
+    const { name } = await batch.exportBatch({ place, format: { fileType: 'flac' } })
+    expect(saved).toEqual([['My-song-files', ['01-Verse-Mix.flac', '02-Chorus-Mix.flac'], 'audio/flac']])
+    expect(name).toBe('My-song-files 2')
+    expect(finished[0]).toMatch(/^Exported My-song-files 2 in Mixes, 2 files, /)
+    expect(downloads).toEqual([])
+  })
+
   it('makes a file of the razor area while there is one', async () => {
     const area = { fromBeat: 1, toBeat: 5, trackIds: ['a'] }
     const { files } = await setup({ area }).batch.exportBatch({ parts: ['area'], sources: ['a'] })
@@ -129,7 +140,7 @@ describe('Export several', () => {
 })
 
 describe('choosing several files', () => {
-  function ask (namesFor) {
+  function ask (namesFor, { pickFolder = null, toFolder = false } = {}) {
     const { document, window } = parseHTML('<!doctype html><body></body>')
     const create = document.createElement.bind(document)
     document.createElement = tag => {
@@ -139,7 +150,7 @@ describe('choosing several files', () => {
     }
     const answer = chooseBatch(document, {
       parts: [{ id: 'project', label: 'Whole project', chosen: false }, { id: 'r', label: 'Verse', chosen: true }],
-      sources: [{ id: 'mix', label: 'The mix', chosen: true }], format: { ...EXPORT_FORMAT, projectRate: 48000 }, pattern: '$region', namesFor
+      sources: [{ id: 'mix', label: 'The mix', chosen: true }], format: { ...EXPORT_FORMAT, projectRate: 48000 }, pattern: '$region', namesFor, pickFolder, toFolder
     })
     const fire = (el, type) => el.dispatchEvent(new window.Event(type, { bubbles: true, cancelable: true }))
     return { answer, fire, dialog: document.querySelector('dialog'), find: s => document.querySelector(s) }
@@ -157,6 +168,28 @@ describe('choosing several files', () => {
     expect(find('#export-batch-names').textContent).toBe('project:$region.wav, r:$region.wav')
     fire(dialog.querySelector('form'), 'submit')
     expect(await answer).toMatchObject({ parts: ['project', 'r'], sources: ['mix'], pattern: '$region', format: { bitDepth: 16, tailSeconds: 2 } })
+  })
+
+  it('asks for a folder only when that is chosen, and stays open when none is given', async () => {
+    const none = ask(() => ['x.wav'])
+    expect(none.find('[name=saveAs]')).toBe(null)
+    none.fire(none.dialog.querySelector('form'), 'submit')
+    expect((await none.answer).place).toBe(null)
+
+    const zip = ask(() => ['x.wav'], { pickFolder: () => { throw new Error('not asked for') } })
+    zip.fire(zip.dialog.querySelector('form'), 'submit')
+    expect((await zip.answer).place).toBe(null)
+
+    const place = { where: 'in Mixes' }
+    const replies = [async () => null, async () => { throw new Error('not allowed') }, async () => place]
+    const { answer, fire, dialog, find } = ask(() => ['x.wav'], { toFolder: true, pickFolder: () => replies.shift()() })
+    const submit = async () => { fire(dialog.querySelector('form'), 'submit'); await new Promise(resolve => setTimeout(resolve)) }
+    await submit()
+    expect([find('dialog') !== null, dialog.querySelector('[role=status]').textContent, dialog.querySelector('[type=submit]').disabled]).toEqual([true, '', false])
+    await submit()
+    expect(dialog.querySelector('[role=status]').textContent).toBe('The folder cannot be used: not allowed')
+    await submit()
+    expect((await answer).place).toBe(place)
   })
 
   it('stays open and says why when there is nothing to make', async () => {

@@ -261,7 +261,7 @@ its levels are those of the file played from both speakers. `tailSeconds` is for
 `targetLufs`, and `normalize: "peak"` the true peak to `ceilingDbTP`, with one gain and no limiter, returned as `gainDb`. Where the loudness
 asked for would take the true peak over `ceilingDbTP`, the file is quieter than that by `shortByDb`: limit the mix with a plugin on the master, or accept it.
 
-Call `audio_export_several` for many files in one ZIP. `parts` are region ids, `project` and `loop`, and every region when left out. `sources` are `mix` and track
+Call `audio_export_several` for many files in one ZIP (saving to a folder needs the person, in Export several). `parts` are region ids, `project` and `loop`, and every region when left out. `sources` are `mix` and track
 ids, and the mix when left out. `pattern` names the files with the wildcards `$project`, `$region`, `$regionnumber`, `$track`, `$tracknumber`, `$filenumber` and `$date`; a slash makes a folder, and two files
 with one name are refused before anything is rendered. It takes the file options above, and `normalize` sets each file of the mix by itself and never a track. `files` has the
 length and levels of each, and `silent` the names left out because a track had no sound there.

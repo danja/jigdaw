@@ -28736,7 +28736,7 @@ function fileNames(pattern, files, ending) {
 }
 
 // web/app/BatchDialog.js
-function chooseBatch(document2, { parts, sources, format, pattern, namesFor }) {
+function chooseBatch(document2, { parts, sources, format, pattern, namesFor, pickFolder, toFolder }) {
   const element = (tag, properties = {}, ...children) => {
     const made = Object.assign(document2.createElement(tag), properties);
     made.append(...children);
@@ -28766,10 +28766,19 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor }) {
   const preview = element("p", { id: "export-batch-names" });
   typed.setAttribute("aria-describedby", "export-batch-names export-batch-wildcards");
   const naming = element("fieldset", { className: "render-format render-names" }, element("legend", { textContent: "Names" }), element("label", {}, "Pattern", typed), preview, wildcards);
+  const saveAs = element("select", { name: "saveAs" }, ...[["zip", "One zip"], ["folder", "A folder"]].map(([value2, textContent]) => element("option", { value: value2, textContent, selected: value2 === "folder" === toFolder })));
+  const saving = pickFolder ? [element(
+    "fieldset",
+    { className: "render-format" },
+    element("legend", { textContent: "Save" }),
+    element("label", {}, "As", saveAs),
+    element("p", { textContent: "A folder is asked for next, and the files go in a new folder inside it." })
+  )] : [];
   const status = element("p");
   status.setAttribute("role", "status");
+  const submit = element("button", { type: "submit", textContent: "Export files" });
   const cancel = element("button", { type: "button", textContent: "Cancel", onclick: () => dialog.close() });
-  const form = element("form", { method: "dialog" }, part.group, source.group, naming, fields.element, element("button", { type: "submit", textContent: "Export files" }), cancel, status);
+  const form = element("form", { method: "dialog" }, part.group, source.group, naming, fields.element, ...saving, submit, cancel, status);
   const chosen = () => ({ parts: part.chosen(), sources: source.chosen(), pattern: typed.value, format: fields.read() });
   function check() {
     fields.wholeProject(part.chosen().includes("project"));
@@ -28788,17 +28797,31 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor }) {
   fields.element.addEventListener("change", check);
   check();
   let choice = null;
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const refused6 = check();
     if (refused6) {
       status.textContent = refused6;
       return;
     }
-    choice = chosen();
+    const answer4 = chosen();
+    let place = null;
+    if (saveAs.value === "folder") {
+      submit.disabled = true;
+      try {
+        place = await pickFolder();
+      } catch (error2) {
+        status.textContent = `The folder cannot be used: ${error2.message}`;
+        return;
+      } finally {
+        submit.disabled = false;
+      }
+      if (!place) return;
+    }
+    choice = { ...answer4, place };
     dialog.close();
   });
-  dialog.append(element("h2", { id: "export-batch-heading", textContent: "Export several files" }), element("p", { textContent: "One file for each part, together in one zip." }), form);
+  dialog.append(element("h2", { id: "export-batch-heading", textContent: "Export several files" }), element("p", { textContent: "One file for each part." }), form);
   document2.body.append(dialog);
   return new Promise((resolve) => {
     dialog.addEventListener("close", () => {
@@ -28810,11 +28833,98 @@ function chooseBatch(document2, { parts, sources, format, pattern, namesFor }) {
   });
 }
 
+// web/app/SavePlace.js
+async function holds(folder, name2) {
+  try {
+    await folder.getFileHandle(name2);
+    return true;
+  } catch (error2) {
+    if (error2.name === "NotFoundError") return false;
+    if (error2.name === "TypeMismatchError") return true;
+    throw error2;
+  }
+}
+function folderPlace(folder) {
+  const place = {
+    where: `in ${folder.name}`,
+    /** `base`, or `base 2` and so on, whichever is free for every one of `endings`. */
+    async free(base, endings) {
+      for (let n2 = 1; ; n2++) {
+        const name2 = n2 === 1 ? base : `${base} ${n2}`;
+        const taken = await Promise.all(endings.map((ending) => holds(folder, name2 + ending)));
+        if (!taken.includes(true)) return name2;
+      }
+    },
+    /** Write `body`, a stream, as it comes, so a long video is never all in memory. */
+    async save(name2, body, _type, signal) {
+      const file = await folder.getFileHandle(name2, { create: true });
+      try {
+        let bytes = 0;
+        const counted = body.pipeThrough(new TransformStream({ transform(chunk, out) {
+          bytes += chunk.byteLength;
+          out.enqueue(chunk);
+        } }));
+        await counted.pipeTo(await file.createWritable(), { signal });
+        return bytes;
+      } catch (error2) {
+        await folder.removeEntry(name2);
+        throw error2;
+      }
+    },
+    /**
+     * Write `files`, each `{ name, bytes }` with a slash in a name for a folder, into a new folder called `base` or the next free name, which is
+     * given back. All of them or none: when one cannot be written the new folder goes again.
+     */
+    async saveAll(base, files, type, signal) {
+      const name2 = await place.free(base, [""]);
+      const made = await folder.getDirectoryHandle(name2, { create: true });
+      try {
+        for (const file of files) {
+          const path = file.name.split("/");
+          const leaf = path.pop();
+          let into = made;
+          for (const part of path) into = await into.getDirectoryHandle(part, { create: true });
+          await folderPlace(into).save(leaf, new Blob([file.bytes]).stream(), type, signal);
+        }
+        return name2;
+      } catch (error2) {
+        await folder.removeEntry(name2, { recursive: true });
+        throw error2;
+      }
+    }
+  };
+  return place;
+}
+function downloadPlace(download) {
+  return {
+    where: "in your downloads",
+    // The browser gives a second file of the same name a number itself.
+    free: async (base) => base,
+    async save(name2, body, type, signal) {
+      const bytes = new Uint8Array(await new Response(body).arrayBuffer());
+      signal.throwIfAborted();
+      download(bytes, name2, type);
+      return bytes.byteLength;
+    }
+  };
+}
+var canChooseFolder = (window2) => Boolean(window2.showDirectoryPicker);
+async function choosePlace(window2, { download, startIn }) {
+  if (!canChooseFolder(window2)) return downloadPlace(download);
+  try {
+    return folderPlace(await window2.showDirectoryPicker({ id: "jiggy-export", mode: "readwrite", startIn }));
+  } catch (error2) {
+    if (error2.name === "AbortError") return null;
+    throw error2;
+  }
+}
+
 // web/app/Batch.js
 var count = (n2, word) => `${n2} ${word}${n2 === 1 ? "" : "s"}`;
 function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks, baseName, download, showProgress, lastFormat, keepFormat, today = () => /* @__PURE__ */ new Date() }) {
   const { log: log2 } = ctx2;
   let lastPattern = FILE_PATTERN;
+  let lastToFolder = false;
   function possibleParts(project) {
     const loop = loopRange(project, { requireEnabled: false });
     const area = ctx2.arrangement.razorArea();
@@ -28853,7 +28963,7 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
     })), fileType);
     return files.map((file, i2) => ({ ...file, name: names[i2] }));
   }
-  const exportBatch = ({ expectedRevision, format: asked = {}, by = null, ...choice } = {}) => alone(async () => {
+  const exportBatch = ({ expectedRevision, format: asked = {}, by = null, place = null, ...choice } = {}) => alone(async () => {
     const d2 = await ctx2.runtime.ensureRunning();
     const { project } = d2;
     const { revision } = project;
@@ -28907,12 +29017,17 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
       if (ctx2.dispatcher.project !== project || project.revision !== revision) throw new Error("The project changed while the files were made. Export them again to have the new version.");
       if (written.size === 0) throw new Error("No track made any sound, so there are no files.");
       const made = files.filter((f2) => written.has(f2)).map((f2) => ({ name: f2.name, ...written.get(f2) }));
-      const zip = writeZip(made);
-      const name2 = `${baseName()}-files.zip`;
-      download(zip, name2, "application/zip");
+      const base = `${baseName()}-files`;
+      let name2;
+      if (place) name2 = await place.saveAll(base, made, MEDIA_TYPES[format.fileType], signal);
+      else {
+        name2 = `${base}.zip`;
+        download(writeZip(made), name2, "application/zip");
+      }
+      const megabytes = made.reduce((n2, f2) => n2 + f2.bytes.byteLength, 0) / 1048576;
       const cut = format.bitDepth === 32 ? [] : made.filter((f2) => f2.levels.peakDbFS > 0);
       const short2 = made.filter((f2) => f2.shortByDb > 0.05);
-      const message = `Exported ${name2}, ${count(made.length, "file")}, ${(zip.byteLength / 1048576).toFixed(1)} MB.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "") + (short2.length ? ` Quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP: ${short2.map((f2) => `${f2.name} by ${f2.shortByDb.toFixed(1)} dB`).join(", ")}.` : "") + (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map((f2) => f2.name).join(", ")}.` : "");
+      const message = `Exported ${name2}${place ? ` ${place.where}` : ""}, ${count(made.length, "file")}, ${megabytes.toFixed(1)} MB.` + (silent.length ? ` Left out for making no sound: ${silent.join(", ")}.` : "") + (short2.length ? ` Quieter than asked for, to keep the peak under ${format.ceilingDbTP} dBTP: ${short2.map((f2) => `${f2.name} by ${f2.shortByDb.toFixed(1)} dB`).join(", ")}.` : "") + (cut.length ? ` Over full scale, so the loudest peaks are cut off: ${cut.map((f2) => f2.name).join(", ")}.` : "");
       progress.finish(message);
       log2(by === null ? message : `${by}: ${message}`, "ok");
       return {
@@ -28940,6 +29055,7 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
   });
   async function chooseBatchExport({ ofArea = false } = {}) {
     const d2 = await ctx2.runtime.ensureRunning();
+    const window2 = ctx2.document.defaultView;
     const parts = possibleParts(d2.project);
     const bars = barsOf(d2.project.transport);
     const where2 = (range) => range ? ` \xB7 ${barBeat(range.fromBeat, bars)} to ${barBeat(range.toBeat, bars)}` : "";
@@ -28952,10 +29068,13 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
       sources: sources.map(({ id, label }) => ({ id, label: id === "mix" ? "The mix" : label, chosen: starts(id) })),
       format: { ...lastFormat(), projectRate: ctx2.engine.context.sampleRate },
       pattern: lastPattern,
+      pickFolder: canChooseFolder(window2) ? () => choosePlace(window2, { download, startIn: "music" }) : null,
+      toFolder: lastToFolder,
       namesFor: (chosen) => plan2(d2, chosen, chosen.format).map((f2) => f2.name)
     });
     if (!choice) return;
     lastPattern = choice.pattern;
+    lastToFolder = choice.place !== null;
     keepFormat(choice.format);
     return exportBatch(choice);
   }
@@ -30908,69 +31027,6 @@ function createVisualsWindow(document2) {
   return panel;
 }
 
-// web/app/SavePlace.js
-async function holds(folder, name2) {
-  try {
-    await folder.getFileHandle(name2);
-    return true;
-  } catch (error2) {
-    if (error2.name === "NotFoundError") return false;
-    if (error2.name === "TypeMismatchError") return true;
-    throw error2;
-  }
-}
-function folderPlace(folder) {
-  return {
-    where: `in ${folder.name}`,
-    /** `base`, or `base 2` and so on, whichever is free for every one of `endings`. */
-    async free(base, endings) {
-      for (let n2 = 1; ; n2++) {
-        const name2 = n2 === 1 ? base : `${base} ${n2}`;
-        const taken = await Promise.all(endings.map((ending) => holds(folder, name2 + ending)));
-        if (!taken.includes(true)) return name2;
-      }
-    },
-    /** Write `body`, a stream, as it comes, so a long video is never all in memory. */
-    async save(name2, body, _type, signal) {
-      const file = await folder.getFileHandle(name2, { create: true });
-      try {
-        let bytes = 0;
-        const counted = body.pipeThrough(new TransformStream({ transform(chunk, out) {
-          bytes += chunk.byteLength;
-          out.enqueue(chunk);
-        } }));
-        await counted.pipeTo(await file.createWritable(), { signal });
-        return bytes;
-      } catch (error2) {
-        await folder.removeEntry(name2);
-        throw error2;
-      }
-    }
-  };
-}
-function downloadPlace(download) {
-  return {
-    where: "in your downloads",
-    // The browser gives a second file of the same name a number itself.
-    free: async (base) => base,
-    async save(name2, body, type, signal) {
-      const bytes = new Uint8Array(await new Response(body).arrayBuffer());
-      signal.throwIfAborted();
-      download(bytes, name2, type);
-      return bytes.byteLength;
-    }
-  };
-}
-async function choosePlace(window2, { download }) {
-  if (!window2.showDirectoryPicker) return downloadPlace(download);
-  try {
-    return folderPlace(await window2.showDirectoryPicker({ id: "jiggy-export", mode: "readwrite", startIn: "videos" }));
-  } catch (error2) {
-    if (error2.name === "AbortError") return null;
-    throw error2;
-  }
-}
-
 // web/app/Visuals.js
 var SIZES = [[960, 540], [640, 360], [480, 270], [320, 180]];
 var SMALL = 1;
@@ -31087,7 +31143,7 @@ function createVisuals(ctx2, { download, fetch: fetch2 = (...args) => globalThis
     const megabytes = (bytes) => `${(bytes / 1048576).toFixed(bytes < 10485760 ? 1 : 0)} MB`;
     const soFar = () => saved.length > 0 ? ` ${saved[0]} is ${place.where}.` : "";
     try {
-      place = await choosePlace(window2, { download });
+      place = await choosePlace(window2, { download, startIn: "videos" });
       if (!place) return null;
       showExport();
       own("cancel").focus();

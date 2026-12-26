@@ -133,6 +133,18 @@ const result = await withChrome(async ({ send, session, evaluate, base }) => {
   await undo()
   assert.deepEqual(await points(), [0, 3, 4], 'and comes back in the same undo')
   await key('Escape', 27)
+  await drag(await at('One', 2), await at('One', 5))
+  await key('c', 67, 2)
+  await evaluate("document.getElementById('stop')?.click()")
+  await key('v', 86, 2)
+  assert.deepEqual(await points(), [0, 1, 2, 3, 4], 'Ctrl+C and Ctrl+V take it to the playhead')
+  await undo()
+  await key('x', 88, 2)
+  await key('v', 86, 2)
+  assert.deepEqual(await points(), [0, 1, 2, 3, 4], 'and so does Ctrl+X')
+  await undo(); await undo()
+  assert.deepEqual(await points(), [0, 3, 4])
+  await key('Escape', 27)
   await drag(await at('One', 2), await at('Two', 5))
 
   // Escape in the middle of a drag puts the old area back; a press beside it lets it go, and opens no clip.

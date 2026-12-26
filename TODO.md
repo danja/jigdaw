@@ -526,7 +526,7 @@ the page, it is research, not committed.
       every browser, so a WASM encoder may be needed). No FFmpeg dependency: a page cannot shell out. The options of Export (`src/engine/ExportFormat.js`)
       are not on the Stems button (Export several has them for tracks), nor on Render region to WAV in a region's menu, which writes 16 bit stereo at the level of the mix.
 - [ ] **Render queue: what is left.** Export several is built (`web/app/Batch.js`, `src/host/FileNames.js`): regions, the time selection and the whole project, of the
-      mix and of tracks, named by a pattern, in one zip. Left: a different format for each file, choices kept with the session, and saving to a folder in place of a zip.
+      mix and of tracks, named by a pattern, in one zip or a folder. Left: a different format for each file, and choices kept with the session.
 - [ ] **Session archive, compare, clean.** A diff of two Turtle sessions and a clean-unused-media tool. The archive stays the
       zip `src/host/Zip.js` writes.
 
