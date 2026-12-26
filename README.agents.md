@@ -62,6 +62,7 @@ Working in this repository itself, `AGENTS.md` holds the conventions and `/new-p
 | Normative contract | `docs/host-plugin-contract.md` | What a host guarantees and what a plugin must do. RFC 2119 |
 | Message protocol | `docs/messaging.md` | The wire format between host, processor and user interface |
 | Latency | `docs/latency.md` | Compensation, and what happens in a graph with feedback |
+| Song RDF | [Quick guide](docs/song-rdf.md) | Jiggy session example and Valis song handoff |
 | Project format | `docs/project-format.md` | The session graph: nodes, connections, settings, transport |
 | Agent surface | `docs/webmcp.md` | The WebMCP tool surface |
 | Namespace | `docs/namespace.md` | What `http://purl.org/stuff/jigdaw/` serves, and how terms resolve |

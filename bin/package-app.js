@@ -70,6 +70,7 @@ export function stage (out, { repository = root } = {}) {
     copyFile(join(repository, 'bin', name), join(out, 'bin', name))
   }
   copyFile(join(repository, 'LICENSE'), join(out, 'LICENSE'))
+  copyFile(join(repository, 'docs/song-rdf.md'), join(out, 'docs/song-rdf.md'))
 
   const pkg = JSON.parse(readFileSync(join(repository, 'package.json'), 'utf8'))
   writeFileSync(join(out, 'package.json'), JSON.stringify({

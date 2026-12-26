@@ -28,10 +28,12 @@
 // One tab at a time. A second tab presenting the token replaces the first,
 // which is what reloading the page looks like.
 import { createServer } from 'node:http'
+import { readFile } from 'node:fs/promises'
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { ListToolsRequestSchema, CallToolRequestSchema } from '@modelcontextprotocol/sdk/types.js'
+import { ListResourcesRequestSchema, ReadResourceRequestSchema, McpError } from '@modelcontextprotocol/sdk/types.js'
 import { createTools } from './tools.js'
 import { READ_ONLY } from './ToolKinds.js'
 import { chosenName, introducedName, returnedName, UNNAMED } from './ActorName.js'
@@ -48,7 +50,15 @@ const MAX_BODY = 8 * 1024 * 1024
 
 const LOOPBACK = new Set(['127.0.0.1', 'localhost', '[::1]', '::1'])
 
+const guide = {
+  uri: 'jiggy://docs/song-rdf',
+  name: 'Song RDF guide',
+  description: 'Jiggy session.ttl example, clip timing, audio references and Valis song handoff.',
+  mimeType: 'text/markdown'
+}
+
 const INSTRUCTIONS = `Drives a session in Jiggy, the testbed DAW for the Jig plugin format, open in a browser on this machine.
+For song RDF and a Turtle example read the resource ${guide.uri}, available even without a paired tab.
 
 Every tool runs in that page against the live session, which you can hear. Call status first:
 it is cheap and says what is loaded. A track is a chain of plugins ending in a fader; clips on
@@ -153,7 +163,13 @@ export function createBridge ({ callTimeoutMs, token = randomBytes(18).toString(
 
   /** A fresh MCP server per request: the state is the tab, not the protocol session. */
   function mcpServer (by) {
-    const server = new Server({ name: 'jiggy', title: 'Jiggy', version: '0.1.0' }, { capabilities: { tools: {} }, instructions: INSTRUCTIONS })
+    const server = new Server({ name: 'jiggy', title: 'Jiggy', version: '0.1.0' }, { capabilities: { tools: {}, resources: {} }, instructions: INSTRUCTIONS })
+    server.setRequestHandler(ListResourcesRequestSchema, async () => ({ resources: [guide] }))
+    server.setRequestHandler(ReadResourceRequestSchema, async ({ params: { uri } }) => {
+      if (uri !== guide.uri) throw new McpError(-32002, 'Resource not found', { uri })
+      const text = await readFile(new URL('../../docs/song-rdf.md', import.meta.url), 'utf8')
+      return { contents: [{ uri, mimeType: guide.mimeType, text }] }
+    })
     server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: advertised }))
     server.setRequestHandler(CallToolRequestSchema, async (request, { signal }) => {
       const { name, arguments: input = {} } = request.params
