@@ -87,7 +87,9 @@ starts on the simple page.
   another time or to other tracks, over what is there, or with Ctrl (Cmd) to put a copy there; Escape during the drag leaves it. A clip that crosses an edge is cut there and the part outside stays.
   Each is one undo, and a locked clip refuses all of it. A copy keeps the silence at the start of the area. The arrows move the area, and with Shift stretch it ([key bindings](key-bindings.md)).
   Closing the gap moves what comes after on the tracks of the area and nothing on the others, so choose every track to take a bar out of the piece; the markers and the tempo stay.
-  Automation is left alone, as in REAPER by default. There is one area at a time, and it is not saved with the session.
+  Automation is left alone, as in REAPER by default. **Take automation along**, in the area's menu where its tracks have any, takes the envelopes of their plugins with a move, a copy and paste,
+  or a closed gap, in place of what they did there. An envelope belongs to its plugin, so it goes to another time and not to another track, and after a move the old place keeps its automation. The master's
+  envelopes and the tempo never move. A smooth curve that is cut is redrawn as short straight lines. There is one area at a time, and it is not saved with the session.
 - **Piano roll.** Draw, move, resize and delete notes with the pointer or the keyboard, with an audition. Its keys are
   Reaper's MIDI editor's: Ctrl with the arrows moves notes, S splits, Ctrl+D duplicates, I inserts, Q quantizes, Ctrl+Space
   chooses. It pages along with the playhead while the arrangement's Follow is on.

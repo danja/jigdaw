@@ -20,6 +20,7 @@ import { describeStart } from '../../src/ui/StartScreen.js'
 import { repeatClip } from '../../src/model/ClipLoop.js'
 import { chainSwapChanges } from '../../src/ops/ChainReorder.js'
 import { clearArea, closeArea, copyArea, moveArea, splitArea } from '../../src/model/RazorEdit.js'
+import { closeAutomation, copyAutomation, envelopesOn, pasteAutomation } from '../../src/ops/AreaAutomation.js'
 import { splitClip, duplicateClip, trimClip, copyClips, pasteClips, moveClips, drawCopy } from '../../src/model/ClipEdit.js'
 
 import { createArrangementRoll } from './ArrangementRoll.js'
@@ -170,6 +171,7 @@ export function createArrangement (ctx) {
         // The selected clips when this one is among them, otherwise just this one.
         const ids = ctx.selection.has('clip', id) ? ctx.selection.ids : [id]
         clipboard = copyClips(ctx.dispatcher.project, ids)
+        clipboardAutomation = null
         log(`copied ${ids.length} clip${ids.length === 1 ? '' : 's'}`, 'ok')
         drawClipActions()
       } catch (error) { log(error.message, 'error') }
@@ -179,6 +181,7 @@ export function createArrangement (ctx) {
       try {
         const ids = ctx.selection.has('clip', id) ? ctx.selection.ids : [id]
         clipboard = copyClips(ctx.dispatcher.project, ids)
+        clipboardAutomation = null
         edit(ids.map(clipId => ({ op: 'removeClip', id: clipId })))
         log(`cut ${ids.length} clip${ids.length === 1 ? '' : 's'}`, 'ok')
       } catch (error) { log(error.message, 'error') }
@@ -188,7 +191,11 @@ export function createArrangement (ctx) {
         const { project } = ctx.dispatcher
         // One clip goes onto the track of the clip that has focus; a group goes back where it came from.
         const track = clipboard?.length === 1 ? project.clip(id)?.track : null
-        edit(pasteClips(project, clipboard, { startBeat: playheadBeat(), track }))
+        const startBeat = playheadBeat()
+        edit([
+          ...pasteClips(project, clipboard, { startBeat, track }),
+          ...(clipboardAutomation ? pasteAutomation(project, clipboardAutomation, { startBeat, goes: from => (track ?? from) === from }, { transport: ctx.dispatcher.transport() }) : [])
+        ])
       } catch (error) { log(error.message, 'error') }
     },
     // A stretch of several tracks, edited as one (src/model/RazorEdit.js). A copy goes on the same clipboard as a clip's.
@@ -198,10 +205,18 @@ export function createArrangement (ctx) {
       onPaste: () => handlers.onPaste(null),
       canPaste: () => clipboard !== null,
       onDelete: area => razorChange(area, clearArea),
-      onClose: area => razorChange(area, closeArea),
-      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => copy
-        ? pasteClips(project, copyArea(project, from, options).map(c => ({ ...c, track: to.trackTo(c.track) })), to)
-        : moveArea(project, from, to, options)),
+      onClose: area => razorChange(area, (project, from, options) => [
+        ...closeArea(project, from, options), ...(automationFollows ? closeAutomation(project, from, options) : [])
+      ]),
+      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => [
+        ...(copy
+          ? pasteClips(project, copyArea(project, from, options).map(c => ({ ...c, track: to.trackTo(c.track) })), to)
+          : moveArea(project, from, to, options)),
+        // An envelope is its plugin's, so it goes to another time and not to another track.
+        ...(automationFollows ? pasteAutomation(project, copyAutomation(project, from, options), { startBeat: to.startBeat, goes: track => to.trackTo(track) === track }, options) : [])
+      ]),
+      automation: area => envelopesOn(ctx.dispatcher.project, area.trackIds).length ? automationFollows : null,
+      onAutomation: on => { automationFollows = on; log(on ? 'Automation goes with the razor area' : 'Automation stays where it is') },
       onSplit: area => razorChange(area, splitArea),
       onExport: () => ctx.bounce.chooseBatchExport({ ofArea: true }).catch(error => log(error.message, 'error'))
     },
@@ -311,9 +326,13 @@ export function createArrangement (ctx) {
 
   function copyRazor (area, { cut = false } = {}) {
     try {
-      const copied = copyArea(ctx.dispatcher.project, area, { transport: ctx.dispatcher.transport() })
+      const { project } = ctx.dispatcher
+      const options = { transport: ctx.dispatcher.transport() }
+      const copied = copyArea(project, area, options)
+      const automation = automationFollows ? copyAutomation(project, area, options) : null
       if (cut && !razorChange(area, clearArea)) return
       clipboard = copied
+      clipboardAutomation = automation
       log(`${cut ? 'cut' : 'copied'} ${copied.length} clip${copied.length === 1 ? '' : 's'} from the razor area`, 'ok')
       drawClipActions()
     } catch (error) { log(error.message, 'error') }
@@ -321,6 +340,10 @@ export function createArrangement (ctx) {
 
   // What Ctrl+C took: plain data, kept here so it outlasts the clips and an undo.
   let clipboard = null
+  // What the envelopes did in the razor area it came from, when automation goes with it.
+  let clipboardAutomation = null
+  // Whether a razor edit takes automation along: off to begin with, as in REAPER. Kept for as long as the page is open.
+  let automationFollows = false
 
   /** The playhead's beat, on the grid the timeline is set to (or exactly, with snapping off). */
   const playheadBeat = () => timeline.view.snap(ctx.transport.position().beat, barsOf(ctx.dispatcher.project.transport))

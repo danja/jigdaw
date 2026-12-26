@@ -452,7 +452,7 @@ names the one the mix of every track arrives at. A node with no audio input is r
 | `clip_duplicate` | `clipId`, `startBeat?`, `trackId?` | Clip id |
 | `clip_trim` | `clipId`, `from?`, `to?` | |
 | `clip_copy_to` | `clipIds[]`, `startBeat`, `trackId?`, `cut?` | The new clip ids |
-| `range_edit` | `action`, `fromBeat`, `toBeat`, `trackIds[]?`, `startBeat?`, `closeGap?` | `action` is `delete` (with `closeGap`, what comes after on those tracks moves back), `split`, `copy` or `move`: a stretch of time on some tracks, cutting the clips that cross its edges. The new clip ids and the removed ones |
+| `range_edit` | `action`, `fromBeat`, `toBeat`, `trackIds[]?`, `startBeat?`, `closeGap?`, `automation?` | `action` is `delete` (with `closeGap`, what comes after on those tracks moves back), `split`, `copy` or `move`: a stretch of time on some tracks, cutting the clips that cross its edges. `automation` takes the envelopes along with a copy, a move or a closed gap. The new clip ids and the removed ones |
 | `clip_remove` | `clipId` | |
 
 A note is `{ startBeat, lengthBeats, pitch, velocity }`, its start counted from the clip's. A controller event is

@@ -100,7 +100,7 @@ export const PIXELS_PER_BEAT = DEFAULT_PIXELS_PER_BEAT
  * - `onSetLoop({ start, end })`: a new loop range in beats, which the page also turns on.
  * - `onDrawCopy(clipId, trackId, start, end)`: Ctrl (Cmd) with a drag on an empty lane, with one clip chosen, draws a copy of
  *   it over that span, as in Reaper. Optional: without it the drag does nothing.
- * - `razor`, `{ onCopy, onCut, onPaste, onDelete, onClose, onSplit, onExport, onMove, canPaste }` for the razor area (src/ui/RazorArea.js), and `onRazorHere(trackId)`: one
+ * - `razor`, `{ onCopy, onCut, onPaste, onDelete, onClose, onSplit, onExport, onMove, canPaste, automation, onAutomation }` for the razor area (src/ui/RazorArea.js), and `onRazorHere(trackId)`: one
  *   from the time selection, from a track's menu. Optional: without `razor` there is no Razor button and no area.
  * - `onAddMarker()` and `onAddRegion()`: a marker at the playhead and a region over the loop range, from the toolbar.
  *   `onRenameMarker(kind, id, label)` and `onRemoveMarker(kind, id)` change one, where `kind` is 'marker' or 'region'.

@@ -23650,22 +23650,22 @@ var EditorState = class _EditorState {
   }
   /** Forget whatever names something that no longer exists. */
   prune(nodeIds, trackIds, clipIds = null) {
-    let changed = false;
+    let changed2 = false;
     for (const id of [...this.#positions.keys()]) if (!nodeIds.has(id)) {
       this.#positions.delete(id);
-      changed = true;
+      changed2 = true;
     }
     for (const id of [...this.#tracks.keys()]) if (!trackIds.has(id)) {
       this.#tracks.delete(id);
-      changed = true;
+      changed2 = true;
     }
     if (clipIds !== null) {
       for (const id of [...this.#clips.keys()]) if (!clipIds.has(id)) {
         this.#clips.delete(id);
-        changed = true;
+        changed2 = true;
       }
     }
-    if (changed) this.#changed();
+    if (changed2) this.#changed();
   }
   get positions() {
     return new Map(this.#positions);
@@ -25143,15 +25143,15 @@ function effectiveConnections(connections, { bypassed, passes }) {
       const into = list.filter((c3) => c3.to.node === target2 && kindOf2(c3) === kind && intoMain(c3));
       const out = list.filter((c3) => c3.from.node === target2 && kindOf2(c3) === kind);
       if (into.length === 0 || out.length === 0) continue;
-      const joined = [];
+      const joined2 = [];
       for (const a2 of into) {
         for (const b of out) {
           if (a2.from.node === b.to.node) continue;
-          joined.push({ id: `${a2.id}~${b.id}`, from: a2.from, to: b.to, signalKind: a2.signalKind });
+          joined2.push({ id: `${a2.id}~${b.id}`, from: a2.from, to: b.to, signalKind: a2.signalKind });
         }
       }
       const gone = /* @__PURE__ */ new Set([...into, ...out]);
-      list = [...list.filter((c3) => !gone.has(c3)), ...joined];
+      list = [...list.filter((c3) => !gone.has(c3)), ...joined2];
     }
   }
   return list.filter((c3) => !bypassed(c3.from.node) && !(bypassed(c3.to.node) && passes(c3.to.node, kindOf2(c3)) && intoMain(c3)));
@@ -26258,12 +26258,12 @@ var MissingPlugins = class {
   /** What was joined to the place while nobody could say what ports it had, and cannot be, in words, or null. */
   #misfit(id, profile) {
     const { project } = this.#host;
-    const joined = [
+    const joined2 = [
       ...project.connections.filter((c3) => c3.from.node === id || c3.to.node === id).map((c3) => ({ op: "addConnection", ...c3 })),
       ...project.tracks.filter((t) => t.audioInput === id).map((t) => ({ op: "setTrack", audioInput: id })),
       ...project.master.audioInput === id ? [{ op: "setMaster", audioInput: id }] : []
     ];
-    const message = unroutableChange(joined, (other2) => other2 === id ? profile : this.#host.engineNode(other2)?.profile);
+    const message = unroutableChange(joined2, (other2) => other2 === id ? profile : this.#host.engineNode(other2)?.profile);
     return message && `it loads, but it does not fit what it is joined to: ${message}`;
   }
 };
@@ -26418,8 +26418,8 @@ var PluginLoading = class {
     if (position2) this.#host.project.moveNode(nodeId2, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId: nodeId2, trackId, entry });
-    const joined = changes.find((change2) => change2.op === "addConnection")?.from.node ?? null;
-    return { ...result, nodeId: nodeId2, trackId, entry, joined };
+    const joined2 = changes.find((change2) => change2.op === "addConnection")?.from.node ?? null;
+    return { ...result, nodeId: nodeId2, trackId, entry, joined: joined2 };
   }
   /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
   #joinTo(track, nodeId2, profile) {
@@ -27477,11 +27477,11 @@ var PluginSettings = class {
     const known = new Set(ports.map((port) => port.symbol));
     const dropped = Object.keys(settings).filter((symbol) => !known.has(symbol));
     const wanted = Object.fromEntries(ports.map(({ symbol, defaultValue }) => [symbol, settings[symbol] ?? defaultValue]));
-    const changed = ports.map((port) => port.symbol).filter((symbol) => wanted[symbol] !== now.settings[symbol]);
+    const changed2 = ports.map((port) => port.symbol).filter((symbol) => wanted[symbol] !== now.settings[symbol]);
     const automated = new Set(this.#host.project.envelopes.filter((e) => e.target.node === nodeId2).map((e) => e.target.symbol));
     const notes = [
       ...dropped.map((symbol) => `${profile.label} has no setting ${symbol} now, so that was left out`),
-      ...ports.filter((port) => changed.includes(port.symbol) && automated.has(port.symbol)).map((port) => `${port.name ?? port.symbol} is automated, and follows that while it plays`)
+      ...ports.filter((port) => changed2.includes(port.symbol) && automated.has(port.symbol)).map((port) => `${port.name ?? port.symbol} is automated, and follows that while it plays`)
     ];
     const reloaded = state !== now.state;
     const options = { label, by, group, mark };
@@ -27497,11 +27497,11 @@ var PluginSettings = class {
       }), { ...options, reload: [nodeId2] });
       const failure = result.ok ? this.#find(nodeId2) : null;
       if (failure && !failure.ok) return failure;
-    } else if (changed.length > 0) {
-      result = await this.#host.grouped(async (d) => d.setParameters(changed.map((symbol) => ({ nodeId: nodeId2, symbol, value: wanted[symbol] }))), options);
+    } else if (changed2.length > 0) {
+      result = await this.#host.grouped(async (d) => d.setParameters(changed2.map((symbol) => ({ nodeId: nodeId2, symbol, value: wanted[symbol] }))), options);
     }
     if (!result.ok) return result;
-    return { ok: true, revision: this.#host.project.revision, changed, reloaded, notes };
+    return { ok: true, revision: this.#host.project.revision, changed: changed2, reloaded, notes };
   }
   /** Which of the two a plugin has, `A` or `B`, or null when it is not being compared. */
   side(nodeId2) {
@@ -30473,6 +30473,149 @@ function splitArea(project, area, { transport }) {
   });
 }
 
+// src/engine/Automation.js
+var SAMPLES_PER_SECOND = 100;
+var MAX_SAMPLES = 512;
+var smooth = (u2) => u2 * u2 * (3 - 2 * u2);
+function valueAtSeconds(points, t) {
+  if (points.length === 0) return null;
+  if (t <= points[0].t) return points[0].value;
+  const last = points[points.length - 1];
+  if (t >= last.t) return last.value;
+  let i2 = 0;
+  while (points[i2 + 1].t <= t) i2++;
+  const a2 = points[i2];
+  const b = points[i2 + 1];
+  const u2 = (t - a2.t) / (b.t - a2.t);
+  if (a2.curve === "linear") return a2.value + (b.value - a2.value) * u2;
+  if (a2.curve === "smooth") return a2.value + (b.value - a2.value) * smooth(u2);
+  return a2.value;
+}
+function segment(a2, b, t0, t1, at) {
+  if (a2.curve === "step" || !(t1 > t0)) return null;
+  const v0 = valueAtSeconds([a2, b], t0);
+  const v1 = valueAtSeconds([a2, b], t1);
+  if (a2.curve === "linear") return { kind: "ramp", at, value: v0, end: at + (t1 - t0), endValue: v1 };
+  const count2 = Math.min(MAX_SAMPLES, Math.max(2, Math.round((t1 - t0) * SAMPLES_PER_SECOND)));
+  const values2 = new Float32Array(count2);
+  for (let k = 0; k < count2; k++) values2[k] = valueAtSeconds([a2, b], t0 + (t1 - t0) * (k / (count2 - 1)));
+  return { kind: "curve", at, duration: t1 - t0, values: values2 };
+}
+function automationBetween(transport, points, segments2, start, end) {
+  if (points.length === 0) return [];
+  const timed = points.map((p) => ({ t: transport.secondsAtBeat(p.atBeat), value: p.value, curve: p.curve ?? "linear" }));
+  const out = [];
+  for (const seg of segments2) {
+    const inWindow = (t) => t >= start && t < end;
+    if (inWindow(seg.from)) {
+      out.push({ kind: "set", at: seg.from, value: valueAtSeconds(timed, seg.lo) });
+      const i2 = timed.findIndex((p, k) => p.t <= seg.lo && (k === timed.length - 1 || timed[k + 1].t > seg.lo));
+      if (i2 >= 0 && i2 < timed.length - 1) {
+        const partial = segment(timed[i2], timed[i2 + 1], seg.lo, Math.min(timed[i2 + 1].t, seg.hi), seg.from);
+        if (partial) out.push(partial);
+      }
+    }
+    for (let i2 = 0; i2 < timed.length; i2++) {
+      const p = timed[i2];
+      if (p.t < seg.lo || p.t >= seg.hi) continue;
+      const at = p.t + seg.shift;
+      if (!inWindow(at) || at === seg.from && inWindow(seg.from)) continue;
+      out.push({ kind: "set", at, value: p.value });
+      if (i2 < timed.length - 1) {
+        const leg = segment(p, timed[i2 + 1], p.t, Math.min(timed[i2 + 1].t, seg.hi), at);
+        if (leg) out.push(leg);
+      }
+    }
+  }
+  return out.sort((x, y) => x.at - y.at);
+}
+
+// src/ops/AreaAutomation.js
+var EDGE = 1 / 1024;
+var PIECES = 16;
+function between(points, from, to, transport) {
+  const timed = points.map((p) => ({ t: transport.secondsAtBeat(p.atBeat), value: p.value, curve: p.curve }));
+  const valueAt2 = (beat) => valueAtSeconds(timed, transport.secondsAtBeat(beat));
+  const start = from ?? points[0].atBeat;
+  const end = to ?? Infinity;
+  const out = [];
+  if (start < points[0].atBeat) out.push({ atBeat: start, value: points[0].value, curve: "step", made: true });
+  points.forEach((a2, i2) => {
+    const next = points[i2 + 1]?.atBeat ?? Infinity;
+    const lo = Math.max(a2.atBeat, start);
+    const hi = Math.min(next, end);
+    if (!(hi > lo)) return;
+    const cut = lo > a2.atBeat || hi < next;
+    if (!cut) out.push({ ...a2 });
+    else if (a2.curve === "step" || next === Infinity) out.push({ atBeat: lo, value: a2.value, curve: "step", made: lo > a2.atBeat, ...next === Infinity ? { last: a2.curve } : {} });
+    else if (a2.curve === "linear") out.push({ atBeat: lo, value: valueAt2(lo), curve: "linear", made: lo > a2.atBeat });
+    else {
+      const piece = (next - a2.atBeat) / PIECES;
+      out.push({ atBeat: lo, value: valueAt2(lo), curve: "linear", made: lo > a2.atBeat });
+      for (let k = Math.floor((lo - a2.atBeat) / piece) + 1; a2.atBeat + k * piece < hi - EDGE; k++) {
+        const atBeat = a2.atBeat + k * piece;
+        if (atBeat > lo + EDGE) out.push({ atBeat, value: valueAt2(atBeat), curve: "linear", made: true });
+      }
+    }
+    if (hi === end && a2.curve !== "step" && next !== Infinity && hi - EDGE > lo) {
+      out.push({ atBeat: hi - EDGE, value: valueAt2(hi - EDGE), curve: "step", made: true, reach: valueAt2(hi) });
+    }
+  });
+  return out;
+}
+var moved = (points, by) => points.map((p) => ({ ...p, atBeat: p.atBeat + by }));
+var near = (a2, b) => Math.abs(a2 - b) <= 1e-9 * Math.max(1, Math.abs(a2), Math.abs(b));
+function joined(...stretches) {
+  const all = [];
+  for (const stretch of stretches) {
+    const last = all.at(-1);
+    if (last?.reach !== void 0 && stretch.length && near(last.reach, stretch[0].value)) all.pop();
+    all.push(...stretch);
+  }
+  const kept = [];
+  all.forEach((p, i2) => {
+    const before = kept.at(-1);
+    const next = all[i2 + 1];
+    const idle = p.made && before && near(before.value, p.value) && (next === void 0 || near(next.value, p.value) || p.curve === "step" && before.curve === "step");
+    if (!idle) kept.push(p);
+  });
+  return kept.map(({ atBeat, value: value2, curve, last }, i2) => ({ atBeat, value: value2, curve: i2 === kept.length - 1 ? last ?? curve : curve }));
+}
+function envelopesOn(project, trackIds) {
+  return project.envelopes.flatMap((e) => {
+    const track = e.target.node === void 0 ? void 0 : project.node(e.target.node)?.track;
+    return e.points.length > 0 && trackIds.includes(track) ? [{ ...e, track }] : [];
+  });
+}
+function changed(envelope, points) {
+  const same3 = points.length === envelope.points.length && points.every((p, i2) => ["atBeat", "value", "curve"].every((k) => p[k] === envelope.points[i2][k]));
+  return same3 ? [] : [{ op: "setEnvelope", id: envelope.id, points }];
+}
+function copyAutomation(project, { fromBeat, toBeat, trackIds }, { transport }) {
+  return {
+    lengthBeats: toBeat - fromBeat,
+    envelopes: envelopesOn(project, trackIds).map((e) => ({ id: e.id, track: e.track, points: moved(between(e.points, fromBeat, toBeat, transport), -fromBeat) }))
+  };
+}
+function pasteAutomation(project, { lengthBeats, envelopes }, { startBeat, goes = () => true }, { transport }) {
+  return envelopes.flatMap(({ id, track, points }) => {
+    const envelope = envelopesOn(project, [track]).find((e) => e.id === id);
+    if (!envelope || !goes(track)) return [];
+    const end = startBeat + lengthBeats;
+    const before = startBeat > envelope.points[0].atBeat ? between(envelope.points, null, startBeat, transport) : startBeat > 0 ? [{ atBeat: 0, value: envelope.points[0].value, curve: "step", made: false }] : [];
+    return changed(envelope, joined(before, moved(points, startBeat), between(envelope.points, end, null, transport)));
+  });
+}
+function closeAutomation(project, { fromBeat, toBeat, trackIds }, { transport }) {
+  return envelopesOn(project, trackIds).flatMap((envelope) => {
+    const { points } = envelope;
+    const first3 = points[0].atBeat;
+    if (toBeat <= first3) return changed(envelope, moved(points, fromBeat - toBeat));
+    const before = fromBeat > first3 ? between(points, null, fromBeat, transport) : fromBeat > 0 ? [{ atBeat: 0, value: points[0].value, curve: "step", made: true }] : [];
+    return changed(envelope, joined(before, moved(between(points, toBeat, null, transport), fromBeat - toBeat)));
+  });
+}
+
 // src/model/Scale.js
 var SCALES = Object.freeze({
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -30626,9 +30769,9 @@ function describeNoteTransform(project, clipId, name, options = {}, { indices = 
     for (const i2 of chosen) if (!Number.isInteger(i2) || i2 < 0 || i2 >= clip.notes.length) throw new Error(`no note at index ${i2}`);
   }
   const picked = clip.notes.filter((_, i2) => !chosen || chosen.has(i2));
-  const changed = transform(picked, options, clip);
+  const changed2 = transform(picked, options, clip);
   let next = 0;
-  const notes = clip.notes.map((note, i2) => !chosen || chosen.has(i2) ? changed[next++] : { ...note });
+  const notes = clip.notes.map((note, i2) => !chosen || chosen.has(i2) ? changed2[next++] : { ...note });
   return [{ op: "setClipNotes", id: clipId, notes }];
 }
 
@@ -30984,7 +31127,7 @@ function clipTools({ dispatcher }) {
     },
     {
       name: "range_edit",
-      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Automation, markers and other tracks stay where they are. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
+      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Markers and other tracks stay where they are, and so does automation unless `automation` is true. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
       inputSchema: {
         type: "object",
         properties: {
@@ -30994,17 +31137,19 @@ function clipTools({ dispatcher }) {
           trackIds: { type: "array", minItems: 1, items: { type: "string" }, description: "Every track when left out" },
           startBeat: { type: "number", minimum: 0, description: "For copy and move: where the start of the stretch goes" },
           closeGap: { type: "boolean", description: "For delete" },
+          automation: { type: "boolean", description: "For copy, move and closeGap: take the envelopes of the plugins on those tracks along, in place of what they do at startBeat. After a move the old place keeps its automation" },
           expectedRevision: { type: "integer" }
         },
         required: ["action", "fromBeat", "toBeat"]
       },
-      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, expectedRevision } = {}) {
+      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, automation = false, expectedRevision } = {}) {
         const { project } = dispatcher;
         const moves = action2 === "copy" || action2 === "move";
         if (!moves && action2 !== "delete" && action2 !== "split") return failed(`action is delete, split, copy or move: ${action2}`, { kind: "change" });
         if (moves && !(Number.isFinite(startBeat) && startBeat >= 0)) return failed(`${action2} needs startBeat, a beat from zero up`, { kind: "change" });
         if (!moves && startBeat !== void 0) return failed("startBeat is for copy and move", { kind: "change" });
         if (action2 !== "delete" && closeGap !== void 0) return failed("closeGap is for delete", { kind: "change" });
+        if (automation && !moves && !closeGap) return failed("automation is for copy, move and closeGap", { kind: "change" });
         try {
           const area = { fromBeat, toBeat, trackIds: trackIds ?? project.tracks.map((t) => t.id) };
           const options = { transport: dispatcher.transport() };
@@ -31014,6 +31159,7 @@ function clipTools({ dispatcher }) {
             split: () => splitArea(project, area, options),
             delete: () => (closeGap ? closeArea : clearArea)(project, area, options)
           }[action2]();
+          if (automation) changes.push(...moves ? pasteAutomation(project, copyAutomation(project, area, options), { startBeat }, options) : closeAutomation(project, area, options));
           const result = dispatcher.apply(changes, { expectedRevision });
           if (!result.ok) return failed(result.message, { kind: result.kind });
           return ok({ revision: result.revision, clipIds: result.results.filter((_, i2) => changes[i2].op === "addClip"), removed: changes.filter((c3) => c3.op === "removeClip").map((c3) => c3.id) });
@@ -31458,7 +31604,7 @@ var EXPORT_FORMAT = Object.freeze({
   ceilingDbTP: -1,
   tailSeconds: 2
 });
-var between = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
+var between2 = (least, most) => (value2) => Number.isFinite(value2) && value2 >= least && value2 <= most;
 var RULES = {
   fileType: [(value2) => FILE_TYPES.includes(value2), `is one of ${FILE_TYPES.join(", ")}`],
   bitDepth: [(value2) => BIT_DEPTHS.includes(value2), "is 16, 24 or 32"],
@@ -31466,9 +31612,9 @@ var RULES = {
   sampleRate: [(value2) => value2 === null || SAMPLE_RATES.includes(value2), `is one of ${SAMPLE_RATES.join(", ")}`],
   channels: [(value2) => value2 === 1 || value2 === 2, "is 1 or 2"],
   normalize: [(value2) => NORMALIZE.includes(value2), `is one of ${NORMALIZE.join(", ")}`],
-  targetLufs: [between(-40, -5), "is from -40 to -5 LUFS"],
-  ceilingDbTP: [between(-20, 0), "is from -20 to 0 dBTP"],
-  tailSeconds: [between(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
+  targetLufs: [between2(-40, -5), "is from -40 to -5 LUFS"],
+  ceilingDbTP: [between2(-20, 0), "is from -20 to 0 dBTP"],
+  tailSeconds: [between2(0, MOST_TAIL_SECONDS), `is from 0 to ${MOST_TAIL_SECONDS} seconds`]
 };
 function exportFormat(given = {}) {
   for (const [name, value2] of Object.entries(given)) {
@@ -32089,11 +32235,11 @@ function revisionTools(dispatcher, shared) {
         return failed("Supply sessionId and revision from status");
       }
       const current2 = cursor();
-      const changed = () => {
+      const changed2 = () => {
         const latest = cursor();
         return ok({ ...latest, changed: knownSession !== latest.sessionId || knownRevision !== latest.revision });
       };
-      if (knownSession !== current2.sessionId || knownRevision !== current2.revision) return changed();
+      if (knownSession !== current2.sessionId || knownRevision !== current2.revision) return changed2();
       return new Promise((resolve) => {
         const unsubscribe = dispatcher.subscribe(() => {
           if (dispatcher.revision !== knownRevision) finish();
@@ -32102,7 +32248,7 @@ function revisionTools(dispatcher, shared) {
         function finish() {
           clearTimeout(timer);
           unsubscribe();
-          resolve(changed());
+          resolve(changed2());
         }
       });
     }
@@ -32926,63 +33072,6 @@ function createAutomationHost(ctx2) {
     }
   };
   return host;
-}
-
-// src/engine/Automation.js
-var SAMPLES_PER_SECOND = 100;
-var MAX_SAMPLES = 512;
-var smooth = (u2) => u2 * u2 * (3 - 2 * u2);
-function valueAtSeconds(points, t) {
-  if (points.length === 0) return null;
-  if (t <= points[0].t) return points[0].value;
-  const last = points[points.length - 1];
-  if (t >= last.t) return last.value;
-  let i2 = 0;
-  while (points[i2 + 1].t <= t) i2++;
-  const a2 = points[i2];
-  const b = points[i2 + 1];
-  const u2 = (t - a2.t) / (b.t - a2.t);
-  if (a2.curve === "linear") return a2.value + (b.value - a2.value) * u2;
-  if (a2.curve === "smooth") return a2.value + (b.value - a2.value) * smooth(u2);
-  return a2.value;
-}
-function segment(a2, b, t0, t1, at) {
-  if (a2.curve === "step" || !(t1 > t0)) return null;
-  const v0 = valueAtSeconds([a2, b], t0);
-  const v1 = valueAtSeconds([a2, b], t1);
-  if (a2.curve === "linear") return { kind: "ramp", at, value: v0, end: at + (t1 - t0), endValue: v1 };
-  const count2 = Math.min(MAX_SAMPLES, Math.max(2, Math.round((t1 - t0) * SAMPLES_PER_SECOND)));
-  const values2 = new Float32Array(count2);
-  for (let k = 0; k < count2; k++) values2[k] = valueAtSeconds([a2, b], t0 + (t1 - t0) * (k / (count2 - 1)));
-  return { kind: "curve", at, duration: t1 - t0, values: values2 };
-}
-function automationBetween(transport, points, segments2, start, end) {
-  if (points.length === 0) return [];
-  const timed = points.map((p) => ({ t: transport.secondsAtBeat(p.atBeat), value: p.value, curve: p.curve ?? "linear" }));
-  const out = [];
-  for (const seg of segments2) {
-    const inWindow = (t) => t >= start && t < end;
-    if (inWindow(seg.from)) {
-      out.push({ kind: "set", at: seg.from, value: valueAtSeconds(timed, seg.lo) });
-      const i2 = timed.findIndex((p, k) => p.t <= seg.lo && (k === timed.length - 1 || timed[k + 1].t > seg.lo));
-      if (i2 >= 0 && i2 < timed.length - 1) {
-        const partial = segment(timed[i2], timed[i2 + 1], seg.lo, Math.min(timed[i2 + 1].t, seg.hi), seg.from);
-        if (partial) out.push(partial);
-      }
-    }
-    for (let i2 = 0; i2 < timed.length; i2++) {
-      const p = timed[i2];
-      if (p.t < seg.lo || p.t >= seg.hi) continue;
-      const at = p.t + seg.shift;
-      if (!inWindow(at) || at === seg.from && inWindow(seg.from)) continue;
-      out.push({ kind: "set", at, value: p.value });
-      if (i2 < timed.length - 1) {
-        const leg = segment(p, timed[i2 + 1], p.t, Math.min(timed[i2 + 1].t, seg.hi), at);
-        if (leg) out.push(leg);
-      }
-    }
-  }
-  return out.sort((x, y) => x.at - y.at);
 }
 
 // src/engine/Chance.js
@@ -36144,8 +36233,8 @@ function windowOf(length) {
   if (!WINDOWS.has(length)) {
     const edge = length / 4;
     WINDOWS.set(length, Float64Array.from({ length }, (_, i2) => {
-      const near = Math.min(i2, length - 1 - i2);
-      return near >= edge ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (near + 0.5) / edge);
+      const near2 = Math.min(i2, length - 1 - i2);
+      return near2 >= edge ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (near2 + 0.5) / edge);
     }));
   }
   return WINDOWS.get(length);
@@ -36401,7 +36490,7 @@ async function fileOf(rendered, format, { signal } = {}) {
   const bytes = format.fileType === "flac" ? await encodeFlac(channelsOf(prepared.buffer), prepared.buffer.sampleRate, { bits, dither, signal }) : wavOf(prepared.buffer, { float: bits === 32, bits, dither });
   return { ...prepared, bytes };
 }
-function between2(buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
+function between3(buffer, seconds, endSeconds = buffer.length / buffer.sampleRate) {
   const start = Math.min(buffer.length, Math.round(seconds * buffer.sampleRate));
   const end = Math.min(buffer.length, Math.round(endSeconds * buffer.sampleRate));
   return {
@@ -36424,7 +36513,7 @@ function withoutSilentEnd(buffer) {
   const channels = channelsOf(buffer);
   let end = buffer.length;
   while (end > 0 && channels.every((channel) => Math.abs(channel[end - 1]) < 1e-7)) end--;
-  return between2(buffer, 0, end / buffer.sampleRate);
+  return between3(buffer, 0, end / buffer.sampleRate);
 }
 var peakOf = (buffer) => Math.max(...channelsOf(buffer).map((c3) => c3.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
 async function sha256hex2(bytes) {
@@ -37068,7 +37157,7 @@ function createBatch(ctx2, { render, alone, loopRange, namedRegions, stemTracks,
         for (const file of files.filter((f) => f.source === source)) {
           signal.throwIfAborted();
           const { range } = file.part;
-          const part = range ? between2(sound, timing.secondsAtBeat(range.fromBeat), timing.secondsAtBeat(range.toBeat)) : between2(sound, 0, result.projectSeconds);
+          const part = range ? between3(sound, timing.secondsAtBeat(range.fromBeat), timing.secondsAtBeat(range.toBeat)) : between3(sound, 0, result.projectSeconds);
           if (part.length === 0) throw new Error(`${file.name} is shorter than one audio sample.`);
           if (!mix && peakOf(part) < SILENT) {
             silent.push(file.name);
@@ -37229,7 +37318,7 @@ function createBounce(ctx2, { download = defaultDownload, bounceFn = bounce, sho
       const start = timing.secondsAtBeat(range.fromBeat);
       const end = exactRange ? timing.secondsAtBeat(range.toBeat) : result.seconds;
       if (comparison) return { ...result, seconds: end - start };
-      return { ...result, buffer: between2(result.buffer, start, end), seconds: end - start };
+      return { ...result, buffer: between3(result.buffer, start, end), seconds: end - start };
     } finally {
       busy = false;
     }
@@ -37565,7 +37654,7 @@ function edges(corners) {
   return pairs.filter(([, , d]) => d < least + 1e-6).map(([i2, j]) => [i2, j]);
 }
 var PLANES = [[0, 1], [0, 2], [1, 2], [0, 3], [1, 3], [2, 3]];
-var PIECES = 10;
+var PIECES2 = 10;
 var crystal = {
   label: "Crystal",
   keep: 0.04,
@@ -37596,9 +37685,9 @@ var crystal = {
         p[j] = p[i2] * q2 + p[j] * c3;
         p[i2] = a2;
       });
-      const near = 1.6 / (2.1 - p[3]);
-      const close = 2.4 / (2.9 - p[2] * near);
-      const size = near * close * cast.size * Math.min(1, pen.wide);
+      const near2 = 1.6 / (2.1 - p[3]);
+      const close = 2.4 / (2.9 - p[2] * near2);
+      const size = near2 * close * cast.size * Math.min(1, pen.wide);
       return [p[0] * size, p[1] * size, p[3]];
     });
     const bright = 0.6 * Math.sqrt(32 / cast.edges.length);
@@ -37606,8 +37695,8 @@ var crystal = {
       const [ax, ay, aw] = seen[i2];
       const [bx, by, bw] = seen[j];
       const length = Math.hypot(bx - ax, by - ay) + 1e-6;
-      for (let k = 0; k <= PIECES; k++) {
-        const at = k / PIECES;
+      for (let k = 0; k <= PIECES2; k++) {
+        const at = k / PIECES2;
         const pluck = 0.05 * Math.sin(at * Math.PI) * s.wave[(e * 7 + k * 5) % s.wave.length];
         const deep = aw + (bw - aw) * at;
         pen.to(ax + (bx - ax) * at - (by - ay) / length * pluck, ay + (by - ay) * at + (bx - ax) / length * pluck, 0.5 + 0.5 * deep, bright * (0.65 + 0.35 * deep), k === 0);
@@ -38095,8 +38184,8 @@ var tides = {
         const eddy = Math.cos((at - 0.5) ** 2 * 13 + deep * 9.2 - s.time * 0.26) * 0.22;
         let y = base + (slow + eddy) * lift + 4e-3 * s.treble * Math.sin(at * 60 + s.time * 2 + row);
         for (const ripple of cast.ripples) {
-          const near = 1 - Math.abs(Math.hypot(x - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
-          if (near > 0) y -= near * near * ripple.strong * 0.09 * ripple.life / 2.2;
+          const near2 = 1 - Math.abs(Math.hypot(x - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
+          if (near2 > 0) y -= near2 * near2 * ripple.strong * 0.09 * ripple.life / 2.2;
         }
         pen.to(x, y, deep, bright, i2 === 0);
       }
@@ -38279,9 +38368,9 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
   let mover;
   let chosen;
   let stayed = 0;
-  const use = (drawn, moved) => {
+  const use = (drawn, moved2) => {
     current2 = LOOKS[drawn];
-    mover = LOOKS[moved];
+    mover = LOOKS[moved2];
     moment.cast = current2.begin ? current2.begin(moment.random, wide) : null;
     stayed = 0;
   };
@@ -39613,8 +39702,8 @@ function nearest(word, candidates, count2 = 3) {
   return [...candidates].sort((x, y) => distance(word, x) - distance(word, y)).slice(0, count2);
 }
 var hint2 = (word, candidates) => {
-  const near = nearest(word, candidates);
-  return near.length ? `; nearest: ${near.join(", ")}` : "";
+  const near2 = nearest(word, candidates);
+  return near2.length ? `; nearest: ${near2.join(", ")}` : "";
 };
 async function plan(statements, context) {
   const { beatsPerBar, existing = /* @__PURE__ */ new Map(), resolvePlugin } = context;
@@ -41357,8 +41446,8 @@ function attachDrag(element, input, port, { begin = null, end: finished2 = null 
   const move = (event) => {
     if (!dragging) return;
     const sensitivity = event.shiftKey ? TRAVEL * FINE : TRAVEL;
-    const moved = (dragging.y - event.clientY) / sensitivity;
-    const next = Math.min(port.maximum, Math.max(port.minimum, dragging.from + moved * span));
+    const moved2 = (dragging.y - event.clientY) / sensitivity;
+    const next = Math.min(port.maximum, Math.max(port.minimum, dragging.from + moved2 * span));
     if (Number(input.value) === next) return;
     input.value = String(next);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -42114,8 +42203,8 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     padsRow.className = "pads";
     root.append(padsRow);
   }
-  const moved = skin ? /* @__PURE__ */ new Set() : new Set(pads.map((p) => p.choice).filter(Boolean));
-  const listed = profile.ports.filter((p) => !moved.has(p.symbol));
+  const moved2 = skin ? /* @__PURE__ */ new Set() : new Set(pads.map((p) => p.choice).filter(Boolean));
+  const listed = profile.ports.filter((p) => !moved2.has(p.symbol));
   const setters = /* @__PURE__ */ new Map();
   const onValue = (symbol, fn) => {
     if (!setters.has(symbol)) setters.set(symbol, []);
@@ -42141,7 +42230,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
         onChange(symbol, value2);
       }
     });
-    const choice = moved.has(pad.choice) ? profile.ports.find((p) => p.symbol === pad.choice) : null;
+    const choice = moved2.has(pad.choice) ? profile.ports.find((p) => p.symbol === pad.choice) : null;
     if (choice) {
       const holder = document2.createElement("div");
       holder.className = "pad-with-choice";

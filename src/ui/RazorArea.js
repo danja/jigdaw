@@ -16,7 +16,8 @@ const MIN_DRAG_PX = 4
 
 /**
  * `rows()` gives the rows of the tracks on show from the top, each `{ id, lane }`. `snapBeat` is the timeline's, and `step()` its grid in beats.
- * `actions` are `{ onCopy, onCut, onPaste, onDelete, onClose, onSplit, onExport }`, each called with the area, `canPaste()`, and
+ * `actions` are `{ onCopy, onCut, onPaste, onDelete, onClose, onSplit, onExport }`, each called with the area, `canPaste()`, `automation(area)`, which is
+ * whether automation goes with it or null where there is none on its tracks, `onAutomation(on)`, and
  * `onMove(area, { startBeat, trackTo, copy })`, which gives back whether it was done: `trackTo(id)` is where each of its tracks goes. `say(text)` is for a screen reader.
  */
 export function createRazorArea (document, { container, view, bars, step, snapBeat, rows, labelOf, menu, say, actions }) {
@@ -41,6 +42,7 @@ export function createRazorArea (document, { container, view, bars, step, snapBe
     { label: 'Delete and close the gap', hint: 'Ctrl+Shift+Delete', run: () => actions.onClose(area) },
     { label: 'Split at both edges', hint: 'S', run: () => actions.onSplit(area) },
     '-',
+    ...(actions.automation(area) === null ? [] : [{ label: 'Take automation along', checked: actions.automation(area), run: () => actions.onAutomation(!actions.automation(area)) }]),
     { label: 'Export', run: () => actions.onExport(area) },
     { label: 'Clear the area', hint: 'Escape', run: () => clear() }
   ]

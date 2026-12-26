@@ -21175,22 +21175,22 @@ var EditorState = class _EditorState {
   }
   /** Forget whatever names something that no longer exists. */
   prune(nodeIds, trackIds, clipIds = null) {
-    let changed = false;
+    let changed2 = false;
     for (const id of [...this.#positions.keys()]) if (!nodeIds.has(id)) {
       this.#positions.delete(id);
-      changed = true;
+      changed2 = true;
     }
     for (const id of [...this.#tracks.keys()]) if (!trackIds.has(id)) {
       this.#tracks.delete(id);
-      changed = true;
+      changed2 = true;
     }
     if (clipIds !== null) {
       for (const id of [...this.#clips.keys()]) if (!clipIds.has(id)) {
         this.#clips.delete(id);
-        changed = true;
+        changed2 = true;
       }
     }
-    if (changed) this.#changed();
+    if (changed2) this.#changed();
   }
   get positions() {
     return new Map(this.#positions);
@@ -22740,15 +22740,15 @@ function effectiveConnections(connections, { bypassed, passes }) {
       const into = list.filter((c3) => c3.to.node === target2 && kindOf2(c3) === kind && intoMain(c3));
       const out = list.filter((c3) => c3.from.node === target2 && kindOf2(c3) === kind);
       if (into.length === 0 || out.length === 0) continue;
-      const joined = [];
+      const joined2 = [];
       for (const a2 of into) {
         for (const b2 of out) {
           if (a2.from.node === b2.to.node) continue;
-          joined.push({ id: `${a2.id}~${b2.id}`, from: a2.from, to: b2.to, signalKind: a2.signalKind });
+          joined2.push({ id: `${a2.id}~${b2.id}`, from: a2.from, to: b2.to, signalKind: a2.signalKind });
         }
       }
       const gone = /* @__PURE__ */ new Set([...into, ...out]);
-      list = [...list.filter((c3) => !gone.has(c3)), ...joined];
+      list = [...list.filter((c3) => !gone.has(c3)), ...joined2];
     }
   }
   return list.filter((c3) => !bypassed(c3.from.node) && !(bypassed(c3.to.node) && passes(c3.to.node, kindOf2(c3)) && intoMain(c3)));
@@ -23855,12 +23855,12 @@ var MissingPlugins = class {
   /** What was joined to the place while nobody could say what ports it had, and cannot be, in words, or null. */
   #misfit(id, profile) {
     const { project } = this.#host;
-    const joined = [
+    const joined2 = [
       ...project.connections.filter((c3) => c3.from.node === id || c3.to.node === id).map((c3) => ({ op: "addConnection", ...c3 })),
       ...project.tracks.filter((t) => t.audioInput === id).map((t) => ({ op: "setTrack", audioInput: id })),
       ...project.master.audioInput === id ? [{ op: "setMaster", audioInput: id }] : []
     ];
-    const message = unroutableChange(joined, (other2) => other2 === id ? profile : this.#host.engineNode(other2)?.profile);
+    const message = unroutableChange(joined2, (other2) => other2 === id ? profile : this.#host.engineNode(other2)?.profile);
     return message && `it loads, but it does not fit what it is joined to: ${message}`;
   }
 };
@@ -24015,8 +24015,8 @@ var PluginLoading = class {
     if (position2) this.#host.project.moveNode(nodeId2, position2.x, position2.y);
     const trackId = node.track ?? newTrack;
     this.#host.emit({ type: "plugin-added", nodeId: nodeId2, trackId, entry });
-    const joined = changes.find((change2) => change2.op === "addConnection")?.from.node ?? null;
-    return { ...result, nodeId: nodeId2, trackId, entry, joined };
+    const joined2 = changes.find((change2) => change2.op === "addConnection")?.from.node ?? null;
+    return { ...result, nodeId: nodeId2, trackId, entry, joined: joined2 };
   }
   /** What puts a plugin after the last one on a track or on the master. Nothing where neither end has a port for the other. */
   #joinTo(track2, nodeId2, profile) {
@@ -25078,11 +25078,11 @@ var PluginSettings = class {
     const known = new Set(ports.map((port) => port.symbol));
     const dropped = Object.keys(settings).filter((symbol) => !known.has(symbol));
     const wanted = Object.fromEntries(ports.map(({ symbol, defaultValue }) => [symbol, settings[symbol] ?? defaultValue]));
-    const changed = ports.map((port) => port.symbol).filter((symbol) => wanted[symbol] !== now.settings[symbol]);
+    const changed2 = ports.map((port) => port.symbol).filter((symbol) => wanted[symbol] !== now.settings[symbol]);
     const automated = new Set(this.#host.project.envelopes.filter((e) => e.target.node === nodeId2).map((e) => e.target.symbol));
     const notes = [
       ...dropped.map((symbol) => `${profile.label} has no setting ${symbol} now, so that was left out`),
-      ...ports.filter((port) => changed.includes(port.symbol) && automated.has(port.symbol)).map((port) => `${port.name ?? port.symbol} is automated, and follows that while it plays`)
+      ...ports.filter((port) => changed2.includes(port.symbol) && automated.has(port.symbol)).map((port) => `${port.name ?? port.symbol} is automated, and follows that while it plays`)
     ];
     const reloaded = state !== now.state;
     const options = { label, by, group, mark };
@@ -25098,11 +25098,11 @@ var PluginSettings = class {
       }), { ...options, reload: [nodeId2] });
       const failure = result.ok ? this.#find(nodeId2) : null;
       if (failure && !failure.ok) return failure;
-    } else if (changed.length > 0) {
-      result = await this.#host.grouped(async (d2) => d2.setParameters(changed.map((symbol) => ({ nodeId: nodeId2, symbol, value: wanted[symbol] }))), options);
+    } else if (changed2.length > 0) {
+      result = await this.#host.grouped(async (d2) => d2.setParameters(changed2.map((symbol) => ({ nodeId: nodeId2, symbol, value: wanted[symbol] }))), options);
     }
     if (!result.ok) return result;
-    return { ok: true, revision: this.#host.project.revision, changed, reloaded, notes };
+    return { ok: true, revision: this.#host.project.revision, changed: changed2, reloaded, notes };
   }
   /** Which of the two a plugin has, `A` or `B`, or null when it is not being compared. */
   side(nodeId2) {
@@ -27801,8 +27801,8 @@ function windowOf(length) {
   if (!WINDOWS.has(length)) {
     const edge = length / 4;
     WINDOWS.set(length, Float64Array.from({ length }, (_2, i2) => {
-      const near = Math.min(i2, length - 1 - i2);
-      return near >= edge ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (near + 0.5) / edge);
+      const near2 = Math.min(i2, length - 1 - i2);
+      return near2 >= edge ? 1 : 0.5 - 0.5 * Math.cos(Math.PI * (near2 + 0.5) / edge);
     }));
   }
   return WINDOWS.get(length);
@@ -29860,9 +29860,9 @@ var crystal = {
         p[j] = p[i2] * q2 + p[j] * c3;
         p[i2] = a2;
       });
-      const near = 1.6 / (2.1 - p[3]);
-      const close = 2.4 / (2.9 - p[2] * near);
-      const size = near * close * cast.size * Math.min(1, pen.wide);
+      const near2 = 1.6 / (2.1 - p[3]);
+      const close = 2.4 / (2.9 - p[2] * near2);
+      const size = near2 * close * cast.size * Math.min(1, pen.wide);
       return [p[0] * size, p[1] * size, p[3]];
     });
     const bright = 0.6 * Math.sqrt(32 / cast.edges.length);
@@ -30359,8 +30359,8 @@ var tides = {
         const eddy = Math.cos((at2 - 0.5) ** 2 * 13 + deep * 9.2 - s.time * 0.26) * 0.22;
         let y2 = base + (slow + eddy) * lift + 4e-3 * s.treble * Math.sin(at2 * 60 + s.time * 2 + row);
         for (const ripple of cast.ripples) {
-          const near = 1 - Math.abs(Math.hypot(x2 - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
-          if (near > 0) y2 -= near * near * ripple.strong * 0.09 * ripple.life / 2.2;
+          const near2 = 1 - Math.abs(Math.hypot(x2 - ripple.x, base - ripple.y) - ripple.radius) / 0.14;
+          if (near2 > 0) y2 -= near2 * near2 * ripple.strong * 0.09 * ripple.life / 2.2;
         }
         pen.to(x2, y2, deep, bright, i2 === 0);
       }
@@ -30543,9 +30543,9 @@ function createVisualiser({ width, height, look, seed = 1, after = null }) {
   let mover;
   let chosen;
   let stayed = 0;
-  const use = (drawn, moved) => {
+  const use = (drawn, moved2) => {
     current = LOOKS[drawn];
-    mover = LOOKS[moved];
+    mover = LOOKS[moved2];
     moment.cast = current.begin ? current.begin(moment.random, wide) : null;
     stayed = 0;
   };
@@ -36618,6 +36618,92 @@ function splitArea(project, area, { transport: transport2 }) {
   });
 }
 
+// src/ops/AreaAutomation.js
+var EDGE = 1 / 1024;
+var PIECES2 = 16;
+function between3(points, from, to, transport2) {
+  const timed = points.map((p) => ({ t: transport2.secondsAtBeat(p.atBeat), value: p.value, curve: p.curve }));
+  const valueAt2 = (beat) => valueAtSeconds(timed, transport2.secondsAtBeat(beat));
+  const start = from ?? points[0].atBeat;
+  const end = to ?? Infinity;
+  const out = [];
+  if (start < points[0].atBeat) out.push({ atBeat: start, value: points[0].value, curve: "step", made: true });
+  points.forEach((a2, i2) => {
+    const next = points[i2 + 1]?.atBeat ?? Infinity;
+    const lo = Math.max(a2.atBeat, start);
+    const hi = Math.min(next, end);
+    if (!(hi > lo)) return;
+    const cut = lo > a2.atBeat || hi < next;
+    if (!cut) out.push({ ...a2 });
+    else if (a2.curve === "step" || next === Infinity) out.push({ atBeat: lo, value: a2.value, curve: "step", made: lo > a2.atBeat, ...next === Infinity ? { last: a2.curve } : {} });
+    else if (a2.curve === "linear") out.push({ atBeat: lo, value: valueAt2(lo), curve: "linear", made: lo > a2.atBeat });
+    else {
+      const piece = (next - a2.atBeat) / PIECES2;
+      out.push({ atBeat: lo, value: valueAt2(lo), curve: "linear", made: lo > a2.atBeat });
+      for (let k = Math.floor((lo - a2.atBeat) / piece) + 1; a2.atBeat + k * piece < hi - EDGE; k++) {
+        const atBeat = a2.atBeat + k * piece;
+        if (atBeat > lo + EDGE) out.push({ atBeat, value: valueAt2(atBeat), curve: "linear", made: true });
+      }
+    }
+    if (hi === end && a2.curve !== "step" && next !== Infinity && hi - EDGE > lo) {
+      out.push({ atBeat: hi - EDGE, value: valueAt2(hi - EDGE), curve: "step", made: true, reach: valueAt2(hi) });
+    }
+  });
+  return out;
+}
+var moved = (points, by) => points.map((p) => ({ ...p, atBeat: p.atBeat + by }));
+var near = (a2, b2) => Math.abs(a2 - b2) <= 1e-9 * Math.max(1, Math.abs(a2), Math.abs(b2));
+function joined(...stretches) {
+  const all = [];
+  for (const stretch of stretches) {
+    const last = all.at(-1);
+    if (last?.reach !== void 0 && stretch.length && near(last.reach, stretch[0].value)) all.pop();
+    all.push(...stretch);
+  }
+  const kept = [];
+  all.forEach((p, i2) => {
+    const before = kept.at(-1);
+    const next = all[i2 + 1];
+    const idle = p.made && before && near(before.value, p.value) && (next === void 0 || near(next.value, p.value) || p.curve === "step" && before.curve === "step");
+    if (!idle) kept.push(p);
+  });
+  return kept.map(({ atBeat, value: value2, curve, last }, i2) => ({ atBeat, value: value2, curve: i2 === kept.length - 1 ? last ?? curve : curve }));
+}
+function envelopesOn(project, trackIds) {
+  return project.envelopes.flatMap((e) => {
+    const track2 = e.target.node === void 0 ? void 0 : project.node(e.target.node)?.track;
+    return e.points.length > 0 && trackIds.includes(track2) ? [{ ...e, track: track2 }] : [];
+  });
+}
+function changed(envelope, points) {
+  const same4 = points.length === envelope.points.length && points.every((p, i2) => ["atBeat", "value", "curve"].every((k) => p[k] === envelope.points[i2][k]));
+  return same4 ? [] : [{ op: "setEnvelope", id: envelope.id, points }];
+}
+function copyAutomation(project, { fromBeat, toBeat, trackIds }, { transport: transport2 }) {
+  return {
+    lengthBeats: toBeat - fromBeat,
+    envelopes: envelopesOn(project, trackIds).map((e) => ({ id: e.id, track: e.track, points: moved(between3(e.points, fromBeat, toBeat, transport2), -fromBeat) }))
+  };
+}
+function pasteAutomation(project, { lengthBeats, envelopes }, { startBeat, goes = () => true }, { transport: transport2 }) {
+  return envelopes.flatMap(({ id, track: track2, points }) => {
+    const envelope = envelopesOn(project, [track2]).find((e) => e.id === id);
+    if (!envelope || !goes(track2)) return [];
+    const end = startBeat + lengthBeats;
+    const before = startBeat > envelope.points[0].atBeat ? between3(envelope.points, null, startBeat, transport2) : startBeat > 0 ? [{ atBeat: 0, value: envelope.points[0].value, curve: "step", made: false }] : [];
+    return changed(envelope, joined(before, moved(points, startBeat), between3(envelope.points, end, null, transport2)));
+  });
+}
+function closeAutomation(project, { fromBeat, toBeat, trackIds }, { transport: transport2 }) {
+  return envelopesOn(project, trackIds).flatMap((envelope) => {
+    const { points } = envelope;
+    const first4 = points[0].atBeat;
+    if (toBeat <= first4) return changed(envelope, moved(points, fromBeat - toBeat));
+    const before = fromBeat > first4 ? between3(points, null, fromBeat, transport2) : fromBeat > 0 ? [{ atBeat: 0, value: points[0].value, curve: "step", made: true }] : [];
+    return changed(envelope, joined(before, moved(between3(points, toBeat, null, transport2), fromBeat - toBeat)));
+  });
+}
+
 // src/model/Scale.js
 var SCALES = Object.freeze({
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -36774,9 +36860,9 @@ function describeNoteTransform(project, clipId, name2, options = {}, { indices =
     for (const i2 of chosen) if (!Number.isInteger(i2) || i2 < 0 || i2 >= clip.notes.length) throw new Error(`no note at index ${i2}`);
   }
   const picked = clip.notes.filter((_2, i2) => !chosen || chosen.has(i2));
-  const changed = transform(picked, options, clip);
+  const changed2 = transform(picked, options, clip);
   let next = 0;
-  const notes = clip.notes.map((note, i2) => !chosen || chosen.has(i2) ? changed[next++] : { ...note });
+  const notes = clip.notes.map((note, i2) => !chosen || chosen.has(i2) ? changed2[next++] : { ...note });
   return [{ op: "setClipNotes", id: clipId, notes }];
 }
 
@@ -37132,7 +37218,7 @@ function clipTools({ dispatcher }) {
     },
     {
       name: "range_edit",
-      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Automation, markers and other tracks stay where they are. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
+      description: "Edit a stretch of time on some tracks, wherever the clips begin and end, as one edit and one undo. A clip that crosses fromBeat or toBeat is cut there and the part outside stays. `delete` leaves a gap, or with `closeGap` brings what comes after on the same tracks back to fill it; `split` cuts at both edges and keeps everything; `copy` puts the stretch at `startBeat` on the same tracks, over what is there; `move` takes it there and leaves a gap. A locked clip refuses all but copy. Markers and other tracks stay where they are, and so does automation unless `automation` is true. A clip that is moved whole keeps its id; `clipIds` are the new ones.",
       inputSchema: {
         type: "object",
         properties: {
@@ -37142,17 +37228,19 @@ function clipTools({ dispatcher }) {
           trackIds: { type: "array", minItems: 1, items: { type: "string" }, description: "Every track when left out" },
           startBeat: { type: "number", minimum: 0, description: "For copy and move: where the start of the stretch goes" },
           closeGap: { type: "boolean", description: "For delete" },
+          automation: { type: "boolean", description: "For copy, move and closeGap: take the envelopes of the plugins on those tracks along, in place of what they do at startBeat. After a move the old place keeps its automation" },
           expectedRevision: { type: "integer" }
         },
         required: ["action", "fromBeat", "toBeat"]
       },
-      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, expectedRevision } = {}) {
+      async handler({ action: action2, fromBeat, toBeat, trackIds, startBeat, closeGap, automation = false, expectedRevision } = {}) {
         const { project } = dispatcher;
         const moves = action2 === "copy" || action2 === "move";
         if (!moves && action2 !== "delete" && action2 !== "split") return failed(`action is delete, split, copy or move: ${action2}`, { kind: "change" });
         if (moves && !(Number.isFinite(startBeat) && startBeat >= 0)) return failed(`${action2} needs startBeat, a beat from zero up`, { kind: "change" });
         if (!moves && startBeat !== void 0) return failed("startBeat is for copy and move", { kind: "change" });
         if (action2 !== "delete" && closeGap !== void 0) return failed("closeGap is for delete", { kind: "change" });
+        if (automation && !moves && !closeGap) return failed("automation is for copy, move and closeGap", { kind: "change" });
         try {
           const area = { fromBeat, toBeat, trackIds: trackIds ?? project.tracks.map((t) => t.id) };
           const options = { transport: dispatcher.transport() };
@@ -37162,6 +37250,7 @@ function clipTools({ dispatcher }) {
             split: () => splitArea(project, area, options),
             delete: () => (closeGap ? closeArea : clearArea)(project, area, options)
           }[action2]();
+          if (automation) changes.push(...moves ? pasteAutomation(project, copyAutomation(project, area, options), { startBeat }, options) : closeAutomation(project, area, options));
           const result = dispatcher.apply(changes, { expectedRevision });
           if (!result.ok) return failed(result.message, { kind: result.kind });
           return ok({ revision: result.revision, clipIds: result.results.filter((_2, i2) => changes[i2].op === "addClip"), removed: changes.filter((c3) => c3.op === "removeClip").map((c3) => c3.id) });
@@ -38095,11 +38184,11 @@ function revisionTools(dispatcher, shared) {
         return failed("Supply sessionId and revision from status");
       }
       const current = cursor();
-      const changed = () => {
+      const changed2 = () => {
         const latest = cursor();
         return ok({ ...latest, changed: knownSession !== latest.sessionId || knownRevision !== latest.revision });
       };
-      if (knownSession !== current.sessionId || knownRevision !== current.revision) return changed();
+      if (knownSession !== current.sessionId || knownRevision !== current.revision) return changed2();
       return new Promise((resolve) => {
         const unsubscribe = dispatcher.subscribe(() => {
           if (dispatcher.revision !== knownRevision) finish();
@@ -38108,7 +38197,7 @@ function revisionTools(dispatcher, shared) {
         function finish() {
           clearTimeout(timer);
           unsubscribe();
-          resolve(changed());
+          resolve(changed2());
         }
       });
     }
@@ -39618,8 +39707,8 @@ function attachDrag(element, input, port, { begin = null, end: finished4 = null 
   const move = (event) => {
     if (!dragging) return;
     const sensitivity = event.shiftKey ? TRAVEL * FINE : TRAVEL;
-    const moved = (dragging.y - event.clientY) / sensitivity;
-    const next = Math.min(port.maximum, Math.max(port.minimum, dragging.from + moved * span));
+    const moved2 = (dragging.y - event.clientY) / sensitivity;
+    const next = Math.min(port.maximum, Math.max(port.minimum, dragging.from + moved2 * span));
     if (Number(input.value) === next) return;
     input.value = String(next);
     input.dispatchEvent(new Event("input", { bubbles: true }));
@@ -40843,8 +40932,8 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
     padsRow.className = "pads";
     root.append(padsRow);
   }
-  const moved = skin ? /* @__PURE__ */ new Set() : new Set(pads.map((p) => p.choice).filter(Boolean));
-  const listed = profile.ports.filter((p) => !moved.has(p.symbol));
+  const moved2 = skin ? /* @__PURE__ */ new Set() : new Set(pads.map((p) => p.choice).filter(Boolean));
+  const listed = profile.ports.filter((p) => !moved2.has(p.symbol));
   const setters = /* @__PURE__ */ new Map();
   const onValue = (symbol, fn) => {
     if (!setters.has(symbol)) setters.set(symbol, []);
@@ -40870,7 +40959,7 @@ function createPanel(document2, profile, onChange, onLoadAsset, { scope = profil
         onChange(symbol, value2);
       }
     });
-    const choice = moved.has(pad.choice) ? profile.ports.find((p) => p.symbol === pad.choice) : null;
+    const choice = moved2.has(pad.choice) ? profile.ports.find((p) => p.symbol === pad.choice) : null;
     if (choice) {
       const holder = document2.createElement("div");
       holder.className = "pad-with-choice";
@@ -43683,7 +43772,7 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
       if (event.button !== 0) return;
       const origin2 = { x: event.clientX, y: event.clientY };
       const rect = body.getBoundingClientRect();
-      let moved = false;
+      let moved2 = false;
       let landed = { atBeat: point.atBeat, value: point.value };
       const place = (e) => {
         const { low, high } = limits(index);
@@ -43693,14 +43782,14 @@ function createEnvelopeLane(document2, { onChange, onRemove, view }) {
         button.style.top = `${yOfValue(landed.value) - 22}px`;
       };
       const move = (e) => {
-        if (!moved && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < DRAG_SLOP) return;
-        moved = true;
+        if (!moved2 && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < DRAG_SLOP) return;
+        moved2 = true;
         place(e);
       };
       const up = () => {
         document2.removeEventListener("pointermove", move);
         document2.removeEventListener("pointerup", up);
-        if (moved) commit(current.points.map((p, i2) => i2 === index ? { ...p, ...landed } : p));
+        if (moved2) commit(current.points.map((p, i2) => i2 === index ? { ...p, ...landed } : p));
       };
       document2.addEventListener("pointermove", move);
       document2.addEventListener("pointerup", up);
@@ -43924,12 +44013,12 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     const tracks = current().tracks;
     const from = tracks.findIndex((t) => t.id === id);
     const label = from < 0 ? id : current().labelFor(tracks[from]);
-    const moved = onMoveTrack(id, delta);
-    if (from < 0) return moved;
+    const moved2 = onMoveTrack(id, delta);
+    if (from < 0) return moved2;
     const to = Math.min(Math.max(from + delta, 0), tracks.length - 1);
     if (to === from) say2(`${label} is already ${delta < 0 ? "first" : "last"}.`);
     else say2(`${label} moved to place ${to + 1} of ${tracks.length}.`);
-    return moved;
+    return moved2;
   }
   let rangeAnchor = null;
   function extendTrackSelection(id, delta) {
@@ -43961,9 +44050,9 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
     if (delta < 0) onMoveTrack(bar.neighbours.up, bar.runLength);
     else onMoveTrack(bar.neighbours.down, -bar.runLength);
     say2(`Folder ${key.split("\0")[0]} moved ${delta < 0 ? "up" : "down"}.`);
-    const moved = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
-    const wanted = moved?.element.querySelector(delta < 0 ? ".folder-move-up" : ".folder-move-down");
-    const target2 = wanted && !wanted.hidden ? wanted : moved?.element.querySelector(".folder-toggle");
+    const moved2 = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
+    const wanted = moved2?.element.querySelector(delta < 0 ? ".folder-move-up" : ".folder-move-down");
+    const target2 = wanted && !wanted.hidden ? wanted : moved2?.element.querySelector(".folder-toggle");
     target2?.focus();
   }
   function dragFolder(key, event) {
@@ -44008,8 +44097,8 @@ function createReorder(document2, { rows, current, scroller, selection, say: say
         else for (let k = at2 + run.length; k <= to; k++) onMoveTrack(order[k], -run.length);
         say2(`Folder ${key.split("\0")[0]} moved.`);
       }
-      const moved = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
-      moved?.element.querySelector(".folder-toggle")?.focus();
+      const moved2 = [...folderBars.values()].find((b2) => b2.firstTrack === first4);
+      moved2?.element.querySelector(".folder-toggle")?.focus();
     }
     document2.addEventListener("pointermove", over);
     document2.addEventListener("pointerup", up);
@@ -44298,8 +44387,8 @@ function createMarkerRow(document2, { view, bpb, bars = () => uniformBars(bpb())
     });
   }
   function remove(button, kind, item) {
-    const near = button.nextElementSibling ?? button.previousElementSibling;
-    const nearId = near?.id ?? null;
+    const near2 = button.nextElementSibling ?? button.previousElementSibling;
+    const nearId = near2?.id ?? null;
     onRemove(kind, item.id);
     const target2 = nearId && document2.getElementById(nearId) || element.closest(".timeline-scroll");
     if (target2 && typeof target2.focus === "function") target2.focus();
@@ -45005,7 +45094,7 @@ function attachMarquee(space, { document: document2, container, selection, clips
     const before = { kind: selection.kind, ids: selection.ids };
     const origin2 = { x: event.clientX, y: event.clientY };
     let box = null;
-    let moved = false;
+    let moved2 = false;
     const rectOf = (e) => ({
       left: Math.min(origin2.x, e.clientX),
       right: Math.max(origin2.x, e.clientX),
@@ -45021,8 +45110,8 @@ function attachMarquee(space, { document: document2, container, selection, clips
       else selection.set("clip", ids);
     };
     const move = (e) => {
-      if (!moved && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < MIN_DRAG_PX) return;
-      moved = true;
+      if (!moved2 && Math.hypot(e.clientX - origin2.x, e.clientY - origin2.y) < MIN_DRAG_PX) return;
+      moved2 = true;
       const r = rectOf(e);
       if (!box) {
         box = document2.createElement("div");
@@ -45044,7 +45133,7 @@ function attachMarquee(space, { document: document2, container, selection, clips
       box?.remove();
     };
     function up(e) {
-      if (moved) {
+      if (moved2) {
         move(e);
         const n2 = touched(rectOf(e)).length;
         say2(`${n2} clip${n2 === 1 ? "" : "s"} in the box, ${selection.kind === "clip" ? selection.size : 0} chosen`);
@@ -45139,6 +45228,7 @@ function createRazorArea(document2, { container, view, bars, step, snapBeat, row
     { label: "Delete and close the gap", hint: "Ctrl+Shift+Delete", run: () => actions2.onClose(area) },
     { label: "Split at both edges", hint: "S", run: () => actions2.onSplit(area) },
     "-",
+    ...actions2.automation(area) === null ? [] : [{ label: "Take automation along", checked: actions2.automation(area), run: () => actions2.onAutomation(!actions2.automation(area)) }],
     { label: "Export", run: () => actions2.onExport(area) },
     { label: "Clear the area", hint: "Escape", run: () => clear2() }
   ];
@@ -46733,9 +46823,9 @@ function attachRollPointer(grid2, { document: document2, g, now, onAudition, sna
         onAudition(made.pitch, made.velocity);
         send(next, `Added ${spokenName(made.pitch)} at ${where2(Math.min(from.step, to.step))}, ${beats(made.lengthBeats)}`);
       } else if (next) {
-        const changed = next.find((n2) => !g.clip().notes.some((o2) => same3(o2, n2) && o2.lengthBeats === n2.lengthBeats));
-        if (kind === "move" && g.chosen.delete(keyOf3(note))) g.chosen.add(keyOf3(changed));
-        send(next, kind === "move" ? `Moved to ${spokenName(changed.pitch)} at ${barBeat(changed.startBeat, g.options().beatsPerBar)}` : `Length ${beats(changed.lengthBeats)}`);
+        const changed2 = next.find((n2) => !g.clip().notes.some((o2) => same3(o2, n2) && o2.lengthBeats === n2.lengthBeats));
+        if (kind === "move" && g.chosen.delete(keyOf3(note))) g.chosen.add(keyOf3(changed2));
+        send(next, kind === "move" ? `Moved to ${spokenName(changed2.pitch)} at ${barBeat(changed2.startBeat, g.options().beatsPerBar)}` : `Length ${beats(changed2.lengthBeats)}`);
       } else {
         draw2();
         say2(`Selected ${spokenName(note.pitch)} at ${barBeat(note.startBeat, g.options().beatsPerBar)}, ${beats(note.lengthBeats)}`);
@@ -46752,10 +46842,10 @@ var keyOf4 = (note) => `${note.startBeat}:${note.pitch}`;
 function moveNotes(notes, targets, { semitones = 0, beats: beats2 = 0 }) {
   if (targets.length === 0) return { ok: false, message: "No note to move: put the cursor on one, or choose some" };
   const keys = new Set(targets.map(keyOf4));
-  const moved = targets.map((n2) => ({ ...n2, pitch: n2.pitch + semitones, startBeat: n2.startBeat + beats2 }));
-  if (moved.some((n2) => n2.pitch < 0 || n2.pitch > 127)) return { ok: false, message: "That would take a note outside the range of notes" };
-  if (moved.some((n2) => n2.startBeat < 0)) return { ok: false, message: "That would move a note before the start of the clip" };
-  return { ok: true, notes: [...notes.filter((n2) => !keys.has(keyOf4(n2))), ...moved], moved };
+  const moved2 = targets.map((n2) => ({ ...n2, pitch: n2.pitch + semitones, startBeat: n2.startBeat + beats2 }));
+  if (moved2.some((n2) => n2.pitch < 0 || n2.pitch > 127)) return { ok: false, message: "That would take a note outside the range of notes" };
+  if (moved2.some((n2) => n2.startBeat < 0)) return { ok: false, message: "That would move a note before the start of the clip" };
+  return { ok: true, notes: [...notes.filter((n2) => !keys.has(keyOf4(n2))), ...moved2], moved: moved2 };
 }
 function splitNoteAt(notes, note, beat) {
   if (!note) return { ok: false, message: "No note at the cursor to split" };
@@ -46863,8 +46953,8 @@ function attachRollKeys(grid2, { g, stepInput, snap, onAudition, onClose, send, 
     apply(
       moveNotes(g.clip().notes, targets(), { semitones, beats: stepsBy / STEPS_PER_BEAT }),
       `${semitones > 0 ? "Up a semitone" : semitones < 0 ? "Down a semitone" : stepsBy > 0 ? "Later by a step" : "Earlier by a step"}`,
-      ({ moved }) => {
-        if (wasChosen) g.chosen = new Set(moved.map(keyOf3));
+      ({ moved: moved2 }) => {
+        if (wasChosen) g.chosen = new Set(moved2.map(keyOf3));
         g.cursor = { pitch: g.cursor.pitch + semitones, step: g.cursor.step + stepsBy };
       }
     );
@@ -47636,6 +47726,7 @@ function createArrangement(ctx2) {
       try {
         const ids = ctx2.selection.has("clip", id) ? ctx2.selection.ids : [id];
         clipboard = copyClips(ctx2.dispatcher.project, ids);
+        clipboardAutomation = null;
         log2(`copied ${ids.length} clip${ids.length === 1 ? "" : "s"}`, "ok");
         drawClipActions();
       } catch (error2) {
@@ -47647,6 +47738,7 @@ function createArrangement(ctx2) {
       try {
         const ids = ctx2.selection.has("clip", id) ? ctx2.selection.ids : [id];
         clipboard = copyClips(ctx2.dispatcher.project, ids);
+        clipboardAutomation = null;
         edit(ids.map((clipId) => ({ op: "removeClip", id: clipId })));
         log2(`cut ${ids.length} clip${ids.length === 1 ? "" : "s"}`, "ok");
       } catch (error2) {
@@ -47657,7 +47749,11 @@ function createArrangement(ctx2) {
       try {
         const { project } = ctx2.dispatcher;
         const track2 = clipboard?.length === 1 ? project.clip(id)?.track : null;
-        edit(pasteClips(project, clipboard, { startBeat: playheadBeat(), track: track2 }));
+        const startBeat = playheadBeat();
+        edit([
+          ...pasteClips(project, clipboard, { startBeat, track: track2 }),
+          ...clipboardAutomation ? pasteAutomation(project, clipboardAutomation, { startBeat, goes: (from) => (track2 ?? from) === from }, { transport: ctx2.dispatcher.transport() }) : []
+        ]);
       } catch (error2) {
         log2(error2.message, "error");
       }
@@ -47669,8 +47765,20 @@ function createArrangement(ctx2) {
       onPaste: () => handlers.onPaste(null),
       canPaste: () => clipboard !== null,
       onDelete: (area) => razorChange(area, clearArea),
-      onClose: (area) => razorChange(area, closeArea),
-      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => copy ? pasteClips(project, copyArea(project, from, options).map((c3) => ({ ...c3, track: to.trackTo(c3.track) })), to) : moveArea(project, from, to, options)),
+      onClose: (area) => razorChange(area, (project, from, options) => [
+        ...closeArea(project, from, options),
+        ...automationFollows ? closeAutomation(project, from, options) : []
+      ]),
+      onMove: (area, { copy, ...to }) => razorChange(area, (project, from, options) => [
+        ...copy ? pasteClips(project, copyArea(project, from, options).map((c3) => ({ ...c3, track: to.trackTo(c3.track) })), to) : moveArea(project, from, to, options),
+        // An envelope is its plugin's, so it goes to another time and not to another track.
+        ...automationFollows ? pasteAutomation(project, copyAutomation(project, from, options), { startBeat: to.startBeat, goes: (track2) => to.trackTo(track2) === track2 }, options) : []
+      ]),
+      automation: (area) => envelopesOn(ctx2.dispatcher.project, area.trackIds).length ? automationFollows : null,
+      onAutomation: (on) => {
+        automationFollows = on;
+        log2(on ? "Automation goes with the razor area" : "Automation stays where it is");
+      },
       onSplit: (area) => razorChange(area, splitArea),
       onExport: () => ctx2.bounce.chooseBatchExport({ ofArea: true }).catch((error2) => log2(error2.message, "error"))
     },
@@ -47794,9 +47902,13 @@ function createArrangement(ctx2) {
   }
   function copyRazor(area, { cut = false } = {}) {
     try {
-      const copied = copyArea(ctx2.dispatcher.project, area, { transport: ctx2.dispatcher.transport() });
+      const { project } = ctx2.dispatcher;
+      const options = { transport: ctx2.dispatcher.transport() };
+      const copied = copyArea(project, area, options);
+      const automation = automationFollows ? copyAutomation(project, area, options) : null;
       if (cut && !razorChange(area, clearArea)) return;
       clipboard = copied;
+      clipboardAutomation = automation;
       log2(`${cut ? "cut" : "copied"} ${copied.length} clip${copied.length === 1 ? "" : "s"} from the razor area`, "ok");
       drawClipActions();
     } catch (error2) {
@@ -47804,6 +47916,8 @@ function createArrangement(ctx2) {
     }
   }
   let clipboard = null;
+  let clipboardAutomation = null;
+  let automationFollows = false;
   const playheadBeat = () => timeline.view.snap(ctx2.transport.position().beat, barsOf(ctx2.dispatcher.project.transport));
   const { pianoRoll, showInRoll } = createArrangementRoll(ctx2, edit);
   function openClip(id) {
@@ -50230,8 +50344,8 @@ async function useChain(dispatcher, read, { name: name2, trackId = null, replace
     } catch (error2) {
       return takeBack(refused3(error2.message));
     }
-    const joined = d2.apply(plan2.changes);
-    if (!joined.ok) return takeBack(joined);
+    const joined2 = d2.apply(plan2.changes);
+    if (!joined2.ok) return takeBack(joined2);
     return { ok: true, trackId: place, nodeIds: [...idOf2.values()], removed: plan2.removed, notes: [...notes, ...plan2.notes] };
   }, { label: `${replace ? "Change to" : "Add"} chain "${name2}"` });
 }
@@ -51054,8 +51168,8 @@ function createBrowser(ctx2) {
       box.append(row);
     }
     for (const warning of warnings) log2(`${collection.label}: ${warning.message}`);
-    const moved = members.filter((m2) => m2.ok && m2.notes.length > 0);
-    for (const member of moved) console.log(`[jigdaw] ${member.iri}: ${member.notes.join("; ")}`);
+    const moved2 = members.filter((m2) => m2.ok && m2.notes.length > 0);
+    for (const member of moved2) console.log(`[jigdaw] ${member.iri}: ${member.notes.join("; ")}`);
     const renamed = members.filter((m2) => m2.ok && m2.notes.some((n2) => n2.startsWith("listed as")));
     if (renamed.length > 0) {
       log2(`${renamed.length} plugin(s) are named differently by their profile than by this collection. The details are in the console.`);
@@ -56625,8 +56739,8 @@ function nearest(word, candidates, count3 = 3) {
   return [...candidates].sort((x2, y2) => distance(word, x2) - distance(word, y2)).slice(0, count3);
 }
 var hint2 = (word, candidates) => {
-  const near = nearest(word, candidates);
-  return near.length ? `; nearest: ${near.join(", ")}` : "";
+  const near2 = nearest(word, candidates);
+  return near2.length ? `; nearest: ${near2.join(", ")}` : "";
 };
 async function plan(statements, context) {
   const { beatsPerBar, existing = /* @__PURE__ */ new Map(), resolvePlugin } = context;
@@ -58295,7 +58409,7 @@ var refused4 = (message) => ({ ok: false, kind: "change", message });
 function createChains({ iri: iri5, ...options }) {
   const store = createKeptStore({ database: "jigdaw-chains", store: "chains", what: "a chain", ...options });
   const listeners = /* @__PURE__ */ new Set();
-  const changed = () => {
+  const changed2 = () => {
     for (const listener of listeners) listener();
   };
   return {
@@ -58317,7 +58431,7 @@ function createChains({ iri: iri5, ...options }) {
         const { project: chain, about } = chainOf(project, trackId, { name: name2, profileOf, states, effectsOnly });
         const kept = await store.save(name2, { turtle: writeProject(chain, { iri: iri5 }) }, { about: { ...about, by }, replace: false });
         if (kept === null) return refused4(`there is already a chain called ${name2.trim()}`);
-        changed();
+        changed2();
         return { ok: true, name: kept, ...about };
       } catch (error2) {
         return refused4(error2.message);
@@ -58337,7 +58451,7 @@ function createChains({ iri: iri5, ...options }) {
     },
     async remove(name2) {
       await store.remove(name2);
-      changed();
+      changed2();
     }
   };
 }
@@ -58347,7 +58461,7 @@ var refused5 = (message) => ({ ok: false, kind: "change", message });
 function createPluginPresets(options = {}) {
   const store = createKeptStore({ database: "jigdaw-presets", store: "presets", what: "a preset", ...options });
   const listeners = /* @__PURE__ */ new Set();
-  const changed = () => {
+  const changed2 = () => {
     for (const listener of listeners) listener();
   };
   return {
@@ -58367,7 +58481,7 @@ function createPluginPresets(options = {}) {
         const { plugin, settings, state } = read;
         const kept = await store.save(name2, { settings, state }, { of: plugin, about: { settings, by }, replace: false });
         if (kept === null) return refused5(`this plugin already has a preset called ${name2.trim()}`);
-        changed();
+        changed2();
         return { ok: true, name: kept, plugin, settings };
       } catch (error2) {
         return refused5(error2.message);
@@ -58388,7 +58502,7 @@ function createPluginPresets(options = {}) {
     },
     async remove(plugin, name2) {
       await store.remove(name2, { of: plugin });
-      changed();
+      changed2();
     }
   };
 }

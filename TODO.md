@@ -460,7 +460,7 @@ the page, it is research, not committed.
 
 - [ ] **Razor areas, ripple modes, time selection ops: what is left.** The razor area is built (`src/model/RazorEdit.js`, `src/ui/RazorArea.js`, the `range_edit` tool,
       `npm run check:razor`): one area over any tracks, with copy, cut, paste, move, delete, closing the gap, split and export. Left: several areas at once, areas over
-      automation, a paste that clears what it lands on, REAPER's own mouse modifier (not read yet: `docs/key-bindings.md`), ripple as a mode for every edit (REAPER has one for the track and one for all of them), and insert silence.
+      an automation lane by itself, a paste that clears what it lands on, REAPER's own mouse modifier (not read yet: `docs/key-bindings.md`), ripple as a mode for every edit (REAPER has one for the track and one for all of them), and insert silence.
 - [ ] **Markers, regions, region manager.** Drawn since 2026-12-19 (`src/ui/MarkerRow.js`): a lane of markers and one of
       regions above the ruler, each a button that goes there, F2 or a double click renames in place, Delete removes, the
       menu offers the three, and Marker and Region in the toolbar add one at the playhead or over the loop range. [ and ]

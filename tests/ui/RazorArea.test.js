@@ -7,7 +7,7 @@ import { createRazorArea } from '../../src/ui/RazorArea.js'
 import { TimeView } from '../../src/ui/TimeView.js'
 import { uniformBars } from '../../src/model/Bars.js'
 
-function setup ({ canPaste = false, moves = true } = {}) {
+function setup ({ canPaste = false, moves = true, automation = null } = {}) {
   const { document, window } = parseHTML('<!doctype html><body><div id="box"></div></body>')
   window.HTMLElement.prototype.focus = function () { document.activeElement = this }
   const container = document.getElementById('box')
@@ -23,7 +23,7 @@ function setup ({ canPaste = false, moves = true } = {}) {
   const actions = Object.fromEntries(['onCopy', 'onCut', 'onPaste', 'onDelete', 'onClose', 'onSplit', 'onExport'].map(name => [name, area => calls.push([name, area])]))
   const razor = createRazorArea(document, {
     container, view: new TimeView(), bars: () => uniformBars(4), step: () => 1, snapBeat: b => b, rows: () => lanes, labelOf: id => `Track ${id}`,
-    menu: { open: items => opened.push(items) }, say: text => said.push(text), actions: { ...actions, canPaste: () => canPaste, onMove: (area, { startBeat, trackTo, copy }) => { calls.push(['onMove', area, startBeat, area.trackIds.map(trackTo).join(''), copy]); return moves } }
+    menu: { open: items => opened.push(items) }, say: text => said.push(text), actions: { ...actions, canPaste: () => canPaste, automation: () => automation, onAutomation: on => calls.push(['onAutomation', on]), onMove: (area, { startBeat, trackTo, copy }) => { calls.push(['onMove', area, startBeat, area.trackIds.map(trackTo).join(''), copy]); return moves } }
   })
   razor.set({ fromBeat: 4, toBeat: 8, trackIds: ['a', 'b'] }, { focus: true })
   const main = () => document.getElementById('razor-area')
@@ -88,6 +88,15 @@ describe('the razor area', () => {
     const more = setup({ canPaste: true })
     more.main().click()
     expect(more.opened[0].map(i => i.label)).toContain('Paste at the playhead')
+  })
+
+  it('offers to take automation along only where there is some, and says whether it does', () => {
+    const { main, opened, calls } = setup({ automation: false })
+    main().click()
+    const item = opened[0].find(i => i.label === 'Take automation along')
+    expect(item.checked).toBe(false)
+    item.run()
+    expect(calls).toEqual([['onAutomation', true]])
   })
 
   it('loses a track that has gone, and goes with the last', () => {

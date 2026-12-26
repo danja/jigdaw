@@ -968,11 +968,34 @@ describe('trimming and copying clips', () => {
     expect(dispatcher.project.clip(closed.clipIds[0]).startBeat).toBe(startBeat + 1)
     await dispatcher.undo()
     const before = dispatcher.project.revision
-    for (const [bad, says] of [[{ action: 'split', closeGap: true }, /closeGap is for delete/], [{ action: 'cut' }, /action is delete, split, copy or move/], [{ action: 'copy' }, /copy needs startBeat/], [{ action: 'delete', startBeat: 1 }, /startBeat is for copy/],
+    for (const [bad, says] of [[{ action: 'split', closeGap: true }, /closeGap is for delete/], [{ action: 'delete', automation: true }, /automation is for copy, move and closeGap/], [{ action: 'cut' }, /action is delete, split, copy or move/], [{ action: 'copy' }, /copy needs startBeat/], [{ action: 'delete', startBeat: 1 }, /startBeat is for copy/],
       [{ action: 'delete', trackIds: ['ghost'] }, /no such track/], [{ action: 'split' }, /no clip crosses/]]) {
       expect((await call('range_edit', { fromBeat: startBeat, toBeat: end, ...bad })).error).toMatch(says)
     }
     expect(dispatcher.project.revision).toBe(before)
+  })
+
+  it('takes automation along with a stretch only when asked, in the same undo', async () => {
+    const { trackId, clipId } = await make()
+    const { startBeat, lengthBeats } = dispatcher.project.clip(clipId)
+    const points = [{ atBeat: startBeat, value: 0.2, curve: 'step' }, { atBeat: startBeat + 1, value: 0.8, curve: 'step' }]
+    const added = dispatcher.apply([
+      { op: 'addNode', id: 'auto', pluginIri: 'https://s.test/p', track: trackId }, { op: 'addEnvelope', id: 'env', target: { node: 'auto', symbol: 'cutoff' }, points }
+    ])
+    expect(added.ok, added.message).toBe(true)
+    const beats = () => dispatcher.project.envelopes.find(e => e.id === 'env').points.map(p => p.atBeat)
+    const was = beats()
+    const area = { action: 'copy', fromBeat: startBeat, toBeat: startBeat + lengthBeats, startBeat: 40 }
+    expect((await call('range_edit', area)).ok).toBe(true)
+    expect(beats()).toEqual(was)
+    await dispatcher.undo()
+    expect((await call('range_edit', { ...area, automation: true })).ok).toBe(true)
+    expect(beats()).toEqual([...was, 40, 41])
+    expect(dispatcher.project.clips).toHaveLength(2)
+    await dispatcher.undo()
+    expect([beats(), dispatcher.project.clips.length]).toEqual([was, 1])
+    expect((await call('range_edit', { action: 'delete', closeGap: true, automation: true, fromBeat: startBeat, toBeat: startBeat + 0.5 })).ok).toBe(true)
+    expect(beats()).toContain(startBeat + 0.5)
   })
 
   it('puts a group on one track when asked, and refuses bad arguments without changing anything', async () => {
